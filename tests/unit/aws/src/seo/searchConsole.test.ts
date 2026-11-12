@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { parseGscCredentials, syncSearchConsole, type GscFetcher } from '../../../../../aws/src/seo/searchConsole.js';
+import {
+  gscCredentialsFromEnv,
+  parseGscCredentials,
+  storeGscCredentials,
+  syncSearchConsole,
+  type GscFetcher,
+} from '../../../../../aws/src/seo/searchConsole.js';
 
 const privateKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
 const credentials = { client_email: 'bot@example.iam.gserviceaccount.com', private_key: privateKey };
@@ -11,6 +17,27 @@ test('parseGscCredentials accepts raw and base64 JSON and rejects junk', () => {
   assert.equal(parseGscCredentials(json)?.client_email, credentials.client_email);
   assert.equal(parseGscCredentials('nope'), null);
   assert.equal(parseGscCredentials(''), null);
+});
+
+test('gscCredentialsFromEnv keeps the legacy key scoped to Resolution AV', () => {
+  const legacy = JSON.stringify({ ...credentials, client_email: 'resolution@example.com' });
+  const stereobuyers = JSON.stringify({ ...credentials, client_email: 'stereobuyers@example.com' });
+  const readSecret = (name: string) => ({
+    GSC_SERVICE_ACCOUNT_JSON: legacy,
+    GSC_SERVICE_ACCOUNT_JSON_STEREOBUYERS: stereobuyers,
+  })[name];
+
+  assert.equal(gscCredentialsFromEnv('resolutionav', readSecret)?.client_email, 'resolution@example.com');
+  assert.equal(gscCredentialsFromEnv('stereobuyers', readSecret)?.client_email, 'stereobuyers@example.com');
+  assert.equal(gscCredentialsFromEnv('stereobuyers', (name) => name === 'GSC_SERVICE_ACCOUNT_JSON' ? legacy : undefined), null);
+});
+
+test('storeGscCredentials upserts the selected site', async () => {
+  const calls: Array<{ sql: string; params?: unknown[] }> = [];
+  const db = { query: async (sql: string, params?: unknown[]) => { calls.push({ sql, params }); return { rows: [] }; } };
+  await storeGscCredentials(db as never, 'stereobuyers', credentials);
+  assert.match(calls[0].sql, /ON CONFLICT \(site\)/);
+  assert.deepEqual(calls[0].params, ['stereobuyers', credentials.client_email, credentials.private_key]);
 });
 
 test('syncSearchConsole stores rows and uses the sc-domain property', async () => {

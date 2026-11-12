@@ -30,6 +30,15 @@ export function parseGscCredentials(raw: string | undefined | null): GscCredenti
   }
 }
 
+export function gscCredentialsFromEnv(
+  site: SeoSiteId,
+  readSecret: (name: string) => string | undefined = getOptionalSecret,
+): GscCredentials | null {
+  const siteCredentials = readSecret(`GSC_SERVICE_ACCOUNT_JSON_${site.toUpperCase()}`);
+  if (siteCredentials) return parseGscCredentials(siteCredentials);
+  return site === 'resolutionav' ? parseGscCredentials(readSecret('GSC_SERVICE_ACCOUNT_JSON')) : null;
+}
+
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 export async function getGscAccessToken(credentials: GscCredentials, fetcher: GscFetcher, nowMs = Date.now()): Promise<string> {
@@ -69,16 +78,16 @@ const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 export type GscSyncResult = { synced: true; days: number; queries: number; pages: number } | { synced: false; reason: string };
 
-export async function storeGscCredentials(db: Queryable, credentials: GscCredentials): Promise<void> {
+export async function storeGscCredentials(db: Queryable, site: SeoSiteId, credentials: GscCredentials): Promise<void> {
   await db.query(
-    `INSERT INTO seo_gsc_credentials (id, client_email, private_key) VALUES (1, $1, $2)
-     ON CONFLICT (id) DO UPDATE SET client_email = EXCLUDED.client_email, private_key = EXCLUDED.private_key, updated_at = now()`,
-    [credentials.client_email, credentials.private_key],
+    `INSERT INTO seo_gsc_credentials (site, client_email, private_key) VALUES ($1, $2, $3)
+     ON CONFLICT (site) DO UPDATE SET client_email = EXCLUDED.client_email, private_key = EXCLUDED.private_key, updated_at = now()`,
+    [site, credentials.client_email, credentials.private_key],
   );
 }
 
-async function loadStoredCredentials(db: Queryable): Promise<GscCredentials | null> {
-  const result = await db.query(`SELECT client_email, private_key FROM seo_gsc_credentials WHERE id = 1`);
+async function loadStoredCredentials(db: Queryable, site: SeoSiteId): Promise<GscCredentials | null> {
+  const result = await db.query(`SELECT client_email, private_key FROM seo_gsc_credentials WHERE site = $1`, [site]);
   const row = result.rows[0] as { client_email?: string; private_key?: string } | undefined;
   return row?.client_email && row.private_key ? { client_email: row.client_email, private_key: row.private_key } : null;
 }
@@ -90,7 +99,7 @@ export async function syncSearchConsole(
   options: { fetcher?: GscFetcher; credentials?: GscCredentials | null; nowMs?: number } = {},
 ): Promise<GscSyncResult> {
   const credentials = options.credentials === undefined
-    ? (parseGscCredentials(getOptionalSecret('GSC_SERVICE_ACCOUNT_JSON')) ?? await loadStoredCredentials(db))
+    ? (gscCredentialsFromEnv(site) ?? await loadStoredCredentials(db, site))
     : options.credentials;
   if (!credentials) return { synced: false, reason: 'Search Console credentials are not configured' };
   const fetcher = options.fetcher ?? ((url, init) => fetch(url, init));
