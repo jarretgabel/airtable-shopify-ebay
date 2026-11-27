@@ -5,8 +5,7 @@ import type { GscRow, SeoCitationSummary, SeoPageSpeedRow, SeoSearchConsole } fr
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 const tone = (score: number | null) => (score === null ? 'text-[var(--muted)]' : score >= 90 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500');
 const buttonClass = 'rounded-xl border border-[var(--line)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] disabled:opacity-60';
-
-const seconds = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1)} s`);
+const PAGE_SPEED_PAGE_SIZE = 25;
 
 function shortUrl(url: string): string {
   try {
@@ -22,40 +21,93 @@ function ScoreCell({ value }: { value: number | null }) {
 }
 
 export function PageSpeedPanel({ rows }: { rows: SeoPageSpeedRow[] }) {
-  const scored = rows.filter((row) => row.performance !== null);
-  const failed = rows.filter((row) => row.performance === null);
+  const [pageType, setPageType] = useState('all');
+  const [sortKey, setSortKey] = useState<'performance' | 'accessibility' | 'bestPractices' | 'seo'>('performance');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(1);
+  const checkedRows = rows.filter((row) => row.checkedAt !== null);
+  const oldestCheckedAt = checkedRows.reduce<string | null>(
+    (oldest, row) => !oldest || (row.checkedAt && row.checkedAt < oldest) ? row.checkedAt : oldest,
+    null,
+  );
+  const pageTypes = [...new Set(rows.map((row) => row.pageType))].sort();
+  const visibleRows = rows
+    .filter((row) => pageType === 'all' || row.pageType === pageType)
+    .sort((left, right) => {
+      const leftScore = left[sortKey];
+      const rightScore = right[sortKey];
+      if (leftScore === null && rightScore !== null) return 1;
+      if (leftScore !== null && rightScore === null) return -1;
+      const scoreOrder = (leftScore ?? 0) - (rightScore ?? 0);
+      return (sortDirection === 'asc' ? scoreOrder : -scoreOrder) || left.url.localeCompare(right.url);
+    });
+  const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SPEED_PAGE_SIZE));
+  const activePage = Math.min(page, pageCount);
+  const pageRows = visibleRows.slice((activePage - 1) * PAGE_SPEED_PAGE_SIZE, activePage * PAGE_SPEED_PAGE_SIZE);
   return (
     <DashboardSectionPanel id="seo-pagespeed" title="Page speed (mobile)">
       <p className="m-0 text-[0.75rem] text-[var(--muted)]">
-        Google PageSpeed (Lighthouse) results for the home page and a rotating sample of each page type, refreshed with every audit. Scores are 0-100; LCP is how long the main content takes to appear, CLS is layout shift, TBT is time the page is blocked.
+        Google PageSpeed (Lighthouse) checks the home page and a rotating oldest-first queue on every audit and nightly. Category scores are 0-100.
       </p>
-      {scored.length === 0 ? (
-        <p className="m-0 text-sm text-[var(--muted)]">
-          {failed.length > 0 ? `PageSpeed could not be read yet: ${failed[0].error ?? 'unknown error'}.` : 'No PageSpeed results yet. They are collected at the end of each audit.'}
-        </p>
+      <p className="m-0 text-sm text-[var(--ink)]">
+        <span className="font-semibold">{checkedRows.length} of {rows.length}</span> pages checked
+        <span className="text-[var(--muted)]"> · oldest result {oldestCheckedAt ? dateTime.format(new Date(oldestCheckedAt)) : 'not available'}</span>
+      </p>
+      {rows.length === 0 ? (
+        <p className="m-0 text-sm text-[var(--muted)]">No eligible pages have been crawled yet.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-[0.72rem] text-[var(--muted)]">
+              Page type
+              <select className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]" value={pageType} onChange={(event) => { setPageType(event.target.value); setPage(1); }}>
+                <option value="all">All page types</option>
+                {pageTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-[0.72rem] text-[var(--muted)]">
+              Sort score
+              <select className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]" value={sortKey} onChange={(event) => { setSortKey(event.target.value as typeof sortKey); setPage(1); }}>
+                <option value="performance">Speed</option>
+                <option value="accessibility">Accessibility</option>
+                <option value="bestPractices">Best practices</option>
+                <option value="seo">SEO</option>
+              </select>
+            </label>
+            <button type="button" className={buttonClass} onClick={() => { setSortDirection((current) => current === 'asc' ? 'desc' : 'asc'); setPage(1); }}>
+              {sortDirection === 'asc' ? 'Low to high' : 'High to low'}
+            </button>
+            <span className="pb-2 text-[0.75rem] text-[var(--muted)]">{visibleRows.length} page{visibleRows.length === 1 ? '' : 's'}</span>
+          </div>
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-[0.82rem] text-[var(--ink)]">
-            <thead><tr className="text-[0.68rem] uppercase tracking-[0.08em] text-[var(--muted)]"><th className="py-1 pr-3">Page</th><th className="py-1 pr-3">Speed</th><th className="py-1 pr-3">Accessibility</th><th className="py-1 pr-3">Best practices</th><th className="py-1 pr-3">SEO</th><th className="py-1 pr-3">LCP</th><th className="py-1 pr-3">CLS</th><th className="py-1 pr-3">TBT</th><th className="py-1 pr-3">Checked</th></tr></thead>
+            <thead><tr className="text-[0.68rem] uppercase tracking-[0.08em] text-[var(--muted)]"><th className="py-1 pr-3">Page</th><th className="py-1 pr-3">Speed</th><th className="py-1 pr-3">Accessibility</th><th className="py-1 pr-3">Best practices</th><th className="py-1 pr-3">SEO</th><th className="py-1 pr-3">Checked</th></tr></thead>
             <tbody>
-              {scored.map((row) => (
+              {pageRows.map((row) => (
                 <tr key={row.url} className="border-t border-[var(--line)]">
-                  <td className="max-w-[20rem] truncate py-1.5 pr-3" title={row.url}><a className="underline" href={row.url} target="_blank" rel="noreferrer">{shortUrl(row.url)}</a></td>
+                  <td className="max-w-[20rem] py-1.5 pr-3" title={row.url}>
+                    <a className="block truncate underline" href={row.url} target="_blank" rel="noreferrer">{shortUrl(row.url)}</a>
+                    {row.error ? <span className="block text-[0.68rem] text-red-500">Check failed: {row.error}</span> : null}
+                  </td>
                   <ScoreCell value={row.performance} />
                   <ScoreCell value={row.accessibility} />
                   <ScoreCell value={row.bestPractices} />
                   <ScoreCell value={row.seo} />
-                  <td className="py-1.5 pr-3">{seconds(row.lcpMs)}</td>
-                  <td className="py-1.5 pr-3">{row.cls === null ? '–' : row.cls.toFixed(2)}</td>
-                  <td className="py-1.5 pr-3">{row.tbtMs === null ? '–' : `${row.tbtMs} ms`}</td>
-                  <td className="py-1.5 pr-3 text-[var(--muted)]">{dateTime.format(new Date(row.checkedAt))}</td>
+                  <td className="min-w-[10rem] py-1.5 pr-3 text-[var(--muted)]">{row.checkedAt ? `Last checked ${dateTime.format(new Date(row.checkedAt))}` : 'Not checked yet'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--muted)]">
+            <span>Page {activePage} of {pageCount}</span>
+            <div className="flex gap-2">
+              <button type="button" className={buttonClass} disabled={activePage === 1} onClick={() => setPage(activePage - 1)}>Previous</button>
+              <button type="button" className={buttonClass} disabled={activePage === pageCount} onClick={() => setPage(activePage + 1)}>Next</button>
+            </div>
+          </div>
+        </>
       )}
-      {scored.length > 0 && failed.length > 0 ? <p className="m-0 text-[0.75rem] text-[var(--muted)]">{failed.length} sampled page(s) could not be checked this time.</p> : null}
     </DashboardSectionPanel>
   );
 }

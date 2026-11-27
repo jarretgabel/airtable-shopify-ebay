@@ -299,12 +299,12 @@ export function ShopifyVendorSelect({
       <div>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className="text-xs text-[var(--muted)]">Selected value</span>
-          <span className="inline-flex max-w-full items-center rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-sm text-blue-100">
+          <span className="inline-flex max-w-full items-center rounded-full border border-[var(--chip-info-border)] bg-[var(--chip-info-bg)] px-3 py-1 text-sm text-[var(--chip-info-ink)]">
             <span className="truncate">{normalizedValue || 'No vendor selected'}</span>
             {normalizedValue ? (
               <button
                 type="button"
-                className="ml-2 rounded-full text-blue-100/80 transition-colors hover:text-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="ml-2 rounded-full text-[var(--chip-info-ink)] opacity-80 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => onChange('')}
                 disabled={disabled}
                 aria-label="Clear selected vendor"

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPageSpeedUrl, parsePageSpeed, runPageSpeedSample } from '../../../../../aws/src/seo/pagespeed.js';
+import { buildPageSpeedUrl, parsePageSpeed, pickSamplePages, runPageSpeedSample } from '../../../../../aws/src/seo/pagespeed.js';
 import { CITATION_QUESTIONS, parseCitationAnswer, runCitationCheck } from '../../../../../aws/src/seo/citations.js';
 import { estimateCost, readCostRates } from '../../../../../aws/src/db/assistantInsights.js';
+import { getPageSpeed } from '../../../../../aws/src/db/seo.js';
 import { getAssistantToolDefinitions, runAssistantTool } from '../../../../../aws/src/providers/ai/assistant/tools.js';
 import { resolveAssistantScope } from '../../../../../aws/src/providers/ai/assistant/scope.js';
 
@@ -38,17 +39,78 @@ test('buildPageSpeedUrl requests mobile with every category and an optional key'
   assert.equal(new URL(buildPageSpeedUrl('https://x.com/a')).searchParams.has('key'), false);
 });
 
-test('runPageSpeedSample stores scores, and on failure only notes the error', async () => {
-  const db = fakeDb([[/FROM \(\s*SELECT url, row_number/, [{ url: 'https://x.com/products/a' }]]]);
+test('pickSamplePages keeps home and two oldest pages per type, then fills by oldest check', async () => {
+  const db = fakeDb([[/FROM seo_pages p/, [
+    { url: 'https://x.com/', page_type: 'home', checked_at: '2026-11-10T00:00:00Z' },
+    { url: 'https://x.com/products/a', page_type: 'product', checked_at: null },
+    { url: 'https://x.com/products/b', page_type: 'product', checked_at: '2026-11-01T00:00:00Z' },
+    { url: 'https://x.com/products/c', page_type: 'product', checked_at: '2026-11-02T00:00:00Z' },
+    { url: 'https://x.com/blog/a', page_type: 'blog', checked_at: '2026-11-03T00:00:00Z' },
+    { url: 'https://x.com/blog/b', page_type: 'blog', checked_at: '2026-11-04T00:00:00Z' },
+    { url: 'https://x.com/blog/c', page_type: 'blog', checked_at: '2026-10-01T00:00:00Z' },
+  ]]]);
+  assert.deepEqual(await pickSamplePages(db, 'https://x.com', 'resolutionav', 6), [
+    'https://x.com/',
+    'https://x.com/blog/c',
+    'https://x.com/blog/a',
+    'https://x.com/products/a',
+    'https://x.com/products/b',
+    'https://x.com/products/c',
+  ]);
+});
+
+test('runPageSpeedSample stores scores, and failures keep scores while recording the latest attempt', async () => {
+  const db = fakeDb([[/FROM seo_pages p/, [
+    { url: 'https://x.com/', page_type: 'home', checked_at: null },
+    { url: 'https://x.com/products/a', page_type: 'product', checked_at: null },
+  ]]]);
   const fetcher = async (url: string) => (url.includes('products')
     ? { ok: false, status: 429, json: async () => ({}) }
     : { ok: true, status: 200, json: async () => ({ lighthouseResult: { categories: { performance: { score: 0.5 } }, audits: {} } }) });
-  const result = await runPageSpeedSample(db, { siteUrl: 'https://x.com', fetcher, delayMs: 0 });
+  const result = await runPageSpeedSample(db, { siteUrl: 'https://x.com', fetcher, delayMs: 0, backoffMs: 0, concurrency: 2 });
   assert.deepEqual(result, { checked: 1, failed: 1 });
   const inserts = db.calls.filter((call) => call.text.includes('INSERT INTO seo_pagespeed'));
   assert.equal(inserts.length, 2);
-  assert.match(String(inserts[1].values?.[1]), /quota/);
-  assert.ok(!inserts[1].text.includes('performance ='), 'a failure must not overwrite earlier scores');
+  const failed = inserts.find((call) => String(call.values?.[1]).includes('quota'));
+  assert.ok(failed);
+  assert.match(failed.text, /checked_at = now\(\)/);
+  assert.ok(!failed.text.includes('performance ='), 'a failure must not overwrite earlier scores');
+});
+
+test('runPageSpeedSample can recheck an explicit URL list without selecting the rotation queue', async () => {
+  const db = fakeDb();
+  const fetched: string[] = [];
+  const fetcher = async (url: string) => {
+    fetched.push(new URL(url).searchParams.get('url') ?? '');
+    return { ok: true, status: 200, json: async () => ({ lighthouseResult: { categories: { performance: { score: 1 } }, audits: {} } }) };
+  };
+  const result = await runPageSpeedSample(db, {
+    site: 'stereobuyers',
+    urls: ['https://x.com/old-a', 'https://x.com/old-b'],
+    fetcher,
+    delayMs: 0,
+    concurrency: 1,
+  });
+  assert.deepEqual(result, { checked: 2, failed: 0 });
+  assert.deepEqual(fetched, ['https://x.com/old-a', 'https://x.com/old-b']);
+  assert.equal(db.calls.some((call) => call.text.includes('FROM seo_pages p')), false);
+});
+
+test('getPageSpeed returns every eligible page with type, freshness, and latest error', async () => {
+  const db = fakeDb([[/FROM seo_pages p/, [
+    { url: 'https://x.com/a', page_type: 'product', performance: 99, accessibility: 100, best_practices: 100, seo: 100, lcp_ms: 500, fcp_ms: 200, tbt_ms: 0, cls: 0, error: 'PageSpeed quota reached', checked_at: '2026-11-12T12:00:00Z' },
+    { url: 'https://x.com/b', page_type: 'blog', performance: null, accessibility: null, best_practices: null, seo: null, lcp_ms: null, fcp_ms: null, tbt_ms: null, cls: null, error: null, checked_at: null },
+  ]]]);
+  assert.deepEqual(await getPageSpeed(db, 'stereobuyers'), [
+    {
+      url: 'https://x.com/a', pageType: 'product', performance: 99, accessibility: 100, bestPractices: 100, seo: 100,
+      lcpMs: 500, fcpMs: 200, tbtMs: 0, cls: 0, error: 'PageSpeed quota reached', checkedAt: '2026-11-12T12:00:00.000Z',
+    },
+    {
+      url: 'https://x.com/b', pageType: 'blog', performance: null, accessibility: null, bestPractices: null, seo: null,
+      lcpMs: null, fcpMs: null, tbtMs: null, cls: null, error: null, checkedAt: null,
+    },
+  ]);
 });
 
 test('parseCitationAnswer detects a brand mention and a cited site', () => {

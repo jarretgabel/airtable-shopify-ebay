@@ -123,13 +123,13 @@ export function ShopifyTagsEditor({
               key={tag}
               title={newSuggestedTags.has(tag.toLowerCase()) ? 'New tag suggested by AI. No product uses it yet.' : undefined}
               className={`inline-flex max-w-full items-center gap-1 rounded-full border px-3 py-1 text-sm ${newSuggestedTags.has(tag.toLowerCase())
-                ? 'border-dashed border-amber-400/60 bg-amber-500/10 text-amber-100'
-                : 'border-sky-400/30 bg-sky-500/10 text-sky-100'}`}
+                ? 'border-dashed border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)]'
+                : 'border-[var(--chip-info-border)] bg-[var(--chip-info-bg)] text-[var(--chip-info-ink)]'}`}
             >
               <span className="truncate">{tag}</span>
               <button
                 type="button"
-                className="rounded-full text-sky-100/80 transition-colors hover:text-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-full text-[var(--chip-info-ink)] opacity-80 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => removeTag(tag)}
                 disabled={disabled}
                 aria-label={`Remove tag ${tag}`}

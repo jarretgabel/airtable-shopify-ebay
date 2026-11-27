@@ -6,13 +6,13 @@ import type { UserRole } from '@/stores/auth/authTypes';
 import { DashboardSectionPanel, DashboardSubPanel } from './dashboardPrimitives';
 
 const severityClass = {
-  critical: 'border-red-500/30 bg-red-950/25 text-red-300 hover:border-red-400/50',
-  warning: 'border-amber-500/30 bg-amber-950/25 text-amber-300 hover:border-amber-400/50',
+  critical: 'border-[var(--chip-danger-border)] bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)] hover:border-[var(--chip-danger-ink)]',
+  warning: 'border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)] hover:border-[var(--chip-warning-ink)]',
 } as const;
 
 const severityCountClass = {
-  critical: 'bg-red-900/50 text-red-200',
-  warning: 'bg-amber-900/50 text-amber-200',
+  critical: 'bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]',
+  warning: 'bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)]',
 } as const;
 
 interface ActionItem {

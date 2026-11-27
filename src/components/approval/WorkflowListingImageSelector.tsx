@@ -335,7 +335,7 @@ export function WorkflowListingImageSelector({
             </div>
             <p className="mt-1 text-xs text-[var(--muted)]">{getImageAltText(attachment)}</p>
             {getImageValidationMessage?.(attachment.url) ? (
-              <p className="mt-1 text-xs text-amber-200">{getImageValidationMessage(attachment.url)}</p>
+              <p className="mt-1 text-xs font-medium text-[var(--chip-warning-ink)]">{getImageValidationMessage(attachment.url)}</p>
             ) : null}
           </div>
         </div>

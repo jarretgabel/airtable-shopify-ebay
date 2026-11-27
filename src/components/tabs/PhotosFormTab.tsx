@@ -400,6 +400,7 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
         ) : null}
 
                 <WorkflowFormSnapshotSection
+          className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-5 shadow-sm"
           values={{
             cost: formValues.cost,
             sku: formValues.sku,
@@ -455,7 +456,7 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
           </div>
         </WorkflowFormSnapshotSection>
 
-        <form className="space-y-5" onSubmit={handleSubmit}>
+        <form className="space-y-5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-5 shadow-sm" onSubmit={handleSubmit}>
           <AppSectionTitle title="Photography Details" titleClassName="text-lg" />
           <div className="grid gap-5 lg:grid-cols-2">
             {editableFields.map((field) => (

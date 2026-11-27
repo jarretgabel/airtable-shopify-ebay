@@ -7,7 +7,7 @@ import { getOptionalSecret } from '../../shared/secrets.js';
 import { DEFAULT_SEO_SITE, parseSeoSite, SEO_SITE_IDS, type SeoSiteId } from '../../seo/sites.js';
 import { syncSearchConsole } from '../../seo/searchConsole.js';
 
-export type SeoTaskEvent = { task?: 'audit' | 'citations' | 'search-console'; runId?: number; site?: SeoSiteId };
+export type SeoTaskEvent = { task?: 'audit' | 'citations' | 'search-console' | 'pagespeed'; runId?: number; site?: SeoSiteId };
 
 /** The crawl, then a PageSpeed sample of a few pages (its own time budget, never fails the audit). */
 export async function runAuditWithPageSpeed(db: Queryable, existingRunId?: number, site: SeoSiteId = DEFAULT_SEO_SITE): Promise<number | null> {
@@ -20,6 +20,10 @@ export async function runAuditWithPageSpeed(db: Queryable, existingRunId?: numbe
 /** Scheduled nightly (audit and AI citations) and invoked on demand by startAudit for either task. */
 export async function handler(event: SeoTaskEvent = {}): Promise<{ runId: number | null }> {
   const pool = getPostgresPool();
+  if (event?.task === 'pagespeed') {
+    await runPageSpeedSample(pool, { apiKey: getOptionalSecret('PAGESPEED_API_KEY'), site: parseSeoSite(event.site) });
+    return { runId: null };
+  }
   if (event?.task === 'search-console') {
     for (const site of event.site ? [parseSeoSite(event.site)] : SEO_SITE_IDS) await syncSearchConsole(pool, site);
     return { runId: null };

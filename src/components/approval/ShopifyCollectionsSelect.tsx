@@ -278,7 +278,7 @@ export function ShopifyCollectionsSelect({
             return (
               <span
                 key={collectionId}
-                className={`inline-flex max-w-full items-center gap-1 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-sm text-blue-100 ${dragOverCollectionId === collectionId ? 'ring-2 ring-blue-300/60' : ''}`}
+                className={`inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--chip-info-border)] bg-[var(--chip-info-bg)] px-3 py-1 text-sm text-[var(--chip-info-ink)] ${dragOverCollectionId === collectionId ? 'ring-2 ring-blue-300/60' : ''}`}
                 draggable={!disabled}
                 onDragStart={(event) => {
                   if (disabled) return;
@@ -310,7 +310,7 @@ export function ShopifyCollectionsSelect({
                 </span>
                 <button
                   type="button"
-                  className="rounded-full text-blue-100/80 transition-colors hover:text-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full text-[var(--chip-info-ink)] opacity-80 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-50"
                   onClick={() => toggleSelection(collectionId)}
                   disabled={disabled}
                   aria-label={`Remove collection ${option?.title || collectionShortId(collectionId)}`}

@@ -172,6 +172,11 @@ Parameters:
     Type: String
     NoEcho: true
     Default: ''
+  PageSpeedConcurrency:
+    Type: Number
+    Default: 3
+    MinValue: 1
+    MaxValue: 4
   GoogleGmailAccessToken:
     Type: String
     NoEcho: true
@@ -1437,6 +1442,7 @@ Resources:
       Environment:
         Variables:
           PAGESPEED_API_KEY: !Ref PageSpeedApiKey
+          PAGESPEED_CONCURRENCY: !Ref PageSpeedConcurrency
       Events:
         DailySearchConsole:
           Type: Schedule
@@ -1462,6 +1468,16 @@ Resources:
           Properties:
             Schedule: cron(30 10 * * ? *)
             Input: '{"task":"citations","site":"stereobuyers"}'
+        NightlyPageSpeed:
+          Type: Schedule
+          Properties:
+            Schedule: cron(30 11 * * ? *)
+            Input: '{"task":"pagespeed","site":"resolutionav"}'
+        NightlyPageSpeedStereobuyers:
+          Type: Schedule
+          Properties:
+            Schedule: cron(30 12 * * ? *)
+            Input: '{"task":"pagespeed","site":"stereobuyers"}'
 
   DashboardFinanceFunction:
     Type: AWS::Serverless::Function

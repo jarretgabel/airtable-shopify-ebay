@@ -478,7 +478,7 @@ export function KeyFeaturesEditor({
         ) : null}
         {generateError ? <p role="alert" className="m-0 text-xs text-rose-400">{generateError}</p> : null}
         {helperNotice ? (
-          <div className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-100">
+          <div className="rounded-lg border border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] px-3 py-2.5 text-sm text-[var(--chip-warning-ink)]">
             {helperNotice}
           </div>
         ) : null}
@@ -551,14 +551,14 @@ export function KeyFeaturesEditor({
               {overrideAutoMappedRow ? (
                 <p
                   id={`key-feature-warning-${index}`}
-                  className="m-0 rounded-md border border-amber-400/35 bg-amber-500/10 px-2.5 py-2 text-[0.72rem] leading-5 text-amber-100"
+                  className="m-0 rounded-md border border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] px-2.5 py-2 text-[0.72rem] leading-5 text-[var(--chip-warning-ink)]"
                 >
                   {row.feature.trim() || 'This feature'} is auto-mapped from the listing. This manual value overrides the listing value in generated key features.
                 </p>
               ) : autoIncludedFeature ? (
                 <p
                   id={`key-feature-warning-${index}`}
-                  className="m-0 rounded-md border border-amber-400/35 bg-amber-500/10 px-2.5 py-2 text-[0.72rem] leading-5 text-amber-100"
+                  className="m-0 rounded-md border border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] px-2.5 py-2 text-[0.72rem] leading-5 text-[var(--chip-warning-ink)]"
                 >
                   {row.feature.trim() || 'This feature'} is auto-mapped from the listing. Add it here only when you want to override the listing value.
                 </p>

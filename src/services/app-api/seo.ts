@@ -23,6 +23,7 @@ export interface SeoPageRow {
 
 export interface SeoPageSpeedRow {
   url: string;
+  pageType: string;
   performance: number | null;
   accessibility: number | null;
   bestPractices: number | null;
@@ -32,7 +33,7 @@ export interface SeoPageSpeedRow {
   tbtMs: number | null;
   cls: number | null;
   error: string | null;
-  checkedAt: string;
+  checkedAt: string | null;
 }
 
 export interface SeoCitationCheck { question: string; mentioned: boolean; cited: boolean; sources: string[]; answer: string; error: string | null }

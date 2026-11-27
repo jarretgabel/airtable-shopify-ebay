@@ -13,16 +13,16 @@ interface OverviewCardEntry {
 }
 
 const insightToneClass = {
-  critical: 'border-red-500/30 bg-red-950/30 text-red-300',
-  warning: 'border-amber-500/30 bg-amber-950/30 text-amber-300',
-  info: 'border-blue-500/30 bg-blue-950/30 text-blue-300',
-  positive: 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300',
+  critical: 'border-[var(--chip-danger-border)] bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]',
+  warning: 'border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)]',
+  info: 'border-[var(--chip-info-border)] bg-[var(--chip-info-bg)] text-[var(--chip-info-ink)]',
+  positive: 'border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]',
 } as const;
 const insightBadgeClass = {
-  critical: 'bg-red-900/50 text-red-300',
-  warning: 'bg-amber-900/50 text-amber-300',
-  info: 'bg-blue-900/50 text-blue-300',
-  positive: 'bg-emerald-900/50 text-emerald-300',
+  critical: 'bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]',
+  warning: 'bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)]',
+  info: 'bg-[var(--chip-info-bg)] text-[var(--chip-info-ink)]',
+  positive: 'bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]',
 } as const;
 const sectionBaseClass = 'scroll-mt-32';
 const sectionHeaderClass = 'mb-4 flex items-center border-b border-[var(--line)] pb-3 pt-1';
@@ -348,7 +348,7 @@ export function DashboardInsightsSection({
       ) : null}
     </div>
   ) : (
-    <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-4 text-[0.84rem] text-emerald-200">No active alerts right now. The dashboard will surface warnings here when inventory, inquiries, or sales trends drift.</div>
+    <div className="rounded-xl border border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] px-4 py-4 text-[0.84rem] text-[var(--chip-success-ink)]">No active alerts right now. The dashboard will surface warnings here when inventory, inquiries, or sales trends drift.</div>
   );
 
   if (embedded) {

@@ -105,14 +105,14 @@ function getWorkflowStatusCell(record: AirtableRecord, fieldName: string): strin
 
 function workflowStatusClasses(status: string): string {
 	if (status === 'Approved for Publish' || status === 'Awaiting Pre-Listing Review') {
-		return 'border border-emerald-400/35 bg-emerald-500/20 text-emerald-200';
+		return 'border border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]';
 	}
 
 	if (LISTED_WORKFLOW_STATUSES.has(status)) {
-		return 'border border-sky-400/35 bg-sky-500/20 text-sky-200';
+		return 'border border-[var(--chip-info-border)] bg-[var(--chip-info-bg)] text-[var(--chip-info-ink)]';
 	}
 
-	return 'border border-slate-400/25 bg-slate-500/10 text-slate-300';
+	return 'border border-[var(--chip-neutral-border)] bg-[var(--chip-neutral-bg)] text-[var(--chip-neutral-ink)]';
 }
 
 function nextSortMode(
@@ -468,8 +468,8 @@ export function ApprovalQueueTable({
 					<span
 						className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
 							ready
-								? 'border border-emerald-400/35 bg-emerald-500/20 text-emerald-200'
-								: 'border border-rose-400/35 bg-rose-500/20 text-rose-200'
+								? 'border border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]'
+								: 'border border-[var(--chip-danger-border)] bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]'
 						}`}
 					>
 						{ready ? 'Ready' : 'Needs Fields'}
@@ -487,7 +487,7 @@ export function ApprovalQueueTable({
 						const status = getWorkflowStatusCell(record, workflowStatusFieldName);
 						return status
 							? <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${workflowStatusClasses(status)}`}>{getWorkflowStatusDisplayLabel(status)}</span>
-							: <span className="inline-flex rounded-full border border-slate-400/25 bg-slate-500/10 px-2 py-0.5 text-xs font-semibold text-slate-300">Not Set</span>;
+							: <span className="inline-flex rounded-full border border-[var(--chip-neutral-border)] bg-[var(--chip-neutral-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--chip-neutral-ink)]">Not Set</span>;
 					},
 				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
 				: []

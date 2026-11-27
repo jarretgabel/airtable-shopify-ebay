@@ -33,6 +33,7 @@ export interface SeoRunSummary {
 
 export interface SeoPageSpeedRow {
   url: string;
+  pageType: string;
   performance: number | null;
   accessibility: number | null;
   bestPractices: number | null;
@@ -42,7 +43,7 @@ export interface SeoPageSpeedRow {
   tbtMs: number | null;
   cls: number | null;
   error: string | null;
-  checkedAt: string;
+  checkedAt: string | null;
 }
 
 export interface SeoCitationCheck {
@@ -156,9 +157,18 @@ function toRun(row: Record<string, unknown>): SeoRunSummary {
 }
 
 export async function getPageSpeed(db: Queryable, site: SeoSiteId = DEFAULT_SEO_SITE): Promise<SeoPageSpeedRow[]> {
-  const result = await db.query(`SELECT * FROM seo_pagespeed WHERE strategy = 'mobile' AND url IN (SELECT url FROM seo_pages WHERE site = $1) ORDER BY performance ASC NULLS LAST, url`, [site]);
+  const result = await db.query(
+    `SELECT p.url, p.page_type, ps.performance, ps.accessibility, ps.best_practices, ps.seo,
+       ps.lcp_ms, ps.fcp_ms, ps.tbt_ms, ps.cls, ps.error, ps.checked_at
+     FROM seo_pages p
+     LEFT JOIN seo_pagespeed ps ON ps.url = p.url AND ps.strategy = 'mobile'
+     WHERE p.site = $1 AND p.status_code = 200
+     ORDER BY ps.performance ASC NULLS LAST, p.url`,
+    [site],
+  );
   return result.rows.map((row) => ({
     url: String(row.url),
+    pageType: String(row.page_type),
     performance: num(row.performance),
     accessibility: num(row.accessibility),
     bestPractices: num(row.best_practices),
@@ -168,7 +178,7 @@ export async function getPageSpeed(db: Queryable, site: SeoSiteId = DEFAULT_SEO_
     tbtMs: num(row.tbt_ms),
     cls: num(row.cls),
     error: (row.error as string | null) ?? null,
-    checkedAt: iso(row.checked_at) ?? '',
+    checkedAt: iso(row.checked_at),
   }));
 }
 
