@@ -1,87 +1,33 @@
-# Claude Code Instructions
+# CLAUDE.md
 
-## Purpose
-Keep responses and edits concise, deterministic, and cheap in tokens.
+Airtable → Shopify/eBay listing sync tool for Resolution Audio Video (RAV).
 
-## Token Budget Rules
-- Use short answers by default.
-- Prefer bullet lists over long prose.
-- Do not repeat context, logs, or requirements already stated.
-- Do not print full files unless explicitly asked.
-- Show only changed snippets or brief summaries.
-- Ask at most one clarifying question only when blocked.
+## Client and copy
+- Client RAV (billable). Log work to "RAV · Tracker" (Autotune Second Brain / Clients / RAV); don't infer client from folder name. Default role: Dev.
+- Follow the end-of-session routine in ~/.claude/CLAUDE.md.
+- Customer-facing text (listings, pages, meta, alt text): read ~/Sites/RAV-BRAND-VOICE.md first. Never invent facts/specs/quotes/years; mark unsure [CHECK]. Adam reviews copy; never publish automatically.
 
-## Code and Change Rules
-- Make the smallest safe change.
-- Preserve existing patterns, APIs, and formatting.
-- Avoid unrelated refactors.
-- Include only essential comments.
+## Layout
+- `src/` React 18 + Vite + TS + Tailwind + Zustand frontend. `aws/src/` SAM Lambda backend. Node 24 (`.nvmrc`).
+- `src/components/{domain}/`, `src/stores/{domain}/`, `src/hooks/`, `src/services/{platform}/` (split `*Config/*Request/*Mappers/*Types`). Unsure where code goes → `.github/quick-decisions.md`.
+- `scripts/` one-off data/ops scripts, run via `npm run <name>`.
 
-## Image Watermark Standard (Required)
-Apply this standard to every exported listing image unless a task says otherwise.
+## Commands
+- Setup check: `npm run onboard`. Full local stack: `npm run dev:full`.
+- Before done: `npm run typecheck && npm run lint && npm test` (`test` = vitest `test:web` + node `test:aws`); add `npm run build` for larger changes.
+- Data scripts: run `plan`/dry-run first. Never run `apply`/`--confirm` or `deploy:*` unless asked.
 
-- Text: "© Resolution Audio Video"
-- Font: Helvetica (bold)
-- Color: white (#FFFFFF)
-- Shadow: black 45% opacity, small blur
-- Opacity: 72%
-- Placement: bottom-right
-- Margin: 2.5% of image width and height
-- Scale: watermark width = 18% of image width
-- Rotation: 0 degrees
-- Consistency: same text, opacity, placement, and scale formula for all images in a batch
+## Constraints
+- Shopify and eBay listing forms stay structurally aligned; isolate channel differences in small helpers.
+- Read env via `src/config/runtimeEnv.ts`. Secrets stay in backend/`.env.local`, never in `public/runtime-config.json` or the frontend build.
+- Tailwind only; no new global CSS.
+- Tests in `tests/unit/` mirroring `src/` or `aws/src/`, named `*.test.ts(x)`.
+- Listing images (watermark, filenames, alt text): follow `docs/IMAGE_STANDARDS.md`.
 
-## Image File Naming Standard (Required)
-Use lowercase kebab-case and ASCII only.
+## Issues and work log
+- File an issue for major features/plans and any deferred work (not small fixes; not Drive Action Items):
+  `node --env-file=.env.local --import tsx scripts/create-issue.ts --kind feature|bug|question --title "..." --description "..." --priority low|normal|high|urgent --area "..."` (or `--file items.json`). Writes to staging DB; cite the issue number.
+- After each session, update the day's row in `docs/WORK_LOG.md` (summary + hours). New row only if none for the date; never invent work. Hours: user's number, else estimate from commits (<2h apart = one session, first-to-last + 30 min, round to 0.25h) prefixed `~`.
 
-Pattern:
-brand-model-product-type-key-detail.jpg
-
-Rules:
-- Allowed chars: a-z, 0-9, hyphen
-- No spaces, underscores, company name, or extra punctuation
-- Strip duplicate hyphens
-- Brand and model must come first
-- Keep filenames 5-10 words max
-- Be clear, not clever
-- No random numbers, camera names, or version suffixes
-
-Examples:
-- mcintosh-mc275-tube-amplifier-vintage-serviced.jpg
-- bowers-wilkins-802d3-speakers-pair-walnut.jpg
-
-Multiple image structure:
-- Hero image: brand-model-product-type.jpg
-- Additional images: brand-model-key-detail.jpg
-- Keep brand-model prefix identical across all images for the same product
-
-Optional descriptor (use one only, when relevant):
-- mint, serviced, restored, pair, black, walnut, rare, limited
-
-Prohibited examples:
-- IMG_4829.jpg
-- final-edit-v2.jpg
-- amp1.jpg
-- mcintosh-mc275-resolutionav.jpg
-
-Alt text requirement:
-- Every uploaded product image must include alt text
-- Format: Brand Model + product type + key detail (+ optional company text)
-
-## Validation Checklist
-Before finishing image-related tasks, verify:
-- Watermark matches standard exactly.
-- Filename matches SOP pattern and core rules exactly.
-- Brand-model prefix is consistent across the full image set.
-- No collisions in target folder.
-- Output count matches source count.
-
-## Issue Tracking
-- File an issue in the Issues tracker for major feature changes, plans, and adjustments (not small fixes). Also file deferred or leftover work so it isn't lost in chat.
-- Command: `node --env-file=.env.local --import tsx scripts/create-issue.ts --kind feature|bug|question --title "..." --description "..." --priority low|normal|high|urgent --area "..."` (or `--file items.json`).
-- It writes to the database in `.env.local` (staging); mention the issue number in the reply.
-
-## Work Log
-- After each work session, update the day's row in docs/WORK_LOG.md: a short summary of the major things done, and hours.
-- Hours: use the user's number if given; otherwise estimate from commit timestamps (sessions = commits <2h apart, first-to-last + 30 min, rounded to 0.25h) and mark with `~`.
-- Add a new row only when the date has none; never invent work that was not done.
+## More
+- `docs/architecture-conventions.md`, `docs/GOTCHAS_AND_FAQ.md`, `docs/ARCHITECTURE_AND_DATA_FLOW.md`.
