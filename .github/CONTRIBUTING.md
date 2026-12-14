@@ -7,9 +7,8 @@ This project uses a strict implementation baseline so the app remains visually c
 
 ## Required UI and Theme Rules
 - Use Tailwind CSS v4 utility classes for styling changes.
-- Keep dark mode as the default theme across all screens/components.
-- Do not introduce light-theme variants unless explicitly requested.
-- Do not add component-scoped global CSS in src/App.css.
+- Supports light and dark themes (Settings → Appearance; default follows the system). Use the CSS variables in `src/index.css` and check both.
+- Do not add new global CSS.
 - Preserve responsive behavior at small, medium, and large breakpoints.
 
 ## Architecture and Behavior Rules
@@ -24,7 +23,7 @@ This project uses a strict implementation baseline so the app remains visually c
 ## Accessibility Requirements
 - Preserve semantic elements and labels.
 - Keep keyboard interaction and focus-visible behavior for all controls.
-- Maintain readable contrast in dark mode.
+- Maintain readable contrast in both light and dark themes.
 
 ## Validation Before Merge
 1. Run npm run build.

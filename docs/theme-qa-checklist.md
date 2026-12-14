@@ -4,8 +4,8 @@ Use this checklist for every UI change that touches layout, color, controls, ove
 
 ## Core Behavior
 
-- Theme toggle appears in the top header next to notifications.
-- Toggle switches between dark and light immediately (no reload).
+- Appearance setting is in Settings, with System, Light and Dark options.
+- Changing it switches the theme immediately (no reload); System follows the device setting.
 - Preference persists per user session and across reloads (session/local storage fallback).
 - Logging out and switching users does not leak one user's theme preference to another user's key.
 

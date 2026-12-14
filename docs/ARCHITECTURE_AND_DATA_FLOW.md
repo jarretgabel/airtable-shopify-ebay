@@ -6,14 +6,13 @@ Below are Mermaid diagrams illustrating the high-level architecture and data flo
 
 ```mermaid
 graph TD
-    A[Frontend (React)] -->|REST| B(Airtable API)
-    A -->|REST| C(Shopify API)
-    A -->|REST| D(eBay API)
-    A -->|Webhooks| E(Node.js/Express Backend)
-    E -->|DB| F[(SQLite/PostgreSQL)]
-    E -->|Sync| B
-    E -->|Sync| C
-    E -->|Sync| D
+    A[React frontend] -->|/api| E[AWS Lambda backend]
+    E --> B[Airtable API]
+    E --> C[Shopify API]
+    E --> D[eBay API]
+    E --> F[(PostgreSQL)]
+    C -->|Webhooks| E
+    D -->|Webhooks| E
 ```
 
 ## Workflow Image Metadata Flow

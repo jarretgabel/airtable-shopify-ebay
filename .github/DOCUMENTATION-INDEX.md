@@ -164,14 +164,7 @@ Welcome to the Airtable-Shopify-eBay project documentation! This index will help
 **When to use:** Refactoring code or ensuring you don't break existing contracts. Focus on what NOT to change.
 
 ### [UI Style Rules](./ui-style-rules.md)
-**What it covers:** Tailwind v4 standards, dark mode defaults, responsive design, accessibility standards.
-
-**Sections:**
-- Visual Direction (dark mode, high-contrast aesthetic)
-- Tailwind v4 Standards
-- Interaction Standards
-- Responsive Standards
-- Accessibility Standards
+**What it covers:** Pointer to the UI patterns in [PROJECT_REFERENCE_SUMMARY.md](../docs/PROJECT_REFERENCE_SUMMARY.md) (Tailwind v4, light and dark themes, responsive design, accessibility).
 
 **When to use:** Building or styling UI components.
 
@@ -225,8 +218,8 @@ Use this matrix to find the right doc for your task:
 | Where are the local inventory-processing forms documented? | [Inventory Processing Forms](../docs/forms/README.md) | Full overview and per-form instruction docs |
 | What checklist before posting a PR? | [Code Review Checklist](./code-review-checklist.md) | Full checklist |
 | Where's the decision flowchart? | [Quick Decisions](./quick-decisions.md) | [Decision flowcharts](./quick-decisions.md) |
-| What Tailwind standards apply? | [UI Style Rules](./ui-style-rules.md) | [Tailwind v4 Standards](./ui-style-rules.md#tailwind-v4-standards) |
-| Dark mode or light mode? | [UI Style Rules](./ui-style-rules.md) | [Visual Direction](./ui-style-rules.md#visual-direction) |
+| What Tailwind standards apply? | [Project Reference Summary](../docs/PROJECT_REFERENCE_SUMMARY.md) | UI/UX patterns |
+| Dark mode or light mode? | [Project Reference Summary](../docs/PROJECT_REFERENCE_SUMMARY.md) | Both; default follows the system |
 | Is my change accessible? | [Code Review Checklist](./code-review-checklist.md) | [Accessibility](#ui--styling) |
 | Is my component keyboard-navigable? | [Architecture Conventions](../docs/architecture-conventions.md) | [Accessibility](../docs/architecture-conventions.md#accessibility) |
 | Should I refactor or add features? | [Engineering Rules](./engineering-rules.md) | [Refactor Safety](./engineering-rules.md#refactor-safety) |

@@ -26,7 +26,7 @@ jobs:
           git diff --name-only origin/${{ github.base_ref }} > changed_files.txt
           cat changed_files.txt
           # If any core doc/instruction file changed, PROJECT_REFERENCE_SUMMARY.md must also be changed
-          if grep -E 'docs/(architecture-conventions|forms/|used-gear-workflow/|migrations/|PROJECT_REFERENCE_SUMMARY)\\.md|.github/(copilot-instructions|engineering-rules|code-review-checklist|CONTRIBUTING)\\.md|src/services/userGuideContent\\.ts|src/components/tabs/workflowGuideContent\\.ts' changed_files.txt; then
+          if grep -E 'docs/(architecture-conventions|PROJECT_REFERENCE_SUMMARY)\.md|docs/(forms|used-gear-workflow|migrations)/.*\.md|\.github/(copilot-instructions|engineering-rules|code-review-checklist|CONTRIBUTING)\.md|src/services/userGuideContent\.ts|src/components/tabs/workflowGuideContent\.ts' changed_files.txt; then
             if ! grep -q 'docs/PROJECT_REFERENCE_SUMMARY.md' changed_files.txt; then
               echo 'ERROR: You must update docs/PROJECT_REFERENCE_SUMMARY.md when changing architecture, workflow, or instruction files.'
               exit 1

@@ -34,11 +34,11 @@
 - Components are focused and orchestration-centric; reusable UI blocks in `src/components/app` or `src/components/tabs`.
 - Tailwind CSS v4 for all styling; no component-scoped global CSS.
 - Shared class constants and helpers reused before introducing new patterns.
-- Mobile-first responsive design, dark mode by default.
+- Mobile-first responsive design. Light and dark themes (Settings → Appearance; default follows the system).
 - Semantic pills and inline notices use the `--chip-success-*`, `--chip-info-*`, `--chip-warning-*`, `--chip-danger-*`, and `--chip-neutral-*` tokens from `src/index.css`; do not use dark-only text colors such as `text-emerald-200` or `text-amber-100` on surfaces that also render in light mode.
 
 ### State Management
-- React Hooks and Context API for most state; Zustand or Redux for complex state.
+- `useState` and hooks for local state; Zustand for shared or complex state; Context for app-level wiring.
 - Shared state surfaces for workflow, listing, and approval context.
 
 ### File Structure
@@ -206,7 +206,7 @@
 - Airtable field names and payload transforms in service files.
 - Select options loaded from Airtable table metadata at runtime.
 - Images uploaded to `Images` field after record creation.
-- Shared validation and error handling in `utils/validators.ts`.
+- Validation and error handling live beside each form service and in the backend (`aws/src/store/fieldValidation.ts`, providers).
 
 ## 7. Error Handling, Logging, and Activity Tracking
 - Graceful degradation and retry logic for sync jobs.
@@ -218,7 +218,7 @@
 - Unit tests for sync logic, integration tests for platform connections.
 - Unit tests named `*.test.ts(x)` and live under `tests/unit/`.
 - CI must pass typecheck, lint, test, and build before merge.
-- Use SQLite for dev, PostgreSQL for production.
+- PostgreSQL (`pg`) is the app database; Airtable remains a data source.
 - API keys encrypted in env vars; HTTPS for all API comms.
 - Rate limiting awareness and background job queues for heavy syncs.
 

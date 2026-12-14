@@ -45,3 +45,7 @@ aws/.local-api-build
 
 # Local Airtable snapshots (contain real customer data)
 backups/
+
+# Personal agent instructions
+CLAUDE.local.md
+docs/WORK_LOG.local.md

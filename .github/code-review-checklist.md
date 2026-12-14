@@ -100,14 +100,14 @@ Use this checklist for pull request reviews and self-review before posting PRs. 
 
 ### Tailwind CSS v4
 - [ ] Styling done exclusively with Tailwind utility classes
-- [ ] No new component-scoped global CSS in `src/App.css` or other CSS files
+- [ ] No new global CSS
 - [ ] Repeated class patterns extracted to constants (`buttonClass`, `inputClass`, etc.)
 - [ ] Responsive prefixes correct (`sm:`, `md:`, `lg:` for mobile-first)
 - [ ] Design tokens used for colors (`--ink`, `--muted`, `--panel`, `--line`, `--accent`)
 - [ ] No hardcoded colors; use CSS vars or Tailwind design tokens
 
-### Dark Mode
-- [ ] Dark mode is default theme (no light-mode variants unless explicitly requested)
+### Light and Dark Themes
+- [ ] Works in both themes (default follows the system setting)
 - [ ] Contrast maintained for readability (text on backgrounds meets AA standards)
 - [ ] Focus states visible and styled (blue borders, not removed)
 - [ ] Hover states included for interactive controls
@@ -179,7 +179,7 @@ Use this checklist for pull request reviews and self-review before posting PRs. 
 ### Manual Testing
 - [ ] Changes tested locally at desktop breakpoint
 - [ ] Changes tested at mobile breakpoint
-- [ ] Dark mode verified (default theme)
+- [ ] Light and dark themes verified
 - [ ] Keyboard navigation works (Tab through controls)
 - [ ] Focus visible on all interactive elements
 - [ ] Print/export still works (if print flow exists)
@@ -243,7 +243,7 @@ Before posting:
 **Standard Review (15-30 min):**
 - + Type safety, props, state management
 - + Error handling, null checks
-- + Tailwind styling, dark mode, accessibility
+- + Tailwind styling, light and dark themes, accessibility
 
 **Thorough Review (30+ min):**
 - + Data flow, recomputation, selectors
