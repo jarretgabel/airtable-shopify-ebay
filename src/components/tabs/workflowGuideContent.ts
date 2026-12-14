@@ -625,19 +625,6 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     ],
   },
   {
-    title: 'Market Prices',
-    pages: ['market'],
-    summary: 'Market Prices is the research page for HiFiShark lookup and price context.',
-    modules: [
-      'Model slug search: direct HiFiShark lookup by slug.',
-      'Market listings table: comparable listing source, country, price, and age.',
-    ],
-    workflows: [
-      'Use it when pricing or market context is needed before or during Listings review.',
-      'Treat it as research support, not as the authoritative workflow or listing record.',
-    ],
-  },
-  {
     title: 'User Management',
     pages: ['users'],
     summary: 'User Management is the admin page for account provisioning, role access, and workflow alert defaults.',
@@ -841,7 +828,6 @@ const ROLE_START_POINTS: Record<UserRole, RoleStartPoint[]> = {
   developer: [
     { page: 'dashboard', title: 'Start with the app map', detail: 'Open Dashboard when you need the fastest read on which operational surface or backlog is relevant to the code you are changing.' },
     { page: 'workflow-guide', title: 'Use the guide as glossary', detail: 'Open User Guide when you need plain-language workflow context for a label, route, or role-specific behavior.' },
-    { page: 'market', title: 'Use research support here', detail: 'Open Market Prices when you are tracing pricing support or external market context behavior.' },
   ],
 };
 
