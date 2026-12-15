@@ -121,6 +121,26 @@ describe('buildAppFrameNavTabs', () => {
     expect(result.postPublishNavTabs).toEqual([]);
   });
 
+  it('lists the intake API test page under Intake when it is visible', () => {
+    const navigateToTab = vi.fn();
+    const result = buildAppFrameNavTabs({
+      visibleTabs: ['dashboard', 'manual-intake', 'trash-review', 'intake-api-test', 'settings'],
+      activeTab: 'intake-api-test',
+      exportingPdf: false,
+      workflowInventoryBadgeCount: 0,
+      listingsBadgeCount: 0,
+      navigateToTab,
+      navigateToUsersList: vi.fn(),
+    });
+
+    const testTab = result.intakeNavTabs.find((tab) => tab.key === 'intake-api-test');
+    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['manual-intake', 'trash-review', 'intake-api-test']);
+    expect(testTab).toEqual(expect.objectContaining({ label: 'Intake API Test', active: true }));
+    expect(result.tabs.find((tab) => tab.key === 'intake-api-test')).toBeUndefined();
+    testTab?.onClick();
+    expect(navigateToTab).toHaveBeenCalledWith('intake-api-test');
+  });
+
   it('shows listing-phase work volume on the listings tab badge', () => {
     const result = buildAppFrameNavTabs({
       visibleTabs: ['dashboard', 'inventory', 'listings', 'shopify', 'ebay'],

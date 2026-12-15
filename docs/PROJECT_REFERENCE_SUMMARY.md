@@ -155,6 +155,7 @@
 ### Workflow Surfaces
 - Intake > Processing > Listings > Post-Publish > Archive.
 - Utility pages: User Guide, Market Research, JotForm, Image Lab, Settings, Notifications, User Management.
+- Intake: the JotForm webhook (`/api/hooks/jotform/submissions/{formId}`) and the intake API (`POST /api/intake/submissions`, key `INTAKE_API_KEY`) share one mapper and save path. See `docs/used-gear-workflow/intake-api.md`.
 
 ### Workflow Advancement
 - Intake leaves Parking Lot after qualification decision and notes.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppPage } from '@/auth/pages';
+import { ASSIGNABLE_PAGES } from '@/auth/pages';
 import { getRoleDefaultPages, normalizeRolePages } from '@/auth/roleAccess';
 import { USER_ROLE_OPTIONS } from '@/stores/auth/authTypes';
 
@@ -42,6 +43,15 @@ describe('roleAccess', () => {
   it('gives admin every page the retired processor role had', () => {
     expect(getRoleDefaultPages('admin')).toEqual(expect.arrayContaining(RETIRED_PROCESSOR_PAGES));
     expect(normalizeRolePages([], 'admin')).toEqual(expect.arrayContaining(RETIRED_PROCESSOR_PAGES));
+  });
+
+  it('limits the intake API test page to developers', () => {
+    expect(getRoleDefaultPages('developer')).toContain('intake-api-test');
+    expect(normalizeRolePages([], 'developer')).toContain('intake-api-test');
+    for (const role of ['admin', 'owner', 'tester', 'photographer'] as const) {
+      expect(normalizeRolePages(['intake-api-test'], role)).not.toContain('intake-api-test');
+    }
+    expect(ASSIGNABLE_PAGES).not.toContain('intake-api-test');
   });
 
   it('no longer offers a processor role', () => {

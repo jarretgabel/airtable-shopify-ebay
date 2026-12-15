@@ -12,6 +12,7 @@ export const APP_PAGES = [
   'create-intake-item',
   'jotform',
   'jotform-audit',
+  'intake-api-test',
   'parking-lot',
   'trash-review',
   'inventory',
@@ -53,6 +54,8 @@ export const PAGE_DEFINITIONS: Record<AppPage, PageDefinition> = {
   'create-intake-item': { label: 'Create Intake Item', path: '/create-intake-item' },
   jotform: { label: 'JotForm', path: '/jotform' },
   'jotform-audit': { label: 'JotForm Audit', path: '/jotform-audit' },
+  // Developer-only test form for the intake submission API.
+  'intake-api-test': { label: 'Intake API Test', path: '/intake-api-test' },
   inventory: { label: 'Workflow Hub', path: '/workflow-hub' },
   listings: { label: 'Listings', path: '/listings' },
   'post-publish': { label: 'Post-Publish', path: '/post-publish' },
@@ -72,4 +75,4 @@ export const PAGE_DEFINITIONS: Record<AppPage, PageDefinition> = {
   users: { label: 'User Management', path: '/account/users', adminOnly: true },
 };
 
-export const ASSIGNABLE_PAGES: AppPage[] = APP_PAGES.filter((page) => page !== 'users' && page !== 'workflow-guide-editor' && page !== 'settings' && page !== 'notifications' && page !== 'testing' && page !== 'photos');
+export const ASSIGNABLE_PAGES: AppPage[] = APP_PAGES.filter((page) => page !== 'users' && page !== 'intake-api-test' && page !== 'workflow-guide-editor' && page !== 'settings' && page !== 'notifications' && page !== 'testing' && page !== 'photos');

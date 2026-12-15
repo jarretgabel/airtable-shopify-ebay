@@ -29,6 +29,7 @@ const DEVELOPER_PAGES: AppPage[] = [
   'ebay',
   'jotform',
   'jotform-audit',
+  'intake-api-test',
   'market',
   'settings',
   'notifications',
