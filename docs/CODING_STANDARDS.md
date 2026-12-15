@@ -22,6 +22,7 @@ Additions to `CLAUDE.md`. If an older doc conflicts with these or with the code,
 
 ## Git
 - Never commit or push to `main`. Branch from updated `main`: `feat|fix|chore|docs/<short-name>`, one task each.
+- Before editing, check the current branch; if it isn't for this task (or is `main`), create a new branch from updated `main` first.
 - Small commits, imperative subjects. Update by merging `origin/main`; no force-push during review.
 - Before pushing: the `CLAUDE.md` checks, `npm --prefix aws run typecheck`, `npm run build`.
 - Open a PR with the template; note screenshots, new dependencies, env vars, migrations and manual steps. Jarret reviews and squash-merges.
