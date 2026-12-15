@@ -99,7 +99,7 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
         ? await submitTestingForm(merged as TestingFormValues, draft.recordId, options)
         : await submitPhotosForm(merged as PhotosFormValues, draft.recordId, options);
       const verb = intent === 'complete' ? 'Completed' : 'Saved';
-      onDone(`${verb} ${stage === 'testing' ? 'testing' : 'photography'} for ${loaded.data.itemTitle}. [Open it](/workflow-hub/${encodeURIComponent(result.recordId)})`);
+      onDone(`${verb} ${stage === 'testing' ? 'testing' : 'photography'} for ${loaded.data.itemTitle}. [Open it](/${stage === 'testing' ? 'testing' : 'photography'}/${encodeURIComponent(result.recordId)})`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save.');
     } finally {

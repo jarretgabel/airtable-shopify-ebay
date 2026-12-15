@@ -50,6 +50,11 @@ function requireAdmin(user: AuthenticatedUser): void {
   });
 }
 
+function isConfiguredRecordsListPath(event: APIGatewayProxyEventV2): boolean {
+  const path = event.rawPath || event.requestContext?.http?.path || '';
+  return path.replace(/\/+$/, '') === '/api/airtable/configured-records';
+}
+
 function resolveAirtableRequirement(event: APIGatewayProxyEventV2): RouteAccessRequirement {
   const source = event.pathParameters?.source || event.queryStringParameters?.source || '';
   switch (source.trim()) {
@@ -58,6 +63,12 @@ function resolveAirtableRequirement(event: APIGatewayProxyEventV2): RouteAccessR
     case 'user-guide':
       return { adminOnly: true, anyPage: ['workflow-guide-editor'] };
     case 'inventory-directory':
+      // Listing every row is the Workflow Hub directory, so only Workflow Hub users may do it.
+      // Testing and Photos still read and save single records through this source.
+      if (isConfiguredRecordsListPath(event)) {
+        return { anyPage: ['inventory'] };
+      }
+      return { anyPage: WORKFLOW_ACCESS_PAGES };
     case 'used-gear-workflow':
       return { anyPage: WORKFLOW_ACCESS_PAGES };
     case 'approval-ebay':
