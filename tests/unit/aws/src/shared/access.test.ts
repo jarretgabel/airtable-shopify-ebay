@@ -81,6 +81,22 @@ test('non-user Airtable configured routes keep page-based access rules', () => {
   assert.deepEqual(usedGearRequirement.anyPage, ['manual-intake', 'inventory', 'parking-lot', 'trash-review', 'testing-queue', 'photography-queue', 'testing', 'photos']);
 });
 
+test('Workflow Hub directory listing needs the Workflow Hub page', () => {
+  const listRequirement = resolveRouteAccessRequirement(createEvent({
+    rawPath: '/api/airtable/configured-records',
+    queryStringParameters: { source: 'inventory-directory' },
+  }));
+  const recordRequirement = resolveRouteAccessRequirement(createEvent({
+    rawPath: '/api/airtable/configured-records/inventory-directory/rec123',
+    pathParameters: { source: 'inventory-directory', recordId: 'rec123' },
+  }));
+
+  assert.deepEqual(listRequirement.anyPage, ['inventory']);
+  // Testing and Photos still open single records through this source.
+  assert.ok(recordRequirement.anyPage?.includes('testing'));
+  assert.ok(recordRequirement.anyPage?.includes('photos'));
+});
+
 test('airtable listings route uses inventory access', () => {
   const listingsRequirement = resolveRouteAccessRequirement(createEvent({
     rawPath: '/api/airtable/listings',
