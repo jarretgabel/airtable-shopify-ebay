@@ -214,6 +214,11 @@ async function findExistingSubmissionRecord(
 
 // Shared save path for every intake source (JotForm webhook, intake API): creates new rows,
 // refreshes rows still in Pending Review, and skips rows that have moved on.
+export interface SaveWorkflowIntakeOptions {
+  // Public intake never updates rows: IDs are server-generated, so skip the lookup entirely.
+  createOnly?: boolean;
+}
+
 export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDependencies = {}) {
   const listRecords = dependencies.getConfiguredRecords ?? getConfiguredRecords;
   const createRecord = dependencies.createConfiguredRecord ?? createConfiguredRecord;
@@ -222,11 +227,12 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
 
   return async function saveWorkflowIntakeItems(
     items: NormalizedJotFormWorkflowItem[],
+    options: SaveWorkflowIntakeOptions = {},
   ): Promise<JotFormWorkflowIngestItemResult[]> {
     const results: JotFormWorkflowIngestItemResult[] = [];
 
     for (const item of items) {
-      const existingRecord = await findExistingSubmissionRecord(item.submissionId, listRecords);
+      const existingRecord = options.createOnly ? null : await findExistingSubmissionRecord(item.submissionId, listRecords);
 
       if (!existingRecord) {
         const createdRecord = await createRecord('used-gear-workflow', item.airtableFields, { typecast: true });
@@ -317,6 +323,7 @@ export function createIngestJotFormFieldsSubmission(dependencies: WorkflowIngest
 
   return async function ingestJotFormFieldsSubmission(
     submission: JotFormSubmission,
+    options: SaveWorkflowIntakeOptions = {},
   ): Promise<JotFormWorkflowIngestResult> {
     const items = mapJotFormSubmissionToWorkflowItems(submission);
     if (items.length === 0) {
@@ -330,7 +337,7 @@ export function createIngestJotFormFieldsSubmission(dependencies: WorkflowIngest
     return {
       formId: submission.form_id,
       submissionId: submission.id,
-      items: await saveItems(items),
+      items: await saveItems(items, options),
     };
   };
 }

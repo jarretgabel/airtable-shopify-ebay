@@ -5,7 +5,7 @@ import {
   JOTFORM_ITEM_SLOT_FIELD_NAMES,
   JOTFORM_PICTURE_FIELD_NAMES,
   JOTFORM_SHARED_FIELD_NAMES,
-} from './workflowIngestMapper.js';
+} from '../../shared/contracts/jotformIntakeFields.js';
 
 // Intake API submissions are stored with this prefix so they never collide with real JotForm IDs.
 export const API_INTAKE_SUBMISSION_PREFIX = 'api-';

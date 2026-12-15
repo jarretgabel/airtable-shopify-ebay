@@ -21,8 +21,8 @@ Send the key in `X-Intake-Api-Key: <key>` (or `Authorization: Bearer <key>`). Th
 (SAM parameter `IntakeApiKey`). It's empty by default, and while it's empty the endpoint returns
 `503 INTAKE_API_NOT_CONFIGURED`. The key is never read from the query string.
 
-The key is a server-to-server secret. Don't put it in a browser form. A public custom form should post to
-something server-side that adds the key, or this endpoint needs bot protection before it's opened up.
+The key is a server-to-server secret. Don't put it in a browser form. The stereobuyers.com form uses the
+public route below instead.
 
 ## Request
 
@@ -93,15 +93,113 @@ Item fields, one set per slot. A slot is saved only when its brand or model has 
 | 9 | `brand` | `model` | `cosmeticCondition` | `anyIssues178` | `pictures` | `originalOwner173` | `originalPackaging` | `exposureTo176` |
 | 10 | `typeA13` | `typeA15` | `typeA26` | `anyIssues` | `fileUpload` | `typeA23` | `originalOwner` | `typeA28` |
 
-The source of truth is `ITEM_SLOTS` in `aws/src/providers/jotform/workflowIngestMapper.ts`.
+The source of truth is `JOTFORM_ITEM_SLOTS` in `aws/src/shared/contracts/jotformIntakeFields.ts`.
+
+## Public route for stereobuyers.com
+
+`POST /api/intake/public-submissions` is for the public form on stereobuyers.com, a static Astro site.
+A browser can't keep a key secret, so this route doesn't use one. It's protected in layers instead:
+
+| Layer | Where | What it does |
+| --- | --- | --- |
+| Same-origin path | stereobuyers.com CloudFront | The form posts to `stereobuyers.com/api/intake/public-submissions`; CloudFront forwards it to the API |
+| Origin secret header | CloudFront → our Lambda | CloudFront adds `x-intake-origin-secret`; calls straight to the API Gateway URL (skipping WAF) get 403 |
+| WAF rate rule | stereobuyers.com CloudFront | 30 POSTs per IP per 10 minutes on that path |
+| WAF bot check | stereobuyers.com CloudFront | The page loads AWS WAF's JavaScript integration; submissions without a valid token are challenged |
+| Origin check | Lambda | `Origin` must be in `INTAKE_PUBLIC_ALLOWED_ORIGINS` |
+| Size cap | Lambda | 64 KB body |
+| Bot traps | Lambda | A filled-in `website` honeypot, or a form sent under 3 seconds (or over 24 hours) after loading, gets a normal-looking success but isn't saved |
+| Rate limits | Lambda + Postgres | Per IP 10/hour and 30/day, per email 6/day; alert at 30/hour site-wide, pause at 300/hour |
+| Create-only, server IDs | Lambda | `submissionId` from the client is ignored; existing rows are never updated |
+| No photos yet | Lambda | Picture fields are rejected until uploads go through our own S3 bucket |
+| Route throttle | API Gateway | 5 requests/second, bursts of 20: a hard cost ceiling |
+| Off switch | Lambda | `INTAKE_PUBLIC_ENABLED` must be `true` |
+
+The rate limiter fails open: if Postgres can't be reached, submissions go through (WAF and the route throttle
+still apply) and the error is logged. IPs and emails are stored only as keyed hashes in
+`intake_public_events`, and rows older than 2 days are deleted.
+
+### Settings
+
+| Env var (SAM parameter) | Notes |
+| --- | --- |
+| `INTAKE_PUBLIC_ENABLED` (`IntakePublicEnabled`) | `false` by default |
+| `INTAKE_PUBLIC_ORIGIN_SECRET` (`IntakePublicOriginSecret`) | Random value shared with CloudFront, for example `openssl rand -hex 32`. Also keys the IP/email hashes |
+| `INTAKE_PUBLIC_ALLOWED_ORIGINS` (`IntakePublicAllowedOrigins`) | `https://www.stereobuyers.com,https://stereobuyers.com` |
+| `INTAKE_PUBLIC_RATE_LIMITS` (`IntakePublicRateLimits`) | Optional, e.g. `ipHour=10,ipDay=30,emailDay=6,alertHour=30,pauseHour=300`. `0` turns a limit off |
+| `INTAKE_ALERT_EMAIL` (`IntakeAlertEmail`) | Volume alerts via SES; falls back to `SALE_ALERT_EMAIL` |
+
+The route is off unless it's enabled and both the secret and the allowed origins are set.
+
+### Request from the Astro form
+
+```json
+{
+  "startedAt": 1765750000000,
+  "website": "",
+  "fields": { "name": "Pat Seller", "email": "pat@example.com", "brand243": "McIntosh", "model244": "MC275" }
+}
+```
+
+- `startedAt`: `Date.now()` when the form was shown. Required.
+- `website`: a hidden input real people never see or fill in (keep it out of tab order and screen readers with
+  `tabindex="-1"` and `aria-hidden="true"` on its wrapper).
+- `fields`: the same JotForm field names as the keyed route. No picture fields yet.
+- Send it with AWS WAF's `AwsWafIntegration.fetch` (not plain `fetch`) so the bot-check token is attached.
+- Disable the submit button after the first click.
+
+Responses:
+
+| Status | Body | Show the seller |
+| --- | --- | --- |
+| 200 | `{ "received": true, "reference": "api-…" }` | Thank-you message (the reference helps with support) |
+| 400 / 413 | `{ "message": "…", "code": "…" }` | `message` |
+| 429 / 503 | `{ "message": "…", "code": "INTAKE_RATE_LIMITED" / "INTAKE_BUSY" / "INTAKE_PUBLIC_DISABLED" }` | `message` (already friendly, with a call/email fallback) |
+| Other | | A generic "please try again, or call or email us" |
+
+### CloudFront and WAF setup (stereobuyers.com distribution)
+
+1. **Origin:** the API Gateway domain (`<api-id>.execute-api.us-east-1.amazonaws.com`), HTTPS only, with the
+   custom origin header `x-intake-origin-secret: <INTAKE_PUBLIC_ORIGIN_SECRET>`.
+2. **Behavior:** path pattern `/api/intake/public-submissions` only (not `/api/*`), allowed methods including
+   POST, cache policy `CachingDisabled`, and an origin request policy that forwards the `Origin`, `Content-Type`
+   and `CloudFront-Viewer-Address` headers but not `Host`.
+3. **WAF web ACL** (CloudFront scope, created in us-east-1) on that distribution, with two rules scoped to
+   POST requests to that path:
+   - Rate-based rule: aggregate by IP, evaluation window 600 seconds, limit 30, action Block.
+   - Bot check: action Challenge. Add the JavaScript integration script from the WAF console (Application
+     integration) to the form page's `<head>`.
+   Keep CAPTCHA off unless bots get past the challenge.
+
+### Rollout
+
+1. Deploy with `IntakePublicEnabled=false` and run the database migration (`npm --prefix aws run db:migrate`)
+   to create `intake_public_events`.
+2. Set the origin secret and allowed origins.
+3. Set up the CloudFront behavior and WAF rules above.
+4. Build the Astro form against the request format above.
+5. Set `IntakePublicEnabled=true`, send a real test submission, and trash it from Pending Review.
 
 ## Not done yet
 
+- Photo uploads: short-lived S3 upload links for the form, then allow picture fields on the public route only
+  when the URLs point at our own bucket.
 - Rows are saved with Workflow Source `JotForm`, so existing views and filters show them unchanged. Rename the
   source when JotForm goes away.
-- Image upload for a custom form. The API takes image URLs only, so a custom form needs somewhere to upload
-  photos first, such as presigned S3 uploads.
-- Bot protection, if the endpoint will be called straight from a public browser form.
+
+## Developer test form
+
+Developer accounts see an **Intake API Test** section at the bottom of Account Settings. It sends the same body
+through `POST /api/intake/test-submissions`, which uses the signed-in session (developer role only) instead of
+the API key, then runs the same mapping and save code.
+
+- **Preview mapping** shows the workflow fields each item would get, without saving.
+- **Save to workflow** creates real Pending Review rows and links to the group. Trash test rows when you're done.
+- Reuse a submission ID to check that a resend updates the same rows.
+- The request body and a curl command for the public endpoint are under the form.
+
+Slot and seller field names live in `aws/src/shared/contracts/jotformIntakeFields.ts`, shared by the mapper
+and the form.
 
 ## Try it locally
 

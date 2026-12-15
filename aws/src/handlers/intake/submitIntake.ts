@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { buildSubmissionFromIntakeFields } from '../../providers/jotform/fieldSubmission.js';
 import { createIngestJotFormFieldsSubmission } from '../../providers/jotform/workflowIngest.js';
@@ -6,11 +5,7 @@ import { getStatusCode, HttpError, toApiErrorBody } from '../../shared/errors.js
 import { getRequestOrigin, jsonError, jsonOk, requireJsonBody } from '../../shared/http.js';
 import { logError, logInfo } from '../../shared/logging.js';
 import { getOptionalSecret } from '../../shared/secrets.js';
-
-function readHeader(event: APIGatewayProxyEventV2, name: string): string {
-  const match = Object.entries(event.headers || {}).find(([key]) => key.toLowerCase() === name);
-  return match?.[1]?.trim() || '';
-}
+import { readHeader, secretsMatch } from './intakeRequest.js';
 
 function readProvidedKey(event: APIGatewayProxyEventV2): string {
   const headerKey = readHeader(event, 'x-intake-api-key');
@@ -20,12 +15,6 @@ function readProvidedKey(event: APIGatewayProxyEventV2): string {
 
   const authorization = readHeader(event, 'authorization');
   return authorization.toLowerCase().startsWith('bearer ') ? authorization.slice(7).trim() : '';
-}
-
-function keysMatch(provided: string, expected: string): boolean {
-  // Hash first so the comparison is constant-time regardless of length.
-  const digest = (value: string) => createHash('sha256').update(value).digest();
-  return timingSafeEqual(digest(provided), digest(expected));
 }
 
 // The key is never accepted in the query string, so it can't end up in access logs.
@@ -40,7 +29,7 @@ export function requireIntakeApiKey(event: APIGatewayProxyEventV2): void {
   }
 
   const provided = readProvidedKey(event);
-  if (!provided || !keysMatch(provided, expected)) {
+  if (!provided || !secretsMatch(provided, expected)) {
     throw new HttpError(403, 'Invalid intake API key.', {
       service: 'intake',
       code: 'INTAKE_API_FORBIDDEN',

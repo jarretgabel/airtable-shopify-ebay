@@ -42,6 +42,7 @@ const JotformTab = lazy(async () => ({ default: (await import('@/components/tabs
 const MarketTab = lazy(async () => ({ default: (await import('@/components/tabs/MarketTab')).MarketTab }));
 const PhotosFormTab = lazy(async () => ({ default: (await import('@/components/tabs/PhotosFormTab')).PhotosFormTab }));
 const TestingFormTab = lazy(async () => ({ default: (await import('@/components/tabs/TestingFormTab')).TestingFormTab }));
+const IntakeApiTestTab = lazy(async () => ({ default: (await import('@/components/intake-api-test/IntakeApiTestTab')).IntakeApiTestTab }));
 const UsedGearManualIntakePage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearManualIntakePage')).UsedGearManualIntakePage }));
 const UsedGearWorkflowSourceDirectoryPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearWorkflowSourceDirectoryPage')).UsedGearWorkflowSourceDirectoryPage }));
 const UsedGearParkingLotArrivalGroupPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearParkingLotArrivalGroupPage')).UsedGearParkingLotArrivalGroupPage }));
@@ -93,6 +94,8 @@ function getTabLoadingLabel(tab: AppTabContentProps['activeTab']): string {
       return 'JotForm';
     case 'jotform-audit':
       return 'JotForm Audit';
+    case 'intake-api-test':
+      return 'intake API test';
     case 'trash-review':
       return 'Trash Review';
     case 'testing-queue':
@@ -718,6 +721,8 @@ export function AppTabContent({
           jfFreshCount,
           jfClearFresh,
         })} />;
+      case 'intake-api-test':
+        return <IntakeApiTestTab />;
       case 'trash-review':
         if (deferredRouteState.trashReviewGroupId) {
           return (

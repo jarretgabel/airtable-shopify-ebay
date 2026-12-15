@@ -1,0 +1,4 @@
+export const intakeLabelClass = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]';
+export const intakeInputClass = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel-strong,var(--panel))] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
+export const intakeSecondaryButtonClass = 'rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-[var(--accent-soft-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40 disabled:cursor-not-allowed disabled:opacity-50';
+export const intakePrimaryButtonClass = 'rounded-xl border border-cyan-400/50 bg-cyan-500/15 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-cyan-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40 disabled:cursor-not-allowed disabled:opacity-50';

@@ -44,6 +44,7 @@ const PAGE_ICONS: Record<string, IconName> = {
   'create-intake-item': 'form',
   jotform: 'form',
   'jotform-audit': 'form',
+  'intake-api-test': 'flask',
   'parking-lot': 'inbox',
   'trash-review': 'trash',
   inventory: 'package',

@@ -100,3 +100,20 @@ test('fields ingest saves through the shared workflow path', async () => {
   assert.equal(createdFields[0]['JotForm Submission ID'], 'api-abc12345-slot1');
   assert.equal(createdFields[0]['Workflow Source'], 'JotForm');
 });
+
+test('create-only saves skip the existing-row lookup', async () => {
+  let listed = 0;
+  const ingest = createIngestJotFormFieldsSubmission({
+    getConfiguredRecords: async () => {
+      listed += 1;
+      return [];
+    },
+    createConfiguredRecord: async (_source, fields) => ({ id: 'rec-1', createdTime: '', fields: { ...fields } }),
+    updateConfiguredRecord: async (_source, id, fields) => ({ id, createdTime: '', fields }),
+    archiveIntakeImagesForRecord: async () => [],
+  });
+  const { submission } = buildSubmissionFromIntakeFields({ fields: { brand243: 'NAD' } });
+  const result = await ingest(submission, { createOnly: true });
+  assert.equal(result.items[0].action, 'created');
+  assert.equal(listed, 0);
+});
