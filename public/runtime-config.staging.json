@@ -16,6 +16,5 @@
   "VITE_EBAY_APP_SCOPE": "https://api.ebay.com/oauth/api_scope",
   "VITE_JOTFORM_FORM_ID": "213604252654047",
   "VITE_ANALYTICS_ENABLED": "true",
-  "VITE_AI_PROVIDER": "none",
-  "VITE_SHOW_TEST_LOGINS": "true"
+  "VITE_AI_PROVIDER": "none"
 }
