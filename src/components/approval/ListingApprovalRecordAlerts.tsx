@@ -70,10 +70,10 @@ export function ListingApprovalRecordAlerts({
     <>
       {isWorkflowListingReview && hasActionBlockers && (
         <section className="mt-4 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2">
-          <p className="m-0 text-sm font-semibold text-amber-200">
+          <p className="m-0 text-sm font-semibold text-[var(--chip-warning-ink)]">
             Resolve action blockers before approving for publish.
           </p>
-          <ul className="m-0 mt-1 list-disc space-y-1 pl-5 text-xs text-amber-200/85">
+          <ul className="m-0 mt-1 list-disc space-y-1 pl-5 text-xs text-[var(--chip-warning-ink)]">
             {blockerMessages.map((message, index) => (
               <li key={`blocker-${index}`}>{message}</li>
             ))}
@@ -83,10 +83,10 @@ export function ListingApprovalRecordAlerts({
 
       {!isWorkflowListingReview && hasActionBlockers && (
         <section className="mt-4 rounded-lg border border-rose-400/35 bg-rose-500/10 px-3 py-2">
-          <p className="m-0 text-sm font-semibold text-rose-200">
+          <p className="m-0 text-sm font-semibold text-[var(--chip-danger-ink)]">
             Required fields are missing.
           </p>
-          <ul className="m-0 mt-1 list-disc space-y-1 pl-5 text-xs text-rose-200/85">
+          <ul className="m-0 mt-1 list-disc space-y-1 pl-5 text-xs text-[var(--chip-danger-ink)]">
             {blockerMessages.map((message, index) => (
               <li key={`required-${index}`}>{message}</li>
             ))}
@@ -96,10 +96,10 @@ export function ListingApprovalRecordAlerts({
 
       {hasUnsavedChanges && (
         <section className="mt-4 rounded-lg border border-sky-400/35 bg-sky-500/10 px-3 py-2">
-          <p className="m-0 text-sm font-semibold text-sky-200">
+          <p className="m-0 text-sm font-semibold text-[var(--chip-info-ink)]">
             Unsaved changes ({changedFieldNames.length}). Save updates before approving.
           </p>
-          <p className="m-0 mt-1 text-xs text-sky-200/85">
+          <p className="m-0 mt-1 text-xs text-[var(--chip-info-ink)]">
             {changedFieldPreview.join(', ')}
             {changedFieldRemainderCount > 0 ? `, +${changedFieldRemainderCount} more` : ''}
           </p>
@@ -126,12 +126,12 @@ export function ListingApprovalRecordAlerts({
               <p
                 className={`m-0 text-sm font-semibold ${
                   notice.tone === 'success'
-                    ? 'text-emerald-200'
+                    ? 'text-[var(--chip-success-ink)]'
                     : notice.tone === 'warning'
-                      ? 'text-amber-200'
+                      ? 'text-[var(--chip-warning-ink)]'
                       : notice.tone === 'error'
-                        ? 'text-rose-200'
-                        : 'text-sky-200'
+                        ? 'text-[var(--chip-danger-ink)]'
+                        : 'text-[var(--chip-info-ink)]'
                 }`}
               >
                 {notice.title}
@@ -139,12 +139,12 @@ export function ListingApprovalRecordAlerts({
               <p
                 className={`m-0 mt-1 text-xs ${
                   notice.tone === 'success'
-                    ? 'text-emerald-200/90'
+                    ? 'text-[var(--chip-success-ink)]'
                     : notice.tone === 'warning'
-                      ? 'text-amber-200/90'
+                      ? 'text-[var(--chip-warning-ink)]'
                       : notice.tone === 'error'
-                        ? 'text-rose-200/90'
-                        : 'text-sky-200/90'
+                        ? 'text-[var(--chip-danger-ink)]'
+                        : 'text-[var(--chip-info-ink)]'
                 }`}
               >
                 {notice.message}

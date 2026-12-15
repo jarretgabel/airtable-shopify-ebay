@@ -55,12 +55,12 @@ function QualificationTemplateRow({ onApplyTemplate }: { onApplyTemplate: (templ
 
   return (
     <div className="mt-3 flex flex-wrap gap-2">
-      <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-100/70">Quick templates</span>
+      <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--chip-success-ink)]">Quick templates</span>
       {templates.map((template) => (
         <button
           key={template.id}
           type="button"
-          className="rounded-full border border-emerald-200/20 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-100 transition hover:border-emerald-200/50 hover:bg-white/10"
+          className="rounded-full border border-emerald-200/20 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--chip-success-ink)] transition hover:border-emerald-200/50 hover:bg-white/10"
           onClick={() => onApplyTemplate(template.value)}
         >
           {template.label}
@@ -238,7 +238,7 @@ export function UsedGearTrashReviewRecordPage({
       <div className="space-y-6">
 
         {error ? (
-          <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
             {error}
           </div>
         ) : null}
@@ -288,7 +288,7 @@ export function UsedGearTrashReviewRecordPage({
                 }}
               />
               {!hasPricingPath ? (
-                <p className="m-0 text-sm text-amber-200">Offer amount, paid amount, or confirmed grand total is still required before this row can be re-qualified into Parking Lot.</p>
+                <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Offer amount, paid amount, or confirmed grand total is still required before this row can be re-qualified into Parking Lot.</p>
               ) : null}
               <button
                 type="button"
@@ -315,11 +315,11 @@ export function UsedGearTrashReviewRecordPage({
         ) : null}
 
         <section id="delete" className="rounded-2xl border border-rose-400/25 bg-rose-500/10 p-5 scroll-mt-28">
-          <AppSectionTitle title="Delete From Workflow" titleClassName="text-lg text-white" className="border-b-rose-300/20 pt-0" />
-          <p className="mt-2 text-sm leading-6 text-rose-100/80">Delete only when the row should leave the workflow entirely and should not return to Trash Review or Parking Lot.</p>
+          <AppSectionTitle title="Delete From Workflow" titleClassName="text-lg text-[var(--chip-danger-ink)]" className="border-b-rose-300/20 pt-0" />
+          <p className="mt-2 text-sm leading-6 text-[var(--chip-danger-ink)]">Delete only when the row should leave the workflow entirely and should not return to Trash Review or Parking Lot.</p>
           <button
             type="button"
-            className="mt-4 inline-flex items-center justify-center rounded-xl border border-rose-300/35 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-50 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-4 inline-flex items-center justify-center rounded-xl border border-rose-300/35 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-[var(--chip-danger-ink)] transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-60"
             onClick={() => {
               void handleDelete();
             }}

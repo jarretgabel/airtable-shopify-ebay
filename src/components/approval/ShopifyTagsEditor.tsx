@@ -115,7 +115,7 @@ export function ShopifyTagsEditor({
           </button>
         )}
       </span>
-      {suggestError && <span role="alert" className={`text-xs ${suggestError.startsWith('Added') ? 'text-amber-300' : 'text-rose-400'}`}>{suggestError}</span>}
+      {suggestError && <span role="alert" className={`text-xs ${suggestError.startsWith('Added') ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--chip-danger-ink)]'}`}>{suggestError}</span>}
       <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-3">
         <div className="flex flex-wrap items-center gap-2">
           {normalizedTags.map((tag) => (

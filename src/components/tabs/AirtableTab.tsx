@@ -302,7 +302,7 @@ export function AirtableTab({
       />
 
       {directoryError ? (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           {directoryError}
         </div>
       ) : null}
@@ -313,7 +313,7 @@ export function AirtableTab({
         ) : null}
 
         {directoryError && records.length === 0 ? (
-          <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-4 text-sm text-amber-200">
+          <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-4 text-sm text-[var(--chip-warning-ink)]">
             <p className="m-0 font-semibold">Workflow Hub directory is currently unavailable.</p>
             <p className="mt-2 mb-0">{directoryError}</p>
           </div>

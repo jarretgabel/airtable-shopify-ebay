@@ -49,16 +49,16 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
     event.currentTarget.form?.requestSubmit();
   }
 
-  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300';
-  const inputClassName = 'w-full rounded-xl border border-white/15 bg-slate-950/55 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
-  const revealButtonClassName = 'shrink-0 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10';
+  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]';
+  const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
+  const revealButtonClassName = 'shrink-0 rounded-lg border border-[var(--line)] bg-white/5 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-white/10';
 
   return (
-    <main className="min-h-screen px-5 py-8 text-slate-100">
-      <section className="mx-auto w-full max-w-xl rounded-[1.4rem] border border-white/15 bg-slate-950/70 p-6 shadow-[0_24px_48px_rgba(6,13,23,0.45)] backdrop-blur">
-        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-sky-200/80">Listing Control Center</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-white">Sign in</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-300">Access is permission-based per user account.</p>
+    <main className="min-h-screen px-5 py-8 text-[var(--ink)]">
+      <section className="mx-auto w-full max-w-xl rounded-[1.4rem] border border-[var(--line)] bg-[var(--panel)] p-6 shadow-[0_24px_48px_rgba(6,13,23,0.45)] backdrop-blur">
+        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--chip-info-ink)]">Listing Control Center</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[var(--ink)]">Sign in</h1>
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">Access is permission-based per user account.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-2.5">
           <label className={labelClassName} htmlFor="login-email">Email</label>
@@ -96,23 +96,23 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
             autoComplete="current-password"
           />
 
-          {error && <p className="mt-1 text-sm text-rose-300">{error}</p>}
+          {error && <p className="mt-1 text-sm text-[var(--chip-danger-ink)]">{error}</p>}
 
-          <button type="submit" disabled={submitting} className="mt-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={submitting} className="mt-3 rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? 'Logging In...' : 'Log In'}
           </button>
         </form>
 
         <button
           type="button"
-          className="mt-4 text-left text-sm font-medium text-sky-300 transition hover:text-sky-200"
+          className="mt-4 text-left text-sm font-medium text-[var(--chip-info-ink)] transition hover:text-[var(--accent)]"
           onClick={() => setShowForgotPassword((value) => !value)}
         >
           Forgot password?
         </button>
 
         {showForgotPassword && (
-          <form onSubmit={handleForgotPassword} className="mt-4 flex flex-col gap-2.5 border-t border-white/10 pt-4">
+          <form onSubmit={handleForgotPassword} className="mt-4 flex flex-col gap-2.5 border-t border-[var(--line)] pt-4">
             <label className={labelClassName} htmlFor="forgot-email">Account email</label>
             <input
               id="forgot-email"
@@ -123,10 +123,10 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
               required
               autoComplete="email"
             />
-            <button type="submit" className="rounded-xl border border-white/15 bg-white/8 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/12">
+            <button type="submit" className="rounded-xl border border-[var(--line)] bg-white/8 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-white/12">
               Send reset email
             </button>
-            {resetStatus && <p className="text-sm text-emerald-300">{resetStatus}</p>}
+            {resetStatus && <p className="text-sm text-[var(--chip-success-ink)]">{resetStatus}</p>}
           </form>
         )}
 

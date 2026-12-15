@@ -248,7 +248,7 @@ export function AppSidebar({
               onClick={() => setAccountOpen((open) => !open)}
               className={`${itemBase} text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover-bg)] ${rail ? 'justify-center px-0' : ''}`}
             >
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft-bg)] text-[0.66rem] font-bold text-[var(--accent-soft-ink)]">{userInitials(currentUserLabel)}</span>
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--sidebar-active-bg)] text-[0.66rem] font-bold text-[var(--sidebar-active-ink)]">{userInitials(currentUserLabel)}</span>
               {rail ? null : <span className="min-w-0 flex-1 truncate">{(currentUserLabel.split('·')[0] ?? '').trim() || 'Account'}</span>}
             </button>
           </div>

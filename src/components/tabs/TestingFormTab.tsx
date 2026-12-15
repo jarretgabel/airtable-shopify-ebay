@@ -109,7 +109,7 @@ function FieldShell({ definition, children }: { definition: TestingFormFieldDefi
     <label className="block">
       <span className={LABEL_CLASS}>
         {definition.label}
-        {definition.required ? <span className="text-red-400"> *</span> : null}
+        {definition.required ? <span className="text-[var(--chip-danger-ink)]"> *</span> : null}
       </span>
       {definition.description ? <p className={HELP_CLASS}>{definition.description}</p> : null}
       {children}
@@ -423,7 +423,7 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
         />
 
         {imagesProcessing ? (
-          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-50/90">
+          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
             Preparing images: {imageProcessingSummary.processed} of {imageProcessingSummary.total} ready.
             {imageProcessingSummary.processing > 0 ? ` ${imageProcessingSummary.processing} still processing.` : ''}
             {imageProcessingSummary.failed > 0 ? ` ${imageProcessingSummary.failed} need attention before submit.` : ''}
@@ -483,8 +483,8 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
               role="alert"
               aria-live="assertive"
             >
-              <p className="m-0 text-sm font-semibold text-rose-200">Testing save failed</p>
-              <p className="m-0 mt-1 text-xs text-rose-200/90">{submitError}</p>
+              <p className="m-0 text-sm font-semibold text-[var(--chip-danger-ink)]">Testing save failed</p>
+              <p className="m-0 mt-1 text-xs text-[var(--chip-danger-ink)]">{submitError}</p>
             </section>
           ) : null}
 
@@ -494,10 +494,10 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
               role="status"
               aria-live="polite"
             >
-              <p className="m-0 text-sm font-semibold text-emerald-200">
+              <p className="m-0 text-sm font-semibold text-[var(--chip-success-ink)]">
                 {submitSuccess.action === 'updated' ? 'Testing changes saved' : 'Testing submission saved'}
               </p>
-              <p className="m-0 mt-1 text-xs text-emerald-200/90">
+              <p className="m-0 mt-1 text-xs text-[var(--chip-success-ink)]">
                 Testing details for <strong>{submitSuccess.sku}</strong> were saved.
               </p>
             </section>
@@ -507,7 +507,7 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={submitting || imagesProcessing}
               >
                 {submitting ? (recordId ? 'Saving...' : 'Submitting...') : imagesProcessing ? 'Processing images...' : (recordId ? 'Save Testing' : 'Submit Testing')}

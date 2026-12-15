@@ -742,7 +742,7 @@ export function ApprovalFormFieldsSupplementalEditors({
             disabled={saving}
             formValues={formValues}
             helperWarning={hasSecondaryEbayCategory ? (
-              <span className="text-xs font-semibold text-rose-300">
+              <span className="text-xs font-semibold text-[var(--chip-danger-ink)]">
                 Adding a second category incurrs extra fees
               </span>
             ) : null}

@@ -43,9 +43,9 @@ export function ShopifyListingsDirectoryTab({
           ]}
           metrics={[
             { label: 'Tracked products', value: shopifyViewModel.products.length },
-            { label: 'Active products', value: activeProductsCount, valueClass: 'text-green-400' },
-            { label: 'Sold products', value: soldProductsCount, valueClass: 'text-rose-400' },
-            { label: 'Draft products', value: draftProductsCount, valueClass: 'text-amber-400' },
+            { label: 'Active products', value: activeProductsCount, valueClass: 'text-[var(--chip-success-ink)]' },
+            { label: 'Sold products', value: soldProductsCount, valueClass: 'text-[var(--chip-danger-ink)]' },
+            { label: 'Draft products', value: draftProductsCount, valueClass: 'text-[var(--chip-warning-ink)]' },
             { label: 'Archived products', value: archivedProductsCount, valueClass: 'text-[var(--muted)]' },
           ]}
         />

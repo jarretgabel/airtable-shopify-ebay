@@ -452,7 +452,7 @@ export function ListingApprovalWorkflowOpsPanel({
                   </button>
                   <button
                     type="button"
-                    className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                     onClick={() => {
                       void runAction(() => markWorkflowRelisted(selectedRecord.id));
                     }}
@@ -514,7 +514,7 @@ export function ListingApprovalWorkflowOpsPanel({
               {postPublishSnapshot?.status === 'Listed, Shopify' || postPublishSnapshot?.status === 'Listed, eBay' ? (
                 <button
                   type="button"
-                  className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                   onClick={() => {
                     void runAction(() => markWorkflowListingStale(selectedRecord.id));
                   }}

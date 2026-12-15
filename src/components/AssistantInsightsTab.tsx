@@ -25,7 +25,7 @@ export function AssistantInsightsTab() {
   return (
     <AppPageLayout>
       <WorkflowPageHeader eyebrow="Utilities" title="AI Assistant Audit" detail="Who uses the chatbot and what they ask it." />
-      {error ? <p role="alert" className="m-0 text-sm text-red-500">{error}</p> : null}
+      {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
       {insights ? (
         <>
           <DashboardSectionPanel id="assistant-usage" title={`Usage, last ${insights.days} days`}>
@@ -87,7 +87,7 @@ export function AssistantInsightsTab() {
                     <tr key={row.id} className="border-t border-[var(--line)] align-top">
                       <td className="whitespace-nowrap py-1.5 pr-3 text-[var(--muted)]">{new Date(row.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td>
                       <td className="py-1.5 pr-3 capitalize">{row.role ?? 'unknown'}</td>
-                      <td className="py-1.5 pr-3">{row.question}{row.failed ? <span className="ml-2 text-red-500">failed</span> : null}</td>
+                      <td className="py-1.5 pr-3">{row.question}{row.failed ? <span className="ml-2 text-[var(--chip-danger-ink)]">failed</span> : null}</td>
                       <td className="py-1.5 pr-3 text-[var(--muted)]">{row.tools.length ? row.tools.join(', ') : '–'}</td>
                     </tr>
                   ))}

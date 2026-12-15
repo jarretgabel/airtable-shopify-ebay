@@ -56,7 +56,7 @@ export function TabBadge({ count }: { count?: number }): ReactNode {
   if (typeof count !== 'number' || count <= 0) return null;
 
   return (
-    <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[0.65rem] font-bold leading-none text-white">
+    <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[0.65rem] font-bold leading-none text-white">
       {count}
     </span>
   );
@@ -106,7 +106,7 @@ export function DropdownTabList({
           className={[
             'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition',
             tab.active
-              ? 'bg-sky-500/15 text-sky-200'
+              ? 'bg-sky-500/15 text-[var(--chip-info-ink)]'
               : 'text-[var(--muted)] hover:bg-white/5 hover:text-[var(--ink)]',
             tab.disabled ? 'cursor-not-allowed opacity-60' : '',
           ]
@@ -116,7 +116,7 @@ export function DropdownTabList({
           <span>{tab.label}</span>
           <span className="inline-flex items-center gap-2">
             <TabBadge count={tab.badgeCount} />
-            {tab.disabledReason ? <span className="text-[0.68rem] font-bold uppercase tracking-[0.08em] text-amber-300">Unavailable</span> : null}
+            {tab.disabledReason ? <span className="text-[0.68rem] font-bold uppercase tracking-[0.08em] text-[var(--chip-warning-ink)]">Unavailable</span> : null}
           </span>
         </button>
       ))}

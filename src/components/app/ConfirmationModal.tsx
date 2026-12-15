@@ -59,7 +59,7 @@ export function ConfirmationModal({
 
   const confirmButtonClass = tone === 'danger'
     ? 'rounded-xl bg-gradient-to-r from-rose-600 to-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-rose-500 hover:to-red-400'
-    : 'rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400';
+    : 'rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500';
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/85 px-5 backdrop-blur-sm">
@@ -67,14 +67,14 @@ export function ConfirmationModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirmation-modal-title"
-        className="w-full max-w-xl rounded-[1.4rem] border border-white/15 bg-slate-950/95 p-6 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
+        className="w-full max-w-xl rounded-[1.4rem] border border-[var(--line)] bg-[var(--panel)] p-6 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
       >
-        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-sky-200/80">Confirm Action</p>
-        <h2 id="confirmation-modal-title" className="mt-2 text-3xl font-semibold tracking-tight text-white">{title}</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-300">{message}</p>
+        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--chip-info-ink)]">Confirm Action</p>
+        <h2 id="confirmation-modal-title" className="mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)]">{title}</h2>
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{message}</p>
 
         {bullets.length > 0 ? (
-          <ul className="mt-4 space-y-2 rounded-2xl border border-white/10 bg-black/20 px-5 py-4 text-sm text-slate-200">
+          <ul className="mt-4 space-y-2 rounded-2xl border border-[var(--line)] bg-[var(--panel-soft)] px-5 py-4 text-sm text-[var(--ink)]">
             {bullets.map((bullet) => (
               <li key={bullet}>{bullet}</li>
             ))}
@@ -83,13 +83,13 @@ export function ConfirmationModal({
 
         {typedConfirmation ? (
           <div className="mt-4 rounded-2xl border border-amber-400/25 bg-amber-950/20 px-5 py-4">
-            <label className="block text-[0.72rem] font-bold uppercase tracking-[0.14em] text-amber-200/85" htmlFor="confirmation-typed-input">
+            <label className="block text-[0.72rem] font-bold uppercase tracking-[0.14em] text-[var(--chip-warning-ink)]" htmlFor="confirmation-typed-input">
               {typedConfirmation.inputLabel ?? 'Type to confirm'}
             </label>
-            <p className="mt-2 text-sm leading-6 text-slate-300">
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
               {typedConfirmation.helperText ?? 'Type the required confirmation text exactly to continue.'}
             </p>
-            <p className="mt-2 rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm font-semibold text-white">
+            <p className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2 text-sm font-semibold text-[var(--ink)]">
               {typedConfirmation.expectedValue}
             </p>
             <input
@@ -106,7 +106,7 @@ export function ConfirmationModal({
               value={typedValue}
               onChange={(event) => setTypedValue(event.target.value)}
               placeholder={typedConfirmation.placeholder ?? typedConfirmation.expectedValue}
-              className="mt-3 w-full rounded-xl border border-white/15 bg-slate-950/55 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30"
+              className="mt-3 w-full rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30"
             />
           </div>
         ) : null}
@@ -114,7 +114,7 @@ export function ConfirmationModal({
         <div className="mt-5 flex flex-wrap justify-end gap-3">
           <button
             type="button"
-            className="rounded-xl border border-white/15 bg-white/8 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/12"
+            className="rounded-xl border border-[var(--line)] bg-white/8 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-white/12"
             onClick={onCancel}
           >
             {cancelLabel}

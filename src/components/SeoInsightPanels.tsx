@@ -3,7 +3,7 @@ import { DashboardSectionPanel } from '@/components/dashboard/dashboardPrimitive
 import type { GscRow, SeoCitationSummary, SeoPageSpeedRow, SeoSearchConsole } from '@/services/app-api/seo';
 
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-const tone = (score: number | null) => (score === null ? 'text-[var(--muted)]' : score >= 90 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500');
+const tone = (score: number | null) => (score === null ? 'text-[var(--muted)]' : score >= 90 ? 'text-[var(--chip-success-ink)]' : score >= 50 ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--chip-danger-ink)]');
 const buttonClass = 'rounded-xl border border-[var(--line)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] disabled:opacity-60';
 const PAGE_SPEED_PAGE_SIZE = 25;
 
@@ -87,7 +87,7 @@ export function PageSpeedPanel({ rows }: { rows: SeoPageSpeedRow[] }) {
                 <tr key={row.url} className="border-t border-[var(--line)]">
                   <td className="max-w-[20rem] py-1.5 pr-3" title={row.url}>
                     <a className="block truncate underline" href={row.url} target="_blank" rel="noreferrer">{shortUrl(row.url)}</a>
-                    {row.error ? <span className="block text-[0.68rem] text-red-500">Check failed: {row.error}</span> : null}
+                    {row.error ? <span className="block text-[0.68rem] text-[var(--chip-danger-ink)]">Check failed: {row.error}</span> : null}
                   </td>
                   <ScoreCell value={row.performance} />
                   <ScoreCell value={row.accessibility} />
@@ -126,7 +126,7 @@ export function CitationPanel({ domain, citations, busy, auditRunning = false, o
         {auditRunning && !running ? <span>Available when the audit finishes.</span> : null}
         {run ? <span>Last check {run.finishedAt ? dateTime.format(new Date(run.finishedAt)) : ''}</span> : <span>No check has run yet.</span>}
       </div>
-      {run?.status === 'failed' ? <p role="alert" className="m-0 text-sm text-red-500">The last check failed: {run.error ?? citations.checks[0]?.error ?? 'unknown error'}</p> : null}
+      {run?.status === 'failed' ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">The last check failed: {run.error ?? citations.checks[0]?.error ?? 'unknown error'}</p> : null}
       {run && run.status === 'completed' ? (
         <>
           <p className="m-0 text-sm">
@@ -137,8 +137,8 @@ export function CitationPanel({ domain, citations, busy, auditRunning = false, o
             {citations.checks.map((check) => (
               <li key={check.question} className="border-t border-[var(--line)] pt-2">
                 <button type="button" className="w-full text-left" onClick={() => setOpenQuestion(openQuestion === check.question ? null : check.question)}>
-                  <span className={check.error ? 'text-red-500' : check.mentioned ? 'text-emerald-500' : 'text-[var(--muted)]'}>{check.error ? '!' : check.mentioned ? '✓' : '✕'}</span> {check.question}
-                  {check.cited ? <span className="text-emerald-500"> · cited</span> : null}
+                  <span className={check.error ? 'text-[var(--chip-danger-ink)]' : check.mentioned ? 'text-[var(--chip-success-ink)]' : 'text-[var(--muted)]'}>{check.error ? '!' : check.mentioned ? '✓' : '✕'}</span> {check.question}
+                  {check.cited ? <span className="text-[var(--chip-success-ink)]"> · cited</span> : null}
                 </button>
                 {openQuestion === check.question ? (
                   <div className="mt-1 space-y-1 text-[var(--muted)]">
@@ -161,7 +161,7 @@ function Delta({ now, before, invert = false }: { now: number; before: number; i
   if (!before) return null;
   const change = ((now - before) / before) * 100;
   const good = invert ? change < 0 : change > 0;
-  return <span className={`ml-1 text-[0.72rem] ${Math.abs(change) < 0.5 ? 'text-[var(--muted)]' : good ? 'text-emerald-600' : 'text-red-600'}`}>{change > 0 ? '+' : ''}{change.toFixed(0)}%</span>;
+  return <span className={`ml-1 text-[0.72rem] ${Math.abs(change) < 0.5 ? 'text-[var(--muted)]' : good ? 'text-[var(--chip-success-ink)]' : 'text-[var(--chip-danger-ink)]'}`}>{change > 0 ? '+' : ''}{change.toFixed(0)}%</span>;
 }
 
 function GscStat({ label, value, now, before, invert }: { label: string; value: string; now: number; before: number; invert?: boolean }) {
@@ -204,7 +204,7 @@ export function SearchConsolePanel({ data, domain }: { data: SeoSearchConsole | 
           <p className="m-0 text-[0.75rem] text-[var(--muted)]">
             Last 28 days{data.rangeEnd ? ` (to ${data.rangeEnd})` : ''} compared with the 28 days before. Synced daily{data.syncedAt ? `; last ${dateTime.format(new Date(data.syncedAt))}` : ''}.
           </p>
-          {data.error ? <p className="m-0 text-sm text-red-600">Last sync failed: {data.error}</p> : null}
+          {data.error ? <p className="m-0 text-sm text-[var(--chip-danger-ink)]">Last sync failed: {data.error}</p> : null}
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             <GscStat label="Clicks" value={String(data.current.clicks)} now={data.current.clicks} before={data.previous.clicks} />
             <GscStat label="Impressions" value={String(data.current.impressions)} now={data.current.impressions} before={data.previous.impressions} />

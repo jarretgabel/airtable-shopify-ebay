@@ -139,35 +139,35 @@ export function getListingApprovalActiveTimelineEntry(
 
 function getStatusBadgeClassName(status: string): string {
   if (status === 'Shipped') {
-    return 'border-emerald-400/35 bg-emerald-500/15 text-emerald-100';
+    return 'border-emerald-400/35 bg-emerald-500/15 text-[var(--chip-success-ink)]';
   }
 
   if (status === 'Sold - Ready to Ship' || status === 'Approved for Publish') {
-    return 'border-sky-400/35 bg-sky-500/15 text-sky-100';
+    return 'border-sky-400/35 bg-sky-500/15 text-[var(--chip-info-ink)]';
   }
 
   if (status.includes('Listed')) {
-    return 'border-cyan-400/35 bg-cyan-500/15 text-cyan-100';
+    return 'border-cyan-400/35 bg-cyan-500/15 text-[var(--chip-info-ink)]';
   }
 
   if (status.includes('Stale')) {
-    return 'border-amber-400/35 bg-amber-500/15 text-amber-100';
+    return 'border-amber-400/35 bg-amber-500/15 text-[var(--chip-warning-ink)]';
   }
 
   if (status === 'Unqualified') {
-    return 'border-rose-400/35 bg-rose-500/15 text-rose-100';
+    return 'border-rose-400/35 bg-rose-500/15 text-[var(--chip-danger-ink)]';
   }
 
-  return 'border-slate-300/15 bg-white/5 text-slate-100';
+  return 'border-slate-300/15 bg-white/5 text-[var(--ink)]';
 }
 
 function getMarketplaceChipClassName(label: string): string {
   if (label === 'Shopify') {
-    return 'border-emerald-400/35 bg-emerald-500/15 text-emerald-100';
+    return 'border-emerald-400/35 bg-emerald-500/15 text-[var(--chip-success-ink)]';
   }
 
   if (label === 'eBay') {
-    return 'border-blue-400/35 bg-blue-500/15 text-blue-100';
+    return 'border-blue-400/35 bg-blue-500/15 text-[var(--chip-info-ink)]';
   }
 
   return 'border-[var(--line)] bg-white/5 text-[var(--muted)]';
@@ -195,7 +195,7 @@ function getWorkflowStatusPresentation(status: string): WorkflowStatusPresentati
       };
     case 'Accepted - Awaiting Arrival':
       return {
-        badgeClassName: 'border-amber-400/35 bg-amber-500/15 text-amber-100',
+        badgeClassName: 'border-amber-400/35 bg-amber-500/15 text-[var(--chip-warning-ink)]',
         progressClassName: 'bg-gradient-to-r from-amber-500 via-orange-400 to-amber-300',
         statusLabel: 'Accepted, waiting for arrival',
         statusDescription: 'The item is approved for intake but processing cannot advance until the physical item arrives.',
@@ -204,7 +204,7 @@ function getWorkflowStatusPresentation(status: string): WorkflowStatusPresentati
       };
     case 'Accepted - Arrived, Awaiting SKU':
       return {
-        badgeClassName: 'border-amber-400/35 bg-amber-500/15 text-amber-100',
+        badgeClassName: 'border-amber-400/35 bg-amber-500/15 text-[var(--chip-warning-ink)]',
         progressClassName: 'bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300',
         statusLabel: 'Arrival complete, SKU still missing',
         statusDescription: 'Processing has the item in hand, but cataloging is blocked until the SKU and inventory identity are assigned.',
@@ -213,7 +213,7 @@ function getWorkflowStatusPresentation(status: string): WorkflowStatusPresentati
       };
     case 'Accepted - Arrived, Awaiting Missing Item':
       return {
-        badgeClassName: 'border-amber-400/35 bg-amber-500/15 text-amber-100',
+        badgeClassName: 'border-amber-400/35 bg-amber-500/15 text-[var(--chip-warning-ink)]',
         progressClassName: 'bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300',
         statusLabel: 'Arrival blocked by missing item follow-up',
         statusDescription: 'The intake was accepted, but a missing-item issue needs resolution before testing and listing can proceed.',
@@ -222,7 +222,7 @@ function getWorkflowStatusPresentation(status: string): WorkflowStatusPresentati
       };
     case 'Testing In Progress':
       return {
-        badgeClassName: 'border-sky-400/35 bg-sky-500/15 text-sky-100',
+        badgeClassName: 'border-sky-400/35 bg-sky-500/15 text-[var(--chip-info-ink)]',
         progressClassName: 'bg-gradient-to-r from-sky-500 via-cyan-400 to-teal-300',
         statusLabel: 'Testing in flight',
         statusDescription: 'Testing is the active checkpoint. Photography should wait until the testing signoff is complete.',
@@ -231,7 +231,7 @@ function getWorkflowStatusPresentation(status: string): WorkflowStatusPresentati
       };
     case 'Photography In Progress':
       return {
-        badgeClassName: 'border-sky-400/35 bg-sky-500/15 text-sky-100',
+        badgeClassName: 'border-sky-400/35 bg-sky-500/15 text-[var(--chip-info-ink)]',
         progressClassName: 'bg-gradient-to-r from-sky-500 via-cyan-400 to-teal-300',
         statusLabel: 'Photography in flight',
         statusDescription: 'Testing is complete and photography is the active checkpoint before listing QA can begin.',
@@ -240,7 +240,7 @@ function getWorkflowStatusPresentation(status: string): WorkflowStatusPresentati
       };
     case 'Awaiting Pre-Listing Review':
       return {
-        badgeClassName: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-100',
+        badgeClassName: 'border-cyan-400/35 bg-cyan-500/15 text-[var(--chip-info-ink)]',
         progressClassName: 'bg-gradient-to-r from-cyan-500 via-sky-400 to-blue-300',
         statusLabel: 'Ready to List',
         statusDescription: 'Operational signoffs are complete. Fill in the required listing fields, then publish to Shopify, eBay, or both.',
@@ -356,11 +356,11 @@ function getTimelineDotClassName(
 
 function getTimelineStatusBadgeClassName(isCompleted: boolean, isActive: boolean): string {
   if (isCompleted) {
-    return 'border-emerald-400/35 bg-emerald-500/15 text-emerald-100';
+    return 'border-emerald-400/35 bg-emerald-500/15 text-[var(--chip-success-ink)]';
   }
 
   if (isActive) {
-    return 'border-amber-400/35 bg-amber-500/15 text-amber-100';
+    return 'border-amber-400/35 bg-amber-500/15 text-[var(--chip-warning-ink)]';
   }
 
   return 'border-[var(--line)] bg-white/5 text-[var(--muted)]';
@@ -472,7 +472,7 @@ export function ListingApprovalWorkflowProcessCard({
         </div>
         <div className={[
           'mt-3 text-sm leading-6',
-          error ? 'text-amber-300' : 'text-[var(--muted)]',
+          error ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--muted)]',
         ].join(' ')}>
           {error || emptyMessage}
         </div>
@@ -599,7 +599,7 @@ export function ListingApprovalWorkflowProcessCard({
                         {activeActionLabel && onActiveAction ? (
                           <button
                             type="button"
-                            className="pointer-events-auto mt-3 inline-flex items-center rounded-lg border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-sm font-semibold text-amber-100 transition hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/35"
+                            className="pointer-events-auto mt-3 inline-flex items-center rounded-lg border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-sm font-semibold text-[var(--chip-warning-ink)] transition hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/35"
                             onClick={onActiveAction}
                           >
                             {activeActionLabel}

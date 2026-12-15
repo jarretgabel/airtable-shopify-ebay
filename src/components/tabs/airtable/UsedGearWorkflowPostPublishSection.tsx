@@ -162,30 +162,30 @@ function getPostSaleChipClassName(label: string): string {
   const normalizedLabel = label.trim().toLowerCase();
 
   if (normalizedLabel.includes('cancelled')) {
-    return 'border-rose-400/35 bg-rose-500/15 text-rose-100';
+    return 'border-rose-400/35 bg-rose-500/15 text-[var(--chip-danger-ink)]';
   }
 
   if (normalizedLabel.includes('refunded')) {
-    return 'border-sky-400/35 bg-sky-500/15 text-sky-100';
+    return 'border-sky-400/35 bg-sky-500/15 text-[var(--chip-info-ink)]';
   }
 
   if (normalizedLabel.includes('returned')) {
-    return 'border-amber-400/35 bg-amber-500/15 text-amber-100';
+    return 'border-amber-400/35 bg-amber-500/15 text-[var(--chip-warning-ink)]';
   }
 
   if (normalizedLabel.includes('partial refund')) {
-    return 'border-cyan-400/35 bg-cyan-500/15 text-cyan-100';
+    return 'border-cyan-400/35 bg-cyan-500/15 text-[var(--chip-info-ink)]';
   }
 
   if (normalizedLabel.includes('resolved')) {
-    return 'border-emerald-400/35 bg-emerald-500/15 text-emerald-100';
+    return 'border-emerald-400/35 bg-emerald-500/15 text-[var(--chip-success-ink)]';
   }
 
   if (normalizedLabel.includes('disposition')) {
-    return 'border-slate-300/20 bg-white/8 text-slate-100';
+    return 'border-slate-300/20 bg-white/8 text-[var(--ink)]';
   }
 
-  return 'border-slate-300/20 bg-white/8 text-slate-100';
+  return 'border-slate-300/20 bg-white/8 text-[var(--ink)]';
 }
 
 function formatCurrency(value: number | null | undefined): string | null {
@@ -778,13 +778,13 @@ export function UsedGearWorkflowPostPublishSection({
       </div>
 
       {focusedBucket && focusedBucketNotice ? (
-        <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
+        <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 px-4 py-3 text-sm text-[var(--chip-info-ink)]">
           {focusedBucketNotice}
         </div>
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           {error}
         </div>
       ) : null}

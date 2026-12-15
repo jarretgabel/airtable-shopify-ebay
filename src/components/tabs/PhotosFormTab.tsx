@@ -97,7 +97,7 @@ function FieldShell({ definition, children }: { definition: PhotosFormFieldDefin
     <label className="block">
       <span className={LABEL_CLASS}>
         {definition.label}
-        {definition.required ? <span className="text-red-400"> *</span> : null}
+        {definition.required ? <span className="text-[var(--chip-danger-ink)]"> *</span> : null}
       </span>
       {definition.description ? <p className={HELP_CLASS}>{definition.description}</p> : null}
       {children}
@@ -380,7 +380,7 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
         ) : null}
 
         {imagesProcessing ? (
-          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-50/90">
+          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
             Preparing images: {imageProcessingSummary.processed} of {imageProcessingSummary.total} ready.
             {imageProcessingSummary.processing > 0 ? ` ${imageProcessingSummary.processing} still processing.` : ''}
             {imageProcessingSummary.failed > 0 ? ` ${imageProcessingSummary.failed} need attention before submit.` : ''}
@@ -501,13 +501,13 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
 
           {applicableIncludedItems.length > 0 ? (
             <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-5">
-              <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-amber-100">Required Included Item Confirmations</p>
-              <p className="mt-2 text-sm leading-6 text-amber-50/90">
+              <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--chip-warning-ink)]">Required Included Item Confirmations</p>
+              <p className="mt-2 text-sm leading-6 text-[var(--chip-warning-ink)]">
                 Before the photo stage can be completed, confirm that each applicable included item was checked and photographed.
               </p>
               <div className="mt-4 space-y-3">
                 {applicableIncludedItems.map((item) => (
-                  <label key={item.key} className="flex items-start gap-3 rounded-xl border border-amber-300/25 bg-slate-950/20 px-4 py-3 text-sm text-amber-50/90">
+                  <label key={item.key} className="flex items-start gap-3 rounded-xl border border-amber-300/25 bg-[var(--panel-soft)] px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
                     <input
                       type="checkbox"
                       className="mt-1 h-4 w-4 rounded border-amber-200/50 bg-transparent text-[var(--accent)] focus:ring-[var(--accent)]"
@@ -527,10 +527,10 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
               role="status"
               aria-live="polite"
             >
-              <p className="m-0 text-sm font-semibold text-emerald-200">
+              <p className="m-0 text-sm font-semibold text-[var(--chip-success-ink)]">
                 {submitSuccess.action === 'updated' ? 'Photography changes saved' : 'Photography submission saved'}
               </p>
-              <p className="m-0 mt-1 text-xs text-emerald-200/90">
+              <p className="m-0 mt-1 text-xs text-[var(--chip-success-ink)]">
                 Photography details for <strong>{submitSuccess.sku}</strong> were saved.
               </p>
             </section>
@@ -540,7 +540,7 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={submitting || imagesProcessing}
               >
                 {submitting ? (recordId ? 'Saving...' : 'Submitting...') : imagesProcessing ? 'Processing images...' : (recordId ? 'Save Photos' : 'Submit Photos')}

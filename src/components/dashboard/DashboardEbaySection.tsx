@@ -80,11 +80,11 @@ export function DashboardEbaySection({
             {!ebayError && (
               <div className="grid grid-cols-2 gap-x-6 max-[520px]:grid-cols-1">
                 <MetricRow label="Tracked SKUs" value={ebayTotal} />
-                <MetricRow label="Live Offers" value={ebayPublishedCount} valueClass="text-green-400" />
-                <MetricRow label="Draft Offers" value={ebayDraftCount} valueClass="text-amber-400" />
+                <MetricRow label="Live Offers" value={ebayPublishedCount} valueClass="text-[var(--chip-success-ink)]" />
+                <MetricRow label="Draft Offers" value={ebayDraftCount} valueClass="text-[var(--chip-warning-ink)]" />
                 <MetricRow label="Without Offer" value={noOfferCount} valueClass="text-[var(--muted)]" />
                 <MetricRow label="Offer Coverage" value={`${coverageRate}%`} />
-                <MetricRow label="Connection Status" value={connectionValue} valueClass={ebayAuthenticated ? 'text-green-400' : 'text-[var(--ink)]'} />
+                <MetricRow label="Connection Status" value={connectionValue} valueClass={ebayAuthenticated ? 'text-[var(--chip-success-ink)]' : 'text-[var(--ink)]'} />
               </div>
             )}
           </>

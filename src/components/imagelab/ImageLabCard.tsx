@@ -58,7 +58,7 @@ export function ImageLabCard({ item, apiKeyPresent, isCopied, onIdentify, onProc
             <>
               {' -> '}
               <span className="font-semibold text-[var(--ink)]">{formatBytes(processed.processedBytes)}</span>{' '}
-              <span className="font-semibold text-green-300">({Math.round((1 - processed.processedBytes / item.file.size) * 100)}% smaller)</span>
+              <span className="font-semibold text-[var(--chip-success-ink)]">({Math.round((1 - processed.processedBytes / item.file.size) * 100)}% smaller)</span>
               {' · '}
               {processed.width}×{processed.height}
             </>
@@ -77,14 +77,14 @@ export function ImageLabCard({ item, apiKeyPresent, isCopied, onIdentify, onProc
               <div className="flex flex-wrap gap-3 rounded-lg border border-green-400/35 bg-green-500/15 px-3 py-2">
                 {aiResult.msrp_original && aiResult.msrp_original !== 'Unknown' && (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[0.65rem] font-bold uppercase tracking-[0.04em] text-green-300">MSRP (new)</span>
+                    <span className="text-[0.65rem] font-bold uppercase tracking-[0.04em] text-[var(--chip-success-ink)]">MSRP (new)</span>
                     <span className="text-[0.82rem] font-semibold text-[var(--ink)]">{aiResult.msrp_original}</span>
                   </div>
                 )}
                 {aiResult.price_range_sold && aiResult.price_range_sold !== 'Unknown' && (
                   <div className="flex flex-col gap-0.5 border-l-2 border-green-400/45 pl-3">
-                    <span className="text-[0.65rem] font-bold uppercase tracking-[0.04em] text-green-300">Typical used sold</span>
-                    <span className="text-[0.82rem] font-semibold text-green-200">{aiResult.price_range_sold}</span>
+                    <span className="text-[0.65rem] font-bold uppercase tracking-[0.04em] text-[var(--chip-success-ink)]">Typical used sold</span>
+                    <span className="text-[0.82rem] font-semibold text-[var(--chip-success-ink)]">{aiResult.price_range_sold}</span>
                   </div>
                 )}
               </div>
@@ -111,7 +111,7 @@ export function ImageLabCard({ item, apiKeyPresent, isCopied, onIdentify, onProc
 
             <div className="flex flex-wrap gap-2">
               {aiResult.suggested_sku && <span className="rounded-[5px] bg-slate-800 px-2 py-[0.15em] text-[0.72rem] font-bold text-slate-200">{aiResult.suggested_sku}</span>}
-              {aiResult.shopify_product_type && <span className="rounded-[5px] border border-blue-400/35 bg-blue-500/20 px-2 py-[0.15em] text-[0.72rem] font-semibold text-blue-200">{aiResult.shopify_product_type}</span>}
+              {aiResult.shopify_product_type && <span className="rounded-[5px] border border-blue-400/35 bg-blue-500/20 px-2 py-[0.15em] text-[0.72rem] font-semibold text-[var(--chip-info-ink)]">{aiResult.shopify_product_type}</span>}
             </div>
 
             {aiResult.suggested_tags?.length > 0 && (
@@ -121,7 +121,7 @@ export function ImageLabCard({ item, apiKeyPresent, isCopied, onIdentify, onProc
         )}
 
         {error && (
-          <div className="rounded-lg border border-red-400/40 bg-red-500/15 px-3 py-2 text-[0.8rem] leading-[1.5] text-red-200"><strong>Error</strong> - {error}</div>
+          <div className="rounded-lg border border-red-400/40 bg-red-500/15 px-3 py-2 text-[0.8rem] leading-[1.5] text-[var(--chip-danger-ink)]"><strong>Error</strong> - {error}</div>
         )}
 
         {busy && (
@@ -134,18 +134,18 @@ export function ImageLabCard({ item, apiKeyPresent, isCopied, onIdentify, onProc
               <div className="flex flex-wrap items-center gap-2 text-[var(--muted)]">
                 <span className="font-semibold text-[var(--ink)]">Shopify</span>
                 <span>{shopifyUpload.assetLabel ?? 'Image'}</span>
-                {shopifyUpload.status === 'uploading' && <span className="text-blue-300">Uploading…</span>}
-                {shopifyUpload.status === 'done' && shopifyUpload.url && <span className="text-emerald-300">Uploaded</span>}
-                {shopifyUpload.status === 'error' && <span className="text-red-300">{shopifyUpload.error}</span>}
+                {shopifyUpload.status === 'uploading' && <span className="text-[var(--chip-info-ink)]">Uploading…</span>}
+                {shopifyUpload.status === 'done' && shopifyUpload.url && <span className="text-[var(--chip-success-ink)]">Uploaded</span>}
+                {shopifyUpload.status === 'error' && <span className="text-[var(--chip-danger-ink)]">{shopifyUpload.error}</span>}
               </div>
             )}
             {ebayUpload && (
               <div className="flex flex-wrap items-center gap-2 text-[var(--muted)]">
                 <span className="font-semibold text-[var(--ink)]">eBay</span>
                 <span>{ebayUpload.assetLabel ?? 'Image'}</span>
-                {ebayUpload.status === 'uploading' && <span className="text-blue-300">Uploading…</span>}
-                {ebayUpload.status === 'done' && ebayUpload.url && <span className="text-emerald-300">Uploaded</span>}
-                {ebayUpload.status === 'error' && <span className="text-red-300">{ebayUpload.error}</span>}
+                {ebayUpload.status === 'uploading' && <span className="text-[var(--chip-info-ink)]">Uploading…</span>}
+                {ebayUpload.status === 'done' && ebayUpload.url && <span className="text-[var(--chip-success-ink)]">Uploaded</span>}
+                {ebayUpload.status === 'error' && <span className="text-[var(--chip-danger-ink)]">{ebayUpload.error}</span>}
               </div>
             )}
           </div>
@@ -153,7 +153,7 @@ export function ImageLabCard({ item, apiKeyPresent, isCopied, onIdentify, onProc
 
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {apiKeyPresent && (
-            <button className="rounded-lg border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[0.78rem] font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45" onClick={onIdentify} disabled={busy}>
+            <button className="rounded-lg border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[0.78rem] font-semibold text-[var(--accent-ink)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45" onClick={onIdentify} disabled={busy}>
               {status === 'identified' || status === 'done' ? 'Re-identify' : 'Identify'}
             </button>
           )}
@@ -169,11 +169,11 @@ export function ImageLabCard({ item, apiKeyPresent, isCopied, onIdentify, onProc
             </>
           )}
 
-          <button className="rounded-lg border border-[#7dd3fc]/35 bg-[#0c4a6e]/50 px-3 py-1.5 text-[0.78rem] font-semibold text-sky-100 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" onClick={onUploadToShopify} disabled={busy || uploadBusy}>
+          <button className="rounded-lg border border-[var(--chip-info-border)] bg-[var(--chip-info-bg)] px-3 py-1.5 text-[0.78rem] font-semibold text-[var(--chip-info-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" onClick={onUploadToShopify} disabled={busy || uploadBusy}>
             {shopifyUpload?.status === 'uploading' ? 'Uploading to Shopify…' : 'Upload to Shopify'}
           </button>
 
-          <button className="rounded-lg border border-[#fda4af]/35 bg-[#7f1d1d]/45 px-3 py-1.5 text-[0.78rem] font-semibold text-rose-100 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" onClick={onUploadToEbay} disabled={busy || uploadBusy}>
+          <button className="rounded-lg border border-[var(--chip-danger-border)] bg-[var(--chip-danger-bg)] px-3 py-1.5 text-[0.78rem] font-semibold text-[var(--chip-danger-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" onClick={onUploadToEbay} disabled={busy || uploadBusy}>
             {ebayUpload?.status === 'uploading' ? 'Uploading to eBay…' : 'Upload to eBay'}
           </button>
 
@@ -196,12 +196,12 @@ function StatusBadge({ status }: { status: ItemStatus }) {
     error: 'Error',
   };
   const statusClass = {
-    idle: 'border border-slate-400/35 bg-slate-500/20 text-slate-200',
-    identifying: 'border border-blue-400/35 bg-blue-500/20 text-blue-200',
-    identified: 'border border-teal-400/35 bg-teal-500/20 text-teal-200',
-    processing: 'border border-amber-400/35 bg-amber-500/20 text-amber-200',
-    done: 'border border-green-400/35 bg-green-500/20 text-green-200',
-    error: 'border border-red-400/35 bg-red-500/20 text-red-200',
+    idle: 'border border-slate-400/35 bg-slate-500/20 text-[var(--ink)]',
+    identifying: 'border border-blue-400/35 bg-blue-500/20 text-[var(--chip-info-ink)]',
+    identified: 'border border-teal-400/35 bg-teal-500/20 text-[var(--chip-success-ink)]',
+    processing: 'border border-amber-400/35 bg-amber-500/20 text-[var(--chip-warning-ink)]',
+    done: 'border border-green-400/35 bg-green-500/20 text-[var(--chip-success-ink)]',
+    error: 'border border-red-400/35 bg-red-500/20 text-[var(--chip-danger-ink)]',
   } as const;
 
   return <span className={`inline-block shrink-0 whitespace-nowrap rounded-full px-[0.65em] py-[0.18em] text-[0.68rem] font-bold uppercase tracking-[0.06em] ${statusClass[status]}`}>{labels[status]}</span>;

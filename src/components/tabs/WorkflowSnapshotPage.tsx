@@ -334,7 +334,7 @@ export function WorkflowSnapshotPage({
                 </label>
                 <button
                   type="button"
-                  className="h-[42px] rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-[42px] rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                   onClick={() => {
                     setShowStatusConfirmModal(true);
                   }}

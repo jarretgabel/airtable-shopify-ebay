@@ -151,7 +151,7 @@ export function EbayCategoriesSelect({
           </button>
         )}
       </span>
-      {suggestError && <span role="alert" className="text-xs text-rose-400">{suggestError}</span>}
+      {suggestError && <span role="alert" className="text-xs text-[var(--chip-danger-ink)]">{suggestError}</span>}
 
       <div className={`rounded-xl border p-3 ${missingRequiredSelection ? 'border-rose-400/45 bg-rose-500/5' : 'border-[var(--line)] bg-[var(--panel)]'}`}>
         <p className="m-0 mb-2 text-xs text-[var(--muted)]">
@@ -166,7 +166,7 @@ export function EbayCategoriesSelect({
 
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {value.length === 0 && (
-            <span className={`text-sm ${missingRequiredSelection ? 'text-rose-200' : 'text-[var(--muted)]'}`}>
+            <span className={`text-sm ${missingRequiredSelection ? 'text-[var(--chip-danger-ink)]' : 'text-[var(--muted)]'}`}>
               No categories selected.
             </span>
           )}

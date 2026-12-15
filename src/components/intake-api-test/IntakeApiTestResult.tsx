@@ -11,19 +11,19 @@ export function IntakeApiTestResult({ result }: { result: IntakeTestResponse }) 
   return (
     <div className="space-y-4 rounded-xl border border-[var(--line)] p-4" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--ink)]">
-        <span className={`rounded-full px-2.5 py-0.5 text-[0.72rem] font-semibold ${result.dryRun ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}`}>
+        <span className={`rounded-full px-2.5 py-0.5 text-[0.72rem] font-semibold ${result.dryRun ? 'bg-sky-500/15 text-[var(--chip-info-ink)]' : 'bg-emerald-500/15 text-[var(--chip-success-ink)]'}`}>
           {result.dryRun ? 'Preview only, nothing saved' : 'Saved to workflow'}
         </span>
         <span className="font-mono text-[0.78rem]">{result.submissionId}</span>
         {!result.dryRun && result.items.length > 0 ? (
-          <Link to={`/parking-lot/group/${encodeURIComponent(result.submissionId)}`} className="text-[0.82rem] font-semibold text-cyan-300 underline-offset-2 hover:underline">
+          <Link to={`/parking-lot/group/${encodeURIComponent(result.submissionId)}`} className="text-[0.82rem] font-semibold text-[var(--chip-info-ink)] underline-offset-2 hover:underline">
             Open in Pending Review
           </Link>
         ) : null}
       </div>
 
       {result.ignoredFields.length > 0 ? (
-        <p className="text-[0.8rem] text-amber-300">Ignored (not JotForm fields): {result.ignoredFields.join(', ')}</p>
+        <p className="text-[0.8rem] text-[var(--chip-warning-ink)]">Ignored (not JotForm fields): {result.ignoredFields.join(', ')}</p>
       ) : null}
 
       {result.preview.map((item, index) => {
@@ -32,7 +32,7 @@ export function IntakeApiTestResult({ result }: { result: IntakeTestResponse }) 
           <div key={item.submissionId} className="space-y-2">
             <h3 className="text-sm font-semibold text-[var(--ink)]">
               Item {index + 1} <span className="font-mono text-[0.74rem] font-normal text-[var(--muted)]">{item.submissionId}</span>
-              {saved ? <span className="ml-2 text-[0.78rem] font-normal text-emerald-300">{saved.action} · {saved.recordId}</span> : null}
+              {saved ? <span className="ml-2 text-[0.78rem] font-normal text-[var(--chip-success-ink)]">{saved.action} · {saved.recordId}</span> : null}
             </h3>
             <table className="w-full text-left text-[0.8rem]">
               <caption className="sr-only">Workflow fields for item {index + 1}</caption>

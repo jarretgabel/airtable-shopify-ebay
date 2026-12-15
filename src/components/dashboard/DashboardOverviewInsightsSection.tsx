@@ -134,7 +134,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
           ? workflowUnavailableReason
           : <><strong className="font-semibold text-[var(--accent)]">{workflowAnalytics.pendingReviewCount}</strong> pending &nbsp;·&nbsp; <strong className="font-semibold text-[var(--accent)]">{downstreamStageCount}</strong> in testing or photos</>}
         trend={workflowUnavailableReason ? 'Unavailable' : progressAlertCount > 0 ? `${progressAlertCount} aging` : `${awaitingArrivalCount} awaiting arrival`}
-        trendClass={workflowUnavailableReason ? 'text-amber-300' : progressAlertCount > 0 ? 'text-amber-400' : 'text-emerald-300'}
+        trendClass={workflowUnavailableReason ? 'text-[var(--chip-warning-ink)]' : progressAlertCount > 0 ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--chip-success-ink)]'}
         unavailableReason={workflowUnavailableReason}
         onClick={() => onSelectTab('manual-intake')}
       />,
@@ -153,7 +153,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
           ? workflowUnavailableReason
           : <><strong className="font-semibold text-[var(--accent)]">{awaitingSkuCount}</strong> awaiting SKU &nbsp;·&nbsp; <strong className="font-semibold text-[var(--accent)]">{awaitingMissingCount}</strong> missing item</>}
         trend={workflowUnavailableReason ? 'Unavailable' : processingBlockerCount > 0 ? `${processingBlockerCount} to clear` : 'Clear'}
-        trendClass={workflowUnavailableReason ? 'text-amber-300' : processingBlockerCount > 0 ? 'text-amber-400' : 'text-emerald-300'}
+        trendClass={workflowUnavailableReason ? 'text-[var(--chip-warning-ink)]' : processingBlockerCount > 0 ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--chip-success-ink)]'}
         unavailableReason={workflowUnavailableReason}
         onClick={() => onSelectTab('inventory')}
       />,
@@ -172,7 +172,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
           ? workflowUnavailableReason
           : <><strong className="font-semibold text-[var(--accent)]">{testingStageCount}</strong> waiting on testing &nbsp;·&nbsp; <strong className="font-semibold text-[var(--accent)]">{progressAlertCount}</strong> aging</>}
         trend={workflowUnavailableReason ? 'Unavailable' : progressAlertCount > 0 ? `${progressAlertCount} aging` : testingStageCount > 0 ? 'Active' : 'Clear'}
-        trendClass={workflowUnavailableReason ? 'text-amber-300' : testingStageCount > 0 ? 'text-blue-300' : 'text-emerald-300'}
+        trendClass={workflowUnavailableReason ? 'text-[var(--chip-warning-ink)]' : testingStageCount > 0 ? 'text-[var(--chip-info-ink)]' : 'text-[var(--chip-success-ink)]'}
         unavailableReason={workflowUnavailableReason}
         onClick={() => onSelectTab('testing-queue')}
       />,
@@ -191,7 +191,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
           ? workflowUnavailableReason
           : <><strong className="font-semibold text-[var(--accent)]">{testingStageCount}</strong> waiting on testing &nbsp;·&nbsp; <strong className="font-semibold text-[var(--accent)]">{awaitingSkuCount + awaitingMissingCount}</strong> blocked in processing</>}
         trend={workflowUnavailableReason ? 'Unavailable' : progressAlertCount > 0 ? 'Follow up needed' : 'On pace'}
-        trendClass={workflowUnavailableReason ? 'text-amber-300' : progressAlertCount > 0 ? 'text-amber-400' : 'text-emerald-300'}
+        trendClass={workflowUnavailableReason ? 'text-[var(--chip-warning-ink)]' : progressAlertCount > 0 ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--chip-success-ink)]'}
         unavailableReason={workflowUnavailableReason}
         onClick={() => onSelectTab('testing-queue')}
       />,
@@ -210,7 +210,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
           ? workflowUnavailableReason
           : <><strong className="font-semibold text-[var(--accent)]">{photographyStageCount}</strong> waiting on photos &nbsp;·&nbsp; <strong className="font-semibold text-[var(--accent)]">{progressAlertCount}</strong> aging</>}
         trend={workflowUnavailableReason ? 'Unavailable' : progressAlertCount > 0 ? `${progressAlertCount} aging` : photographyStageCount > 0 ? 'Active' : 'Clear'}
-        trendClass={workflowUnavailableReason ? 'text-amber-300' : photographyStageCount > 0 ? 'text-orange-300' : 'text-emerald-300'}
+        trendClass={workflowUnavailableReason ? 'text-[var(--chip-warning-ink)]' : photographyStageCount > 0 ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--chip-success-ink)]'}
         unavailableReason={workflowUnavailableReason}
         onClick={() => onSelectTab('photography-queue')}
       />,
@@ -229,7 +229,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
           ? workflowUnavailableReason
           : <><strong className="font-semibold text-[var(--accent)]">{photographyStageCount}</strong> waiting on photos &nbsp;·&nbsp; <strong className="font-semibold text-[var(--accent)]">{listingPhaseCount}</strong> already in Listings</>}
         trend={workflowUnavailableReason ? 'Unavailable' : progressAlertCount > 0 ? 'Follow up needed' : 'Waiting on photo sets'}
-        trendClass={workflowUnavailableReason ? 'text-amber-300' : progressAlertCount > 0 ? 'text-orange-300' : 'text-[var(--muted)]'}
+        trendClass={workflowUnavailableReason ? 'text-[var(--chip-warning-ink)]' : progressAlertCount > 0 ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--muted)]'}
         unavailableReason={workflowUnavailableReason}
         onClick={() => onSelectTab('photography-queue')}
       />,

@@ -302,7 +302,7 @@ export function UsedGearPendingReviewRecordPage({
           <section id="group" className={groupedIntakeNoticeSectionClass}>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
-                <AppSectionTitle title="Grouped Intake" className="border-b-sky-300/25 pt-0" titleClassName="text-lg text-sky-50" />
+                <AppSectionTitle title="Grouped Intake" className="border-b-sky-300/25 pt-0" titleClassName="text-lg text-[var(--chip-info-ink)]" />
                 <p className="mt-3 max-w-2xl leading-6">
                   This row belongs to {group.label} with {group.records.length} intake rows. Use the group page when pricing, allocation, or routing should be managed together.
                 </p>
@@ -392,7 +392,7 @@ export function UsedGearPendingReviewRecordPage({
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-[var(--panel-soft)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--panel-soft)]"
                   onClick={() => {
                     void handleMoveToTesting();
                   }}
@@ -403,7 +403,7 @@ export function UsedGearPendingReviewRecordPage({
                 {(!hasPricingPath || groupNeedsPickupId) ? (
                   <button
                     type="button"
-                    className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                    className="rounded-xl border border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] px-4 py-3 text-sm font-semibold text-[var(--chip-warning-ink)] transition hover:brightness-95"
                     onClick={() => onOpenManualIntake(record.id)}
                   >
                     Edit Intake
@@ -413,13 +413,13 @@ export function UsedGearPendingReviewRecordPage({
               {!canMoveToTesting ? (
                 <div className="flex flex-col gap-2">
                   {!hasPricingPath ? (
-                    <p className="m-0 text-sm text-amber-300">Offer amount, paid amount, or confirmed grand total is required before this row can move to testing.</p>
+                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Offer amount, paid amount, or confirmed grand total is required before this row can move to testing.</p>
                   ) : null}
                   {groupNeedsPickupId ? (
-                    <p className="m-0 text-sm text-amber-300">This grouped intake still needs a Pick Up ID before it can move to testing.</p>
+                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">This grouped intake still needs a Pick Up ID before it can move to testing.</p>
                   ) : null}
                   {!handoffFieldsReady && hasPricingPath && !groupNeedsPickupId ? (
-                    <p className="m-0 text-sm text-amber-300">Arrival Date and SKU are required before this row can move to testing.</p>
+                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Arrival Date and SKU are required before this row can move to testing.</p>
                   ) : null}
                 </div>
               ) : null}

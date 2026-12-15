@@ -303,7 +303,7 @@ export function WorkflowListingImageSelector({
         <button
           type="button"
           aria-label={`Expand ${attachment.filename}`}
-          className="group relative block h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-slate-950/30 text-left transition hover:border-[var(--accent)]/45 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 sm:h-16 sm:w-24"
+          className="group relative block h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] text-left transition hover:border-[var(--accent)]/45 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 sm:h-16 sm:w-24"
           onClick={() => setPreviewAttachment(attachment)}
         >
           <img
@@ -411,7 +411,7 @@ export function WorkflowListingImageSelector({
           Checking image formats. Saved photos and your selection will not be changed.
         </div>
       ) : validationStatus === 'error' ? (
-        <div className="mt-4 rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-4 text-sm text-rose-200" role="alert">
+        <div className="mt-4 rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-4 text-sm text-[var(--chip-danger-ink)]" role="alert">
           Image formats could not be verified. Saved photos and your selection are unchanged. {validationError}
         </div>
       ) : null}
@@ -481,7 +481,7 @@ export function WorkflowListingImageSelector({
                 Close
               </button>
             </div>
-            <div className="bg-slate-950/40 p-4">
+            <div className="bg-[var(--panel-soft)] p-4">
               <img
                 alt={previewAttachment.filename}
                 className="max-h-[75vh] w-full rounded-xl object-contain"

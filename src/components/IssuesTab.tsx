@@ -14,8 +14,8 @@ import {
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 const STATUS_LABELS: Record<IssueStatus, string> = { open: 'Open', in_progress: 'In progress', blocked: 'Blocked', resolved: 'Resolved', closed: 'Closed', wont_fix: "Won't fix" };
 const KIND_LABELS: Record<IssueKind, string> = { bug: 'Bug', feature: 'Feature request', question: 'Question' };
-const PRIORITY_TONE: Record<IssuePriority, string> = { low: 'text-[var(--muted)]', normal: 'text-[var(--ink)]', high: 'text-amber-500', urgent: 'text-red-500' };
-const STATUS_TONE: Record<IssueStatus, string> = { open: 'text-sky-400', in_progress: 'text-amber-500', blocked: 'text-red-500', resolved: 'text-emerald-500', closed: 'text-[var(--muted)]', wont_fix: 'text-[var(--muted)]' };
+const PRIORITY_TONE: Record<IssuePriority, string> = { low: 'text-[var(--muted)]', normal: 'text-[var(--ink)]', high: 'text-[var(--chip-warning-ink)]', urgent: 'text-[var(--chip-danger-ink)]' };
+const STATUS_TONE: Record<IssueStatus, string> = { open: 'text-[var(--chip-info-ink)]', in_progress: 'text-[var(--chip-warning-ink)]', blocked: 'text-[var(--chip-danger-ink)]', resolved: 'text-[var(--chip-success-ink)]', closed: 'text-[var(--muted)]', wont_fix: 'text-[var(--muted)]' };
 const AREA_OPTIONS = Object.values(PAGE_DEFINITIONS).map((page) => page.label);
 const buttonClass = 'rounded-xl border border-[var(--line)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] disabled:opacity-50';
 const labelClass = 'grid gap-1 text-[0.78rem] text-[var(--muted)]';
@@ -51,7 +51,7 @@ function ImagePicker({ files, onChange, disabled }: { files: File[]; onChange: (
           if (!problem) onChange(next);
         }} />
       </label>
-      {error ? <p role="alert" className="m-0 text-sm text-red-500">{error}</p> : null}
+      {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
       {files.length > 0 ? (
         <ul className="m-0 flex flex-wrap gap-2 p-0 list-none">
           {files.map((file, index) => (
@@ -127,7 +127,7 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
         <textarea className={`${tabFormControlBaseClass} min-h-24`} maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder={kind === 'bug' ? 'What happened, what you expected, and the steps to reproduce it' : 'What is needed and why'} />
       </label>
       <ImagePicker files={images} onChange={setImages} disabled={saving} />
-      {error ? <p role="alert" className="m-0 text-sm text-red-500">{error}</p> : null}
+      {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
       <div><button type="submit" className={buttonClass} disabled={saving || !title.trim()}>{saving ? 'Submitting…' : 'Submit'}</button></div>
     </form>
   );
@@ -253,7 +253,7 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
           ))}
         </ul>
       </details>
-      {error ? <p role="alert" className="m-0 text-sm text-red-500">{error}</p> : null}
+      {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
     </div>
   );
 }
@@ -297,7 +297,7 @@ export function IssuesTab() {
   return (
     <AppPageLayout>
       <WorkflowPageHeader eyebrow="Utilities" title="Issues" detail="Report bugs, request features and track them to resolution." />
-      {error ? <p role="alert" className="m-0 text-sm text-red-500">{error}</p> : null}
+      {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
       {!data && !error ? <LoadingSurface message="Loading issues..." /> : null}
       {data ? (
         <>

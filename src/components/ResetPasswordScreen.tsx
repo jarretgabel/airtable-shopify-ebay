@@ -44,15 +44,15 @@ export function ResetPasswordScreen({ token, onResetSuccess, onBackToLogin }: Re
     window.setTimeout(onResetSuccess, 1000);
   }
 
-  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300';
-  const inputClassName = 'w-full rounded-xl border border-white/15 bg-slate-950/55 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
-  const revealButtonClassName = 'shrink-0 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10';
+  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]';
+  const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
+  const revealButtonClassName = 'shrink-0 rounded-lg border border-[var(--line)] bg-white/5 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-white/10';
 
   return (
-    <main className="min-h-screen px-5 py-8 text-slate-100">
-      <section className="mx-auto w-full max-w-xl rounded-[1.4rem] border border-white/15 bg-slate-950/70 p-6 shadow-[0_24px_48px_rgba(6,13,23,0.45)] backdrop-blur">
-        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-sky-200/80">Account Recovery</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-white">Reset your password</h1>
+    <main className="min-h-screen px-5 py-8 text-[var(--ink)]">
+      <section className="mx-auto w-full max-w-xl rounded-[1.4rem] border border-[var(--line)] bg-[var(--panel)] p-6 shadow-[0_24px_48px_rgba(6,13,23,0.45)] backdrop-blur">
+        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--chip-info-ink)]">Account Recovery</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[var(--ink)]">Reset your password</h1>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-3">
@@ -99,15 +99,15 @@ export function ResetPasswordScreen({ token, onResetSuccess, onBackToLogin }: Re
             autoComplete="new-password"
           />
 
-          {error && <p className="mt-1 text-sm text-rose-300">{error}</p>}
-          {status && <p className="mt-1 text-sm text-emerald-300">{status}</p>}
+          {error && <p className="mt-1 text-sm text-[var(--chip-danger-ink)]">{error}</p>}
+          {status && <p className="mt-1 text-sm text-[var(--chip-success-ink)]">{status}</p>}
 
-          <button type="submit" className="mt-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400">
+          <button type="submit" className="mt-3 rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500">
             Reset password
           </button>
         </form>
 
-        <button type="button" className="mt-4 text-left text-sm font-medium text-sky-300 transition hover:text-sky-200" onClick={onBackToLogin}>
+        <button type="button" className="mt-4 text-left text-sm font-medium text-[var(--chip-info-ink)] transition hover:text-[var(--accent)]" onClick={onBackToLogin}>
           Back to login
         </button>
       </section>

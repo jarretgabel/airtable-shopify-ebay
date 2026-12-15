@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { useNotificationStore, type NotificationTone } from '@/stores/notificationStore';
 
 const toneClassMap: Record<NotificationTone, string> = {
-  info: 'border-sky-500/40 bg-sky-950/25 text-sky-100',
-  success: 'border-emerald-500/40 bg-emerald-950/25 text-emerald-100',
-  warning: 'border-amber-500/40 bg-amber-950/25 text-amber-100',
-  error: 'border-rose-500/40 bg-rose-950/25 text-rose-100',
+  info: 'border-[var(--chip-info-border)] bg-[var(--chip-info-bg)] text-[var(--chip-info-ink)]',
+  success: 'border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]',
+  warning: 'border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)]',
+  error: 'border-[var(--chip-danger-border)] bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]',
 };
 
 function NotificationCard({
@@ -37,13 +37,13 @@ function NotificationCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[0.82rem] font-extrabold uppercase tracking-[0.07em]">{title}</p>
-          <p className="mt-1 text-[0.84rem] leading-relaxed text-white/90">{message}</p>
+          <p className="mt-1 text-[0.84rem] leading-relaxed text-[var(--ink)]">{message}</p>
         </div>
 
         {dismissible && (
           <button
             type="button"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/20 text-sm font-bold text-white/80 transition hover:bg-white/10 hover:text-white"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--line)] text-sm font-bold text-[var(--muted)] transition hover:bg-white/10 hover:text-[var(--ink)]"
             onClick={() => dismiss(id)}
             aria-label="Dismiss notification"
           >
@@ -57,7 +57,7 @@ function NotificationCard({
           <button
             type="button"
             onClick={handleAction}
-            className="inline-flex items-center rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-[0.78rem] font-bold uppercase tracking-[0.05em] text-white transition hover:bg-white/18"
+            className="inline-flex items-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-[0.78rem] font-bold uppercase tracking-[0.05em] text-[var(--ink)] transition hover:bg-white/18"
           >
             {actionLabel}
           </button>
