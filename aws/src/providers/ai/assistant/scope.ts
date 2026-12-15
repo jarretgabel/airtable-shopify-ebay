@@ -19,7 +19,7 @@ export interface AssistantScope {
   fields: string[];
   pages: string[];
   canViewFinance: boolean;
-  /** Seller and customer data: full-access roles and processors. */
+  /** Seller and customer data: full-access roles only. */
   canViewCustomers: boolean;
   /** SEO & AI dashboard: whoever has the SEO page. */
   canViewSeo: boolean;
@@ -71,7 +71,7 @@ export function resolveAssistantScope(user: AssistantUser): AssistantScope {
   const fields = [...BASE_FIELDS];
   if (fullAccess || pages.has('listings')) fields.push(...LISTING_FIELDS);
   if (fullAccess || pages.has('post-publish')) fields.push(...POST_PUBLISH_FIELDS);
-  const canViewCustomers = fullAccess || user.role === 'processor';
+  const canViewCustomers = fullAccess;
   if (fullAccess) fields.push(...FINANCE_FIELDS);
   if (canViewCustomers) fields.push(...SELLER_FIELDS);
   return { role: user.role, fullAccess, statuses, fields, pages: [...pages], canViewFinance: fullAccess, canViewCustomers, canViewSeo: pages.has('seo') || pages.has('seo-stereobuyers'), ...(user.name && user.email ? { actor: { name: user.name, email: user.email } } : {}) };

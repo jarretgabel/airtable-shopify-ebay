@@ -103,7 +103,8 @@ function addRoleWorkflowActionItems({
   const progressAlertCount = workflowAnalytics.age.progressAlertCount;
   const processingBlockerCount = awaitingSkuCount + awaitingMissingCount;
 
-  if (currentUserRole === 'processor') {
+  // Admins carry the intake and processing shortcuts that used to belong to the retired processor role.
+  if (currentUserRole === 'admin') {
     if (accessiblePages.includes('parking-lot') && pendingReviewCount > 0) {
       items.push({
         key: 'workflow-pending-review',

@@ -241,9 +241,9 @@ describe('DashboardTab', () => {
 
   it('keeps limited-role dashboards focused on the overview section', () => {
     const viewModel = buildViewModel();
-    viewModel.workflow.currentUserRole = 'processor';
+    viewModel.workflow.currentUserRole = 'tester';
     viewModel.workflow.canViewSensitiveMetrics = false;
-    viewModel.workflow.accessiblePages = ['dashboard', 'inventory', 'parking-lot'];
+    viewModel.workflow.accessiblePages = ['dashboard', 'testing-queue', 'testing'];
 
     render(<DashboardTab viewModel={viewModel} />);
 

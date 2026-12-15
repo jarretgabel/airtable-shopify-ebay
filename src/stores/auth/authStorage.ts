@@ -167,7 +167,9 @@ function parseRole(value: unknown): UserRole {
   if (normalized === 'developer') return 'developer';
   if (normalized === 'tester') return 'tester';
   if (normalized === 'photographer') return 'photographer';
-  return 'processor';
+  // The processor role was retired: anyone still stored as a processor, and any unknown or
+  // blank role, gets tester access until an admin assigns a role in User Management.
+  return 'tester';
 }
 
 function isRoleDefaultsRecordId(value: string): boolean {

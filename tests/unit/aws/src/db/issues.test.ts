@@ -61,7 +61,7 @@ test('search escapes LIKE wildcards and matches an issue number', async () => {
 });
 
 test('issue tools are only offered to roles with the Issues page', () => {
-  const names = (pages: string[]) => getAssistantToolDefinitions(resolveAssistantScope({ role: 'processor', allowedPages: pages })).map((tool) => tool.name);
+  const names = (pages: string[]) => getAssistantToolDefinitions(resolveAssistantScope({ role: 'tester', allowedPages: pages })).map((tool) => tool.name);
   assert.ok(names(['issues']).includes('create_issue'));
   assert.equal(names(['dashboard']).includes('create_issue'), false);
 });

@@ -283,7 +283,7 @@ test('findAuthUserById shares the cache with the email lookup', async () => {
   assert.equal(callCount, 1);
 });
 
-test('ensureSampleAuthUsers creates missing developer, processor, tester, and photographer users', async () => {
+test('ensureSampleAuthUsers creates missing developer, tester, and photographer users', async () => {
   const originalCreate = authUserDependencies.createConfiguredRecord;
   const calls: Array<{ source: string; fields: Record<string, unknown>; options: { typecast?: boolean } }> = [];
 
@@ -302,10 +302,10 @@ test('ensureSampleAuthUsers creates missing developer, processor, tester, and ph
     authUserDependencies.createConfiguredRecord = originalCreate;
   }
 
-  assert.equal(calls.length, 4);
-  assert.deepEqual(calls.map((call) => call.source), ['users', 'users', 'users', 'users']);
-  assert.deepEqual(calls.map((call) => call.fields['Email']), ['developer@example.com', 'processor@example.com', 'tester@example.com', 'photographer@example.com']);
-  assert.deepEqual(calls.map((call) => call.fields['Role']), ['developer', 'processor', 'tester', 'photographer']);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls.map((call) => call.source), ['users', 'users', 'users']);
+  assert.deepEqual(calls.map((call) => call.fields['Email']), ['developer@example.com', 'tester@example.com', 'photographer@example.com']);
+  assert.deepEqual(calls.map((call) => call.fields['Role']), ['developer', 'tester', 'photographer']);
   const firstCall = calls[0];
   assert.ok(firstCall);
   assert.equal(typeof firstCall.fields.Password, 'string');
@@ -338,7 +338,6 @@ test('ensureSampleAuthUsers skips sample accounts that already exist', async () 
   try {
     await ensureSampleAuthUsers([
       { ...baseUser, email: 'developer@example.com', role: 'developer', passwordState: samplePasswordState('Developer123!'), mustChangePassword: false, allowedPages: sampleAllowedPages('developer') },
-      { ...baseUser, email: 'processor@example.com', role: 'processor', passwordState: samplePasswordState('Processor123!'), mustChangePassword: false, allowedPages: sampleAllowedPages('processor') },
       { ...baseUser, email: 'tester@example.com', role: 'tester', passwordState: samplePasswordState('Tester123!'), mustChangePassword: false, allowedPages: sampleAllowedPages('tester') },
       { ...baseUser, email: 'photographer@example.com', role: 'photographer', passwordState: samplePasswordState('Photographer123!'), mustChangePassword: false, allowedPages: sampleAllowedPages('photographer') },
     ]);
@@ -379,15 +378,6 @@ test('ensureSampleAuthUsers resyncs sample accounts with stale passwords', async
         mustChangePassword: false,
         allowedPages: sampleAllowedPages('developer'),
       },
-      {
-        ...baseUser,
-        airtableRecordId: 'rec-processor',
-        email: 'processor@example.com',
-        role: 'processor',
-        passwordState: samplePasswordState('Processor123!'),
-        mustChangePassword: false,
-        allowedPages: sampleAllowedPages('processor'),
-      },
       { ...baseUser, airtableRecordId: 'rec-tester', email: 'tester@example.com', role: 'tester', passwordState: hashedPasswordState, mustChangePassword: true, allowedPages: sampleAllowedPages('tester') },
       {
         ...baseUser,
@@ -414,4 +404,33 @@ test('auth user lookups use the store seam so DATA_BACKEND_OVERRIDES can apply t
   assert.equal(authUserDependencies.getConfiguredRecords, store.getConfiguredRecords);
   assert.equal(authUserDependencies.createConfiguredRecord, store.createConfiguredRecord);
   assert.equal(authUserDependencies.updateConfiguredRecord, store.updateConfiguredRecord);
+});
+
+test('users still stored with the retired processor role, or no role, get tester access', async () => {
+  for (const storedRole of ['processor', '']) {
+    clearAuthUserLookupCache();
+    const original = authUserDependencies.getConfiguredRecords;
+    authUserDependencies.getConfiguredRecords = async () => [{
+      id: 'rec-legacy',
+      createdTime: new Date().toISOString(),
+      fields: {
+        'User Id': 'u-legacy',
+        Name: 'Legacy Processor',
+        Email: 'legacy@example.com',
+        Role: storedRole,
+        Password: 'Legacy123!',
+        MustChangePassword: false,
+        'Allowed Pages': 'dashboard,inventory,listings,users',
+      },
+    }];
+
+    try {
+      const user = await findAuthUserByEmail('legacy@example.com');
+      assert.equal(user?.role, 'tester', storedRole || '(blank)');
+      assert.deepEqual(user?.allowedPages, ['dashboard', 'issues', 'workflow-guide']);
+    } finally {
+      authUserDependencies.getConfiguredRecords = original;
+      clearAuthUserLookupCache();
+    }
+  }
 });

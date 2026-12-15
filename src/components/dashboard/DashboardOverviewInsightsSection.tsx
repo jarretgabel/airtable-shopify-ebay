@@ -46,9 +46,9 @@ function getPostPublishTargetLabel(bucket: UsedGearWorkflowPostPublishBucket): s
         : 'Shipped History';
 }
 
-function canSeeRoleDashboardModule(currentUserRole: UserRole, role: 'processor' | 'tester' | 'photographer'): boolean {
-  if (role === 'processor') {
-    return currentUserRole === 'processor' || currentUserRole === 'admin' || currentUserRole === 'owner';
+function canSeeRoleDashboardModule(currentUserRole: UserRole, role: 'operations' | 'tester' | 'photographer'): boolean {
+  if (role === 'operations') {
+    return currentUserRole === 'admin' || currentUserRole === 'owner';
   }
 
   return currentUserRole === role;
@@ -118,17 +118,17 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
   const awaitingArrivalCount = workflowAnalytics.statusCounts['Accepted - Awaiting Arrival'];
   const awaitingSkuCount = workflowAnalytics.statusCounts['Accepted - Arrived, Awaiting SKU'];
   const awaitingMissingCount = workflowAnalytics.statusCounts['Accepted - Arrived, Awaiting Missing Item'];
-  const processorBlockerCount = awaitingSkuCount + awaitingMissingCount;
+  const processingBlockerCount = awaitingSkuCount + awaitingMissingCount;
 
   const cards: Array<OverviewCardEntry | null> = [
-    canSeeRoleDashboardModule(currentUserRole, 'processor') && accessiblePages.includes('manual-intake') ? (
+    canSeeRoleDashboardModule(currentUserRole, 'operations') && accessiblePages.includes('manual-intake') ? (
       {
-        key: 'processor-ops',
+        key: 'intake-ops',
         priority: 10,
         element: <DashboardKpiCard
-        key="processor-ops"
+        key="intake-ops"
         borderToneClass="border-t-cyan-500"
-        eyebrow="Processor Ops"
+        eyebrow="Intake Ops"
         value={workflowUnavailableReason ? 'Off' : workflowAnalytics.loading ? '…' : workflowIntakeCount.toLocaleString()}
         detail={workflowUnavailableReason
           ? workflowUnavailableReason
@@ -140,20 +140,20 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
       />,
       }
     ) : null,
-    canSeeRoleDashboardModule(currentUserRole, 'processor') && accessiblePages.includes('inventory') ? (
+    canSeeRoleDashboardModule(currentUserRole, 'operations') && accessiblePages.includes('inventory') ? (
       {
-        key: 'processor-blockers',
+        key: 'processing-blockers',
         priority: 20,
         element: <DashboardKpiCard
-        key="processor-blockers"
+        key="processing-blockers"
         borderToneClass="border-t-indigo-500"
         eyebrow="Processing Blockers"
-        value={workflowUnavailableReason ? 'Off' : workflowAnalytics.loading ? '…' : processorBlockerCount.toLocaleString()}
+        value={workflowUnavailableReason ? 'Off' : workflowAnalytics.loading ? '…' : processingBlockerCount.toLocaleString()}
         detail={workflowUnavailableReason
           ? workflowUnavailableReason
           : <><strong className="font-semibold text-[var(--accent)]">{awaitingSkuCount}</strong> awaiting SKU &nbsp;·&nbsp; <strong className="font-semibold text-[var(--accent)]">{awaitingMissingCount}</strong> missing item</>}
-        trend={workflowUnavailableReason ? 'Unavailable' : processorBlockerCount > 0 ? `${processorBlockerCount} to clear` : 'Clear'}
-        trendClass={workflowUnavailableReason ? 'text-amber-300' : processorBlockerCount > 0 ? 'text-amber-400' : 'text-emerald-300'}
+        trend={workflowUnavailableReason ? 'Unavailable' : processingBlockerCount > 0 ? `${processingBlockerCount} to clear` : 'Clear'}
+        trendClass={workflowUnavailableReason ? 'text-amber-300' : processingBlockerCount > 0 ? 'text-amber-400' : 'text-emerald-300'}
         unavailableReason={workflowUnavailableReason}
         onClick={() => onSelectTab('inventory')}
       />,
@@ -239,7 +239,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
 
   const showStageBreakdown = !workflowUnavailableReason
     && !workflowAnalytics.loading
-    && (canSeeRoleDashboardModule(currentUserRole, 'processor') || currentUserRole === 'developer')
+    && (canSeeRoleDashboardModule(currentUserRole, 'operations') || currentUserRole === 'developer')
     && Object.values(workflowAnalytics.statusCounts).some((count) => count > 0);
 
   const orderedCards = cards

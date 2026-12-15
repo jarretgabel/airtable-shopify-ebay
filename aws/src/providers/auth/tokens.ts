@@ -102,7 +102,7 @@ export function issueSessionToken(
       airtableRecordId: '',
       name: '',
       email: '',
-      role: 'processor',
+      role: 'tester',
       allowedPages: [],
       mustChangePassword: Boolean(mustChangePasswordOrTtlMs),
       exp: Date.now() + (typeof mustChangePasswordOrTtlMs === 'number' ? mustChangePasswordOrTtlMs : ttlMs),

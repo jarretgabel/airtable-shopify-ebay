@@ -75,7 +75,6 @@ const testAccounts = [
   { email: 'admin@example.com', password: 'Admin123!' },
   { email: 'owner@example.com', password: 'Owner123!' },
   { email: 'developer@example.com', password: 'Developer123!' },
-  { email: 'processor@example.com', password: 'Processor123!' },
   { email: 'tester@example.com', password: 'Tester123!' },
   { email: 'photographer@example.com', password: 'Photographer123!' },
 ];

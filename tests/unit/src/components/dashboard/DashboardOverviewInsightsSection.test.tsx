@@ -113,7 +113,7 @@ describe('DashboardOverviewSection', () => {
     expect(screen.getAllByText('Off').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('keeps leadership dashboards focused on processor and listing summaries', () => {
+  it('keeps leadership dashboards focused on intake and listing summaries', () => {
     render(
       <DashboardOverviewSection
         accessiblePages={['dashboard', 'manual-intake', 'inventory', 'listings', 'testing-queue', 'photography-queue']}
@@ -123,7 +123,7 @@ describe('DashboardOverviewSection', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: /processor ops/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /intake ops/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /processing blockers/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /used gear listings/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /testing queue/i })).not.toBeInTheDocument();
@@ -147,7 +147,7 @@ describe('DashboardOverviewSection', () => {
     expect(screen.getByRole('button', { name: /testing queue/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^bench aging/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /used gear listings/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /processor ops/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /intake ops/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /processing blockers/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /photography queue/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /photo bench aging/i })).not.toBeInTheDocument();

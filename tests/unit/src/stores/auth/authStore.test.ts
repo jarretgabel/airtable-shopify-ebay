@@ -94,14 +94,6 @@ describe('authStore updateUserRole', () => {
           preListingReview: false,
           approvedForPublish: false,
         },
-        processor: {
-          pendingReview: true,
-          processing: true,
-          testing: true,
-          photography: true,
-          preListingReview: true,
-          approvedForPublish: true,
-        },
         tester: {
           pendingReview: false,
           processing: false,
@@ -271,7 +263,7 @@ describe('authStore updateUserRole', () => {
 
   it('lets admins update ownership-scoped workflow notification preferences for other users', async () => {
     const actingAdmin = buildUser({ id: 'admin-1', role: 'admin', email: 'admin@example.com', allowedPages: [] });
-    const targetUser = buildUser({ id: 'user-2', email: 'processor@example.com', role: 'processor', allowedPages: ['inventory'] });
+    const targetUser = buildUser({ id: 'user-2', email: 'tester@example.com', role: 'tester', allowedPages: ['testing-queue'] });
     updateUserInAirtableMock.mockImplementation(async (user: AppUser) => user);
     useAuthStore.setState({ users: [actingAdmin, targetUser], currentUserId: actingAdmin.id });
 

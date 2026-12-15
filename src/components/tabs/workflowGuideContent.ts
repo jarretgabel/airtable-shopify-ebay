@@ -90,13 +90,13 @@ export function roleLabel(role: UserRole): string {
 
 export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
   admin: {
-    roleSummary: 'Use this page as the short version of how intake, workflow, listing, and shipping fit together across the app.',
+    roleSummary: 'Admins run the day-to-day operation end to end: intake and qualification, handoffs into testing and photography, listing review, and post-publish follow-through. Use this page as the short version of how those pieces fit together.',
     quickStartTitle: 'Admin quick start',
-    quickStartSummary: 'Keep the whole operation moving, then drop into the exact queue or record that needs intervention.',
+    quickStartSummary: 'You own intake and handoff as well as oversight: clear new intake, keep items moving to the next specialist, then drop into the exact queue or record that needs intervention.',
     quickStartItems: [
-      'Start on the dashboard to spot backlog, handoff gaps, and publish blockers.',
-      'Use Parking Lot for intake decisions, the Workflow Hub for directory lookup and workflow snapshots, Post-Publish for active live-listing and post-sale follow-through, and Archive for shipped lookup.',
-      'Check Listings when items are entering listing review or need publish decisions.',
+      'Start on the dashboard to spot backlog, processing blockers, handoff gaps, and publish blockers.',
+      'Work fresh intake in Parking Lot, use Manual Intake and JotForm for editable intake directories, JotForm Audit for raw submission context, and the Workflow Hub for accepted-row lookup and workflow snapshots.',
+      'Clean up notes, confirm the next stage, and move items through the testing and photography queues into Listings, then use Post-Publish for live-listing and post-sale follow-through and Archive for shipped lookup.',
     ],
     flowSummary: 'You need the whole map because your role crosses intake, active workflow, listings, and follow-through.',
     flowSteps: [
@@ -105,8 +105,8 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
         detail: 'Use the summary views to see where intake, stage work, or post-publish tasks are backing up.',
       },
       {
-        title: 'Resolve intake and routing blockers first',
-        detail: 'Parking Lot handles intake decisions, while the Workflow Hub helps you look up accepted rows, confirm current workflow state, and open the real working page that owns the blocker.',
+        title: 'Review intake and clear routing blockers',
+        detail: 'Parking Lot is where each new row is qualified into the workflow or routed out with a clear reason. Once a row is accepted, use JotForm to edit the webhooked intake row, JotForm Audit to verify the original submission, and the Workflow Hub to confirm stage status and open the page that owns the next step.',
       },
       {
         title: 'Confirm publish readiness before release',
@@ -125,6 +125,10 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       {
         question: 'Which page should handle publish-ready decisions?',
         answer: 'Listings should handle the final release decision, not the intake or processing queues.',
+      },
+      {
+        question: 'Where do I go when a queue card feels too light?',
+        answer: 'Open the operational record for that stage. Queue cards stay simple on purpose, while the stage-specific pages and Listings hold fuller routing, notes, and follow-through controls.',
       },
     ],
   },
@@ -164,45 +168,6 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       {
         question: 'What is the shortest path to understanding a problem item?',
         answer: 'Open the operational record for the current stage. Listings carries listing-phase context, while Post-Publish and Archive own active post-sale follow-through and shipped lookup.',
-      },
-    ],
-  },
-  processor: {
-    roleSummary: 'Start with Parking Lot, the intake directories, the Workflow Hub, and the specialist queues. Use Post-Publish once a live listing needs stale, sold-ready, shipment, or post-sale follow-through, and use Archive for shipped lookup.',
-    quickStartTitle: 'Processor quick start',
-    quickStartSummary: 'This is the operational lane for intake, handoff, and getting an item ready for the next specialist.',
-    quickStartItems: [
-      'Start in Parking Lot for fresh intake, use Manual Intake and JotForm for editable intake directories, use JotForm Audit when you need raw submission context, use the Workflow Hub for accepted-row lookup and workflow snapshots, open Post-Publish for active live-listing and post-sale follow-through, or use Archive for shipped lookup.',
-      'Clean up notes, confirm the next stage, and move the item into the next real handoff instead of leaving it parked.',
-      'Use the testing and photography queues for specialist work, then use Listings once the item reaches listing review.',
-    ],
-    flowSummary: 'Your role spans intake and handoff, so the most relevant map is the path from qualification through listing readiness.',
-    flowSteps: [
-      {
-        title: 'Review new intake in Parking Lot',
-        detail: 'Each row either qualifies into the normal workflow or gets routed out with a clear reason.',
-      },
-      {
-        title: 'Turn accepted items into owned workflow',
-        detail: 'Once a row is accepted, use JotForm when you need to edit the webhooked intake row, use JotForm Audit when you need to verify the original submission details, then use the Workflow Hub to confirm stage status and open the exact page that owns the next step. Use Post-Publish later for active live-listing and post-sale follow-through; neither page is the listing review page.',
-      },
-      {
-        title: 'Move work through testing and photography',
-        detail: 'Use the stage queues and record-specific forms to move items through testing first and photography second instead of keeping status in scattered notes.',
-      },
-      {
-        title: 'Clear listing review before publish',
-        detail: 'Pricing, description, and signoffs should be in place before the item leaves workflow for live channel publish.',
-      },
-    ],
-    questions: [
-      {
-        question: 'Where should I start if I am working intake?',
-        answer: 'Start in Parking Lot. That is the front door for new used-gear rows and the place where items are accepted or rejected.',
-      },
-      {
-        question: 'Where do I go when a queue card feels too light?',
-        answer: 'Open the operational record for that stage. Queue cards stay simple on purpose, while the stage-specific pages and Listings hold fuller routing, notes, and follow-through controls.',
       },
     ],
   },
@@ -331,7 +296,7 @@ export const WORKFLOW_FLOW_STAGES: WorkflowFlowStage[] = [
     detail: 'New gear enters from intake sources and lands in the front-door review path.',
     pages: ['manual-intake', 'create-intake-item', 'jotform', 'jotform-audit', 'parking-lot'],
     tone: 'intake',
-    primaryRoles: ['processor', 'admin', 'owner'],
+    primaryRoles: ['admin', 'owner'],
     supportRoles: ['developer'],
   },
   {
@@ -339,15 +304,15 @@ export const WORKFLOW_FLOW_STAGES: WorkflowFlowStage[] = [
     detail: 'Parking Lot decides whether the item continues into workflow or moves to Trash Review with a reason.',
     pages: ['parking-lot', 'trash-review'],
     tone: 'decision',
-    primaryRoles: ['processor', 'admin', 'owner'],
+    primaryRoles: ['admin', 'owner'],
   },
   {
     title: 'Arrival And Routing',
     detail: 'Accepted items stay inside Parking Lot for arrival handling and then move into the specialist queues, while the Workflow Hub stays focused on record lookup and workflow snapshots.',
     pages: ['manual-intake', 'parking-lot', 'inventory'],
     tone: 'routing',
-    primaryRoles: ['processor'],
-    supportRoles: ['admin', 'owner'],
+    primaryRoles: ['admin'],
+    supportRoles: ['owner'],
   },
   {
     title: 'Testing Handoff',
@@ -355,7 +320,7 @@ export const WORKFLOW_FLOW_STAGES: WorkflowFlowStage[] = [
     pages: ['testing-queue', 'testing'],
     tone: 'specialist',
     primaryRoles: ['tester'],
-    supportRoles: ['processor', 'admin', 'owner', 'photographer'],
+    supportRoles: ['admin', 'owner', 'photographer'],
   },
   {
     title: 'Photography Handoff',
@@ -363,14 +328,14 @@ export const WORKFLOW_FLOW_STAGES: WorkflowFlowStage[] = [
     pages: ['photography-queue', 'photos'],
     tone: 'specialist',
     primaryRoles: ['photographer'],
-    supportRoles: ['processor', 'admin', 'owner', 'tester'],
+    supportRoles: ['admin', 'owner', 'tester'],
   },
   {
     title: 'Pre-List And Publish',
     detail: 'Listings now owns publish-readiness review before channel pages take the item live.',
     pages: ['listings'],
     tone: 'publish',
-    primaryRoles: ['processor', 'admin', 'owner'],
+    primaryRoles: ['admin', 'owner'],
     supportRoles: ['developer'],
   },
   {
@@ -379,7 +344,6 @@ export const WORKFLOW_FLOW_STAGES: WorkflowFlowStage[] = [
     pages: ['post-publish', 'archive', 'listings', 'dashboard'],
     tone: 'follow-through',
     primaryRoles: ['admin', 'owner'],
-    supportRoles: ['processor'],
   },
 ];
 
@@ -806,16 +770,13 @@ const ROLE_START_POINTS: Record<UserRole, RoleStartPoint[]> = {
     { page: 'dashboard', title: 'Check overall pressure first', detail: 'Open Dashboard when you need to spot the queue, stage, or publish issue that deserves attention first.' },
     { page: 'parking-lot', title: 'Start intake cleanup here', detail: 'Open Parking Lot when the front door is backing up or new submissions need qualification decisions.' },
     { page: 'listings', title: 'Open final review here', detail: 'Open Listings when the work is publish readiness, channel prep, or listing-phase blockers.' },
+    { page: 'inventory', title: 'Look up accepted work here', detail: 'Open Workflow Hub when the item is accepted and you need its current workflow snapshot or the next owning page.' },
+    { page: 'post-publish', title: 'Work live follow-through here', detail: 'Open Post-Publish once the item is already live and now needs stale, sold-ready, shipping, or active post-sale follow-through.' },
   ],
   owner: [
     { page: 'dashboard', title: 'Start with the operation view', detail: 'Open Dashboard to see where throughput, aging work, or follow-through needs intervention.' },
     { page: 'post-publish', title: 'Check live listing follow-through', detail: 'Open Post-Publish when the question is stale listings, sold-ready handoff, shipment completion, or active post-sale exception handling.' },
     { page: 'listings', title: 'Review publish readiness here', detail: 'Open Listings when an item is nearing release or channel detail needs review.' },
-  ],
-  processor: [
-    { page: 'parking-lot', title: 'Start fresh intake here', detail: 'Open Parking Lot first when you are qualifying new used-gear intake.' },
-    { page: 'inventory', title: 'Look up accepted work here', detail: 'Open Workflow Hub when the item is accepted and you need its current workflow snapshot or the next owning page.' },
-    { page: 'post-publish', title: 'Work live follow-through here', detail: 'Open Post-Publish once the item is already live and now needs stale, sold-ready, shipping, or active post-sale follow-through.' },
   ],
   tester: [
     { page: 'testing-queue', title: 'Start ready work here', detail: 'Open Testing Queue to find the rows that are actually ready for hands-on bench work.' },

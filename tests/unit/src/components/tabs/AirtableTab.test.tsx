@@ -244,7 +244,7 @@ describe('AirtableTab', () => {
             hasValue: (value) => value !== null && value !== undefined && value !== '',
             recordTitle: () => 'Inventory Record',
           }}
-          currentUserRole="processor"
+          currentUserRole="admin"
           currentUserName="Taylor Reviewer"
           onAddNewRecord={vi.fn()}
           onOpenManualIntake={vi.fn()}
@@ -278,7 +278,7 @@ describe('AirtableTab', () => {
             hasValue: (value) => value !== null && value !== undefined && value !== '',
             recordTitle: () => 'Inventory Record',
           }}
-          currentUserRole="processor"
+          currentUserRole="admin"
           currentUserName="Taylor Reviewer"
           onAddNewRecord={vi.fn()}
           onOpenManualIntake={onOpenManualIntake}
@@ -324,7 +324,7 @@ describe('AirtableTab', () => {
             hasValue: (value) => value !== null && value !== undefined && value !== '',
             recordTitle: () => 'Inventory Record',
           }}
-          currentUserRole="processor"
+          currentUserRole="admin"
           currentUserName="Taylor Reviewer"
           onAddNewRecord={vi.fn()}
           onOpenManualIntake={vi.fn()}
