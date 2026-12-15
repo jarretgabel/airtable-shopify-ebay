@@ -8,6 +8,7 @@ import { toServiceErrorMessage } from './errors';
 import { IMAGE_VARIANT_WIDTHS } from '@/services/imageVariantUrl';
 import { resizeImageToJpeg } from '@/services/imageProcessor';
 import { deleteJson, getJson, patchJson, postJson } from './http';
+import type { IncludedItemKey } from '@shared/includedItems';
 
 export type AirtableConfiguredWriteSource =
   | 'users'
@@ -33,6 +34,8 @@ interface AirtableConfiguredReadOptions {
   maxRecords?: number;
   searchQuery?: string;
   searchFields?: string[];
+  /** Only items that come with all of these (box, manual, remote, powerCable). */
+  includes?: IncludedItemKey[];
   timeoutMs?: number;
 }
 
@@ -179,6 +182,7 @@ export async function getConfiguredRecords(
         : undefined,
       search: options.searchQuery?.trim() || undefined,
       searchFields: options.searchFields?.join(',') || undefined,
+      includes: options.includes?.join(',') || undefined,
     }, {
       timeoutMs: options.timeoutMs ?? CONFIGURED_RECORDS_READ_TIMEOUT_MS,
       cache: 'no-cache',

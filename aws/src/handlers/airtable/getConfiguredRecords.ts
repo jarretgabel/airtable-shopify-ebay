@@ -20,6 +20,7 @@ import {
 import type { ListingReadOptions } from '../../store/listingStore.js';
 import { resolveDataBackend } from '../../store/backend.js';
 import { getOrLoadConfiguredRecordsCache } from '../../providers/airtable/configuredRecordsCache.js';
+import { parseIncludedItemKeys, type IncludedItemKey } from '../../shared/includedItems.js';
 
 const LISTINGS_READINESS_MAX_RECORDS = 1000;
 
@@ -184,6 +185,15 @@ function parseFilters(value: string | undefined): ListingReadOptions['filters'] 
   return filters;
 }
 
+function parseIncludes(value: string | undefined): IncludedItemKey[] | undefined {
+  if (!value) return undefined;
+  const { keys, unknown } = parseIncludedItemKeys(value);
+  if (unknown.length > 0) {
+    throw new HttpError(400, `includes has unknown items: ${unknown.slice(0, 5).join(', ')}. Use box, manual, remote or powerCable.`, { service: 'airtable', code: 'AIRTABLE_INCLUDES_INVALID', retryable: false });
+  }
+  return keys.length > 0 ? keys : undefined;
+}
+
 function validateSearchQuery(value: string | undefined): string | undefined {
   if (!value) return undefined;
 
@@ -250,12 +260,14 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const maxRecords = validateMaxRecords(getOptionalQueryParam(event, 'maxRecords'));
     const searchQuery = validateSearchQuery(getOptionalQueryParam(event, 'search'));
     const searchFields = resolveSearchFields(getOptionalQueryParam(event, 'searchFields'));
+    const includes = parseIncludes(getOptionalQueryParam(event, 'includes'));
     const fields = resolveRequestedFields(source, subset, getOptionalQueryParam(event, 'fields'));
     // This in-memory cache is not invalidated by Postgres writes, so it only fronts Airtable.
     const shouldCacheCombinedSubset = source === 'approval-combined'
       && resolveDataBackend(source) === 'airtable'
       && (subset === 'ready-for-publishing' || subset === 'listings-page')
-      && !searchQuery;
+      && !searchQuery
+      && !includes;
 
     const offset = parseNonNegativeInt(getOptionalQueryParam(event, 'offset'), 'offset');
     const sort = parseSort(getOptionalQueryParam(event, 'sort'));
@@ -268,7 +280,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       if (!store.getRecordsPage) {
         throw new HttpError(400, 'offset, sort and filters need the Postgres backend for this source.', { service: 'airtable', code: 'AIRTABLE_PAGING_UNSUPPORTED', retryable: false });
       }
-      const page = await store.getRecordsPage(source, { fields, subset, maxRecords, searchQuery, searchFields, offset, sort, filters });
+      const page = await store.getRecordsPage(source, { fields, subset, maxRecords, searchQuery, searchFields, includes, offset, sort, filters });
       logInfo('Fetched Airtable configured records page', { source, count: page.records.length, total: page.total });
       return jsonOk(page.records, { origin, acceptEncoding, etag: { ifNoneMatch }, extraHeaders: { 'x-total-count': String(page.total) } });
     }
@@ -297,6 +309,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
         maxRecords,
         searchQuery,
         searchFields,
+        includes,
       });
     logInfo('Fetched Airtable configured records', { source, count: records.length });
     return jsonOk(records, {

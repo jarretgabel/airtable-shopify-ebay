@@ -93,3 +93,18 @@ test('admins read seller fields and cost; stage roles read neither', () => {
   assert.ok(!tester.fields.includes('Seller Email'));
   assert.ok(!tester.fields.includes('Cost'));
 });
+
+test('search_items offers includes and feature keywords', () => {
+  const scope = resolveAssistantScope({ role: 'admin', allowedPages: ['inventory', 'listings'] });
+  const searchItems = getAssistantToolDefinitions(scope).find((tool) => tool.name === 'search_items');
+  const properties = (searchItems?.input_schema as { properties: Record<string, { items?: { enum?: string[] } }> }).properties;
+  assert.deepEqual(properties.includes.items?.enum, ['box', 'manual', 'remote', 'powerCable']);
+  assert.ok(properties.features);
+});
+
+test('search_items rejects unknown includes and points to features', async () => {
+  const scope = resolveAssistantScope({ role: 'admin', allowedPages: ['inventory', 'listings'] });
+  const result = await runAssistantTool(scope, 'search_items', { includes: ['stands'] }) as { error?: string };
+  assert.match(result.error ?? '', /Unknown includes: stands/);
+  assert.match(result.error ?? '', /features/);
+});

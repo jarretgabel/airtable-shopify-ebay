@@ -6,6 +6,9 @@ import { navLabel } from '@/app/appNavigation';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { EmptySurface } from '@/components/app/StateSurfaces';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
+import { FeatureSearchBar } from '@/components/app/FeatureSearchBar';
+import { useFeatureSearchRecords } from '@/hooks/useFeatureSearchRecords';
+import { parseIncludedItemKeys, type IncludedItemKey } from '@shared/includedItems';
 import { InventoryDirectoryListSection } from '@/components/tabs/airtable/InventoryDirectoryListSection';
 import {
   getInventoryDirectoryItemLabel,
@@ -20,6 +23,8 @@ import type { AirtableRecord } from '@/types/airtable';
 const INVENTORY_DIRECTORY_SEARCH_PARAM = 'inventoryDirectorySearch';
 const INVENTORY_DIRECTORY_STATUS_PARAM = 'inventoryDirectoryStatus';
 const INVENTORY_DIRECTORY_SORT_PARAM = 'inventoryDirectorySort';
+const INVENTORY_DIRECTORY_FEATURES_PARAM = 'inventoryDirectoryFeatures';
+const INVENTORY_DIRECTORY_INCLUDES_PARAM = 'inventoryDirectoryIncludes';
 
 type InventoryDirectorySortMode = 'intake-newest' | 'intake-oldest' | 'sku-asc' | 'sku-desc';
 
@@ -87,6 +92,18 @@ export function AirtableTab({
     return params.get(INVENTORY_DIRECTORY_STATUS_PARAM) ?? 'all';
   }, [location.search]);
   const inventoryDirectorySortMode = useMemo(() => parseInventoryDirectorySortMode(location.search), [location.search]);
+  const inventoryDirectoryFeatures = useMemo(
+    () => new URLSearchParams(location.search).get(INVENTORY_DIRECTORY_FEATURES_PARAM) ?? '',
+    [location.search],
+  );
+  const inventoryDirectoryIncludes = useMemo(
+    () => parseIncludedItemKeys(new URLSearchParams(location.search).get(INVENTORY_DIRECTORY_INCLUDES_PARAM) ?? '').keys,
+    [location.search],
+  );
+  const featureSearch = useFeatureSearchRecords(
+    { keywords: inventoryDirectoryFeatures, includes: inventoryDirectoryIncludes },
+    loadWorkflowHubDirectory,
+  );
 
   const updateInventoryDirectoryRouteState = (update: (params: URLSearchParams) => void) => {
     const nextParams = new URLSearchParams(location.search);
@@ -106,6 +123,26 @@ export function AirtableTab({
         params.delete(INVENTORY_DIRECTORY_SEARCH_PARAM);
       } else {
         params.set(INVENTORY_DIRECTORY_SEARCH_PARAM, value);
+      }
+    });
+  };
+
+  const handleInventoryDirectoryFeaturesChange = (value: string) => {
+    updateInventoryDirectoryRouteState((params) => {
+      if (value.trim().length === 0) {
+        params.delete(INVENTORY_DIRECTORY_FEATURES_PARAM);
+      } else {
+        params.set(INVENTORY_DIRECTORY_FEATURES_PARAM, value);
+      }
+    });
+  };
+
+  const handleInventoryDirectoryIncludesChange = (value: IncludedItemKey[]) => {
+    updateInventoryDirectoryRouteState((params) => {
+      if (value.length === 0) {
+        params.delete(INVENTORY_DIRECTORY_INCLUDES_PARAM);
+      } else {
+        params.set(INVENTORY_DIRECTORY_INCLUDES_PARAM, value.join(','));
       }
     });
   };
@@ -199,7 +236,9 @@ export function AirtableTab({
   const filteredRecords = useMemo(() => {
     const normalizedSearch = inventoryDirectorySearch.trim().toLowerCase();
 
-    const nextRecords = records.filter((record) => {
+    // A feature search reads every row on the server; the status and text filters below still apply to its results.
+    const sourceRecords = featureSearch.active ? featureSearch.records ?? [] : records;
+    const nextRecords = sourceRecords.filter((record) => {
       const status = getInventoryDirectoryStatus(record.fields);
       if (inventoryDirectoryStatusFilter !== 'all' && status !== inventoryDirectoryStatusFilter) {
         return false;
@@ -243,7 +282,7 @@ export function AirtableTab({
     }
 
     return [...nextRecords].sort((left, right) => getRecordIntakeTimestamp(right) - getRecordIntakeTimestamp(left));
-  }, [inventoryDirectorySearch, inventoryDirectorySortMode, inventoryDirectoryStatusFilter, records]);
+  }, [featureSearch.active, featureSearch.records, inventoryDirectorySearch, inventoryDirectorySortMode, inventoryDirectoryStatusFilter, records]);
 
   const loadDirectoryData = async () => {
     setDirectoryRefreshing(true);
@@ -325,6 +364,18 @@ export function AirtableTab({
                 Next route: start in Parking Lot for customer-submitted intake, or open Intake when staff needs to create the first manual operational row inside the app.
               </p>
             </EmptySurface>
+          ) : null}
+
+          {records.length > 0 ? (
+            <FeatureSearchBar
+              keywords={inventoryDirectoryFeatures}
+              onKeywordsChange={handleInventoryDirectoryFeaturesChange}
+              includes={inventoryDirectoryIncludes}
+              onIncludesChange={handleInventoryDirectoryIncludesChange}
+              loading={featureSearch.loading}
+              resultCount={featureSearch.records?.length ?? null}
+              error={featureSearch.error}
+            />
           ) : null}
 
           {records.length > 0 ? (

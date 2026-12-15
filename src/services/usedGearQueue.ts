@@ -23,6 +23,7 @@ import {
 } from '@/services/usedGearWorkflowLifecycle';
 import type { AirtableRecord } from '@/types/airtable';
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '@contracts/usedGearPostPublish';
+import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
 
 const WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS = 45000;
 
@@ -631,9 +632,14 @@ export async function loadParkingLotQueue(): Promise<AirtableRecord[]> {
     .filter((record) => isParkingLotStatus(getUsedGearWorkflowStatus(record.fields)));
 }
 
-export async function loadWorkflowHubDirectory(): Promise<AirtableRecord[]> {
+export async function loadWorkflowHubDirectory(
+  featureSearch?: { keywords?: string; includes?: IncludedItemKey[] },
+): Promise<AirtableRecord[]> {
+  const keywords = featureSearch?.keywords?.trim() ?? '';
   const records = await getConfiguredRecords('used-gear-workflow', {
     fields: [...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS],
+    ...(keywords ? { searchQuery: keywords, searchFields: [...FEATURE_SEARCH_FIELDS] } : {}),
+    ...(featureSearch?.includes?.length ? { includes: featureSearch.includes } : {}),
   });
 
   return records.map(withWorkflow);
