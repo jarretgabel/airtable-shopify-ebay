@@ -2,6 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { Pool } from 'pg';
 import { HttpError } from '../shared/errors.js';
 import {
+  BOX_CONDITION_NOTE_FIELDS,
+  INCLUDED_ITEM_FIELDS,
+  INCLUDED_POSITIVE_VALUES,
+  NOTE_JOIN_SEPARATOR,
+  UNUSABLE_BOX_PATTERN,
+} from '../shared/includedItems.js';
+import {
   resolveConfiguredSourceTable,
   resolveSubsetStatuses,
   getApprovedFieldCandidates,
@@ -120,6 +127,23 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
       const values = Array.isArray(expected) ? expected : [expected];
       params.push(field, values);
       where.push(`(fields ->> $${params.length - 1}) = ANY($${params.length}::text[])`);
+    }
+
+    for (const key of read.includes ?? []) {
+      // Select fields are stored as arrays (["Yes"]) or plain strings; count either when any value means "included".
+      params.push(INCLUDED_ITEM_FIELDS[key], [...INCLUDED_POSITIVE_VALUES]);
+      const fieldIndex = params.length - 1;
+      where.push(`EXISTS (SELECT 1 FROM jsonb_array_elements_text(CASE jsonb_typeof(fields -> $${fieldIndex}) WHEN 'array' THEN fields -> $${fieldIndex} WHEN 'string' THEN jsonb_build_array(fields ->> $${fieldIndex}) ELSE '[]'::jsonb END) AS included(value) WHERE lower(btrim(included.value)) = ANY($${params.length}::text[]))`);
+      if (key === 'box') {
+        params.push(NOTE_JOIN_SEPARATOR);
+        const separatorIndex = params.length;
+        const noteColumns = BOX_CONDITION_NOTE_FIELDS.map((name) => {
+          params.push(name);
+          return `fields ->> $${params.length}`;
+        });
+        params.push(UNUSABLE_BOX_PATTERN);
+        where.push(`NOT (concat_ws($${separatorIndex}::text, ${noteColumns.join(', ')}) ~* $${params.length})`);
+      }
     }
 
     const searchText = read.searchQuery?.trim().toLowerCase() ?? '';

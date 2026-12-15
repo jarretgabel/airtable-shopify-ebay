@@ -7,6 +7,9 @@ import { AppSectionTitle } from '@/components/app/AppSectionTitle';
 import { MainPageSectionNav } from '@/components/app/MainPageSectionNav';
 import { PENDING_LISTINGS_SECTION_KEY, useListingChannels } from '@/components/app/ListingChannelContext';
 import { QueueSearchToolbar } from '@/components/app/QueueSearchToolbar';
+import { FeatureSearchBar } from '@/components/app/FeatureSearchBar';
+import { useFeatureSearchRecords, type FeatureSearchCriteria } from '@/hooks/useFeatureSearchRecords';
+import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
 import { usePageSectionTracking } from '@/components/app/usePageSectionTracking';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { AccentActionButton } from '@/components/app/AccentActionButton';
@@ -418,6 +421,25 @@ export function ListingApprovalQueuePanel({
     () => buildExtraFilterDefinitions(approvalChannel, records, formatFieldName),
     [approvalChannel, formatFieldName, records],
   );
+  const [featureKeywords, setFeatureKeywords] = useState('');
+  const [featureIncludes, setFeatureIncludes] = useState<IncludedItemKey[]>([]);
+  const loadFeatureMatches = (criteria: FeatureSearchCriteria) => getRecordsFromResolvedSource(tableReference, tableName, {
+    subset: 'listings-page',
+    maxRecords: COMBINED_QUEUE_MAX_FETCH_LIMIT,
+    ...(criteria.keywords ? { searchQuery: criteria.keywords, searchFields: [...FEATURE_SEARCH_FIELDS] } : {}),
+    ...(criteria.includes.length > 0 ? { includes: criteria.includes } : {}),
+  });
+  const featureSearch = useFeatureSearchRecords({ keywords: featureKeywords, includes: featureIncludes }, loadFeatureMatches);
+  const isFeatureSearchActive = isCombinedApproval && featureSearch.active;
+  const featureMatchIds = useMemo(
+    () => (isFeatureSearchActive ? new Set((featureSearch.records ?? []).map((record) => record.id)) : null),
+    [featureSearch.records, isFeatureSearchActive],
+  );
+  // A feature search reads every listing on the server, so it replaces the paged rows while it is active.
+  const baseRecords = useMemo(
+    () => (isFeatureSearchActive ? featureSearch.records ?? [] : records),
+    [featureSearch.records, isFeatureSearchActive, records],
+  );
   const combinedWorkSearchQueryTrimmed = combinedWorkSearchQuery.trim();
   const isCombinedWorkServerSearchEnabled = isCombinedApproval && combinedWorkSearchQueryTrimmed.length > 0;
 
@@ -493,7 +515,7 @@ export function ListingApprovalQueuePanel({
       'Brand',
     ];
 
-    return records.filter((record) => {
+    return baseRecords.filter((record) => {
       if (supportsQuickFilters) {
         const passesQuickFilter = matchesQuickFilter(record, approvedFieldName, requiredFieldNames, activeQuickFilter);
         if (!passesQuickFilter) return false;
@@ -517,7 +539,7 @@ export function ListingApprovalQueuePanel({
     formatFieldName,
     priceFieldName,
     qtyFieldName,
-    records,
+    baseRecords,
     requiredFieldNames,
     searchQuery,
     isCombinedApproval,
@@ -548,11 +570,12 @@ export function ListingApprovalQueuePanel({
     }
 
     if (isCombinedWorkServerSearchEnabled) {
-      return combinedWorkServerSearchRecords ?? [];
+      const searched = combinedWorkServerSearchRecords ?? [];
+      return featureMatchIds ? searched.filter((record) => featureMatchIds.has(record.id)) : searched;
     }
 
     return filteredRecords;
-  }, [combinedWorkServerSearchRecords, filteredRecords, isCombinedApproval, isCombinedWorkServerSearchEnabled]);
+  }, [combinedWorkServerSearchRecords, featureMatchIds, filteredRecords, isCombinedApproval, isCombinedWorkServerSearchEnabled]);
   const combinedNeedsFurtherWorkRecords = useMemo(
     () => isCombinedApproval
       ? filterCombinedNeedsFurtherWorkRecords(combinedNeedsFurtherWorkSourceRecords, {
@@ -693,6 +716,7 @@ export function ListingApprovalQueuePanel({
   // The server counts every listing row, so "more rows exist" is exact when the summary is available.
   const combinedHasMoreRecords = isCombinedApproval
     && !isCombinedWorkServerSearchEnabled
+    && !isFeatureSearchActive
     && !combinedExhausted
     && combinedFetchLimit < COMBINED_QUEUE_MAX_FETCH_LIMIT
     && (readinessSummary
@@ -994,6 +1018,19 @@ export function ListingApprovalQueuePanel({
               openRecord={openRecord}
               onSelectRecord={onSelectRecord}
               onUpdateQty={approvalChannel === 'ebay' ? undefined : updateQueueQuantity}
+            />
+          ) : null}
+
+          {isCombinedApproval && records.length > 0 ? (
+            <FeatureSearchBar
+              className="mb-5"
+              keywords={featureKeywords}
+              onKeywordsChange={setFeatureKeywords}
+              includes={featureIncludes}
+              onIncludesChange={setFeatureIncludes}
+              loading={featureSearch.loading}
+              resultCount={featureSearch.records?.length ?? null}
+              error={featureSearch.error}
             />
           ) : null}
 
