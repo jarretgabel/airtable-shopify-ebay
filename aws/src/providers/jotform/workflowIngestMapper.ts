@@ -54,6 +54,33 @@ const ITEM_SLOTS: readonly ItemSlotDescriptor[] = [
   { slotIndex: 10, brand: 'typeA13',  model: 'typeA15',  cosmeticCondition: 'typeA26',              anyIssues: 'anyIssues',    pictures: 'fileUpload',   originalOwner: 'typeA23',           originalPackaging: 'originalOwner',        exposureTo: 'typeA28'        },
 ];
 
+// Question names read once per submission (seller details), shared by every item row.
+export const JOTFORM_SHARED_FIELD_NAMES: readonly string[] = [
+  'name',
+  'anythingMore161',
+  'email',
+  'typeA19',
+  'zipCode',
+  'whereAre',
+  'typeA162',
+  'joinOur',
+];
+
+// Every per-item question name across the 10 slots.
+export const JOTFORM_ITEM_SLOT_FIELD_NAMES: readonly string[] = ITEM_SLOTS.flatMap((slot) => [
+  slot.brand,
+  slot.model,
+  slot.cosmeticCondition,
+  slot.anyIssues,
+  slot.pictures,
+  slot.originalOwner,
+  slot.originalPackaging,
+  slot.exposureTo,
+]);
+
+// File-upload question names; their values are image URLs.
+export const JOTFORM_PICTURE_FIELD_NAMES: readonly string[] = ITEM_SLOTS.map((slot) => slot.pictures);
+
 function toAnswerString(answer: JotFormAnswer): string {
   // prettyFormat is the highest-quality human-readable string JotForm provides (e.g. full name joins).
   if (answer.prettyFormat?.trim()) {

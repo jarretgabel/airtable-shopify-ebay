@@ -81,6 +81,7 @@ const ROUTES = [
   ['GET', '/api/jotform/forms', 'handlers/jotform/getForms.js', 'handler'],
   ['GET', '/api/jotform/forms/{formId}/submissions', 'handlers/jotform/getFormSubmissions.js', 'handler'],
   ['POST', '/api/hooks/jotform/submissions', 'handlers/jotform/ingestSubmissionWebhook.js', 'handler'],
+  ['POST', '/api/intake/submissions', 'handlers/intake/submitIntake.js', 'handler'],
   ['GET', '/api/airtable/listings', 'handlers/airtable/getListings.js', 'handler'],
   ['GET', '/api/airtable/configured-records', 'handlers/airtable/getConfiguredRecords.js', 'handler'],
   ['GET', '/api/airtable/configured-records/{source}/{recordId}', 'handlers/airtable/getConfiguredRecord.js', 'handler'],
@@ -158,6 +159,7 @@ function setAwsEnv() {
 
   process.env.JOTFORM_API_KEY = requireEnv(mergedEnv, 'VITE_JOTFORM_API_KEY');
   process.env.JOTFORM_WEBHOOK_SECRET = getOptionalEnv(mergedEnv, 'JOTFORM_WEBHOOK_SECRET') || getOptionalEnv(mergedEnv, 'VITE_JOTFORM_WEBHOOK_SECRET');
+  process.env.INTAKE_API_KEY = getOptionalEnv(mergedEnv, 'INTAKE_API_KEY');
   // Data layer settings are passed through as-is, so local dev can run on Postgres.
   for (const name of ['DATA_BACKEND', 'DATA_BACKEND_OVERRIDES', 'DATABASE_URL', 'AIRTABLE_DISABLED', 'AIRTABLE_WRITE_MODE', 'AIRTABLE_OUTBOX_SYNC']) {
     const value = getOptionalEnv(mergedEnv, name);

@@ -70,6 +70,7 @@ const replacements = [
   ['AppAuthCookieDomain', getOptionalEnv('APP_AUTH_COOKIE_DOMAIN')],
   ['JotformApiKey', requireEnv('VITE_JOTFORM_API_KEY')],
   ['JotformWebhookSecret', getOptionalEnv('JOTFORM_WEBHOOK_SECRET')],
+  ['IntakeApiKey', getOptionalEnv('INTAKE_API_KEY')],
   ['GithubToken', getOptionalEnv('VITE_GITHUB_TOKEN')],
   ['OpenAiApiKey', getOptionalEnv('VITE_OPENAI_API_KEY')],
   ['AnthropicApiKey', getOptionalEnv('ANTHROPIC_API_KEY')],
