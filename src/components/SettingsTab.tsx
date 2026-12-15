@@ -235,13 +235,13 @@ export function SettingsTab() {
       <PageTitleHeader eyebrow="User" title="Account Settings" />
 
       {requiresPasswordChange && (
-        <p className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <p className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           You must update your temporary password before continuing.
         </p>
       )}
 
       {statusMessage && (
-        <p className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+        <p className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-sm text-[var(--chip-success-ink)]">
           {statusMessage}
         </p>
       )}
@@ -261,11 +261,11 @@ export function SettingsTab() {
           >
             <AppSectionTitle title="Profile" className="mb-4" />
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
+                  <label className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
                     <span className="flex items-start gap-2">
                       <input
                         type="checkbox"
-                        className="mt-1 h-4 w-4 rounded border-white/20 bg-slate-950/55 text-cyan-500 focus:ring-cyan-500/40"
+                        className="mt-1 h-4 w-4 rounded border-[var(--line)] bg-[var(--panel-soft)] text-cyan-500 focus:ring-cyan-500/40"
                         checked={currentUser.notificationPreferences.workflowAssignedAlertsEnabled}
                         onChange={(event) => {
                           void handleWorkflowOwnershipPreferenceChange('workflowAssignedAlertsEnabled', event.target.checked);
@@ -277,11 +277,11 @@ export function SettingsTab() {
                       </span>
                     </span>
                   </label>
-                  <label className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
+                  <label className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
                     <span className="flex items-start gap-2">
                       <input
                         type="checkbox"
-                        className="mt-1 h-4 w-4 rounded border-white/20 bg-slate-950/55 text-cyan-500 focus:ring-cyan-500/40"
+                        className="mt-1 h-4 w-4 rounded border-[var(--line)] bg-[var(--panel-soft)] text-cyan-500 focus:ring-cyan-500/40"
                         checked={currentUser.notificationPreferences.workflowUnassignedAlertsEnabled}
                         onChange={(event) => {
                           void handleWorkflowOwnershipPreferenceChange('workflowUnassignedAlertsEnabled', event.target.checked);
@@ -297,7 +297,7 @@ export function SettingsTab() {
             <p className="mb-5 mt-7 border-t border-[var(--line)] pt-5 text-[0.84rem] text-[var(--muted)]">Signed in as {currentUser.name} ({currentUser.role}).</p>
 
             {isMainAdmin && (
-              <p className="mb-5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[0.82rem] text-amber-200">
+              <p className="mb-5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[0.82rem] text-[var(--chip-warning-ink)]">
                 Email changes are disabled for the main admin account.
               </p>
             )}
@@ -337,7 +337,7 @@ export function SettingsTab() {
                 required
               />
 
-              <button type="submit" disabled={isMainAdmin} className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={isMainAdmin} className="rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-60">
                 Send Email Confirmation
               </button>
             </form>
@@ -352,7 +352,7 @@ export function SettingsTab() {
           >
             <AppSectionTitle title="Password" className="mb-4" />
             {isMainAdmin && (
-              <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[0.82rem] text-amber-200">
+              <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[0.82rem] text-[var(--chip-warning-ink)]">
                 Password changes are disabled for the main admin account.
               </p>
             )}
@@ -430,7 +430,7 @@ export function SettingsTab() {
                 {PASSWORD_POLICY_MESSAGE}
               </p>
 
-              <button type="submit" disabled={isMainAdmin} className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={isMainAdmin} className="rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-60">
                 Update Password
               </button>
             </form>
@@ -526,7 +526,7 @@ export function SettingsTab() {
                     logout();
                     navigate('/login', { replace: true });
                   }}
-                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
+                  className="rounded-xl border border-[var(--line)] bg-white/5 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-white/10"
                 >
                   Log Out
                 </button>

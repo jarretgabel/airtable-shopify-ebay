@@ -43,9 +43,9 @@ export function RequiredPasswordChangeModal({ userName, onSubmit, onLogout }: Re
     setSubmitting(false);
   }
 
-  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300';
-  const inputClassName = 'w-full rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
-  const revealButtonClassName = 'shrink-0 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10';
+  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]';
+  const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
+  const revealButtonClassName = 'shrink-0 rounded-lg border border-[var(--line)] bg-white/5 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-white/10';
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/85 px-5 backdrop-blur-sm">
@@ -53,13 +53,13 @@ export function RequiredPasswordChangeModal({ userName, onSubmit, onLogout }: Re
         role="dialog"
         aria-modal="true"
         aria-labelledby="required-password-change-title"
-        className="w-full max-w-lg rounded-[1.4rem] border border-white/15 bg-slate-950/95 p-6 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
+        className="w-full max-w-lg rounded-[1.4rem] border border-[var(--line)] bg-[var(--panel)] p-6 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
       >
-        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-sky-200/80">Password Update Required</p>
-        <h2 id="required-password-change-title" className="mt-2 text-3xl font-semibold tracking-tight text-white">
+        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--chip-info-ink)]">Password Update Required</p>
+        <h2 id="required-password-change-title" className="mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)]">
           Update your password
         </h2>
-        <p className="mt-3 text-sm leading-6 text-slate-300">
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
           {userName}, you need to set a new password before using the site. This prompt will continue to appear until your password is changed.
         </p>
 
@@ -111,20 +111,20 @@ export function RequiredPasswordChangeModal({ userName, onSubmit, onLogout }: Re
 
           <p className="text-[0.78rem] text-slate-400">{PASSWORD_POLICY_MESSAGE}</p>
 
-          {statusMessage && <p className="mt-1 text-sm text-amber-200">{statusMessage}</p>}
+          {statusMessage && <p className="mt-1 text-sm text-[var(--chip-warning-ink)]">{statusMessage}</p>}
 
           <div className="mt-3 flex flex-wrap gap-3">
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? 'Updating...' : 'Update Password'}
             </button>
             <button
               type="button"
               disabled={submitting}
-              className="rounded-xl border border-white/15 bg-white/8 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl border border-[var(--line)] bg-white/8 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-60"
               onClick={onLogout}
             >
               Log Out

@@ -34,7 +34,7 @@ export function CopyLinkIconButton({
       title={accessibleLabel}
       className={[
         'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] shadow-[0_4px_14px_rgba(17,32,49,0.04)] transition hover:-translate-y-0.5 hover:border-sky-300 hover:bg-[var(--line)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0',
-        copied ? 'border-emerald-400/60 text-emerald-200' : '',
+        copied ? 'border-emerald-400/60 text-[var(--chip-success-ink)]' : '',
         className ?? '',
       ].join(' ').trim()}
     >

@@ -9,7 +9,7 @@ import { useRegisterCategorySuggester } from '@/components/approval/aiCategorySu
 const inputBaseClass =
   'w-full rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--ink)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-blue-400/30 disabled:cursor-not-allowed disabled:opacity-70';
 const labelClass = 'mb-1 block text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]';
-const requiredBadgeClass = 'inline-block rounded-full border border-rose-400/45 bg-rose-500/15 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.06em] text-rose-200';
+const requiredBadgeClass = 'inline-block rounded-full border border-rose-400/45 bg-rose-500/15 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.06em] text-[var(--chip-danger-ink)]';
 const TAXONOMY_MAX_RESULTS = 50;
 const TAXONOMY_BROWSE_PREFIXES = [
   'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
@@ -196,7 +196,7 @@ export function ShopifyTaxonomyTypeSelect({
     [value],
   );
   const missing = required && !value.trim();
-  const labelClassName = missing ? `${labelClass} text-rose-200` : labelClass;
+  const labelClassName = missing ? `${labelClass} text-[var(--chip-danger-ink)]` : labelClass;
   const inputClassName = missing
     ? `${inputBaseClass} border-rose-400/45 bg-rose-500/5 focus:border-rose-300`
     : inputBaseClass;
@@ -364,7 +364,7 @@ export function ShopifyTaxonomyTypeSelect({
         </button>
       </div>
 
-      {!isOpen && error && <p role="alert" className="m-0 text-xs text-rose-300">{error}</p>}
+      {!isOpen && error && <p role="alert" className="m-0 text-xs text-[var(--chip-danger-ink)]">{error}</p>}
 
       {categoryPathSegments.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -389,7 +389,7 @@ export function ShopifyTaxonomyTypeSelect({
         </p>
       )}
       {selectedCategory && !selectedCategory.isLeaf && (
-        <p className="m-0 text-[0.72rem] text-amber-200">Choose a leaf category for the most specific Shopify taxonomy attributes.</p>
+        <p className="m-0 text-[0.72rem] text-[var(--chip-warning-ink)]">Choose a leaf category for the most specific Shopify taxonomy attributes.</p>
       )}
 
       {isOpen && (
@@ -399,7 +399,7 @@ export function ShopifyTaxonomyTypeSelect({
           role="listbox"
         >
           {(isLoading || isCommittingSelection) && <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">Loading Shopify categories...</p>}
-          {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-rose-300">{error}</p>}
+          {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-[var(--chip-danger-ink)]">{error}</p>}
           {!isLoading && !error && options.length === 0 && (
             <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">No Shopify categories matched that search.</p>
           )}

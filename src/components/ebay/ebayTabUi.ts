@@ -7,9 +7,9 @@ export function offerForSku(offers: EbayOffer[], sku: string): EbayOffer | undef
 }
 
 export function statusColor(status?: string) {
-  if (status === 'PUBLISHED') return 'bg-green-900/40 text-green-300';
-  if (status === 'UNPUBLISHED') return 'bg-yellow-900/40 text-yellow-300';
-  if (status === 'ENDED') return 'bg-red-900/40 text-red-300';
+  if (status === 'PUBLISHED') return 'bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]';
+  if (status === 'UNPUBLISHED') return 'bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)]';
+  if (status === 'ENDED') return 'bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]';
   return 'bg-[var(--line)] text-[var(--muted)]';
 }
 

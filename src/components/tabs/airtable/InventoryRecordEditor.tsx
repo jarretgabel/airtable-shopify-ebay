@@ -333,7 +333,7 @@ export function InventoryRecordEditor({
       ) : null}
 
       {error ? <p className="rounded-xl border border-[#f7c8c4] bg-[var(--error-bg)] px-4 py-3 text-sm text-[var(--error-text)]">{error}</p> : null}
-      {saveMessage ? <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{saveMessage}</p> : null}
+      {saveMessage ? <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-[var(--chip-success-ink)]">{saveMessage}</p> : null}
 
       <div className="space-y-8">
         {sectionedFields.map((section, sectionIndex) => (
@@ -372,7 +372,7 @@ export function InventoryRecordEditor({
             <div key={field.id} className="block">
               <div className="flex items-center justify-between gap-3">
                 <span className={LABEL_CLASS}>{fieldConfig.label}</span>
-                {dirty ? <span className="rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">Changed</span> : null}
+                {dirty ? <span className="rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[var(--accent-soft-ink)]">Changed</span> : null}
               </div>
 
               {fieldConfig.kind === 'checkbox' ? (
@@ -489,7 +489,7 @@ export function InventoryRecordEditor({
                       const currentValue = Array.isArray(value) ? value : [];
 
                       return (
-                        <label key={`${choice}-${index}`} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-sm text-[var(--ink)]">
+                        <label key={`${choice}-${index}`} className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-white/[0.02] px-3 py-2 text-sm text-[var(--ink)]">
                           <input
                             type="checkbox"
                             className="h-4 w-4 rounded border-[var(--line)] bg-[var(--bg)] text-[var(--accent)] focus:ring-[var(--accent)]/40"
@@ -592,7 +592,7 @@ export function InventoryRecordEditor({
             </button>
             <button
               type="button"
-              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               onClick={onSave}
               disabled={saving || dirtyFieldNames.length === 0}
             >

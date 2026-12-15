@@ -229,7 +229,7 @@ export function InventoryRecordEditorPage({
                   <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Record Overview</p>
                   <h2 className="m-0 mt-2 text-2xl font-semibold text-[var(--ink)]">SKU {displayInventoryValue(record.fields.SKU)}</h2>
                 </div>
-                <span className="rounded-full border border-sky-400/35 bg-sky-500/15 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-sky-100">
+                <span className="rounded-full border border-sky-400/35 bg-sky-500/15 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-[var(--chip-info-ink)]">
                   Current Step: {currentStepLabel}
                 </span>
               </div>

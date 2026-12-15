@@ -97,7 +97,7 @@ export function IntakeApiTestSection() {
       </form>
 
       {intake.error ? (
-        <p role="alert" className="mt-4 rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{intake.error}</p>
+        <p role="alert" className="mt-4 rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-3 text-sm text-[var(--chip-danger-ink)]">{intake.error}</p>
       ) : null}
 
       {intake.result ? <div className="mt-4"><IntakeApiTestResult result={intake.result} /></div> : null}

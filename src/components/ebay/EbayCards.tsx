@@ -36,20 +36,20 @@ export function RecentEbayCard({ listing, onOpen }: { listing: EbayPublishedList
       <button type="button" className="w-full text-left" onClick={onOpen}>
       <div className="relative aspect-[4/3] overflow-hidden bg-[var(--bg)]">
         {thumbUrl ? <img src={getImageVariantUrl(thumbUrl, 400)} alt={listing.item.product?.title ?? listing.item.sku} className="h-full w-full object-cover" onError={() => setImgError(true)} /> : <div className="flex h-full w-full items-center justify-center text-[var(--muted)]"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>}
-        <span className="absolute right-2 top-2 rounded-md border border-green-400/35 bg-green-500/20 px-2 py-[0.2em] text-[0.65rem] font-extrabold uppercase tracking-[0.05em] text-green-200">Live</span>
+        <span className="absolute right-2 top-2 rounded-md border border-green-400/35 bg-green-500/20 px-2 py-[0.2em] text-[0.65rem] font-extrabold uppercase tracking-[0.05em] text-[var(--chip-success-ink)]">Live</span>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 px-4 py-3.5">
         <p className="m-0 font-mono text-[0.65rem] font-bold uppercase tracking-[0.04em] text-[var(--muted)]">{listing.offer.listingId ?? listing.offer.offerId ?? listing.item.sku}</p>
         {listing.item.product?.brand && <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.06em] text-[var(--accent)]">{listing.item.product.brand}</p>}
         <p className="m-0 line-clamp-2 text-[0.88rem] font-bold leading-[1.35] text-[var(--ink)]" title={listing.item.product?.title}>{listing.item.product?.title ?? 'Untitled'}</p>
-        {listing.offer.pricingSummary?.price && <div className="text-[1.05rem] font-extrabold text-green-300">{listing.offer.pricingSummary.price.currency === 'USD' ? '$' : listing.offer.pricingSummary.price.currency}{Number(listing.offer.pricingSummary.price.value).toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>}
-        {listing.item.condition && <p className="m-0 text-[0.74rem] font-semibold text-sky-500">{listing.item.condition.replace(/_/g, ' ').replace(/\b\w/g, (character: string) => character.toUpperCase())}</p>}
+        {listing.offer.pricingSummary?.price && <div className="text-[1.05rem] font-extrabold text-[var(--chip-success-ink)]">{listing.offer.pricingSummary.price.currency === 'USD' ? '$' : listing.offer.pricingSummary.price.currency}{Number(listing.offer.pricingSummary.price.value).toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>}
+        {listing.item.condition && <p className="m-0 text-[0.74rem] font-semibold text-[var(--chip-info-ink)]">{listing.item.condition.replace(/_/g, ' ').replace(/\b\w/g, (character: string) => character.toUpperCase())}</p>}
       </div>
       </button>
       <div className="flex items-center justify-end border-t border-[var(--line)] bg-[var(--bg)] px-4 py-3">
         <button
           type="button"
-          className="rounded-md border border-sky-400/35 bg-sky-500/15 px-3 py-2 text-sm font-semibold text-sky-100 transition hover:border-sky-300/50 hover:bg-sky-500/25"
+          className="rounded-md border border-sky-400/35 bg-sky-500/15 px-3 py-2 text-sm font-semibold text-[var(--chip-info-ink)] transition hover:border-sky-300/50 hover:bg-sky-500/25"
           onClick={onOpen}
         >
           Open Snapshot
@@ -79,17 +79,17 @@ export function EbayCard({ item, offer, onOpen }: { item: EbayInventoryItem; off
         <p className="m-0 line-clamp-2 text-[0.88rem] font-bold leading-[1.35] text-[var(--ink)]" title={item.product?.title}>{item.product?.title ?? 'Untitled'}</p>
 
         <div className="mt-0.5 flex items-center gap-3">
-          {price ? <span className="text-[1.05rem] font-extrabold text-green-300">{price.currency === 'USD' ? '$' : price.currency}{Number(price.value).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span> : <span className="text-[0.82rem] font-normal text-[var(--muted)]">No price</span>}
+          {price ? <span className="text-[1.05rem] font-extrabold text-[var(--chip-success-ink)]">{price.currency === 'USD' ? '$' : price.currency}{Number(price.value).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span> : <span className="text-[0.82rem] font-normal text-[var(--muted)]">No price</span>}
           <span className="text-[0.76rem] text-[var(--muted)]">Qty: {qty}</span>
         </div>
 
-        {item.condition && <p className="m-0 text-[0.74rem] font-semibold text-sky-500">{item.condition.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</p>}
+        {item.condition && <p className="m-0 text-[0.74rem] font-semibold text-[var(--chip-info-ink)]">{item.condition.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</p>}
         {offer?.categoryId && <p className="m-0 text-[0.72rem] text-[var(--muted)]">Category ID: <span className="font-mono">{offer.categoryId}</span></p>}
 
         {item.product?.aspects && Object.keys(item.product.aspects).length > 0 && (
           <div className="mt-0.5 flex flex-wrap gap-1">
             {Object.entries(item.product.aspects).slice(0, 4).map(([k, v]) => (
-              <span key={k} className="rounded-full border border-blue-400/35 bg-blue-500/20 px-2 py-[0.12em] text-[0.68rem] font-semibold text-blue-200" title={k}>{v[0]}</span>
+              <span key={k} className="rounded-full border border-blue-400/35 bg-blue-500/20 px-2 py-[0.12em] text-[0.68rem] font-semibold text-[var(--chip-info-ink)]" title={k}>{v[0]}</span>
             ))}
           </div>
         )}
@@ -100,7 +100,7 @@ export function EbayCard({ item, offer, onOpen }: { item: EbayInventoryItem; off
       <div className="flex items-center justify-end border-t border-[var(--line)] bg-[var(--bg)] px-4 py-3">
         <button
           type="button"
-          className="rounded-md border border-sky-400/35 bg-sky-500/15 px-3 py-2 text-sm font-semibold text-sky-100 transition hover:border-sky-300/50 hover:bg-sky-500/25"
+          className="rounded-md border border-sky-400/35 bg-sky-500/15 px-3 py-2 text-sm font-semibold text-[var(--chip-info-ink)] transition hover:border-sky-300/50 hover:bg-sky-500/25"
           onClick={onOpen}
         >
           Open Snapshot

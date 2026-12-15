@@ -12,10 +12,10 @@ const toneLabelMap: Record<NotificationTone, string> = {
 };
 
 const toneClassMap: Record<NotificationTone, string> = {
-  info: 'bg-sky-900/35 text-sky-200 border-sky-500/35',
-  success: 'bg-emerald-900/35 text-emerald-200 border-emerald-500/35',
-  warning: 'bg-amber-900/35 text-amber-200 border-amber-500/35',
-  error: 'bg-rose-900/35 text-rose-200 border-rose-500/35',
+  info: 'bg-[var(--chip-info-bg)] text-[var(--chip-info-ink)] border-[var(--chip-info-border)]',
+  success: 'bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)] border-[var(--chip-success-border)]',
+  warning: 'bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)] border-[var(--chip-warning-border)]',
+  error: 'bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)] border-[var(--chip-danger-border)]',
 };
 
 function formatTimestamp(timestamp: number): string {
@@ -135,7 +135,7 @@ export function NotificationsTab() {
 
       <section>
         <QueueSearchToolbar
-          className="rounded-xl border border-[var(--line)] bg-[rgba(9,16,26,0.45)] p-3"
+          className="rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] p-3"
           searchAriaLabel="Search notifications"
           searchPlaceholder="Search title, message, or key"
           searchValue={search}
@@ -198,7 +198,7 @@ export function NotificationsTab() {
               <article
                 key={notification.id}
                 className={[
-                  'rounded-xl border bg-[rgba(9,16,26,0.55)] px-4 py-3 transition-colors',
+                  'rounded-xl border bg-[var(--panel-soft)] px-4 py-3 transition-colors',
                   notification.seen
                     ? 'border-[var(--line)]'
                     : 'border-rose-400/35 bg-[linear-gradient(90deg,rgba(244,63,94,0.08),rgba(9,16,26,0.55)_16%)]',
@@ -225,7 +225,7 @@ export function NotificationsTab() {
                       <button
                         type="button"
                         onClick={() => markSeen(notification.id)}
-                        className="rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.05em] text-cyan-200 transition hover:bg-cyan-500/20"
+                        className="rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.05em] text-[var(--chip-info-ink)] transition hover:bg-cyan-500/20"
                       >
                         Mark Seen
                       </button>

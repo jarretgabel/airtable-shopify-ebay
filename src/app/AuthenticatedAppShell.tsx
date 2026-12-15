@@ -20,6 +20,7 @@ import {
   applyThemeToDocument,
   loadThemePreference,
   resolveTheme,
+  saveThemePreference,
 } from '@/services/themePreference';
 import { createEmptyUsedGearWorkflowNotificationSummary } from '@/services/usedGearQueue';
 import { trackWorkflowEvent } from '@/services/workflowAnalytics';
@@ -200,6 +201,8 @@ export function AuthenticatedAppShell({
 
   useEffect(() => {
     applyThemeToDocument(resolveTheme(themeMode));
+    // Remember this device's theme (no user id) so signed-out screens keep it.
+    saveThemePreference(themeMode);
     if (themeMode !== 'system' || typeof window.matchMedia !== 'function') return undefined;
     const query = window.matchMedia('(prefers-color-scheme: light)');
     const onChange = () => applyThemeToDocument(resolveTheme('system'));
@@ -281,12 +284,12 @@ export function AuthenticatedAppShell({
           exporting={exportingPdf}
         >
           {localApiRoutingWarning && (
-            <section className="mb-5 rounded-[1.15rem] border border-amber-500/35 bg-amber-950/25 px-4 py-4 text-amber-100 shadow-[0_14px_34px_rgba(120,53,15,0.18)]">
-              <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-amber-200/85">Local API override active</p>
-              <p className="mt-2 text-sm leading-6 text-amber-50">
+            <section className="mb-5 rounded-[1.15rem] border border-amber-500/35 bg-amber-950/25 px-4 py-4 text-[var(--chip-warning-ink)] shadow-[0_14px_34px_rgba(120,53,15,0.18)]">
+              <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-[var(--chip-warning-ink)]">Local API override active</p>
+              <p className="mt-2 text-sm leading-6 text-[var(--chip-warning-ink)]">
                 Localhost is pinned to the local app API and Lambda handlers on /api, so the configured remote API base URL is being ignored in this session.
               </p>
-              <p className="mt-2 text-xs leading-5 text-amber-200/80">
+              <p className="mt-2 text-xs leading-5 text-[var(--chip-warning-ink)]">
                 Configured value: {localApiRoutingWarning.configuredBaseUrl}
               </p>
             </section>

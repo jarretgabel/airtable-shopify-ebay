@@ -60,8 +60,8 @@ export function ListingApprovalSelectedRecordView({
               {showApprovalStateBadge ? (
                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.06em] ${
                   isApproved
-                    ? 'border border-emerald-400/35 bg-emerald-500/20 text-emerald-200'
-                    : 'border border-amber-400/35 bg-amber-500/20 text-amber-200'
+                    ? 'border border-emerald-400/35 bg-emerald-500/20 text-[var(--chip-success-ink)]'
+                    : 'border border-amber-400/35 bg-amber-500/20 text-[var(--chip-warning-ink)]'
                 }`}>
                   {isApproved ? 'Approved' : 'Unapproved'}
                 </span>

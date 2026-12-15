@@ -238,7 +238,7 @@ export function EbayPolicySelectGroup({
               ))}
             </ApprovalSelect>
             {shippingPolicyIssue && (
-              <p id={policyErrorId} role="alert" className="m-0 text-xs text-rose-300">
+              <p id={policyErrorId} role="alert" className="m-0 text-xs text-[var(--chip-danger-ink)]">
                 {shippingPolicyIssue.message}
               </p>
             )}
@@ -293,7 +293,7 @@ export function EbayPolicySelectGroup({
         <span className="text-[var(--muted)]">{loading ? 'Loading policy options...' : ''}</span>
       </div>
       {loadError && (
-        <p className="m-0 mt-2 text-xs text-rose-300">Policy lookup unavailable: {loadError}</p>
+        <p className="m-0 mt-2 text-xs text-[var(--chip-danger-ink)]">Policy lookup unavailable: {loadError}</p>
       )}
     </div>
   );

@@ -254,7 +254,7 @@ export function UsedGearPendingReviewSection({
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           {error}
         </div>
       ) : null}
@@ -379,7 +379,7 @@ export function UsedGearPendingReviewSection({
               )}
               renderGroupCell={(group) => {
                 if (group.items.length === 1) {
-                  return <span className="text-xs text-[var(--muted)]/45">-</span>;
+                  return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
                 return (
@@ -391,7 +391,7 @@ export function UsedGearPendingReviewSection({
               groupActionColumnLabel="Batch"
               renderGroupActionCell={(group) => {
                 if (group.items.length === 1 || !onOpenGroupReview) {
-                  return <span className="text-xs text-[var(--muted)]/45">-</span>;
+                  return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
                 return (

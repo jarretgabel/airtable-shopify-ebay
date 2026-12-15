@@ -134,7 +134,7 @@ function renderField(
     return (
       <>
         <input
-          className={`${FIELD_CLASS} file:mr-4 file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:brightness-110`}
+          className={`${FIELD_CLASS} file:mr-4 file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-[var(--accent-ink)] hover:file:brightness-110`}
           type="file"
           accept="image/*"
           multiple
@@ -495,7 +495,7 @@ export function AirtableEmbeddedForm({
       ) : null}
 
       {submitSuccess ? (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-[var(--chip-success-ink)]">
           {submitSuccess}
         </div>
       ) : null}
@@ -638,7 +638,7 @@ export function AirtableEmbeddedForm({
                     </div>
 
                     {groupedItemErrors[itemIndex] ? (
-                      <div className="mt-4 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+                      <div className="mt-4 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-[var(--chip-danger-ink)]">
                         {groupedItemErrors[itemIndex]}
                       </div>
                     ) : null}
@@ -723,7 +723,7 @@ export function AirtableEmbeddedForm({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               disabled={submitting}
             >
               {submitting ? (isEditMode ? 'Saving...' : 'Creating...') : (isEditMode ? 'Save Intake' : 'Create Intake')}

@@ -222,7 +222,7 @@ export function UsedGearParkingLotArrivalRecordPage({
           <section id="group" className={groupedIntakeNoticeSectionClass}>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
-                <AppSectionTitle title="Grouped Intake" className="border-b-sky-300/25 pt-0" titleClassName="text-lg text-sky-50" />
+                <AppSectionTitle title="Grouped Intake" className="border-b-sky-300/25 pt-0" titleClassName="text-lg text-[var(--chip-info-ink)]" />
                 <p className="mt-3 max-w-2xl leading-6">
                   This row belongs to {group.label} with {group.records.length} intake rows. Use the group page when the handoff should be reviewed together.
                 </p>
@@ -294,7 +294,7 @@ export function UsedGearParkingLotArrivalRecordPage({
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-[var(--panel-soft)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--panel-soft)]"
                   onClick={() => {
                     void handleCompleteProcessing();
                   }}
@@ -305,7 +305,7 @@ export function UsedGearParkingLotArrivalRecordPage({
               </div>
 
               {processingBlocked ? (
-                <p className="m-0 text-sm text-amber-300">
+                <p className="m-0 text-sm text-[var(--chip-warning-ink)]">
                   Arrival Date and SKU are required before this row can leave Parking Lot.
                 </p>
               ) : null}

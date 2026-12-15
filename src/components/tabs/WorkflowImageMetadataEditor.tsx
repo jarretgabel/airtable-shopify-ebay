@@ -261,10 +261,10 @@ export function WorkflowImageMetadataEditor({
                         <span className="text-xs text-[var(--muted)]">Saves this custom role to the shared roles table.</span>
                       </div>
                       {customRoleSaveErrors[record.url] ? (
-                        <p className="m-0 text-xs text-rose-300">{customRoleSaveErrors[record.url]}</p>
+                        <p className="m-0 text-xs text-[var(--chip-danger-ink)]">{customRoleSaveErrors[record.url]}</p>
                       ) : null}
                       {customRoleSaveSuccess[record.url] ? (
-                        <p className="m-0 text-xs text-emerald-300">{customRoleSaveSuccess[record.url]}</p>
+                        <p className="m-0 text-xs text-[var(--chip-success-ink)]">{customRoleSaveSuccess[record.url]}</p>
                       ) : null}
                     </div>
                   ) : null}
@@ -283,7 +283,7 @@ export function WorkflowImageMetadataEditor({
                   </label>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-slate-950/20 px-3 py-2 text-sm text-[var(--ink)]">
+                    <label className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2 text-sm text-[var(--ink)]">
                       <input
                         type="checkbox"
                         checked={record.includedInListing}
@@ -318,7 +318,7 @@ export function WorkflowImageMetadataEditor({
                     {allowRemove ? (
                       <button
                         type="button"
-                        className="rounded-xl border border-rose-400/40 bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-rose-200 transition hover:border-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-xl border border-rose-400/40 bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--chip-danger-ink)] transition hover:border-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
                         onClick={() => {
                           if (window.confirm(`Remove ${record.filename} from this item? It leaves the record when you save.`)) {
                             onChange(sortedMetadata.filter((entry) => entry.url !== record.url));

@@ -59,7 +59,7 @@ export function ShopifySeoFieldsEditor({ formValues, setFormValue, saving }: Sho
           <div key={kind} className="flex flex-col gap-2">
             <div className="mb-1 flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
               <label htmlFor={inputId}>{label}</label>
-              <span className={`normal-case tracking-normal ${value.length > max ? 'text-rose-400' : ''}`}>{value.length}/{max}</span>
+              <span className={`normal-case tracking-normal ${value.length > max ? 'text-[var(--chip-danger-ink)]' : ''}`}>{value.length}/{max}</span>
               <button
                 type="button"
                 className="ml-auto rounded-md border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[0.68rem] font-semibold normal-case tracking-normal text-[var(--ink)] hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
@@ -90,7 +90,7 @@ export function ShopifySeoFieldsEditor({ formValues, setFormValue, saving }: Sho
           </div>
         );
       })}
-      {error && <span role="alert" className="text-xs text-rose-400">{error}</span>}
+      {error && <span role="alert" className="text-xs text-[var(--chip-danger-ink)]">{error}</span>}
     </div>
   );
 }

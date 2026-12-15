@@ -301,7 +301,7 @@ export function ListingApprovalCombinedSharedSection({
             </>
           )}
         />
-        {generateAllError && <p role="alert" className="m-0 -mt-2 text-xs text-rose-400">{generateAllError}</p>}
+        {generateAllError && <p role="alert" className="m-0 -mt-2 text-xs text-[var(--chip-danger-ink)]">{generateAllError}</p>}
 
         {titleFieldName && (
           <ApprovalFormFields
@@ -339,7 +339,7 @@ export function ListingApprovalCombinedSharedSection({
               {generatingTitle ? 'Generating…' : 'Generate title with AI'}
             </button>
             <span className="text-xs text-[var(--muted)]">{(formValues[titleFieldName] ?? '').length}/80 characters</span>
-            {titleError && <span role="alert" className="text-xs text-rose-400">{titleError}</span>}
+            {titleError && <span role="alert" className="text-xs text-[var(--chip-danger-ink)]">{titleError}</span>}
           </div>
         )}
 
@@ -367,7 +367,7 @@ export function ListingApprovalCombinedSharedSection({
               aria-invalid={descriptionIsMissing}
               disabled={saving}
             />
-            {descriptionError && <span role="alert" className="text-xs text-rose-400">{descriptionError}</span>}
+            {descriptionError && <span role="alert" className="text-xs text-[var(--chip-danger-ink)]">{descriptionError}</span>}
           </div>
         )}
 

@@ -55,7 +55,7 @@ function StepList({ steps }: { steps: GuideStep[] }) {
       {steps.map((step, index) => (
         <li key={step.title} className="list-none">
           <div className="flex items-start gap-3">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-sm font-semibold text-[var(--accent)]">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-sm font-semibold text-[var(--accent-soft-ink)]">
               {index + 1}
             </span>
             <div>
@@ -208,32 +208,32 @@ function FlowStageCard({
   const toneStyles = {
     intake: {
       edge: 'border-l-4 border-l-cyan-400',
-      marker: 'bg-cyan-400/15 text-cyan-200 border-cyan-400/30',
+      marker: 'bg-cyan-400/15 text-[var(--chip-info-ink)] border-cyan-400/30',
       rail: 'bg-cyan-300/40',
     },
     decision: {
       edge: 'border-l-4 border-l-rose-400',
-      marker: 'bg-rose-400/15 text-rose-200 border-rose-400/30',
+      marker: 'bg-rose-400/15 text-[var(--chip-danger-ink)] border-rose-400/30',
       rail: 'bg-rose-300/40',
     },
     routing: {
       edge: 'border-l-4 border-l-amber-400',
-      marker: 'bg-amber-400/15 text-amber-200 border-amber-400/30',
+      marker: 'bg-amber-400/15 text-[var(--chip-warning-ink)] border-amber-400/30',
       rail: 'bg-amber-300/40',
     },
     specialist: {
       edge: 'border-l-4 border-l-sky-400',
-      marker: 'bg-sky-400/15 text-sky-200 border-sky-400/30',
+      marker: 'bg-sky-400/15 text-[var(--chip-info-ink)] border-sky-400/30',
       rail: 'bg-sky-300/40',
     },
     publish: {
       edge: 'border-l-4 border-l-violet-400',
-      marker: 'bg-violet-400/15 text-violet-200 border-violet-400/30',
+      marker: 'bg-violet-400/15 text-[var(--chip-info-ink)] border-violet-400/30',
       rail: 'bg-violet-300/40',
     },
     'follow-through': {
       edge: 'border-l-4 border-l-emerald-400',
-      marker: 'bg-emerald-400/15 text-emerald-200 border-emerald-400/30',
+      marker: 'bg-emerald-400/15 text-[var(--chip-success-ink)] border-emerald-400/30',
       rail: 'bg-emerald-300/40',
     },
   }[stage.tone];
@@ -259,9 +259,9 @@ function FlowStageCard({
             className={[
               'inline-flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.08em]',
               isPrimary
-                ? 'bg-[var(--accent)] text-slate-950'
+                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                 : isSupport
-                  ? 'bg-sky-400/15 text-sky-200'
+                  ? 'bg-sky-400/15 text-[var(--chip-info-ink)]'
                   : 'bg-[var(--panel)] text-[var(--muted)]',
             ].join(' ')}
           >
@@ -294,8 +294,8 @@ function WorkflowFlowChart({ currentUserRole, flowStages }: { currentUserRole: U
     <div className="space-y-3">
       <div>
         <div className="mb-4 flex flex-wrap items-center gap-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--accent)]/15 px-3 py-1 text-[var(--accent)]">Your lane</span>
-          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-sky-400/15 px-3 py-1 text-sky-200">You support</span>
+          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--accent)]/15 px-3 py-1 text-[var(--accent-soft-ink)]">Your lane</span>
+          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-sky-400/15 px-3 py-1 text-[var(--chip-info-ink)]">You support</span>
           <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--panel)] px-3 py-1">Reference</span>
         </div>
 
@@ -315,7 +315,7 @@ function WorkflowFlowChart({ currentUserRole, flowStages }: { currentUserRole: U
       </div>
       {showTrashPath ? (
         <div className="rounded-2xl border border-dashed border-rose-400/30 bg-[color:color-mix(in_srgb,var(--bg)_92%,#3f0d1a_8%)] p-4">
-          <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-rose-200">Side path</p>
+          <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[var(--chip-danger-ink)]">Side path</p>
           <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
             Items that fail qualification move to Trash Review. They can be restored, re-qualified back into Parking Lot, or permanently removed.
           </p>

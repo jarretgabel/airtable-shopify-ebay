@@ -104,16 +104,16 @@ function WorkflowButton({ card, onSelect }: { card: WorkflowCard; onSelect: (tab
       }}
     >
       <div>
-        <p className="m-0 flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-sky-300/80">
+        <p className="m-0 flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[var(--chip-info-ink)]">
           <span>{card.eyebrow}</span>
-          {card.unavailableReason ? <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[0.62rem] text-amber-200">Unavailable</span> : null}
+          {card.unavailableReason ? <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[0.62rem] text-[var(--chip-warning-ink)]">Unavailable</span> : null}
         </p>
         <h3 className="m-0 mt-1 text-[0.98rem] font-bold text-[var(--ink)]">{card.title}</h3>
       </div>
       <p className="m-0 min-h-[3.6rem] text-[0.8rem] leading-[1.55] text-[var(--muted)]">{card.detail}</p>
       <div className="mt-auto flex flex-wrap gap-2">
         {card.stats.map((stat, index) => (
-          <span key={`${stat}-${index}`} className="rounded-full border border-sky-400/15 bg-sky-500/10 px-2.5 py-1 text-[0.7rem] font-semibold text-sky-200">
+          <span key={`${stat}-${index}`} className="rounded-full border border-sky-400/15 bg-sky-500/10 px-2.5 py-1 text-[0.7rem] font-semibold text-[var(--chip-info-ink)]">
             {stat}
           </span>
         ))}

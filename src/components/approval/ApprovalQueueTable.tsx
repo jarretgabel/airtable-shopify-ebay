@@ -387,7 +387,7 @@ export function ApprovalQueueTable({
 										type="button"
 										onClick={() => { void saveQtyEdit(record); }}
 										disabled={isSavingQty}
-										className="rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-1 text-xs font-semibold text-emerald-100 disabled:opacity-60"
+										className="rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-1 text-xs font-semibold text-[var(--chip-success-ink)] disabled:opacity-60"
 									>
 										{isSavingQty ? '...' : 'Save'}
 									</button>
@@ -454,8 +454,8 @@ export function ApprovalQueueTable({
 						<span
 							className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
 								isLiveChannel
-									? 'border border-emerald-400/35 bg-emerald-500/20 text-emerald-200'
-									: 'border border-slate-400/25 bg-slate-500/10 text-slate-300'
+									? 'border border-emerald-400/35 bg-emerald-500/20 text-[var(--chip-success-ink)]'
+									: 'border border-slate-400/25 bg-slate-500/10 text-[var(--muted)]'
 							}`}
 						>
 							{isLiveChannel ? 'Live' : 'Not Live'}
@@ -509,10 +509,10 @@ export function ApprovalQueueTable({
 							<span
 								className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
 									approved
-										? 'border border-emerald-400/35 bg-emerald-500/20 text-emerald-200'
+										? 'border border-emerald-400/35 bg-emerald-500/20 text-[var(--chip-success-ink)]'
 										: missingRequired
-											? 'border border-rose-400/35 bg-rose-500/20 text-rose-200'
-											: 'border border-amber-400/35 bg-amber-500/20 text-amber-200'
+											? 'border border-rose-400/35 bg-rose-500/20 text-[var(--chip-danger-ink)]'
+											: 'border border-amber-400/35 bg-amber-500/20 text-[var(--chip-warning-ink)]'
 								}`}
 							>
 								{approved ? 'Approved' : missingRequired ? 'Needs Fields' : 'Pending'}
@@ -550,7 +550,7 @@ export function ApprovalQueueTable({
 	return (
 		<>
 			{qtyUpdateError ? (
-				<div className="mb-3 rounded-lg border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
+				<div className="mb-3 rounded-lg border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-sm text-[var(--chip-danger-ink)]">
 					{qtyUpdateError}
 				</div>
 			) : null}

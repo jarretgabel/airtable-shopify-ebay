@@ -77,7 +77,7 @@ export function DashboardKpiCard({
     >
       <div className="mb-0.5 flex items-center gap-2">
         <span className="text-[0.74rem] font-semibold text-[var(--muted)]">{eyebrow}</span>
-        {unavailableReason ? <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-amber-200">Unavailable</span> : null}
+        {unavailableReason ? <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[var(--chip-warning-ink)]">Unavailable</span> : null}
       </div>
       <p className="m-0 mt-1 text-[1.75rem] font-bold leading-none tracking-[-0.02em] text-[var(--ink)]">{value}</p>
       <p className="m-0 text-[0.78rem] leading-[1.5] text-[var(--muted)]">{detail}</p>
@@ -231,9 +231,9 @@ export function DashboardSourceWarning({
   message: string;
 }) {
   return (
-    <div className="rounded-[12px] border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-[0.82rem] text-amber-100">
-      <p className="m-0 font-semibold text-amber-200">{title}</p>
-      <p className="m-0 mt-1 text-amber-100/85">{message}</p>
+    <div className="rounded-[12px] border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-[0.82rem] text-[var(--chip-warning-ink)]">
+      <p className="m-0 font-semibold text-[var(--chip-warning-ink)]">{title}</p>
+      <p className="m-0 mt-1 text-[var(--chip-warning-ink)]">{message}</p>
     </div>
   );
 }
@@ -246,15 +246,15 @@ export function DashboardPartialDataNotice({
   if (degradedSources.length === 0) return null;
 
   return (
-    <section className="rounded-[14px] border border-amber-400/35 bg-amber-500/10 px-4 py-4 text-amber-100 shadow-[0_1px_2px_rgba(17,32,49,0.05),0_3px_10px_rgba(17,32,49,0.04)]">
-      <p className="m-0 text-[0.78rem] font-bold uppercase tracking-[0.08em] text-amber-200">Partial dashboard data</p>
-      <p className="m-0 mt-2 text-[0.88rem] text-amber-100/90">
+    <section className="rounded-[14px] border border-amber-400/35 bg-amber-500/10 px-4 py-4 text-[var(--chip-warning-ink)] shadow-[0_1px_2px_rgba(17,32,49,0.05),0_3px_10px_rgba(17,32,49,0.04)]">
+      <p className="m-0 text-[0.78rem] font-bold uppercase tracking-[0.08em] text-[var(--chip-warning-ink)]">Partial dashboard data</p>
+      <p className="m-0 mt-2 text-[0.88rem] text-[var(--chip-warning-ink)]">
         Some sources failed to refresh. The dashboard is still showing the most recent successful data where it was available.
       </p>
-      <ul className="m-0 mt-3 space-y-2 pl-5 text-[0.82rem] text-amber-100/85">
+      <ul className="m-0 mt-3 space-y-2 pl-5 text-[0.82rem] text-[var(--chip-warning-ink)]">
         {degradedSources.map((source) => (
           <li key={source.key}>
-            <strong className="font-semibold text-amber-100">{source.label}:</strong> {source.error}
+            <strong className="font-semibold text-[var(--chip-warning-ink)]">{source.label}:</strong> {source.error}
           </li>
         ))}
       </ul>

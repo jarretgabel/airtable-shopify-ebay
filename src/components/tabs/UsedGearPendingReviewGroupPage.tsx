@@ -519,7 +519,7 @@ export function UsedGearPendingReviewGroupPage({
               </SecondaryActionButton>
               <button
                 type="button"
-                className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
                 onClick={() => {
                   void handleAcceptGroup();
                 }}
@@ -529,8 +529,8 @@ export function UsedGearPendingReviewGroupPage({
               </button>
             </div>
 
-            {groupNeedsPickupId ? <p className="mt-3 m-0 text-sm text-amber-300">Multi-item groups require Pick Up ID before acceptance.</p> : null}
-            {!pricingCoverage ? <p className="mt-3 m-0 text-sm text-amber-300">Each row needs offer amount, paid amount, or the shared confirmed group total.</p> : null}
+            {groupNeedsPickupId ? <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Multi-item groups require Pick Up ID before acceptance.</p> : null}
+            {!pricingCoverage ? <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Each row needs offer amount, paid amount, or the shared confirmed group total.</p> : null}
           </div>
         </section>
 

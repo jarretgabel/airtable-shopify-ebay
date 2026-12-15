@@ -91,12 +91,12 @@ function QualificationTemplateRow({ onApplyTemplate }: { onApplyTemplate: (templ
 
   return (
     <div className="mt-3 flex flex-wrap gap-2">
-      <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-100/70">Quick templates</span>
+      <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--chip-success-ink)]">Quick templates</span>
       {templates.map((template) => (
         <button
           key={template.id}
           type="button"
-          className="rounded-full border border-emerald-200/20 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-100 transition hover:border-emerald-200/50 hover:bg-white/10"
+          className="rounded-full border border-emerald-200/20 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--chip-success-ink)] transition hover:border-emerald-200/50 hover:bg-white/10"
           onClick={() => onApplyTemplate(template.value)}
         >
           {template.label}
@@ -324,7 +324,7 @@ export function UsedGearTrashReviewGroupPage({
                 }}
               />
               {!hasPricingCoverage ? (
-                <p className="m-0 text-sm text-amber-200">Offer amount, paid amount, or confirmed grand total is still required before this grouped set can be re-qualified into Parking Lot.</p>
+                <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Offer amount, paid amount, or confirmed grand total is still required before this grouped set can be re-qualified into Parking Lot.</p>
               ) : null}
               <button
                 type="button"

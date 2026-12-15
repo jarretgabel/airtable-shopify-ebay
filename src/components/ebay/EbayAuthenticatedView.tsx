@@ -127,7 +127,7 @@ export function EbayAuthenticatedView({
   return (
     <div className="flex flex-col gap-5 py-1">
       {readOnly && (
-        <div className="rounded-[14px] border border-sky-400/30 bg-sky-950/25 px-5 py-4 text-[0.88rem] leading-[1.55] text-sky-100 shadow-[0_10px_24px_rgba(15,23,42,0.04)]">
+        <div className="rounded-[14px] border border-sky-400/30 bg-sky-950/25 px-5 py-4 text-[0.88rem] leading-[1.55] text-[var(--chip-info-ink)] shadow-[0_10px_24px_rgba(15,23,42,0.04)]">
           <strong className="font-semibold">Read-only eBay view.</strong> {isAirtableSnapshot ? 'The live eBay runtime is unavailable, so this screen is showing a stored eBay listing snapshot.' : 'Create, approve, publish, or edit listing data from the combined Listings page.'} This screen is limited to inventory, offer, and connection visibility.
         </div>
       )}
@@ -136,7 +136,7 @@ export function EbayAuthenticatedView({
         <div className="flex items-center gap-4 max-[960px]:w-full max-[960px]:flex-col max-[960px]:items-start">
           <div className="flex items-center gap-2">
             <svg width="20" height="20" viewBox="0 0 48 48" fill="none"><rect width="48" height="48" rx="8" fill="#E53238"/><text x="50%" y="55%" dominantBaseline="middle" textAnchor="middle" fontSize="20" fill="white" fontWeight="bold" fontFamily="Arial,sans-serif">eBay</text></svg>
-            <span className="rounded-md border border-green-400/35 bg-green-500/20 px-2 py-[0.2em] text-[0.82rem] font-bold text-green-200">{isAirtableSnapshot ? 'Snapshot' : environment === 'production' ? 'Production via Lambda' : 'Sandbox via Lambda'}</span>
+            <span className="rounded-md border border-green-400/35 bg-green-500/20 px-2 py-[0.2em] text-[0.82rem] font-bold text-[var(--chip-success-ink)]">{isAirtableSnapshot ? 'Snapshot' : environment === 'production' ? 'Production via Lambda' : 'Sandbox via Lambda'}</span>
           </div>
           <span className="text-[0.82rem] leading-[1.45] text-[var(--muted)]">{isAirtableSnapshot ? `stored eBay listing snapshot · ${total} tracked sheet item${total !== 1 ? 's' : ''} · read-only eBay-focused payload view` : `Last 20 published eBay listings plus your inventory drafts · ${total} valid inventory item${total !== 1 ? 's' : ''} · Lambda-backed dashboard state`}</span>
         </div>
@@ -159,16 +159,16 @@ export function EbayAuthenticatedView({
         </div>
       </div>
 
-      {!readOnly && draftStatus === 'done' && draftResult && <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-green-500/30 bg-green-950/30 px-4 py-2.5 text-[0.83rem] text-green-300 max-[600px]:items-start"><strong>{draftResult.mode === 'inventory' ? 'Draft listing created' : draftResult.mode === 'trading' ? 'Trading listing created' : 'Trading payload verified'}</strong> - SKU: <code>{draftResult.sku}</code>{draftResult.offerId && <> · Offer ID: <code>{draftResult.offerId}</code></>}{draftResult.listingId && <> · Listing ID: <code>{draftResult.listingId}</code></>}<span className="rounded-[5px] bg-slate-800 px-2 py-[0.15em] text-[0.68rem] font-bold text-slate-400">{draftResult.status}</span></div>}
+      {!readOnly && draftStatus === 'done' && draftResult && <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-green-500/30 bg-green-950/30 px-4 py-2.5 text-[0.83rem] text-[var(--chip-success-ink)] max-[600px]:items-start"><strong>{draftResult.mode === 'inventory' ? 'Draft listing created' : draftResult.mode === 'trading' ? 'Trading listing created' : 'Trading payload verified'}</strong> - SKU: <code>{draftResult.sku}</code>{draftResult.offerId && <> · Offer ID: <code>{draftResult.offerId}</code></>}{draftResult.listingId && <> · Listing ID: <code>{draftResult.listingId}</code></>}<span className="rounded-[5px] bg-slate-800 px-2 py-[0.15em] text-[0.68rem] font-bold text-slate-400">{draftResult.status}</span></div>}
       {!readOnly && draftStatus === 'error' && draftError && <div className="rounded-[10px] border border-red-400/40 bg-[var(--error-bg)] px-4 py-2.5 text-[0.82rem] text-[var(--error-text)]">{draftError}</div>}
-      {!readOnly && publishStatus === 'done' && publishResult && <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-green-500/30 bg-green-950/30 px-4 py-2.5 text-[0.83rem] text-green-300 max-[600px]:items-start"><strong>Sample draft published</strong> - SKU: <code>{publishResult.sku}</code> · Offer ID: <code>{publishResult.offerId}</code> · Listing ID: <code>{publishResult.listingId}</code><span className="rounded-[5px] bg-slate-800 px-2 py-[0.15em] text-[0.68rem] font-bold text-slate-400">LIVE</span></div>}
+      {!readOnly && publishStatus === 'done' && publishResult && <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-green-500/30 bg-green-950/30 px-4 py-2.5 text-[0.83rem] text-[var(--chip-success-ink)] max-[600px]:items-start"><strong>Sample draft published</strong> - SKU: <code>{publishResult.sku}</code> · Offer ID: <code>{publishResult.offerId}</code> · Listing ID: <code>{publishResult.listingId}</code><span className="rounded-[5px] bg-slate-800 px-2 py-[0.15em] text-[0.68rem] font-bold text-slate-400">LIVE</span></div>}
       {!readOnly && publishStatus === 'error' && publishError && <div className="rounded-[10px] border border-red-400/40 bg-[var(--error-bg)] px-4 py-2.5 text-[0.82rem] text-[var(--error-text)]">{publishError}</div>}
       {error && <div className="rounded-[10px] border border-red-400/40 bg-[var(--error-bg)] px-4 py-2.5 text-[0.82rem] text-[var(--error-text)]">{error}</div>}
 
       {!readOnly && <div className="rounded-[14px] border border-[var(--line)] bg-[var(--panel)] px-4 py-4 shadow-[0_10px_24px_rgba(15,23,42,0.04)]">
         <div className="mt-1 text-[0.78rem] font-extrabold uppercase tracking-[0.06em] text-[var(--muted)]">Listing API mode</div>
         <p className="mt-1.5 max-w-[72ch] text-[0.88rem] leading-[1.5] text-[var(--muted)]">Inventory API creates seller drafts as <strong>UNPUBLISHED</strong> offers. Trading API creates a live fixed-price listing immediately. Trading Verify Only runs the same eBay validation without creating a live listing.</p>
-        {isTradingMode && <div className={`mt-4 rounded-[10px] border px-4 py-3 text-[0.84rem] leading-[1.5] ${isTradingVerifyMode ? 'border-blue-400/30 bg-blue-950/30 text-blue-300' : 'border-orange-400/30 bg-orange-950/25 text-orange-300'}`}><strong>{isTradingVerifyMode ? 'Trading Verify Only' : 'Warning: Trading API is live'}</strong> {isTradingVerifyMode ? 'This mode only verifies the payload with eBay and does not create a listing.' : 'This mode bypasses drafts and creates an ACTIVE eBay listing immediately.'}</div>}
+        {isTradingMode && <div className={`mt-4 rounded-[10px] border px-4 py-3 text-[0.84rem] leading-[1.5] ${isTradingVerifyMode ? 'border-blue-400/30 bg-blue-950/30 text-[var(--chip-info-ink)]' : 'border-orange-400/30 bg-orange-950/25 text-[var(--chip-warning-ink)]'}`}><strong>{isTradingVerifyMode ? 'Trading Verify Only' : 'Warning: Trading API is live'}</strong> {isTradingVerifyMode ? 'This mode only verifies the payload with eBay and does not create a listing.' : 'This mode bypasses drafts and creates an ACTIVE eBay listing immediately.'}</div>}
       </div>}
 
       {!readOnly && <div className="rounded-[14px] border border-[var(--line)] bg-[var(--panel)] px-4 py-4 shadow-[0_10px_24px_rgba(15,23,42,0.04)]">

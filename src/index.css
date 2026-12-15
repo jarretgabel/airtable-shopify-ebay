@@ -19,6 +19,7 @@
 		--panel: #0b1726;
 		--line: #314760;
 		--accent: #4da3ff;
+		--accent-ink: #02060d;
 		--header-surface: rgba(3, 8, 15, 0.92);
 		--panel-soft: rgba(7, 14, 23, 0.82);
 		--accent-soft-bg: rgba(77, 163, 255, 0.2);
@@ -70,6 +71,7 @@
 		--panel: #ffffff;
 		--line: #cfdae8;
 		--accent: #005ecb;
+		--accent-ink: #ffffff;
 		--header-surface: rgba(255, 255, 255, 0.92);
 		--panel-soft: #e6edf6;
 		--accent-soft-bg: rgba(0, 94, 203, 0.14);

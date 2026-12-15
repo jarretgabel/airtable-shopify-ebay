@@ -49,7 +49,7 @@ export function EbayCategoriesOptionsMenu({
         <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">Type to search eBay category suggestions.</p>
       )}
       {isLoading && <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">Loading eBay categories...</p>}
-      {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-rose-300">{error}</p>}
+      {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-[var(--chip-danger-ink)]">{error}</p>}
       {!isLoading && !error && query.trim() && options.length === 0 && (
         <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">No eBay categories matched that search.</p>
       )}

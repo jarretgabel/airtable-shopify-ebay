@@ -250,8 +250,8 @@ export function UsedGearParkingLotArrivalGroupPage({
         <BackToolbarButton label="Back to Parking Lot" onClick={onBackToParkingLot} />
       )}
     >
-        {error ? <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">{error}</div> : null}
-        {successMessage ? <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{successMessage}</div> : null}
+        {error ? <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">{error}</div> : null}
+        {successMessage ? <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-[var(--chip-success-ink)]">{successMessage}</div> : null}
 
         <section id="review" className="scroll-mt-28">
           <div>
@@ -330,7 +330,7 @@ export function UsedGearParkingLotArrivalGroupPage({
               </SecondaryActionButton>
               <button
                 type="button"
-                className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
                 onClick={() => {
                   void handleCompleteReadyItems();
                 }}
@@ -341,9 +341,9 @@ export function UsedGearParkingLotArrivalGroupPage({
             </div>
 
             {readyRecordIds.length === 0 ? (
-              <p className="mt-3 m-0 text-sm text-amber-300">Add Arrival Date and SKU to at least one item before moving it out of Parking Lot.</p>
+              <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Add Arrival Date and SKU to at least one item before moving it out of Parking Lot.</p>
             ) : readyRecordIds.length < records.length ? (
-              <p className="mt-3 m-0 text-sm text-amber-300">Arrival Date and SKU are required before each remaining item can leave Parking Lot.</p>
+              <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Arrival Date and SKU are required before each remaining item can leave Parking Lot.</p>
             ) : null}
           </div>
         </section>

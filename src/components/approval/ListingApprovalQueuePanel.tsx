@@ -933,7 +933,7 @@ export function ListingApprovalQueuePanel({
                     <button
                       key={filter}
                       type="button"
-                      className={`${queueFilterButtonClass} ${active ? 'border-sky-400/35 bg-sky-500/15 text-sky-100' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-sky-400/25 hover:text-[var(--ink)]'}`}
+                      className={`${queueFilterButtonClass} ${active ? 'border-sky-400/35 bg-sky-500/15 text-[var(--chip-info-ink)]' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-sky-400/25 hover:text-[var(--ink)]'}`}
                       onClick={() => setActiveQuickFilter(filter)}
                       aria-pressed={active}
                     >
@@ -953,7 +953,7 @@ export function ListingApprovalQueuePanel({
                       <button
                         key={definition.id}
                         type="button"
-                        className={`${queueFilterButtonClass} ${active ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-100' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-emerald-400/25 hover:text-[var(--ink)]'}`}
+                        className={`${queueFilterButtonClass} ${active ? 'border-emerald-400/35 bg-emerald-500/15 text-[var(--chip-success-ink)]' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-emerald-400/25 hover:text-[var(--ink)]'}`}
                         onClick={() => setActiveExtraFilter(active ? 'all' : definition.id)}
                         aria-pressed={active}
                       >
@@ -1077,7 +1077,7 @@ export function ListingApprovalQueuePanel({
                   compactFilters
                 />
                 {combinedWorkServerSearchError ? (
-                  <section className="mb-3 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+                  <section className="mb-3 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-sm text-[var(--chip-warning-ink)]">
                     {combinedWorkServerSearchError}
                   </section>
                 ) : null}
