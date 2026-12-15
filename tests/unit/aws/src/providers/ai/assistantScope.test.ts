@@ -15,10 +15,10 @@ test('photographer only sees photography items', () => {
   assert.deepEqual(scope.statuses, ['Photography In Progress']);
 });
 
-test('processor sees all stages but not finance or seller fields', () => {
-  const scope = resolveAssistantScope({ role: 'processor', allowedPages: ['dashboard', 'inventory', 'testing'] });
+test('a limited role with Workflow Hub access sees all stages but not finance or seller fields', () => {
+  const scope = resolveAssistantScope({ role: 'tester', allowedPages: ['dashboard', 'inventory', 'testing'] });
   assert.equal(scope.statuses, null);
-  assert.deepEqual(pickVisibleFields(scope, { Make: 'Naim', Cost: 5 }), { Make: 'Naim' });
+  assert.deepEqual(pickVisibleFields(scope, { Make: 'Naim', Cost: 5, 'Seller Email': 'a@b.c' }), { Make: 'Naim' });
 });
 
 test('admin sees everything including finance fields', () => {
@@ -30,8 +30,8 @@ test('admin sees everything including finance fields', () => {
 test('listing and post-publish fields follow page access', () => {
   const tester = resolveAssistantScope({ role: 'tester', allowedPages: ['testing'] });
   assert.deepEqual(pickVisibleFields(tester, { 'Shopify Price': 9, 'Shipped At': 'x' }), {});
-  const processor = resolveAssistantScope({ role: 'processor', allowedPages: ['inventory', 'listings'] });
-  assert.deepEqual(pickVisibleFields(processor, { 'Shopify Price': 9, 'Shipped At': 'x', 'Refund Amount': 5 }), { 'Shopify Price': 9 });
+  const lister = resolveAssistantScope({ role: 'tester', allowedPages: ['inventory', 'listings'] });
+  assert.deepEqual(pickVisibleFields(lister, { 'Shopify Price': 9, 'Shipped At': 'x', 'Refund Amount': 5 }), { 'Shopify Price': 9 });
 });
 
 test('pickVisibleFields flattens { text } values but leaves other objects alone', async () => {

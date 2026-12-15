@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { getAssistantToolDefinitions, runAssistantTool } from '../../../../../../aws/src/providers/ai/assistant/tools.js';
 import { resolveAssistantScope } from '../../../../../../aws/src/providers/ai/assistant/scope.js';
 
-const names = (role: 'admin' | 'processor' | 'tester', pages: string[]) =>
+const names = (role: 'admin' | 'tester' | 'photographer', pages: string[]) =>
   getAssistantToolDefinitions(resolveAssistantScope({ role, allowedPages: pages })).map((tool) => tool.name);
 
-test('customer tools are offered to full-access roles and processors only', () => {
+test('customer tools are offered to full-access roles only', () => {
   assert.ok(names('admin', ['dashboard']).includes('get_seller_history'));
-  assert.ok(names('processor', ['inventory', 'listings']).includes('search_customers'));
+  assert.ok(names('admin', ['inventory', 'listings']).includes('search_customers'));
+  assert.ok(!names('photographer', ['photos']).includes('search_customers'));
   assert.ok(!names('tester', ['testing']).includes('get_customer'));
 });
 
@@ -19,7 +20,7 @@ test('customer tools refuse testers and photographers even if invoked', async ()
 });
 
 test('intake drafting tool is offered only to roles with intake pages', () => {
-  assert.ok(names('processor', ['manual-intake']).includes('propose_intake_item'));
+  assert.ok(names('admin', ['manual-intake']).includes('propose_intake_item'));
   assert.ok(!names('tester', ['testing']).includes('propose_intake_item'));
 });
 
@@ -31,7 +32,7 @@ test('intake drafting tool refuses roles without intake pages', async () => {
 test('stage form drafting follows the testing and photos pages', async () => {
   assert.ok(names('tester', ['testing']).includes('propose_stage_update'));
   assert.ok(names('photographer', ['photos']).includes('propose_stage_update'));
-  assert.ok(!names('processor', ['manual-intake']).includes('propose_stage_update'));
+  assert.ok(!names('tester', ['dashboard']).includes('propose_stage_update'));
   const scope = resolveAssistantScope({ role: 'tester', allowedPages: ['testing'] });
   assert.deepEqual(await runAssistantTool(scope, 'propose_stage_update', { stage: 'photos', record_id: 'recAAAAAAAAAAAA' }), { error: 'You do not have access to that form.' });
 });
@@ -71,21 +72,24 @@ test('expandStatusFilter covers every stored Ready to List status', async () => 
   assert.deepEqual(expandStatusFilter(''), []);
 });
 
-test('finance tools are offered to admin only, never processors or stage roles', () => {
+test('finance tools are offered to admin only, never stage roles', () => {
   assert.ok(names('admin', ['dashboard']).includes('get_finance_summary'));
   assert.ok(names('admin', ['dashboard']).includes('get_buyers'));
-  assert.ok(!names('processor', ['inventory']).includes('get_finance_summary'));
+  assert.ok(!names('photographer', ['photos']).includes('get_finance_summary'));
   assert.ok(!names('tester', ['testing']).includes('get_reports'));
 });
 
 test('finance tools refuse roles without finance access', async () => {
-  const scope = resolveAssistantScope({ role: 'processor', allowedPages: ['inventory'] });
+  const scope = resolveAssistantScope({ role: 'tester', allowedPages: ['testing'] });
   const result = await runAssistantTool(scope, 'get_finance_summary', {}) as { error?: string };
   assert.match(result.error ?? '', /do not have access/);
 });
 
-test('processors can read seller fields but not cost', () => {
-  const scope = resolveAssistantScope({ role: 'processor', allowedPages: ['inventory'] });
-  assert.ok(scope.fields.includes('Seller Email'));
-  assert.ok(!scope.fields.includes('Cost'));
+test('admins read seller fields and cost; stage roles read neither', () => {
+  const admin = resolveAssistantScope({ role: 'admin', allowedPages: ['inventory'] });
+  assert.ok(admin.fields.includes('Seller Email'));
+  assert.ok(admin.fields.includes('Cost'));
+  const tester = resolveAssistantScope({ role: 'tester', allowedPages: ['testing'] });
+  assert.ok(!tester.fields.includes('Seller Email'));
+  assert.ok(!tester.fields.includes('Cost'));
 });

@@ -1,13 +1,12 @@
 import { AppPage } from '@/auth/pages';
 
-export type UserRole = 'admin' | 'owner' | 'developer' | 'processor' | 'tester' | 'photographer';
+export type UserRole = 'admin' | 'owner' | 'developer' | 'tester' | 'photographer';
 export type AssignableUserRole = Exclude<UserRole, 'owner'>;
 
 export const USER_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
   { value: 'admin', label: 'Admin' },
   { value: 'owner', label: 'Owner' },
   { value: 'developer', label: 'Developer' },
-  { value: 'processor', label: 'Processor' },
   { value: 'tester', label: 'Tester' },
   { value: 'photographer', label: 'Photographer' },
 ];
@@ -15,7 +14,6 @@ export const USER_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
 export const ASSIGNABLE_USER_ROLE_OPTIONS: Array<{ value: AssignableUserRole; label: string }> = [
   { value: 'admin', label: 'Admin' },
   { value: 'developer', label: 'Developer' },
-  { value: 'processor', label: 'Processor' },
   { value: 'tester', label: 'Tester' },
   { value: 'photographer', label: 'Photographer' },
 ];
@@ -79,7 +77,7 @@ export interface UserNotificationPreferences {
   workflowEvents: UsedGearWorkflowNotificationPreferences;
 }
 
-export function createDefaultUserNotificationPreferences(role: UserRole = 'processor'): UserNotificationPreferences {
+export function createDefaultUserNotificationPreferences(role: UserRole = 'admin'): UserNotificationPreferences {
   const workflowEvents = createDefaultUsedGearWorkflowNotificationPreferences();
 
   if (role === 'admin' || role === 'owner') {
@@ -87,13 +85,6 @@ export function createDefaultUserNotificationPreferences(role: UserRole = 'proce
     workflowEvents.processing = true;
     workflowEvents.testing = true;
     workflowEvents.photography = true;
-    workflowEvents.preListingReview = true;
-    workflowEvents.approvedForPublish = true;
-  }
-
-  if (role === 'processor') {
-    workflowEvents.pendingReview = true;
-    workflowEvents.processing = true;
     workflowEvents.preListingReview = true;
     workflowEvents.approvedForPublish = true;
   }
@@ -118,7 +109,7 @@ export function createDefaultUserNotificationPreferences(role: UserRole = 'proce
   };
 }
 
-export const DEFAULT_USER_NOTIFICATION_PREFERENCES: UserNotificationPreferences = createDefaultUserNotificationPreferences('processor');
+export const DEFAULT_USER_NOTIFICATION_PREFERENCES: UserNotificationPreferences = createDefaultUserNotificationPreferences('admin');
 
 export interface AppUser {
   id: string;

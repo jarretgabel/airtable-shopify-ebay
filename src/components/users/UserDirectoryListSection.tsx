@@ -51,7 +51,6 @@ export function UserDirectoryListSection({
               { value: 'admin', label: 'Admin' },
               { value: 'owner', label: 'Owner' },
               { value: 'developer', label: 'Developer' },
-              { value: 'processor', label: 'Processor' },
               { value: 'tester', label: 'Tester' },
               { value: 'photographer', label: 'Photographer' },
             ],

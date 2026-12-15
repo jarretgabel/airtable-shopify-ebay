@@ -37,10 +37,10 @@ describe('authContextHelpers', () => {
     },
     {
       id: '2',
-      name: 'Processor User',
+      name: 'Operations Admin',
       email: 'user@example.com',
-      role: 'processor',
-      allowedPages: getRoleDefaultPages('processor'),
+      role: 'admin',
+      allowedPages: ['dashboard'],
       notificationPreferences: { ...DEFAULT_USER_NOTIFICATION_PREFERENCES },
     },
     {
@@ -88,7 +88,7 @@ describe('authContextHelpers', () => {
 
     expect(canUserAccessPage(admin, 'users')).toBe(true);
     expect(canUserAccessPage(admin, 'workflow-guide-editor')).toBe(true);
-    expect(canUserAccessPage(admin, 'market')).toBe(false);
+    expect(canUserAccessPage(admin, 'market')).toBe(true);
     expect(canUserAccessPage(admin, 'imagelab')).toBe(true);
     expect(canUserAccessPage(admin, 'jotform-audit')).toBe(true);
     expect(canUserAccessPage(owner, 'users')).toBe(true);
@@ -129,7 +129,7 @@ describe('authContextHelpers', () => {
 
   it('filters users page for non-admin accessible pages', () => {
     const owner = baseUsers[1];
-    expect(getAccessiblePages(baseUsers[2])).toEqual(getRoleDefaultPages('processor'));
+    expect(getAccessiblePages(baseUsers[2])).toEqual(getRoleDefaultPages('admin'));
     expect(getAccessiblePages(baseUsers[0])).toEqual(getRoleDefaultPages('admin'));
     expect(getAccessiblePages(owner)).toEqual(getRoleDefaultPages('owner'));
     expect(getAccessiblePages(baseUsers[3])).toEqual(['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing', 'settings', 'notifications']);

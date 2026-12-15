@@ -69,7 +69,7 @@ const ITEM_AND_DOC_TOOLS = [
   },
 ] as const;
 
-// Customer and seller data is personal data: full-access roles and processors only.
+// Customer and seller data is personal data: full-access roles only.
 const CUSTOMER_TOOLS = [
   {
     name: 'search_customers',
@@ -235,7 +235,7 @@ function dateInput(value: unknown): string | null | 'invalid' {
   return typeof value === 'string' && DATE_ONLY.test(value.trim()) ? value.trim() : 'invalid';
 }
 
-/** Amounts paid to sellers are financial data; processors see seller history without them. */
+/** Amounts paid to sellers are financial data; roles without finance access see seller history without them. */
 function stripSellerAmounts<T extends { totals?: unknown; items?: unknown }>(scope: AssistantScope, history: T): T {
   if (scope.canViewFinance) return history;
   const { paidAmount: _paid, refundAmount: _refund, ...totals } = (history.totals ?? {}) as Record<string, unknown>;

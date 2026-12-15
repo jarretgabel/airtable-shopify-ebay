@@ -33,12 +33,12 @@ function createEvent(overrides: Partial<APIGatewayProxyEventV2> = {}): APIGatewa
     pathParameters: { source: 'users', recordId: 'rec-user-1' },
     body: JSON.stringify({
       fields: {
-        'User Id': 'u-processor-sample',
-        Name: 'Parker Processor',
-        Email: 'processor@example.com',
-        Role: 'processor',
+        'User Id': 'u-tester-sample',
+        Name: 'Taylor Tester',
+        Email: 'tester@example.com',
+        Role: 'tester',
         MustChangePassword: false,
-        'Allowed Pages': 'dashboard,manual-intake,inventory,jotform,parking-lot,trash-review,testing-queue,photography-queue,testing,photos,listings,post-publish,archive,shopify,ebay,market,settings,notifications,imagelab',
+        'Allowed Pages': 'dashboard,issues,workflow-guide,testing-queue,testing',
         Notifications: '{"workflowAssignedAlertsEnabled":true}',
         'Updated At': '2026-05-13',
       },
@@ -53,7 +53,7 @@ test('inspection uses the protected combined-listing route without dispatching a
   const handler = createUpdateHandler({
     requireRouteAccess: async () => ({
       userId: 'editor', airtableRecordId: 'rec-user', name: 'Editor', email: 'editor@example.com',
-      mustChangePassword: false, role: 'processor', allowedPages: ['listings'],
+      mustChangePassword: false, role: 'tester', allowedPages: ['listings'],
     }),
     inspectWorkflowImageMetadata: async (id) => {
       inspectedId = id;
@@ -78,7 +78,7 @@ test('inspection rejects unauthorized access and unsupported sources before insp
         if (forbidden) throw new HttpError(403, 'Forbidden', { service: 'auth', code: 'AUTH_FORBIDDEN', retryable: false });
         return {
           userId: 'editor', airtableRecordId: 'rec-user', name: 'Editor', email: 'editor@example.com',
-          mustChangePassword: false, role: 'processor', allowedPages: ['listings'],
+          mustChangePassword: false, role: 'tester', allowedPages: ['listings'],
         };
       },
       inspectWorkflowImageMetadata: async () => { throw new Error('Must not inspect'); },
@@ -100,13 +100,13 @@ test('allows non-admin users to update their own Airtable user record when prote
     requireRouteAccess: async (_event, override) => {
       capturedOverride = override;
       return {
-        userId: 'u-processor-sample',
+        userId: 'u-tester-sample',
         airtableRecordId: 'rec-user-1',
-        name: 'Parker Processor',
-        email: 'processor@example.com',
+        name: 'Taylor Tester',
+        email: 'tester@example.com',
         mustChangePassword: false,
-        role: 'processor',
-        allowedPages: ['dashboard', 'manual-intake', 'inventory', 'jotform', 'parking-lot', 'trash-review', 'testing-queue', 'photography-queue', 'testing', 'photos', 'listings', 'post-publish', 'archive', 'shopify', 'ebay', 'market', 'settings', 'notifications', 'imagelab'],
+        role: 'tester',
+        allowedPages: ['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing'],
       };
     },
     updateConfiguredRecord: async (source, recordId, fields, options) => {
@@ -132,12 +132,12 @@ test('allows non-admin users to update their own Airtable user record when prote
 test('rejects non-admin users who try to patch another user record', async () => {
   const handler = createUpdateHandler({
     requireRouteAccess: async () => ({
-      userId: 'u-processor-sample',
+      userId: 'u-tester-sample',
       airtableRecordId: 'rec-user-1',
-      name: 'Parker Processor',
-      email: 'processor@example.com',
+      name: 'Taylor Tester',
+      email: 'tester@example.com',
       mustChangePassword: false,
-      role: 'processor',
+      role: 'tester',
       allowedPages: ['dashboard', 'inventory'],
     }),
     updateConfiguredRecord: async () => {
@@ -175,12 +175,12 @@ test('rejects non-admin users who try to patch another user record', async () =>
 test('rejects non-admin users who try to change protected fields on their own record', async () => {
   const handler = createUpdateHandler({
     requireRouteAccess: async () => ({
-      userId: 'u-processor-sample',
+      userId: 'u-tester-sample',
       airtableRecordId: 'rec-user-1',
-      name: 'Parker Processor',
-      email: 'processor@example.com',
+      name: 'Taylor Tester',
+      email: 'tester@example.com',
       mustChangePassword: false,
-      role: 'processor',
+      role: 'tester',
       allowedPages: ['dashboard', 'inventory'],
     }),
     updateConfiguredRecord: async () => {
@@ -197,7 +197,7 @@ test('rejects non-admin users who try to change protected fields on their own re
         name: 'Listing Editor',
         email: 'listing@example.com',
         mustChangePassword: false,
-        role: 'processor',
+        role: 'tester',
         allowedPages: ['listings'],
       }),
       validateWorkflowImageMetadata: async (recordId) => {
@@ -230,9 +230,9 @@ test('rejects non-admin users who try to change protected fields on their own re
   const response = await handler(createEvent({
     body: JSON.stringify({
       fields: {
-        'User Id': 'u-processor-sample',
-        Name: 'Parker Processor',
-        Email: 'processor@example.com',
+        'User Id': 'u-tester-sample',
+        Name: 'Taylor Tester',
+        Email: 'tester@example.com',
         Role: 'admin',
         MustChangePassword: false,
         'Allowed Pages': 'dashboard,inventory',

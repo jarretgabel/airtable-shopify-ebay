@@ -17,8 +17,8 @@ function defaultFormState(): NewUserFormState {
     name: '',
     email: '',
     password: generateTemporaryPassword(),
-    role: 'processor',
-    allowedPages: getRoleDefaultPages('processor'),
+    role: 'tester',
+    allowedPages: getRoleDefaultPages('tester'),
   };
 }
 
@@ -37,10 +37,6 @@ function roleBadgeClassName(role: AppUser['role']): string {
 
   if (role === 'developer') {
     return 'inline-flex rounded-full bg-violet-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-violet-200';
-  }
-
-  if (role === 'processor') {
-    return 'inline-flex rounded-full bg-blue-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-blue-200';
   }
 
   if (role === 'tester') {

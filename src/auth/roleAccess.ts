@@ -1,34 +1,6 @@
 import type { AppPage } from '@/auth/pages';
 import type { UserRole } from '@/stores/auth/authTypes';
 
-const PROCESSOR_PAGES: AppPage[] = [
-  'dashboard',
-  'issues',
-  'seo',
-  'seo-stereobuyers',
-  'workflow-guide',
-  'manual-intake',
-  'create-intake-item',
-  'jotform',
-  'jotform-audit',
-  'parking-lot',
-  'trash-review',
-  'inventory',
-  'testing-queue',
-  'photography-queue',
-  'testing',
-  'photos',
-  'listings',
-  'post-publish',
-  'archive',
-  'shopify',
-  'ebay',
-  'market',
-  'settings',
-  'notifications',
-  'imagelab',
-];
-
 const TESTER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing'];
 const PHOTOGRAPHER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'photography-queue', 'photos', 'imagelab'];
 const DEVELOPER_PAGES: AppPage[] = [
@@ -104,6 +76,7 @@ export const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
     'ebay',
     'jotform',
     'jotform-audit',
+    'market',
     'settings',
     'notifications',
     'imagelab',
@@ -142,7 +115,6 @@ export const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
     'users',
   ],
   developer: DEVELOPER_PAGES,
-  processor: PROCESSOR_PAGES,
   tester: TESTER_PAGES,
   photographer: PHOTOGRAPHER_PAGES,
 };

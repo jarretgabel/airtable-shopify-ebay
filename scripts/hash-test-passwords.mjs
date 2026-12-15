@@ -31,7 +31,6 @@ const testAccounts = [
   { email: 'admin@example.com', password: 'Admin123!', role: 'admin', name: 'Admin User' },
   { email: 'owner@example.com', password: 'Owner123!', role: 'owner', name: 'Olivia Owner' },
   { email: 'developer@example.com', password: 'Developer123!', role: 'developer', name: 'Devon Developer' },
-  { email: 'processor@example.com', password: 'Processor123!', role: 'processor', name: 'Parker Processor' },
   { email: 'tester@example.com', password: 'Tester123!', role: 'tester', name: 'Taylor Tester' },
   { email: 'photographer@example.com', password: 'Photographer123!', role: 'photographer', name: 'Phoebe Photographer' },
 ];

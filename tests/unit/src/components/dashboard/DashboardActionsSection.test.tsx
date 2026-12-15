@@ -260,13 +260,13 @@ describe('DashboardActionsSection', () => {
     expect(onOpenInventoryPostPublishBucket).toHaveBeenCalledWith('sold-ready');
   });
 
-  it('shows processor queue actions before generic post-publish work', () => {
+  it('gives admins the intake and processing queue actions', () => {
     const onSelectTab = vi.fn();
 
     render(
       <DashboardActionsSection
         accessiblePages={['dashboard', 'inventory', 'parking-lot', 'listings']}
-        currentUserRole="processor"
+        currentUserRole="admin"
         currentUserName="Taylor Reviewer"
         ebayAuthenticated={false}
         ebayDraftCount={0}

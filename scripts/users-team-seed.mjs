@@ -38,6 +38,7 @@ const ROLE_ALLOWED_PAGES = {
     'archive',
     'shopify',
     'ebay',
+    'market',
     'settings',
     'notifications',
     'imagelab',
@@ -94,30 +95,6 @@ const ROLE_ALLOWED_PAGES = {
     'notifications',
     'imagelab',
     'users',
-  ],
-  processor: [
-    'dashboard',
-    'workflow-guide',
-    'manual-intake',
-    'create-intake-item',
-    'jotform',
-    'jotform-audit',
-    'parking-lot-1',
-    'trash-review',
-    'inventory',
-    'testing-queue',
-    'photography-queue',
-    'testing',
-    'photos',
-    'listings',
-    'post-publish',
-    'archive',
-    'shopify',
-    'ebay',
-    'market',
-    'settings',
-    'notifications',
-    'imagelab',
   ],
   tester: ['dashboard', 'workflow-guide', 'testing-queue', 'testing'],
   photographer: ['dashboard', 'workflow-guide', 'photography-queue', 'photos', 'imagelab'],
@@ -559,7 +536,8 @@ function getPrimaryRole(teams) {
   if (teams.includes('owner')) return 'owner';
   if (teams.includes('admin')) return 'admin';
   if (teams.includes('developer')) return 'developer';
-  if (teams.includes('processing')) return 'processor';
+  // The processor role was retired; processing staff are testers until assigned another role.
+  if (teams.includes('processing')) return 'tester';
   if (teams.includes('testing')) return 'tester';
   return 'photographer';
 }
@@ -572,13 +550,7 @@ function createNotificationPreferences(teams, role) {
       workflowEvents[key] = true;
     });
   } else if (role !== 'developer') {
-    if (teams.includes('processing')) {
-      workflowEvents.pendingReview = true;
-      workflowEvents.processing = true;
-      workflowEvents.preListingReview = true;
-      workflowEvents.approvedForPublish = true;
-    }
-    if (teams.includes('testing')) {
+    if (teams.includes('testing') || teams.includes('processing')) {
       workflowEvents.testing = true;
     }
     if (teams.includes('photography')) {

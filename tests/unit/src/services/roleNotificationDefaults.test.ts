@@ -49,30 +49,23 @@ describe('roleNotificationDefaults', () => {
     });
   });
 
-  it('keeps processor defaults limited to processor-owned workflow stages', () => {
-    expect(loadRoleWorkflowNotificationDefaults().processor).toEqual({
-      pendingReview: true,
-      processing: true,
-      testing: false,
-      photography: false,
-      preListingReview: true,
-      approvedForPublish: true,
-    });
+  it('no longer keeps defaults for the retired processor role', () => {
+    expect(loadRoleWorkflowNotificationDefaults()).not.toHaveProperty('processor');
   });
 
-  it('allows processor users to opt into testing and photography alerts without changing role defaults', () => {
-    expect(normalizeNotificationPreferencesForRole('processor', {
+  it('allows tester users to opt into extra alerts without changing role defaults', () => {
+    expect(normalizeNotificationPreferencesForRole('tester', {
       workflowEvents: {
-        testing: true,
+        pendingReview: true,
         photography: true,
       },
     }).workflowEvents).toEqual({
       pendingReview: true,
-      processing: true,
+      processing: false,
       testing: true,
       photography: true,
-      preListingReview: true,
-      approvedForPublish: true,
+      preListingReview: false,
+      approvedForPublish: false,
     });
   });
 
@@ -169,7 +162,7 @@ describe('roleNotificationDefaults', () => {
       ...createDefaultRoleWorkflowNotificationDefaults(),
       developer: createDefaultRoleWorkflowNotificationDefaults().developer,
       owner: createDefaultRoleWorkflowNotificationDefaults().owner,
-      processor: {
+      tester: {
         pendingReview: false,
         processing: false,
         testing: true,
@@ -179,7 +172,7 @@ describe('roleNotificationDefaults', () => {
       },
     });
 
-    expect(normalizeNotificationPreferencesForRole('processor', {
+    expect(normalizeNotificationPreferencesForRole('tester', {
       workflowEvents: {
         processing: true,
       } as Partial<ReturnType<typeof createNotificationPreferencesForRole>['workflowEvents']>,

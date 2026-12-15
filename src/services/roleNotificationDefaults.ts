@@ -29,7 +29,6 @@ export function createDefaultRoleWorkflowNotificationDefaults(): RoleWorkflowNot
     admin: cloneWorkflowPreferences(createDefaultUserNotificationPreferences('admin').workflowEvents),
     owner: cloneWorkflowPreferences(createDefaultUserNotificationPreferences('owner').workflowEvents),
     developer: cloneWorkflowPreferences(createDefaultUserNotificationPreferences('developer').workflowEvents),
-    processor: cloneWorkflowPreferences(createDefaultUserNotificationPreferences('processor').workflowEvents),
     tester: cloneWorkflowPreferences(createDefaultUserNotificationPreferences('tester').workflowEvents),
     photographer: cloneWorkflowPreferences(createDefaultUserNotificationPreferences('photographer').workflowEvents),
   };
@@ -46,7 +45,6 @@ function normalizeRoleWorkflowDefaults(value: unknown): RoleWorkflowNotification
     admin: { ...defaults.admin, ...(record.admin ?? {}) },
     owner: { ...defaults.owner, ...(record.owner ?? {}) },
     developer: { ...defaults.developer, ...(record.developer ?? {}) },
-    processor: { ...defaults.processor, ...(record.processor ?? {}) },
     tester: { ...defaults.tester, ...(record.tester ?? {}) },
     photographer: { ...defaults.photographer, ...(record.photographer ?? {}) },
   };
@@ -57,7 +55,6 @@ function cloneRoleDefaults(defaults: RoleWorkflowNotificationDefaults): RoleWork
     admin: cloneWorkflowPreferences(defaults.admin),
     owner: cloneWorkflowPreferences(defaults.owner),
     developer: cloneWorkflowPreferences(defaults.developer),
-    processor: cloneWorkflowPreferences(defaults.processor),
     tester: cloneWorkflowPreferences(defaults.tester),
     photographer: cloneWorkflowPreferences(defaults.photographer),
   };
@@ -99,7 +96,7 @@ function parseRoleDefaultsRecord(
   }
 
   const role = recordKey.slice(ROLE_DEFAULTS_RECORD_PREFIX.length) as UserRole;
-  if (!['admin', 'owner', 'developer', 'processor', 'tester', 'photographer'].includes(role)) {
+  if (!['admin', 'owner', 'developer', 'tester', 'photographer'].includes(role)) {
     return null;
   }
 
