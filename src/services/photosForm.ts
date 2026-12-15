@@ -27,7 +27,7 @@ import { renameImagesForChangedRoles } from '@/services/workflowImageRename';
 import { mergeWorkflowImageStageEdits, WorkflowImageEditError } from '@/services/workflowImageStageEdits';
 import { buildUsedGearItemTitle } from '../../aws/src/shared/contracts/usedGearItemTitle';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
-import { getAudiogonRatingOptions, getAudiogonRatingUpdate } from '@contracts/audiogonRating';
+import { getAudiogonRatingOptions } from '@contracts/audiogonRating';
 
 const INVENTORY_IMAGE_ATTACHMENT_FIELD_ID = 'fldMXp0EaUHGglU8M';
 const WORKFLOW_IMAGE_ATTACHMENT_FIELD_ID = 'fld1zIzmZEciQECah';
@@ -159,7 +159,6 @@ function appendArchivedStageMetadata(
 }
 
 interface PhotosFormSubmitOptions {
-  originalAudiogonRating?: string;
   recordSource?: PhotosFormRecordSource;
   imageMetadata?: WorkflowImageMetadataRecord[];
   originalImageMetadata?: WorkflowImageMetadataRecord[];
@@ -485,10 +484,7 @@ export async function submitPhotosForm(
         Remote: arrayOrUndefined(values.remote),
         'Power Cable': arrayOrUndefined(values.powerCable),
         'Additional Items': trimToUndefined(values.additionalItems),
-        'Audiogon Rating': getAudiogonRatingUpdate(
-          values.audiogonRating,
-          options.originalAudiogonRating ?? extractInventoryScalarValue(workflowRecord.fields['Audiogon Rating']),
-        ),
+        // Audiogon Rating is set in the Testing form only; Photography shows it read-only and never writes it.
         [PHOTOGRAPHY_COSMETIC_NOTES_FIELD_NAME]: trimToUndefined(values.cosmeticConditionNotes),
         "Photo'd": trimToUndefined(values.photoDate),
         Status: statusValue,
