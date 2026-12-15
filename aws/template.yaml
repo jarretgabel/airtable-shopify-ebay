@@ -8,17 +8,17 @@ Parameters:
     Description: Public base URL of the API (https://host), used for stored image URLs. Empty stores /api/media/... paths.
   AirtableOutboxSync:
     Type: String
-    Default: 'on'
+    Default: paused
     AllowedValues: ['on', paused]
     Description: Kill switch for sending Postgres-first writes to Airtable. paused keeps writes queued in the outbox and sends nothing.
   AirtableDisabled:
     Type: String
-    Default: 'false'
+    Default: 'true'
     AllowedValues: ['false', 'true']
     Description: Tripwire. true makes every Airtable API call fail with 503 AIRTABLE_DISABLED and keeps the outbox worker idle; nothing is deleted.
   AirtableWriteMode:
     Type: String
-    Default: 'outbox'
+    Default: 'postgres-only'
     AllowedValues: ['outbox', 'postgres-only']
     Description: outbox queues every write for Airtable. postgres-only stops queuing (Postgres is the only system of record); existing queued rows are untouched.
   AirtableApiKey:
