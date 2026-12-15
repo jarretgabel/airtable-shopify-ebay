@@ -290,6 +290,30 @@ describe('photosForm', () => {
     );
   });
 
+  it('never writes Audiogon Rating from photography, even when the value differs from the record', async () => {
+    const values: PhotosFormValues = {
+      ...createPhotosFormDefaults(),
+      sku: 'SKU-302',
+      make: 'Marantz',
+      model: '2230',
+      componentType: 'Receiver',
+      audiogonRating: '6/10',
+      photoDate: '2026-05-04',
+      status: "Photo'd",
+    };
+
+    vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({
+      'Workflow Status': 'Photography In Progress',
+      'Audiogon Rating': '8/10',
+    }));
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
+
+    await submitPhotosForm(values, 'recPhotos123', { recordSource: 'used-gear-workflow' });
+
+    const writtenFields = vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2] ?? {};
+    expect(writtenFields).not.toHaveProperty('Audiogon Rating');
+  });
+
   it('passes google drive archive details when original photo uploads are available', async () => {
     const originalFile = new File(['original-image'], 'hero-original.jpg', { type: 'image/jpeg' });
     const processedFile = new File(['processed-image'], 'hero-processed.jpg', { type: 'image/jpeg' });

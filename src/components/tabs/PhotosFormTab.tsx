@@ -118,7 +118,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
   const [customerReference, setCustomerReference] = useState<PhotosFormCustomerReference>(EMPTY_CUSTOMER_REFERENCE);
   const [stageContext, setStageContext] = useState<PhotosFormStageContext>(EMPTY_STAGE_CONTEXT);
   const [imageMetadata, setImageMetadata] = useState<WorkflowImageMetadataRecord[]>([]);
-  const [originalAudiogonRating, setOriginalAudiogonRating] = useState('');
   const [imageUploadAssets, setImageUploadAssets] = useState<FormImageUploadAsset[]>([]);
   const [inclusionConfirmations, setInclusionConfirmations] = useState<Partial<Record<InclusionConfirmationKey, boolean>>>({});
   const [optionSets, setOptionSets] = useState<PhotosOptionSets | null>(null);
@@ -164,7 +163,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
           setImageUploadProgress(null);
           setInclusionConfirmations({});
           setFormValues(nextFormValues.values);
-          setOriginalAudiogonRating(nextFormValues.values.audiogonRating);
           setUploadEditorResetKey((current) => current + 1);
         }
       } catch (error) {
@@ -210,7 +208,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
     try {
       const result = await submitPhotosForm(formValues, recordId, {
         recordSource,
-        originalAudiogonRating,
         imageMetadata,
         originalImageMetadata: stageContext.imageMetadata,
         imageUploadAssets,
@@ -218,7 +215,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
         onImageUploadProgress: setImageUploadProgress,
       });
       setSubmitSuccess(result);
-      setOriginalAudiogonRating(formValues.audiogonRating);
       setStageContext((current) => ({ ...current, imageMetadata }));
       if (result.action === 'updated') {
         if (recordId) {
