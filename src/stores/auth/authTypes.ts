@@ -44,11 +44,6 @@ export const USED_GEAR_WORKFLOW_NOTIFICATION_EVENT_OPTIONS = [
     label: 'Listings listing review',
     description: 'Rows that have cleared processing and are now ready in Listings for final review.',
   },
-  {
-    key: 'approvedForPublish',
-    label: 'Listings approved for publish',
-    description: 'Rows already approved in Listings and ready for channel listing work.',
-  },
 ] as const;
 
 export type UsedGearWorkflowNotificationEvent = (typeof USED_GEAR_WORKFLOW_NOTIFICATION_EVENT_OPTIONS)[number]['key'];
@@ -62,7 +57,6 @@ export function createDefaultUsedGearWorkflowNotificationPreferences(): UsedGear
     testing: false,
     photography: false,
     preListingReview: false,
-    approvedForPublish: false,
   };
 }
 
@@ -86,7 +80,6 @@ export function createDefaultUserNotificationPreferences(role: UserRole = 'admin
     workflowEvents.testing = true;
     workflowEvents.photography = true;
     workflowEvents.preListingReview = true;
-    workflowEvents.approvedForPublish = true;
   }
 
   if (role === 'tester') {

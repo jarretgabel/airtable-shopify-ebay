@@ -56,7 +56,6 @@ const OWNER_NOTIFICATION_PREFERENCES = {
     testing: true,
     photography: true,
     preListingReview: true,
-    approvedForPublish: true,
   },
 };
 

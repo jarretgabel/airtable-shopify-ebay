@@ -31,7 +31,6 @@ const WORKFLOW_NOTIFICATION_KEYS: Record<UsedGearWorkflowNotificationEvent, stri
   testing: 'used-gear-testing',
   photography: 'used-gear-photography',
   preListingReview: 'used-gear-pre-listing',
-  approvedForPublish: 'used-gear-approved-for-publish',
 };
 
 function pluralize(count: number, noun: string): string {
@@ -69,12 +68,6 @@ function buildNotificationCopy(eventKey: UsedGearWorkflowNotificationEvent, coun
         tone: 'warning' as const,
         title: 'Used gear listing review queue',
         message: `${pluralize(count, 'row')} ${count === 1 ? 'is' : 'are'} ready in Listings for final review.`,
-      };
-    case 'approvedForPublish':
-      return {
-        tone: 'success' as const,
-        title: 'Used gear approved for publish',
-        message: `${pluralize(count, 'row')} ${count === 1 ? 'is' : 'are'} approved and ready for listing work.`,
       };
   }
 }
@@ -155,9 +148,7 @@ function buildNotificationAction(
     };
   }
 
-  return eventKey === 'approvedForPublish'
-    ? { actionLabel: 'Open Listings', onAction: () => navigateToTab('listings') }
-    : { actionLabel: 'Open Inventory', onAction: () => navigateToTab('inventory') };
+  return { actionLabel: 'Open Inventory', onAction: () => navigateToTab('inventory') };
 }
 
 export function useUsedGearWorkflowNotifications({

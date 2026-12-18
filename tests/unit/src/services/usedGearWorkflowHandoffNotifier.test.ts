@@ -24,7 +24,6 @@ function makeUser(): AppUser {
         testing: true,
         photography: true,
         preListingReview: true,
-        approvedForPublish: false,
       },
     },
   };

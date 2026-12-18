@@ -1656,7 +1656,6 @@ describe('usedGearQueue', () => {
       testing: 1,
       photography: 1,
       preListingReview: 2,
-      approvedForPublish: 0,
     });
   });
 
@@ -1696,7 +1695,6 @@ describe('usedGearQueue', () => {
         testing: 1,
         photography: 0,
         preListingReview: 2,
-        approvedForPublish: 0,
       },
       targets: {
         pendingReview: {
@@ -1728,10 +1726,8 @@ describe('usedGearQueue', () => {
           groupId: null,
           path: null,
         },
-        approvedForPublish: null,
       },
       workflowQueueBadgeCount: 3,
-      listingsBadgeCount: 0,
     });
   });
 
@@ -1765,7 +1761,6 @@ describe('usedGearQueue', () => {
         testing: 0,
         photography: 0,
         preListingReview: 0,
-        approvedForPublish: 0,
       },
       targets: {
         pendingReview: {
@@ -1779,10 +1774,8 @@ describe('usedGearQueue', () => {
         testing: null,
         photography: null,
         preListingReview: null,
-        approvedForPublish: null,
       },
       workflowQueueBadgeCount: 1,
-      listingsBadgeCount: 0,
     });
 
     await expect(loadUsedGearWorkflowNotificationSummary({
@@ -1796,7 +1789,6 @@ describe('usedGearQueue', () => {
         testing: 0,
         photography: 0,
         preListingReview: 0,
-        approvedForPublish: 0,
       },
       targets: {
         pendingReview: null,
@@ -1810,10 +1802,8 @@ describe('usedGearQueue', () => {
         testing: null,
         photography: null,
         preListingReview: null,
-        approvedForPublish: null,
       },
       workflowQueueBadgeCount: 1,
-      listingsBadgeCount: 0,
     });
   });
 });

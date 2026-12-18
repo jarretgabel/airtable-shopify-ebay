@@ -5,6 +5,7 @@ import {
 } from '@/services/app-api/airtable';
 import {
   createDefaultUserNotificationPreferences,
+  USED_GEAR_WORKFLOW_NOTIFICATION_EVENT_OPTIONS,
   type UsedGearWorkflowNotificationEvent,
   type UsedGearWorkflowNotificationPreferences,
   type UserNotificationPreferences,
@@ -22,6 +23,21 @@ let roleWorkflowNotificationDefaultsCache = createDefaultRoleWorkflowNotificatio
 
 function cloneWorkflowPreferences(preferences: UsedGearWorkflowNotificationPreferences): UsedGearWorkflowNotificationPreferences {
   return { ...preferences };
+}
+
+// Stored preferences can hold retired event keys (e.g. approvedForPublish); keep only current ones.
+function mergeWorkflowPreferences(
+  base: UsedGearWorkflowNotificationPreferences,
+  stored: Partial<Record<string, unknown>> | undefined,
+): UsedGearWorkflowNotificationPreferences {
+  const merged = cloneWorkflowPreferences(base);
+  USED_GEAR_WORKFLOW_NOTIFICATION_EVENT_OPTIONS.forEach(({ key }) => {
+    const value = stored?.[key];
+    if (typeof value === 'boolean') {
+      merged[key] = value;
+    }
+  });
+  return merged;
 }
 
 export function createDefaultRoleWorkflowNotificationDefaults(): RoleWorkflowNotificationDefaults {
@@ -42,11 +58,11 @@ function normalizeRoleWorkflowDefaults(value: unknown): RoleWorkflowNotification
 
   const record = value as Partial<Record<UserRole, Partial<UsedGearWorkflowNotificationPreferences>>>;
   return {
-    admin: { ...defaults.admin, ...(record.admin ?? {}) },
-    owner: { ...defaults.owner, ...(record.owner ?? {}) },
-    developer: { ...defaults.developer, ...(record.developer ?? {}) },
-    tester: { ...defaults.tester, ...(record.tester ?? {}) },
-    photographer: { ...defaults.photographer, ...(record.photographer ?? {}) },
+    admin: mergeWorkflowPreferences(defaults.admin, record.admin),
+    owner: mergeWorkflowPreferences(defaults.owner, record.owner),
+    developer: mergeWorkflowPreferences(defaults.developer, record.developer),
+    tester: mergeWorkflowPreferences(defaults.tester, record.tester),
+    photographer: mergeWorkflowPreferences(defaults.photographer, record.photographer),
   };
 }
 
@@ -150,10 +166,7 @@ export async function syncRoleWorkflowNotificationDefaultsFromAirtable(): Promis
       return;
     }
 
-    defaults[parsed.role] = {
-      ...defaults[parsed.role],
-      ...parsed.workflowEvents,
-    };
+    defaults[parsed.role] = mergeWorkflowPreferences(defaults[parsed.role], parsed.workflowEvents);
   });
 
   return setRoleWorkflowNotificationDefaults(defaults);
@@ -210,9 +223,6 @@ export function normalizeNotificationPreferencesForRole(
     autoDismissMs: value?.autoDismissMs ?? roleDefaults.autoDismissMs,
     workflowAssignedAlertsEnabled: value?.workflowAssignedAlertsEnabled ?? roleDefaults.workflowAssignedAlertsEnabled,
     workflowUnassignedAlertsEnabled: value?.workflowUnassignedAlertsEnabled ?? roleDefaults.workflowUnassignedAlertsEnabled,
-    workflowEvents: {
-      ...roleDefaults.workflowEvents,
-      ...(value?.workflowEvents ?? {}),
-    },
+    workflowEvents: mergeWorkflowPreferences(roleDefaults.workflowEvents, value?.workflowEvents),
   };
 }
