@@ -22,6 +22,7 @@ import {
   type UsedGearWorkflowStaleRecoveryStatus,
 } from '@/services/usedGearWorkflowLifecycle';
 import type { AirtableRecord } from '@/types/airtable';
+import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '@contracts/usedGearPostPublish';
 import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
 
@@ -725,10 +726,8 @@ export async function loadParkingLotArrivalGroup(groupId: string): Promise<UsedG
   return group;
 }
 
-export async function saveParkingLotArrivalReviewRecord(
-  recordId: string,
-  { arrivalDate, sku }: SaveParkingLotArrivalReviewInput,
-): Promise<AirtableRecord> {
+/** Parking Lot arrival fields to save; throws when a SKU is given without an Arrival Date. */
+export function buildParkingLotArrivalReviewFields({ arrivalDate, sku }: SaveParkingLotArrivalReviewInput): Record<string, unknown> {
   const normalizedArrivalDate = arrivalDate.trim();
   const normalizedSku = sku.trim();
 
@@ -736,13 +735,20 @@ export async function saveParkingLotArrivalReviewRecord(
     throw new Error('Arrival Date is required before saving a SKU in Parking Lot.');
   }
 
+  return {
+    'Arrival Date': trimToNull(normalizedArrivalDate),
+    SKU: trimToNull(normalizedSku),
+  };
+}
+
+export async function saveParkingLotArrivalReviewRecord(
+  recordId: string,
+  input: SaveParkingLotArrivalReviewInput,
+): Promise<AirtableRecord> {
   const record = await updateConfiguredRecord(
     'used-gear-workflow',
     recordId,
-    {
-      'Arrival Date': trimToNull(normalizedArrivalDate),
-      SKU: trimToNull(normalizedSku),
-    },
+    buildParkingLotArrivalReviewFields(input),
     { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
   );
 
@@ -1275,6 +1281,26 @@ export async function setUsedGearWorkflowStatus(
     {
       [USED_GEAR_WORKFLOW_STATUS_FIELD]: status,
     },
+    { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
+  );
+
+  return withWorkflow(record);
+}
+
+/**
+ * Moves a record to any workflow status in one save, together with `extraFields` (a page's own edits).
+ * The server stamps the stage being left and logs the move.
+ */
+export async function moveUsedGearWorkflowRecord(
+  recordId: string,
+  currentFields: Record<string, unknown>,
+  status: UsedGearWorkflowStatus,
+  extraFields: Record<string, unknown> = {},
+): Promise<AirtableRecord> {
+  const record = await updateConfiguredRecord(
+    'used-gear-workflow',
+    recordId,
+    { ...extraFields, ...buildWorkflowStatusMoveFields(currentFields, status, new Date().toISOString()) },
     { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
   );
 

@@ -19,12 +19,17 @@ interface UseWorkflowStatusMoveOptions {
   getForwardWarnings: () => string[];
   /** Saves the form together with the new status; resolves true when the save succeeded. */
   saveWithStatus: (status: UsedGearWorkflowStatus) => Promise<boolean>;
+  /** Called instead of navigating when the new status is owned by the page already open. */
+  onStayedOnPage?: () => void;
+  /** False when the move changes only the status, not the page's other fields. */
+  savesPageEdits?: boolean;
 }
 
 export function buildWorkflowStatusMoveConfirmation(
   from: UsedGearWorkflowStatus | null,
   to: UsedGearWorkflowStatus,
   forwardWarnings: string[],
+  savesPageEdits = true,
 ): ConfirmationRequest {
   const warnings = isForwardWorkflowMove(from, to) ? forwardWarnings.map((warning) => `Not done yet: ${warning}`) : [];
   const bullets = [
@@ -33,7 +38,7 @@ export function buildWorkflowStatusMoveConfirmation(
   ];
   return {
     title: `Move to ${to}?`,
-    message: `This saves your changes and moves the item from ${from ?? 'no status'} to ${to}.`,
+    message: `${savesPageEdits ? 'This saves your changes and moves' : 'This moves'} the item from ${from ?? 'no status'} to ${to}.`,
     confirmLabel: warnings.length > 0 ? 'Move anyway' : 'Move item',
     cancelLabel: 'Cancel',
     tone: bullets.length > 0 ? 'danger' : 'default',
@@ -48,6 +53,8 @@ export function useWorkflowStatusMove({
   requestConfirmation,
   getForwardWarnings,
   saveWithStatus,
+  onStayedOnPage,
+  savesPageEdits = true,
 }: UseWorkflowStatusMoveOptions) {
   const role = useAuthStore((state) => getCurrentUser(state.users, state.currentUserId)?.role ?? null);
   const navigate = useNavigate();
@@ -56,11 +63,12 @@ export function useWorkflowStatusMove({
 
   const move = useCallback(async (to: UsedGearWorkflowStatus) => {
     if (!recordId || to === currentStatus) return;
-    const confirmed = await requestConfirmation(buildWorkflowStatusMoveConfirmation(currentStatus, to, getForwardWarnings()));
+    const confirmed = await requestConfirmation(buildWorkflowStatusMoveConfirmation(currentStatus, to, getForwardWarnings(), savesPageEdits));
     if (!confirmed || !(await saveWithStatus(to))) return;
     const nextPath = resolveUsedGearOperationalPath(recordId, { [USED_GEAR_WORKFLOW_STATUS_FIELD]: to });
     if (nextPath !== pathname) navigate(nextPath);
-  }, [recordId, currentStatus, requestConfirmation, getForwardWarnings, saveWithStatus, pathname, navigate]);
+    else onStayedOnPage?.();
+  }, [recordId, currentStatus, requestConfirmation, getForwardWarnings, saveWithStatus, onStayedOnPage, savesPageEdits, pathname, navigate]);
 
   return { options, move };
 }

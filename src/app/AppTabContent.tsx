@@ -648,7 +648,6 @@ export function AppTabContent({
         if (deferredRouteState.parkingLotArrivalRecordId) {
           return (
             <UsedGearParkingLotArrivalRecordPage
-              currentUserName={currentUserName}
               recordId={deferredRouteState.parkingLotArrivalRecordId}
               onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
             />
