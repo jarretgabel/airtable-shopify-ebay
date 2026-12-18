@@ -231,7 +231,6 @@ export interface UsedGearWorkflowNotificationSummary {
   counts: UsedGearWorkflowNotificationCounts;
   targets: UsedGearWorkflowNotificationTargets;
   workflowQueueBadgeCount: number;
-  listingsBadgeCount: number;
 }
 
 export interface UsedGearWorkflowPostPublishSummary {
@@ -287,7 +286,6 @@ function createEmptyWorkflowNotificationCounts(): UsedGearWorkflowNotificationCo
     testing: 0,
     photography: 0,
     preListingReview: 0,
-    approvedForPublish: 0,
   };
 }
 
@@ -298,7 +296,6 @@ function createEmptyWorkflowNotificationTargets(): UsedGearWorkflowNotificationT
     testing: null,
     photography: null,
     preListingReview: null,
-    approvedForPublish: null,
   };
 }
 
@@ -307,7 +304,6 @@ export function createEmptyUsedGearWorkflowNotificationSummary(): UsedGearWorkfl
     counts: createEmptyWorkflowNotificationCounts(),
     targets: createEmptyWorkflowNotificationTargets(),
     workflowQueueBadgeCount: 0,
-    listingsBadgeCount: 0,
   };
 }
 

@@ -146,7 +146,6 @@ describe('authContextHelpers', () => {
         testing: true,
         photography: false,
         preListingReview: false,
-        approvedForPublish: true,
       },
     });
 
@@ -164,7 +163,6 @@ describe('authContextHelpers', () => {
       testing: true,
       photography: false,
       preListingReview: false,
-      approvedForPublish: true,
     });
   });
 

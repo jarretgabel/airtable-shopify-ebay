@@ -27,7 +27,6 @@ function makeUser(overrides?: Partial<AppUser>): AppUser {
         testing: false,
         photography: false,
         preListingReview: false,
-        approvedForPublish: false,
       },
     },
     ...overrides,
@@ -76,7 +75,6 @@ describe('buildUsedGearStageHandoffNotification', () => {
           testing: true,
           photography: false,
           preListingReview: false,
-          approvedForPublish: false,
         },
       },
     });
@@ -110,7 +108,6 @@ describe('buildUsedGearStageHandoffNotification', () => {
           testing: false,
           photography: true,
           preListingReview: false,
-          approvedForPublish: false,
         },
       },
     });
@@ -146,7 +143,6 @@ describe('buildUsedGearStageHandoffNotification', () => {
           testing: false,
           photography: false,
           preListingReview: true,
-          approvedForPublish: false,
         },
       },
     });

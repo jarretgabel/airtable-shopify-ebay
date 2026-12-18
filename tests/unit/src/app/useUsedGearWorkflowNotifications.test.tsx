@@ -15,7 +15,6 @@ vi.mock('@/services/usedGearQueue', () => ({
       testing: 0,
       photography: 0,
       preListingReview: 0,
-      approvedForPublish: 0,
     },
     targets: {
       pendingReview: null,
@@ -23,10 +22,8 @@ vi.mock('@/services/usedGearQueue', () => ({
       testing: null,
       photography: null,
       preListingReview: null,
-      approvedForPublish: null,
     },
     workflowQueueBadgeCount: 0,
-    listingsBadgeCount: 0,
   }),
   loadUsedGearWorkflowNotificationSummary: loadUsedGearWorkflowNotificationSummaryMock,
 }));
@@ -53,7 +50,6 @@ describe('useUsedGearWorkflowNotifications', () => {
         testing: 0,
         photography: 0,
         preListingReview: 0,
-        approvedForPublish: 0,
       },
       targets: {
         pendingReview: {
@@ -67,10 +63,8 @@ describe('useUsedGearWorkflowNotifications', () => {
         testing: null,
         photography: null,
         preListingReview: null,
-        approvedForPublish: null,
       },
       workflowQueueBadgeCount: 1,
-      listingsBadgeCount: 0,
     });
 
     renderHook(() => useUsedGearWorkflowNotifications({
@@ -94,7 +88,6 @@ describe('useUsedGearWorkflowNotifications', () => {
             testing: false,
             photography: false,
             preListingReview: false,
-            approvedForPublish: false,
           },
         },
       },
@@ -136,7 +129,6 @@ describe('useUsedGearWorkflowNotifications', () => {
         testing: 0,
         photography: 0,
         preListingReview: 0,
-        approvedForPublish: 0,
       },
       targets: {
         pendingReview: null,
@@ -144,10 +136,8 @@ describe('useUsedGearWorkflowNotifications', () => {
         testing: null,
         photography: null,
         preListingReview: null,
-        approvedForPublish: null,
       },
       workflowQueueBadgeCount: 0,
-      listingsBadgeCount: 0,
     });
 
     renderHook(() => useUsedGearWorkflowNotifications({
@@ -171,7 +161,6 @@ describe('useUsedGearWorkflowNotifications', () => {
             testing: true,
             photography: true,
             preListingReview: true,
-            approvedForPublish: true,
           },
         },
       },
@@ -203,7 +192,6 @@ describe('useUsedGearWorkflowNotifications', () => {
         testing: 0,
         photography: 0,
         preListingReview: 1,
-        approvedForPublish: 0,
       },
       targets: {
         pendingReview: null,
@@ -217,10 +205,8 @@ describe('useUsedGearWorkflowNotifications', () => {
           groupId: null,
           path: null,
         },
-        approvedForPublish: null,
       },
       workflowQueueBadgeCount: 1,
-      listingsBadgeCount: 1,
     });
 
     renderHook(() => useUsedGearWorkflowNotifications({
@@ -244,7 +230,6 @@ describe('useUsedGearWorkflowNotifications', () => {
             testing: false,
             photography: false,
             preListingReview: true,
-            approvedForPublish: false,
           },
         },
       },
@@ -265,79 +250,5 @@ describe('useUsedGearWorkflowNotifications', () => {
     });
 
     expect(navigateToListingsRecord).toHaveBeenCalledWith('rec-listing-review');
-  });
-
-  it('opens Listings for approved-for-publish notifications when the user keeps that event enabled', async () => {
-    const navigateToTab = vi.fn();
-
-    loadUsedGearWorkflowNotificationSummaryMock.mockResolvedValue({
-      counts: {
-        pendingReview: 0,
-        processing: 0,
-        testing: 0,
-        photography: 0,
-        preListingReview: 0,
-        approvedForPublish: 2,
-      },
-      targets: {
-        pendingReview: null,
-        processing: null,
-        testing: null,
-        photography: null,
-        preListingReview: null,
-        approvedForPublish: {
-          destinationTab: 'listings',
-          recordId: null,
-          sectionId: null,
-          groupId: null,
-          path: null,
-        },
-      },
-      workflowQueueBadgeCount: 0,
-      listingsBadgeCount: 2,
-    });
-
-    renderHook(() => useUsedGearWorkflowNotifications({
-      currentUser: {
-        id: 'user-1',
-        name: 'Taylor Reviewer',
-        email: 'taylor@example.com',
-        role: 'admin',
-        allowedPages: [],
-        notificationPreferences: {
-          infoEnabled: true,
-          successEnabled: true,
-          warningEnabled: true,
-          errorEnabled: true,
-          autoDismissMs: 5000,
-          workflowAssignedAlertsEnabled: true,
-          workflowUnassignedAlertsEnabled: true,
-          workflowEvents: {
-            pendingReview: false,
-            processing: false,
-            testing: false,
-            photography: false,
-            preListingReview: false,
-            approvedForPublish: true,
-          },
-        },
-      },
-      canAccessPage: () => true,
-      navigateToTab,
-      navigateToPath: vi.fn(),
-      navigateToInventorySection: vi.fn(),
-      navigateToUsedGearOperationalRecord: vi.fn(),
-      navigateToListingsRecord: vi.fn(),
-      enabled: true,
-    }));
-
-    await waitFor(() => {
-      const notification = useNotificationStore.getState().notifications[0];
-      expect(notification?.title).toBe('Used gear approved for publish');
-      expect(notification?.actionLabel).toBe('Open Listings');
-      notification?.onAction?.();
-    });
-
-    expect(navigateToTab).toHaveBeenCalledWith('listings');
   });
 });

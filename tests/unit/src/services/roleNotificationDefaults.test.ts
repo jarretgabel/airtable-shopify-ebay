@@ -45,7 +45,6 @@ describe('roleNotificationDefaults', () => {
       testing: true,
       photography: true,
       preListingReview: true,
-      approvedForPublish: true,
     });
   });
 
@@ -65,7 +64,6 @@ describe('roleNotificationDefaults', () => {
       testing: true,
       photography: true,
       preListingReview: false,
-      approvedForPublish: false,
     });
   });
 
@@ -76,11 +74,10 @@ describe('roleNotificationDefaults', () => {
       testing: false,
       photography: false,
       preListingReview: false,
-      approvedForPublish: false,
     });
   });
 
-  it('loads per-role workflow alert defaults from Airtable-backed users config records', async () => {
+  it('loads per-role workflow alert defaults from users config records and drops retired event keys', async () => {
     getConfiguredRecordsMock.mockResolvedValue([
       {
         id: 'rec-role-defaults-tester',
@@ -104,7 +101,6 @@ describe('roleNotificationDefaults', () => {
       testing: false,
       photography: false,
       preListingReview: false,
-      approvedForPublish: true,
     });
   });
 
@@ -113,7 +109,7 @@ describe('roleNotificationDefaults', () => {
     createConfiguredRecordMock.mockResolvedValue({ id: 'rec-role-defaults-photographer', fields: {} });
 
     await updateStoredRoleWorkflowNotificationDefault('photographer', 'photography', false);
-    await updateStoredRoleWorkflowNotificationDefault('photographer', 'approvedForPublish', true);
+    await updateStoredRoleWorkflowNotificationDefault('photographer', 'preListingReview', true);
 
     expect(createConfiguredRecordMock).toHaveBeenCalledTimes(2);
     expect(createConfiguredRecordMock).toHaveBeenLastCalledWith('users', expect.objectContaining({
@@ -125,8 +121,7 @@ describe('roleNotificationDefaults', () => {
           processing: false,
           testing: false,
           photography: false,
-          preListingReview: false,
-          approvedForPublish: true,
+          preListingReview: true,
         },
       }),
     }), { typecast: true });
@@ -143,7 +138,6 @@ describe('roleNotificationDefaults', () => {
         testing: false,
         photography: false,
         preListingReview: false,
-        approvedForPublish: true,
       },
     });
 
@@ -153,7 +147,6 @@ describe('roleNotificationDefaults', () => {
       testing: false,
       photography: false,
       preListingReview: false,
-      approvedForPublish: true,
     });
   });
 
@@ -168,7 +161,6 @@ describe('roleNotificationDefaults', () => {
         testing: true,
         photography: true,
         preListingReview: true,
-        approvedForPublish: true,
       },
     });
 
@@ -182,7 +174,16 @@ describe('roleNotificationDefaults', () => {
       testing: true,
       photography: true,
       preListingReview: true,
-      approvedForPublish: true,
     });
+  });
+
+  it('drops retired event keys from stored per-user preferences', () => {
+    const workflowEvents = normalizeNotificationPreferencesForRole('admin', {
+      workflowEvents: { testing: false, approvedForPublish: true } as Partial<ReturnType<typeof createNotificationPreferencesForRole>['workflowEvents']>,
+    }).workflowEvents;
+
+    expect(workflowEvents).not.toHaveProperty('approvedForPublish');
+    expect(workflowEvents.testing).toBe(false);
+    expect(workflowEvents.preListingReview).toBe(true);
   });
 });

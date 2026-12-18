@@ -53,7 +53,6 @@ function buildUser(overrides: Partial<AppUser> = {}): AppUser {
         testing: false,
         photography: true,
         preListingReview: true,
-        approvedForPublish: false,
       },
     },
     ...overrides,
@@ -78,7 +77,6 @@ describe('authStore updateUserRole', () => {
           testing: true,
           photography: true,
           preListingReview: true,
-          approvedForPublish: true,
         },
         owner: {
           pendingReview: true,
@@ -86,7 +84,6 @@ describe('authStore updateUserRole', () => {
           testing: true,
           photography: true,
           preListingReview: true,
-          approvedForPublish: true,
         },
         developer: {
           pendingReview: false,
@@ -94,7 +91,6 @@ describe('authStore updateUserRole', () => {
           testing: false,
           photography: false,
           preListingReview: false,
-          approvedForPublish: false,
         },
         tester: {
           pendingReview: false,
@@ -102,7 +98,6 @@ describe('authStore updateUserRole', () => {
           testing: true,
           photography: false,
           preListingReview: false,
-          approvedForPublish: false,
         },
         photographer: {
           pendingReview: false,
@@ -110,7 +105,6 @@ describe('authStore updateUserRole', () => {
           testing: false,
           photography: true,
           preListingReview: false,
-          approvedForPublish: false,
         },
       },
     });
@@ -140,7 +134,6 @@ describe('authStore updateUserRole', () => {
           testing: false,
           photography: true,
           preListingReview: true,
-          approvedForPublish: false,
         },
       }),
     }));
@@ -151,7 +144,6 @@ describe('authStore updateUserRole', () => {
       testing: false,
       photography: true,
       preListingReview: true,
-      approvedForPublish: false,
     });
   });
 

@@ -106,7 +106,6 @@ const WORKFLOW_EVENT_KEYS = [
   'testing',
   'photography',
   'preListingReview',
-  'approvedForPublish',
 ];
 
 const TEAM_USER_DEFINITIONS = [
