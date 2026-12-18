@@ -230,4 +230,33 @@ describe('UsedGearTrashSection', () => {
 
     expect(screen.queryByRole('button', { name: 'Open Operational Record' })).not.toBeInTheDocument();
   });
+
+  it('hides items in Trash more than 90 days behind a toggle, without deleting them', async () => {
+    const trashed = (id: string, sku: string, trashedAt?: string) => ({
+      id,
+      createdTime: '2026-01-02T00:00:00.000Z',
+      fields: {
+        SKU: sku, Make: 'Pioneer', Model: 'SX-750', 'Workflow Status': 'Unqualified', 'Trash Status': 'Active Trash',
+        ...(trashedAt ? { 'Workflow Status Changed At': trashedAt } : {}),
+      },
+    });
+    const old = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString();
+    const recent = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+    loadTrashQueueMock.mockResolvedValue([
+      trashed('rec-old', 'TRASH-OLD', old),
+      trashed('rec-recent', 'TRASH-RECENT', recent),
+      trashed('rec-undated', 'TRASH-UNDATED'),
+    ]);
+
+    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} onOpenGroupReview={vi.fn()} />);
+
+    await screen.findAllByText('TRASH-RECENT');
+    expect(screen.getAllByText('TRASH-UNDATED').length).toBeGreaterThan(0);
+    expect(screen.queryByText('TRASH-OLD')).not.toBeInTheDocument();
+    expect(screen.getByText('1 item in Trash more than 90 days is hidden. Nothing is deleted.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show older items' }));
+    expect(screen.getAllByText('TRASH-OLD').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Hide older items' })).toHaveAttribute('aria-pressed', 'true');
+  });
 });
