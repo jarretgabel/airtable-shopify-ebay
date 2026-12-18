@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getRoleDefaultPages } from '@/auth/roleAccess';
 import type { AppUser } from '@/stores/auth/authTypes';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { login as loginViaApi } from '@/services/app-api/auth';
+import { loadUsersFromAirtable } from '@/stores/auth/authStorage';
 
 const { updateUserInAirtableMock } = vi.hoisted(() => ({
   updateUserInAirtableMock: vi.fn(),
@@ -93,14 +95,6 @@ describe('authStore updateUserRole', () => {
           photography: false,
           preListingReview: false,
           approvedForPublish: false,
-        },
-        processor: {
-          pendingReview: true,
-          processing: true,
-          testing: true,
-          photography: true,
-          preListingReview: true,
-          approvedForPublish: true,
         },
         tester: {
           pendingReview: false,
@@ -271,7 +265,7 @@ describe('authStore updateUserRole', () => {
 
   it('lets admins update ownership-scoped workflow notification preferences for other users', async () => {
     const actingAdmin = buildUser({ id: 'admin-1', role: 'admin', email: 'admin@example.com', allowedPages: [] });
-    const targetUser = buildUser({ id: 'user-2', email: 'processor@example.com', role: 'processor', allowedPages: ['inventory'] });
+    const targetUser = buildUser({ id: 'user-2', email: 'tester@example.com', role: 'tester', allowedPages: ['testing-queue'] });
     updateUserInAirtableMock.mockImplementation(async (user: AppUser) => user);
     useAuthStore.setState({ users: [actingAdmin, targetUser], currentUserId: actingAdmin.id });
 
@@ -289,5 +283,61 @@ describe('authStore updateUserRole', () => {
         workflowUnassignedAlertsEnabled: false,
       }),
     }));
+  });
+
+  it('lets owners update workflow alerts on other owner accounts', async () => {
+    const actingOwner = buildUser({ id: 'owner-1', role: 'owner', email: 'owner@example.com', allowedPages: [] });
+    const otherOwner = buildUser({ id: 'owner-2', role: 'owner', email: 'owner2@example.com', allowedPages: [] });
+    updateUserInAirtableMock.mockImplementation(async (user: AppUser) => user);
+    useAuthStore.setState({ users: [actingOwner, otherOwner], currentUserId: actingOwner.id });
+
+    const result = await useAuthStore.getState().updateUserWorkflowNotificationEvent(otherOwner.id, 'testing', false);
+
+    expect(result).toEqual({ success: true, message: 'Workflow notification preference updated.' });
+    expect(updateUserInAirtableMock).toHaveBeenCalledWith(expect.objectContaining({ id: otherOwner.id }));
+  });
+});
+
+describe('authStore user directory', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    useAuthStore.setState({ users: [], currentUserId: null, usersReady: false, usersLoading: false });
+  });
+
+  it('loads every account after a full-access login so User Management lists them', async () => {
+    const owner = buildUser({ id: 'owner-1', role: 'owner', email: 'owner@example.com', allowedPages: [] });
+    const tester = buildUser({ id: 'user-2', email: 'tester@example.com' });
+    vi.mocked(loginViaApi).mockResolvedValue({
+      userId: owner.id,
+      name: owner.name,
+      email: owner.email,
+      role: 'owner',
+      allowedPages: [],
+      mustChangePassword: false,
+    });
+    vi.mocked(loadUsersFromAirtable).mockResolvedValue([owner, tester]);
+
+    await useAuthStore.getState().login(owner.email, 'secret');
+
+    await vi.waitFor(() => {
+      expect(useAuthStore.getState().users.map((user) => user.id)).toEqual(['owner-1', 'user-2']);
+    });
+  });
+
+  it('does not load the directory for limited roles', async () => {
+    vi.mocked(loadUsersFromAirtable).mockClear();
+    vi.mocked(loginViaApi).mockResolvedValue({
+      userId: 'user-2',
+      name: 'Taylor',
+      email: 'tester@example.com',
+      role: 'tester',
+      allowedPages: ['testing'],
+      mustChangePassword: false,
+    });
+
+    await useAuthStore.getState().login('tester@example.com', 'secret');
+
+    expect(loadUsersFromAirtable).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().users).toHaveLength(1);
   });
 });

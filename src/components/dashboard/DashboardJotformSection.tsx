@@ -57,10 +57,10 @@ export function DashboardJotformSection({
   }
 
   return (
-    <DashboardSectionPanel id="inquiries" title="JotForm">
+    <DashboardSectionPanel id="inquiries" title="Quote Requests">
       {shouldShowWarnings && errorMessage && !jfLoading && (
         <DashboardSourceWarning
-          title={jfSubmissions.length > 0 ? 'JotForm is showing the last successful snapshot' : 'JotForm data is unavailable right now'}
+          title={jfSubmissions.length > 0 ? 'Quote Requests is showing the last successful snapshot' : 'Quote Request data is unavailable right now'}
           message={errorMessage}
         />
       )}

@@ -7,6 +7,8 @@ import type {
   AirtableConfiguredWriteSource,
 } from '../providers/airtable/sources.js';
 import type { AirtableMetadataField, AirtableRecord } from '../providers/airtable/client.js';
+import type { IncludedItemKey } from '../shared/includedItems.js';
+import type { WorkflowStatusActor } from '../db/workflowStatusEvents.js';
 
 export type ListingSource = AirtableConfiguredRecordsSource;
 export type ListingWriteSource = AirtableConfiguredWriteSource;
@@ -29,6 +31,8 @@ export interface ListingReadOptions {
   sort?: { field: string; direction: 'asc' | 'desc' };
   /** Exact-match filters; an array matches any of its values. */
   filters?: Record<string, string | string[]>;
+  /** Only items that come with all of these (see shared/includedItems). */
+  includes?: IncludedItemKey[];
 }
 
 export interface ListingRecordsPage {
@@ -38,6 +42,8 @@ export interface ListingRecordsPage {
 
 export interface ListingWriteOptions {
   typecast?: boolean;
+  /** The signed-in user making the change; recorded on Workflow Status events. Absent for system writes. */
+  actor?: WorkflowStatusActor;
 }
 
 export interface ListingAttachmentPayload {

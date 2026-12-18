@@ -32,43 +32,16 @@ export const APP_PAGES = [
 ] as const;
 
 export type AppPage = (typeof APP_PAGES)[number];
-export type UserRole = 'admin' | 'owner' | 'developer' | 'processor' | 'tester' | 'photographer';
+export type UserRole = 'admin' | 'owner' | 'developer' | 'tester' | 'photographer';
 
 export function hasFullAccessRole(role: UserRole): boolean {
   return role === 'admin' || role === 'owner' || role === 'developer';
 }
 
 const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
-  admin: APP_PAGES.filter((page) => page !== 'market'),
+  admin: [...APP_PAGES],
   owner: [...APP_PAGES],
   developer: [...APP_PAGES],
-  processor: [
-    'dashboard',
-    'issues',
-    'seo',
-    'seo-stereobuyers',
-    'workflow-guide',
-    'manual-intake',
-    'create-intake-item',
-    'jotform',
-    'jotform-audit',
-    'parking-lot',
-    'trash-review',
-    'inventory',
-    'testing-queue',
-    'photography-queue',
-    'testing',
-    'photos',
-    'listings',
-    'post-publish',
-    'archive',
-    'shopify',
-    'ebay',
-    'market',
-    'settings',
-    'notifications',
-    'imagelab',
-  ],
   tester: ['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing'],
   photographer: ['dashboard', 'issues', 'workflow-guide', 'photography-queue', 'photos', 'imagelab'],
 };

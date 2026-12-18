@@ -4,6 +4,7 @@ import { getStatusCode, HttpError, toApiErrorBody } from '../../shared/errors.js
 import { getRequestOrigin, jsonError, jsonOk, requirePathParam } from '../../shared/http.js';
 import { logError, logInfo } from '../../shared/logging.js';
 import { getConfiguredRecord, type AirtableConfiguredRecordsSource } from '../../store/index.js';
+import { redactUserRecord } from './redactUserRecords.js';
 
 function validateSource(value: string): AirtableConfiguredRecordsSource {
   if (
@@ -34,7 +35,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const record = await getConfiguredRecord(source, recordId);
 
     logInfo('Fetched Airtable configured record', { source, recordId: record.id });
-    return jsonOk(record, { origin });
+    return jsonOk(redactUserRecord(source, record), { origin });
   } catch (error) {
     logError('Failed to fetch Airtable configured record', error, {
       source: event.pathParameters?.source || '',

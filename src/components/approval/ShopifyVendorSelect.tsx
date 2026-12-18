@@ -396,7 +396,7 @@ export function ShopifyVendorSelect({
           role="listbox"
         >
           {isLoading && <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">Loading vendors...</p>}
-          {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-rose-300">{error}</p>}
+          {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-[var(--chip-danger-ink)]">{error}</p>}
           {!isLoading && !error && filteredVendors.length === 0 && !canCreateFromQuery && (
             <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">No vendors matched that search.</p>
           )}

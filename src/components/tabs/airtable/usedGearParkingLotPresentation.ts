@@ -6,12 +6,6 @@ const ACCEPTED_AWAITING_ARRIVAL_STATUS = 'Accepted - Awaiting Arrival';
 const ACCEPTED_ARRIVED_AWAITING_SKU_STATUS = 'Accepted - Arrived, Awaiting SKU';
 const ACCEPTED_ARRIVED_AWAITING_MISSING_ITEM_STATUS = 'Accepted - Arrived, Awaiting Missing Item';
 
-const PARKING_LOT_STATUS_LABELS: Record<string, string> = {
-  [ACCEPTED_AWAITING_ARRIVAL_STATUS]: 'Awaiting Arrival',
-  [ACCEPTED_ARRIVED_AWAITING_SKU_STATUS]: 'Awaiting SKU',
-  [ACCEPTED_ARRIVED_AWAITING_MISSING_ITEM_STATUS]: 'Awaiting Missing Item',
-};
-
 function hasAcceptedParkingLotMarkers(record: AirtableRecord): boolean {
   const qualificationComplete = record.fields['Qualification Complete'];
   const acceptedAt = extractInventoryScalarValue(record.fields['Accepted At']);
@@ -63,7 +57,16 @@ export function getParkingLotEffectiveStatus(record: AirtableRecord): string {
   return ACCEPTED_ARRIVED_AWAITING_MISSING_ITEM_STATUS;
 }
 
+/** The status as stored, e.g. "Accepted - Arrived, Awaiting SKU". */
 export function getParkingLotStatusLabel(record: AirtableRecord): string {
-  const workflowStatus = getParkingLotEffectiveStatus(record);
-  return PARKING_LOT_STATUS_LABELS[workflowStatus] ?? workflowStatus ?? 'Unknown';
+  return getParkingLotEffectiveStatus(record);
+}
+/** Who sent the item in: the seller name from the quote form or manual entry. */
+export function getParkingLotSubmittedBy(record: AirtableRecord): string {
+  return extractInventoryScalarValue(record.fields['Acquired From']);
+}
+
+/** The first seller name in a batch, since one submission has one seller. */
+export function getParkingLotGroupSubmittedBy(records: AirtableRecord[]): string {
+  return records.map(getParkingLotSubmittedBy).find(Boolean) ?? '';
 }

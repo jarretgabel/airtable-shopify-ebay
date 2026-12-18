@@ -16,7 +16,7 @@ export const USER_PAGE_ACCESS_GROUPS: UserPageAccessGroup[] = [
   },
   {
     key: 'business',
-    title: 'Sales, SEO and People',
+    title: 'Revenue, SEO and People',
     description: 'Cost and earnings, buyers, sellers and customers (admin, owner and developer), the SEO & AI dashboards and assistant usage (owner and developer only).',
     pages: ['sales', 'seo', 'seo-stereobuyers', 'assistant-insights', 'people'],
   },
@@ -29,7 +29,7 @@ export const USER_PAGE_ACCESS_GROUPS: UserPageAccessGroup[] = [
   {
     key: 'utility',
     title: 'Reference Tools',
-    description: 'Reference-only utilities and source feeds that do not belong to the workflow intake queue. HiFi Shark is owner/developer/processor only, and Image Lab is available to every non-tester role.',
+    description: 'Reference-only utilities and source feeds that do not belong to the workflow intake queue. HiFi Shark is admin/owner/developer only, and Image Lab is available to every non-tester role.',
     pages: ['market', 'imagelab', 'jotform', 'issues'],
   },
   {

@@ -103,7 +103,8 @@ function addRoleWorkflowActionItems({
   const progressAlertCount = workflowAnalytics.age.progressAlertCount;
   const processingBlockerCount = awaitingSkuCount + awaitingMissingCount;
 
-  if (currentUserRole === 'processor') {
+  // Admins carry the intake and processing shortcuts that used to belong to the retired processor role.
+  if (currentUserRole === 'admin') {
     if (accessiblePages.includes('parking-lot') && pendingReviewCount > 0) {
       items.push({
         key: 'workflow-pending-review',
@@ -237,9 +238,9 @@ function ActionButton({
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[0.88rem] font-semibold leading-snug">{item.label}</span>
-        <span className="text-[0.78rem] opacity-75">{item.detail}</span>
+        <span className="text-[0.78rem] opacity-90">{item.detail}</span>
       </div>
-      <span className="ml-auto shrink-0 self-center text-[0.75rem] font-semibold opacity-60">{item.unavailable ? 'Unavailable' : 'Open'}</span>
+      <span className="ml-auto shrink-0 self-center text-[0.75rem] font-semibold opacity-90">{item.unavailable ? 'Unavailable' : 'Open'}</span>
     </button>
   );
 }
@@ -418,7 +419,7 @@ export function DashboardActionsSection({
   const hiddenItems = embedded ? items.slice(4) : [];
 
   const content = items.length === 0 ? (
-        <div className="flex items-center gap-3 rounded-[12px] border border-emerald-500/25 bg-emerald-950/20 px-4 py-4 text-[0.88rem] text-emerald-300">
+        <div className="flex items-center gap-3 rounded-[12px] border border-emerald-500/25 bg-emerald-950/20 px-4 py-4 text-[0.88rem] text-[var(--chip-success-ink)]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
           </svg>

@@ -20,9 +20,13 @@ export interface ManualIntakeSharedFormValues {
   sellerZipCode: string;
   sellerLocation: string;
   howDidYouHear: string;
+  /** Used only when an item has a SKU; defaults to today. */
+  arrivalDate: string;
 }
 
 export interface ManualIntakeItemFormValues {
+  /** A SKU accepts the item and sends it to Testing; blank keeps it in Parking Lot. */
+  sku: string;
   customerCosmeticNotes: string;
   customerFunctionalNotes: string;
   customerInclusionNotes: string;
@@ -70,6 +74,12 @@ export interface ManualIntakeFormIntroBlock {
   body?: string;
 }
 
+/** Local YYYY-MM-DD, the Arrival Date default. */
+export function todayIsoDate(now: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export function createManualIntakeSharedFormDefaults(): ManualIntakeSharedFormValues {
   return {
     pickUpNumber: '',
@@ -81,11 +91,13 @@ export function createManualIntakeSharedFormDefaults(): ManualIntakeSharedFormVa
     sellerZipCode: '',
     sellerLocation: '',
     howDidYouHear: '',
+    arrivalDate: todayIsoDate(),
   };
 }
 
 export function createManualIntakeItemFormDefaults(): ManualIntakeItemFormValues {
   return {
+    sku: '',
     customerCosmeticNotes: '',
     customerFunctionalNotes: '',
     customerInclusionNotes: '',
@@ -143,7 +155,7 @@ export const manualIntakeFormIntro: {
     {
       type: 'labelBody',
       label: 'SB Quote Request Form:',
-      body: 'Filled and submitted by potential clients. If a deal is accepted, submitted details are routed into inventory with a "Waiting for Item" status and can be found in the "JotForm" and "Parking Lot" intake workflow views.',
+      body: 'Filled and submitted by potential clients. If a deal is accepted, submitted details are routed into inventory with a "Waiting for Item" status and can be found in Parking Lot (source: Quote Request).',
     },
     {
       type: 'labelBody',
@@ -252,6 +264,14 @@ export const manualIntakeSharedFormFields: ManualIntakeFormFieldDefinition[] = [
     required: true,
     halfWidth: true,
   },
+  {
+    name: 'arrivalDate',
+    airtableFieldName: 'Arrival Date',
+    label: 'Arrival Date',
+    type: 'date',
+    description: 'Saved only for items with a SKU.',
+    halfWidth: true,
+  },
 ];
 
 export const manualIntakeItemFormFields: ManualIntakeFormFieldDefinition[] = [
@@ -271,6 +291,14 @@ export const manualIntakeItemFormFields: ManualIntakeFormFieldDefinition[] = [
     type: 'text',
     required: true,
     placeholder: 'MC275',
+    halfWidth: true,
+  },
+  {
+    name: 'sku',
+    airtableFieldName: 'SKU',
+    label: 'SKU',
+    type: 'text',
+    description: 'Enter a SKU to accept this item and send it to Testing. Leave blank to keep it in Parking Lot.',
     halfWidth: true,
   },
   {

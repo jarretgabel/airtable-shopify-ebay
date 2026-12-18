@@ -111,18 +111,11 @@ vi.mock('@/components/tabs/UsedGearManualIntakePage', () => ({
   UsedGearManualIntakePage: () => <div>Manual intake page</div>,
 }));
 
-vi.mock('@/components/tabs/UsedGearWorkflowSourceDirectoryPage', () => ({
-  UsedGearWorkflowSourceDirectoryPage: ({
-    title,
-    secondaryActionLabel,
-    onSecondaryAction,
-  }: {
-    title: string;
-    secondaryActionLabel?: string;
-    onSecondaryAction?: () => void;
-  }) => <div>
-    <div>{title} directory page</div>
-    {secondaryActionLabel && onSecondaryAction ? <button type="button" onClick={onSecondaryAction}>{secondaryActionLabel}</button> : null}
+vi.mock('@/components/tabs/ParkingLotTab', () => ({
+  ParkingLotTab: ({ onCreateIntakeItem, onOpenFormFeed }: { onCreateIntakeItem?: () => void; onOpenFormFeed?: () => void }) => <div>
+    <div>Parking Lot page</div>
+    {onCreateIntakeItem ? <button type="button" onClick={onCreateIntakeItem}>Create Intake Item</button> : null}
+    {onOpenFormFeed ? <button type="button" onClick={onOpenFormFeed}>Raw Form Feed</button> : null}
   </div>,
 }));
 
@@ -183,7 +176,6 @@ function buildProps(overrides: Partial<AppTabContentProps> = {}): AppTabContentP
     navigateToInventoryWorkflowView: vi.fn(),
     navigateToInventoryPostPublishBucket: vi.fn(),
     navigateToPath: vi.fn(),
-    navigateToManualIntake: vi.fn(),
     navigateToCreateIntakeItem: vi.fn(),
     navigateToManualIntakeForm: vi.fn(),
     navigateToTestingForm: vi.fn(),
@@ -200,7 +192,6 @@ function buildProps(overrides: Partial<AppTabContentProps> = {}): AppTabContentP
     navigateToUserRecord: vi.fn(),
     navigateToUsersList: vi.fn(),
     navigateToTab: vi.fn(),
-    navigateToParkingLotPendingReviewGroup: vi.fn(),
     runtimeFeatures: buildRuntimeFeatures(),
     metrics: {} as AppTabContentProps['metrics'],
     accessiblePages: ['dashboard'],
@@ -462,7 +453,7 @@ describe('AppTabContent', () => {
       />,
     );
 
-    expect(await screen.findByText('JotForm Audit unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Raw Form Feed unavailable')).toBeInTheDocument();
     expect(screen.queryByText('JotForm content')).not.toBeInTheDocument();
 
     rerender(
@@ -501,23 +492,36 @@ describe('AppTabContent', () => {
     expect(screen.queryByText('Combined listings content')).not.toBeInTheDocument();
   });
 
-  it('shows a JotForm page action that opens JotForm Feed', async () => {
+  it('shows Parking Lot actions for creating an intake item and opening the raw form feed', async () => {
     const navigateToTab = vi.fn();
+    const navigateToCreateIntakeItem = vi.fn();
 
     render(
       <AppTabContent
         {...buildProps({
-          activeTab: 'jotform',
+          activeTab: 'parking-lot',
+          accessiblePages: ['dashboard', 'parking-lot', 'create-intake-item', 'jotform-audit'],
           navigateToTab,
+          navigateToCreateIntakeItem,
         })}
       />,
     );
 
-    expect(await screen.findByText('JotForm directory page')).toBeInTheDocument();
+    expect(await screen.findByText('Parking Lot page')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'JotForm Feed' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create Intake Item' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Raw Form Feed' }));
 
+    expect(navigateToCreateIntakeItem).toHaveBeenCalled();
     expect(navigateToTab).toHaveBeenCalledWith('jotform-audit');
+  });
+
+  it('hides Parking Lot actions the user cannot open', async () => {
+    render(<AppTabContent {...buildProps({ activeTab: 'parking-lot', accessiblePages: ['dashboard', 'parking-lot'] })} />);
+
+    expect(await screen.findByText('Parking Lot page')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create Intake Item' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Raw Form Feed' })).not.toBeInTheDocument();
   });
 
   it('renders the dedicated inventory price editor for inventory price routes', async () => {
@@ -584,7 +588,7 @@ describe('AppTabContent', () => {
     expect(await screen.findByText('Archive queue content')).toBeInTheDocument();
   });
 
-  it('renders the manual-intake directory for the manual-intake route', async () => {
+  it('renders the Parking Lot for the old manual-intake list route', async () => {
     render(
       <AppTabContent
         {...buildProps({
@@ -594,7 +598,7 @@ describe('AppTabContent', () => {
       />,
     );
 
-    expect(await screen.findByText('Manual Intake directory page')).toBeInTheDocument();
+    expect(await screen.findByText('Parking Lot page')).toBeInTheDocument();
   });
 
   it('falls back to the testing queue when no testing record id is present', async () => {

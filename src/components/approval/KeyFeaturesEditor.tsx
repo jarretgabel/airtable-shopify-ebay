@@ -476,7 +476,7 @@ export function KeyFeaturesEditor({
             {helperText}
           </p>
         ) : null}
-        {generateError ? <p role="alert" className="m-0 text-xs text-rose-400">{generateError}</p> : null}
+        {generateError ? <p role="alert" className="m-0 text-xs text-[var(--chip-danger-ink)]">{generateError}</p> : null}
         {helperNotice ? (
           <div className="rounded-lg border border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] px-3 py-2.5 text-sm text-[var(--chip-warning-ink)]">
             {helperNotice}

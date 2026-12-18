@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_PAGES, normalizeAllowedPages } from '../../../../../aws/src/shared/appPages.js';
 
-test('admin page normalization excludes HiFi Shark while preserving Image Lab', () => {
+test('admins get every page, including HiFi Shark and Image Lab', () => {
   const pages = normalizeAllowedPages([...APP_PAGES], 'admin');
 
-  assert.equal(pages.includes('market'), false);
+  assert.deepEqual(pages, [...APP_PAGES]);
+  assert.equal(pages.includes('market'), true);
   assert.equal(pages.includes('imagelab'), true);
 });
 
@@ -20,23 +21,24 @@ test('developers keep the full page bundle', () => {
 });
 
 test('non-tester roles get Image Lab according to their role bundle', () => {
-  assert.deepEqual(normalizeAllowedPages([...APP_PAGES], 'processor'), ['dashboard', 'issues', 'seo', 'seo-stereobuyers', 'workflow-guide', 'manual-intake', 'create-intake-item', 'jotform', 'jotform-audit', 'parking-lot', 'trash-review', 'inventory', 'testing-queue', 'photography-queue', 'testing', 'photos', 'listings', 'post-publish', 'archive', 'shopify', 'ebay', 'market', 'settings', 'notifications', 'imagelab']);
   assert.deepEqual(normalizeAllowedPages([...APP_PAGES], 'photographer'), ['dashboard', 'issues', 'workflow-guide', 'photography-queue', 'photos', 'imagelab']);
   assert.deepEqual(normalizeAllowedPages([...APP_PAGES], 'tester'), ['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing']);
 });
 
-test('manual intake and jotform access restore companion intake pages', () => {
-  const pages = normalizeAllowedPages(['dashboard', 'manual-intake', 'jotform'], 'processor');
+test('admins keep every page the retired processor role had, even from a stale stored bundle', () => {
+  const retiredProcessorPages = ['dashboard', 'issues', 'seo', 'seo-stereobuyers', 'workflow-guide', 'manual-intake', 'create-intake-item', 'jotform', 'jotform-audit', 'parking-lot', 'trash-review', 'inventory', 'testing-queue', 'photography-queue', 'testing', 'photos', 'listings', 'post-publish', 'archive', 'shopify', 'ebay', 'market', 'settings', 'notifications', 'imagelab'] as const;
+  const pages = normalizeAllowedPages(['dashboard'], 'admin');
 
-  assert.equal(pages.includes('create-intake-item'), true);
-  assert.equal(pages.includes('jotform-audit'), true);
+  for (const page of retiredProcessorPages) {
+    assert.equal(pages.includes(page), true, page);
+  }
 });
 
-test('processor normalization does not expand beyond the provided bundle', () => {
-  const pages = normalizeAllowedPages(['dashboard', 'inventory'], 'processor');
+test('limited-role normalization does not expand beyond the provided bundle', () => {
+  const pages = normalizeAllowedPages(['dashboard', 'photos'], 'photographer');
 
   assert.equal(pages.includes('dashboard'), true);
-  assert.equal(pages.includes('inventory'), true);
-  assert.equal(pages.includes('shopify'), false);
-  assert.equal(pages.includes('ebay'), false);
+  assert.equal(pages.includes('photos'), true);
+  assert.equal(pages.includes('photography-queue'), false);
+  assert.equal(pages.includes('imagelab'), false);
 });

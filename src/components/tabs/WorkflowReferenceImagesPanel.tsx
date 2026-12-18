@@ -32,7 +32,7 @@ export function WorkflowReferenceImageCard({ image }: { image: WorkflowReference
           <img
             src={previewUrl}
             alt={image.alt || image.filename}
-            className="aspect-[4/3] w-full bg-slate-950/30 object-cover"
+            className="aspect-[4/3] w-full bg-[var(--panel-soft)] object-cover"
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setPreviewError('The image could not be displayed.')}
@@ -40,7 +40,7 @@ export function WorkflowReferenceImageCard({ image }: { image: WorkflowReference
         </a>
       ) : (
         <div
-          className="flex aspect-[4/3] items-center justify-center bg-slate-950/30 px-4 text-center text-sm text-[var(--muted)]"
+          className="flex aspect-[4/3] items-center justify-center bg-[var(--panel-soft)] px-4 text-center text-sm text-[var(--muted)]"
           role={previewError ? 'alert' : 'status'}
         >
           {previewError || 'No image preview available.'}

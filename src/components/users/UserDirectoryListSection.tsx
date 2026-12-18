@@ -51,7 +51,6 @@ export function UserDirectoryListSection({
               { value: 'admin', label: 'Admin' },
               { value: 'owner', label: 'Owner' },
               { value: 'developer', label: 'Developer' },
-              { value: 'processor', label: 'Processor' },
               { value: 'tester', label: 'Tester' },
               { value: 'photographer', label: 'Photographer' },
             ],
@@ -79,7 +78,7 @@ export function UserDirectoryListSection({
         ]}
       />
 
-      <p className="mb-3 text-xs text-slate-300">
+      <p className="mb-3 text-xs text-[var(--muted)]">
         Showing <strong>{listUsers.length}</strong> of <strong>{sortedUsers.length}</strong> users
       </p>
 
@@ -87,24 +86,24 @@ export function UserDirectoryListSection({
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
-              <th className="border-b border-white/15 px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-slate-300">Name</th>
-              <th className="border-b border-white/15 px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-slate-300">Email</th>
-              <th className="border-b border-white/15 px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-slate-300">Role</th>
-              <th className="border-b border-white/15 px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-slate-300">Role Access</th>
-              <th className="border-b border-white/15 px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-slate-300">Actions</th>
+              <th className="border-b border-[var(--line)] px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Name</th>
+              <th className="border-b border-[var(--line)] px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Email</th>
+              <th className="border-b border-[var(--line)] px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Role</th>
+              <th className="border-b border-[var(--line)] px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Role Access</th>
+              <th className="border-b border-[var(--line)] px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Actions</th>
             </tr>
           </thead>
           <tbody className="[&>tr:nth-child(even)]:bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]">
             {listUsers.map((user) => (
               <tr key={user.id} className="transition hover:bg-white/5">
-                <td className="border-b border-white/10 px-3 py-2.5 font-medium text-[var(--ink)]">{user.name}</td>
-                <td className="border-b border-white/10 px-3 py-2.5 text-[var(--muted)]">{user.email}</td>
-                <td className="border-b border-white/10 px-3 py-2.5"><span className={roleBadgeClassName(user.role)}>{user.role}</span></td>
-                <td className="max-w-[380px] border-b border-white/10 px-3 py-2.5 text-[var(--muted)]">{formatAccessiblePages(user)}</td>
-                <td className="border-b border-white/10 px-3 py-2.5">
+                <td className="border-b border-[var(--line)] px-3 py-2.5 font-medium text-[var(--ink)]">{user.name}</td>
+                <td className="border-b border-[var(--line)] px-3 py-2.5 text-[var(--muted)]">{user.email}</td>
+                <td className="border-b border-[var(--line)] px-3 py-2.5"><span className={roleBadgeClassName(user.role)}>{user.role}</span></td>
+                <td className="max-w-[380px] border-b border-[var(--line)] px-3 py-2.5 text-[var(--muted)]">{formatAccessiblePages(user)}</td>
+                <td className="border-b border-[var(--line)] px-3 py-2.5">
                   <button
                     type="button"
-                    className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                    className="rounded-lg border border-[var(--line)] bg-white/5 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-white/10"
                     onClick={() => onSelectUser(user.id)}
                   >
                     View Details
@@ -114,7 +113,7 @@ export function UserDirectoryListSection({
             ))}
             {listUsers.length === 0 && (
               <tr>
-                <td className="px-3 py-5 text-center text-sm text-slate-300" colSpan={5}>
+                <td className="px-3 py-5 text-center text-sm text-[var(--muted)]" colSpan={5}>
                   No users match the current search/filter options.
                 </td>
               </tr>

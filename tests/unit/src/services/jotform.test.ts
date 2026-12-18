@@ -15,4 +15,8 @@ describe('jotform service helpers', () => {
   it('returns null when the submission id is blank', () => {
     expect(buildJotFormSubmissionUrl('   ')).toBeNull();
   });
+
+  it('returns null for intake API submissions, which never existed in JotForm', () => {
+    expect(buildJotFormSubmissionUrl('api-3f2a9c1e-slot1')).toBeNull();
+  });
 });

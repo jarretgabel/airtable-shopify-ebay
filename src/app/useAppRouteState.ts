@@ -1,4 +1,5 @@
 import type { Location } from 'react-router-dom';
+import { isCrmPath, isMarketingPath } from './sectionPaths';
 import { type Tab, isTab } from '@/app/appNavigation';
 
 export interface AppRouteState {
@@ -80,6 +81,8 @@ export function useAppRouteState(location: Location, accessiblePages: string[]):
     if (photosRecordMatch) return 'photos';
     if (normalizedPath === '/workflow-hub' || inventoryPriceEditorRecordMatch || inventoryRecordMatch) return 'inventory';
     if (normalizedPath === '/account/users' || userRecordMatch) return 'users';
+    if (isCrmPath(normalizedPath) || normalizedPath === '/people') return 'people';
+    if (isMarketingPath(normalizedPath)) return 'seo';
     if (normalizedPath === '/account/settings') return 'settings';
     if (normalizedPath === '/account/notifications') return 'notifications';
     if (normalizedPath === '/workflow-guide/edit') return 'workflow-guide-editor';

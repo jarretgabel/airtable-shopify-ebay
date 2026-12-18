@@ -22,7 +22,9 @@ import {
   type UsedGearWorkflowStaleRecoveryStatus,
 } from '@/services/usedGearWorkflowLifecycle';
 import type { AirtableRecord } from '@/types/airtable';
+import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '@contracts/usedGearPostPublish';
+import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
 
 const WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS = 45000;
 
@@ -35,6 +37,7 @@ const USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS = [
   'Workflow Source',
   'Workflow Status',
   'Pick Up ID',
+  'Acquired From',
   'Workflow Owner',
   'Workflow Owner Assigned At',
   'Qualification Complete',
@@ -66,6 +69,9 @@ const USED_GEAR_WORKFLOW_RECORD_FIELDS = [
   'Pre-Listing Reviewed At',
   'Workflow Owner',
   'Workflow Owner Assigned At',
+  // Read-only, from the Postgres status history
+  'Workflow Status Changed At',
+  'Workflow Status Changed By',
   // Intake
   'Acquired From',
   'Cost',
@@ -557,8 +563,10 @@ async function updateWorkflowOwnerFields(
   return withWorkflow(record);
 }
 
+/** A price is on file: Cost (from Manual Intake) or any of the offer amounts. */
 export function hasUsedGearPendingReviewPricingPath(fields: Record<string, unknown>): boolean {
-  return getNumericFieldValue(fields, 'Offer Amount') !== null
+  return getNumericFieldValue(fields, 'Cost') !== null
+    || getNumericFieldValue(fields, 'Offer Amount') !== null
     || getNumericFieldValue(fields, 'Paid Amount') !== null
     || getNumericFieldValue(fields, 'Confirmed Grand Total') !== null;
 }
@@ -631,9 +639,14 @@ export async function loadParkingLotQueue(): Promise<AirtableRecord[]> {
     .filter((record) => isParkingLotStatus(getUsedGearWorkflowStatus(record.fields)));
 }
 
-export async function loadWorkflowHubDirectory(): Promise<AirtableRecord[]> {
+export async function loadWorkflowHubDirectory(
+  featureSearch?: { keywords?: string; includes?: IncludedItemKey[] },
+): Promise<AirtableRecord[]> {
+  const keywords = featureSearch?.keywords?.trim() ?? '';
   const records = await getConfiguredRecords('used-gear-workflow', {
     fields: [...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS],
+    ...(keywords ? { searchQuery: keywords, searchFields: [...FEATURE_SEARCH_FIELDS] } : {}),
+    ...(featureSearch?.includes?.length ? { includes: featureSearch.includes } : {}),
   });
 
   return records.map(withWorkflow);
@@ -719,10 +732,8 @@ export async function loadParkingLotArrivalGroup(groupId: string): Promise<UsedG
   return group;
 }
 
-export async function saveParkingLotArrivalReviewRecord(
-  recordId: string,
-  { arrivalDate, sku }: SaveParkingLotArrivalReviewInput,
-): Promise<AirtableRecord> {
+/** Parking Lot arrival fields to save; throws when a SKU is given without an Arrival Date. */
+export function buildParkingLotArrivalReviewFields({ arrivalDate, sku }: SaveParkingLotArrivalReviewInput): Record<string, unknown> {
   const normalizedArrivalDate = arrivalDate.trim();
   const normalizedSku = sku.trim();
 
@@ -730,13 +741,20 @@ export async function saveParkingLotArrivalReviewRecord(
     throw new Error('Arrival Date is required before saving a SKU in Parking Lot.');
   }
 
+  return {
+    'Arrival Date': trimToNull(normalizedArrivalDate),
+    SKU: trimToNull(normalizedSku),
+  };
+}
+
+export async function saveParkingLotArrivalReviewRecord(
+  recordId: string,
+  input: SaveParkingLotArrivalReviewInput,
+): Promise<AirtableRecord> {
   const record = await updateConfiguredRecord(
     'used-gear-workflow',
     recordId,
-    {
-      'Arrival Date': trimToNull(normalizedArrivalDate),
-      SKU: trimToNull(normalizedSku),
-    },
+    buildParkingLotArrivalReviewFields(input),
     { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
   );
 
@@ -1007,7 +1025,7 @@ export async function acceptPendingReviewRecord(
 
   const currentRecord = await getConfiguredRecord('used-gear-workflow', recordId);
   if (!hasUsedGearPendingReviewPricingPath(currentRecord.fields)) {
-    throw new Error('Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
+    throw new Error('Cost, Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
   }
 
   const record = await updateConfiguredRecord(
@@ -1275,36 +1293,21 @@ export async function setUsedGearWorkflowStatus(
   return withWorkflow(record);
 }
 
-export async function completeProcessingStage(recordId: string, userName: string): Promise<AirtableRecord> {
-  const normalizedUserName = userName.trim();
-  if (!normalizedUserName) {
-    throw new Error('Processing completion requires the current user name.');
-  }
-
-  const currentRecord = await loadUsedGearOperationalRecord(recordId);
-  const currentStatus = getUsedGearWorkflowStatus(currentRecord.fields);
-  if (!isParkingLotArrivalStageStatus(currentStatus)) {
-    throw new Error('Only Parking Lot arrival rows can be moved to Testing.');
-  }
-
-  if (!getTrimmedFieldValue(currentRecord, 'Arrival Date')) {
-    throw new Error('Arrival Date is required before moving this row to Testing.');
-  }
-
-  if (!getTrimmedFieldValue(currentRecord, 'SKU')) {
-    throw new Error('SKU is required before moving this row to Testing.');
-  }
-
-  const fieldNames = getUsedGearWorkflowSignoffFieldNames('processing');
+/**
+ * Moves a record to any workflow status in one save, together with `extraFields` (a page's own edits).
+ * The server stamps the stage being left and logs the move.
+ */
+export async function moveUsedGearWorkflowRecord(
+  recordId: string,
+  currentFields: Record<string, unknown>,
+  status: UsedGearWorkflowStatus,
+  extraFields: Record<string, unknown> = {},
+): Promise<AirtableRecord> {
   const record = await updateConfiguredRecord(
     'used-gear-workflow',
     recordId,
-    {
-      [fieldNames.signedBy]: normalizedUserName,
-      [fieldNames.signedAt]: new Date().toISOString(),
-      [USED_GEAR_WORKFLOW_STATUS_FIELD]: TESTING_IN_PROGRESS_STATUS,
-    },
-    { typecast: true },
+    { ...extraFields, ...buildWorkflowStatusMoveFields(currentFields, status, new Date().toISOString()) },
+    { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
   );
 
   return withWorkflow(record);

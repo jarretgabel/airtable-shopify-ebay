@@ -2,6 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { Pool } from 'pg';
 import { HttpError } from '../shared/errors.js';
 import {
+  BOX_CONDITION_NOTE_FIELDS,
+  INCLUDED_ITEM_FIELDS,
+  INCLUDED_POSITIVE_VALUES,
+  NOTE_JOIN_SEPARATOR,
+  UNUSABLE_BOX_PATTERN,
+} from '../shared/includedItems.js';
+import {
   resolveConfiguredSourceTable,
   resolveSubsetStatuses,
   getApprovedFieldCandidates,
@@ -15,6 +22,13 @@ import type {
   ListingSource,
   ListingStore,
 } from './listingStore.js';
+import {
+  wantsWorkflowStatusReadFields,
+  withWorkflowStatusReadFields,
+  WORKFLOW_STATUS_EVENT_JOIN,
+  WORKFLOW_STATUS_EVENT_SELECT,
+  type WorkflowStatusEventColumns,
+} from './workflowStatusReadFields.js';
 
 const LISTINGS_PAGE_MAX_RECORDS = 200;
 
@@ -29,7 +43,7 @@ export interface PostgresListingStoreOptions {
   resolveTable?: (source: ListingSource) => PostgresTable;
 }
 
-interface RecordRow {
+interface RecordRow extends WorkflowStatusEventColumns {
   record_id: string;
   fields: Record<string, unknown>;
   airtable_created_at: Date | null;
@@ -44,6 +58,8 @@ function notFound(): HttpError {
   return pgError(404, 'POSTGRES_RECORD_NOT_FOUND', 'Record not found');
 }
 
+const UNDEFINED_TABLE = '42P01';
+
 export function newRecordId(): string {
   const alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   const bytes = randomBytes(14);
@@ -57,7 +73,7 @@ function toListingRecord(row: RecordRow, fields?: string[]): ListingRecord {
     : source;
   return {
     id: row.record_id,
-    fields: projected,
+    fields: withWorkflowStatusReadFields(projected, row, fields),
     createdTime: (row.airtable_created_at ?? row.synced_at).toISOString(),
   };
 }
@@ -88,6 +104,17 @@ function escapeLike(value: string): string {
 export function createPostgresListingStore(options: PostgresListingStoreOptions): ListingStore {
   const { pool } = options;
   const resolveTable = options.resolveTable ?? ((source: ListingSource) => resolveConfiguredSourceTable(source));
+
+  // Until migration 0026 is applied the events table is missing; reads then go on without status history.
+  async function queryWithStatusEvents(buildSql: (withEvents: boolean) => string, params: unknown[], withEvents: boolean) {
+    if (!withEvents) return pool.query<RecordRow>(buildSql(false), params);
+    try {
+      return await pool.query<RecordRow>(buildSql(true), params);
+    } catch (error) {
+      if ((error as { code?: string }).code !== UNDEFINED_TABLE) throw error;
+      return pool.query<RecordRow>(buildSql(false), params);
+    }
+  }
 
   async function getRecordsPage(source: ListingSource, read: ListingReadOptions = {}): Promise<ListingRecordsPage> {
     const { rows, total } = await query(source, read, true);
@@ -120,6 +147,23 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
       const values = Array.isArray(expected) ? expected : [expected];
       params.push(field, values);
       where.push(`(fields ->> $${params.length - 1}) = ANY($${params.length}::text[])`);
+    }
+
+    for (const key of read.includes ?? []) {
+      // Select fields are stored as arrays (["Yes"]) or plain strings; count either when any value means "included".
+      params.push(INCLUDED_ITEM_FIELDS[key], [...INCLUDED_POSITIVE_VALUES]);
+      const fieldIndex = params.length - 1;
+      where.push(`EXISTS (SELECT 1 FROM jsonb_array_elements_text(CASE jsonb_typeof(fields -> $${fieldIndex}) WHEN 'array' THEN fields -> $${fieldIndex} WHEN 'string' THEN jsonb_build_array(fields ->> $${fieldIndex}) ELSE '[]'::jsonb END) AS included(value) WHERE lower(btrim(included.value)) = ANY($${params.length}::text[]))`);
+      if (key === 'box') {
+        params.push(NOTE_JOIN_SEPARATOR);
+        const separatorIndex = params.length;
+        const noteColumns = BOX_CONDITION_NOTE_FIELDS.map((name) => {
+          params.push(name);
+          return `fields ->> $${params.length}`;
+        });
+        params.push(UNUSABLE_BOX_PATTERN);
+        where.push(`NOT (concat_ws($${separatorIndex}::text, ${noteColumns.join(', ')}) ~* $${params.length})`);
+      }
     }
 
     const searchText = read.searchQuery?.trim().toLowerCase() ?? '';
@@ -160,27 +204,30 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
       params.push(read.sort.field);
       orderBy = `fields -> $${params.length} ${read.sort.direction === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, airtable_created_at NULLS LAST, record_id`;
     }
-    let sql = `SELECT record_id, ${fieldsColumn}, airtable_created_at, synced_at FROM records WHERE ${whereSql} ORDER BY ${orderBy}`;
+    let suffix = '';
     if (limit && Number.isFinite(limit) && limit > 0) {
       params.push(Math.trunc(limit));
-      sql += ` LIMIT $${params.length}`;
+      suffix += ` LIMIT $${params.length}`;
     }
     if (read.offset && read.offset > 0) {
       params.push(Math.trunc(read.offset));
-      sql += ` OFFSET $${params.length}`;
+      suffix += ` OFFSET $${params.length}`;
     }
 
-    const result = await pool.query<RecordRow>(sql, params);
+    const result = await queryWithStatusEvents((withEvents) => (
+      `SELECT record_id, ${fieldsColumn}, airtable_created_at, synced_at${withEvents ? WORKFLOW_STATUS_EVENT_SELECT : ''}
+       FROM records${withEvents ? WORKFLOW_STATUS_EVENT_JOIN : ''} WHERE ${whereSql} ORDER BY ${orderBy}${suffix}`
+    ), params, wantsWorkflowStatusReadFields(projection));
     return { rows: result.rows.map((row) => toListingRecord(row, projection)), total };
   }
 
   async function getRecord(source: ListingSource, recordId: string): Promise<ListingRecord> {
     const { baseId, tableId } = resolveTable(source);
-    const result = await pool.query<RecordRow>(
-      `SELECT record_id, fields, airtable_created_at, synced_at FROM records
-       WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL`,
-      [baseId, tableId, recordId],
-    );
+    const result = await queryWithStatusEvents((withEvents) => (
+      `SELECT record_id, fields, airtable_created_at, synced_at${withEvents ? WORKFLOW_STATUS_EVENT_SELECT : ''}
+       FROM records${withEvents ? WORKFLOW_STATUS_EVENT_JOIN : ''}
+       WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL`
+    ), [baseId, tableId, recordId], true);
     if (result.rows[0]) return toListingRecord(result.rows[0]);
     // Archived (old Shipped) records stay readable by id, e.g. from a bookmarked link; they are not editable.
     const archived = await pool.query<RecordRow>(

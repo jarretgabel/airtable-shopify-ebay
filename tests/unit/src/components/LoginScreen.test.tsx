@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LoginScreen } from '@/components/LoginScreen';
 
@@ -37,49 +37,16 @@ describe('LoginScreen', () => {
     expect(screen.queryByText('Owner accounts are created or promoted manually with the package script.')).not.toBeInTheDocument();
   });
 
-  it('logs in from a sample account button', async () => {
-    const login = vi.fn().mockResolvedValue({ success: true, message: '' });
-    const requestPasswordReset = vi.fn().mockResolvedValue({ message: 'ok', resetLink: null });
-    const onLoggedIn = vi.fn();
-    useAuthStoreMock.mockImplementation((selector) => selector({ login, requestPasswordReset }));
-
-    render(<LoginScreen onLoggedIn={onLoggedIn} />);
-
-    const processorRow = screen.getByText('Processor: processor@example.com / Processor123!').closest('div');
-    if (!processorRow) {
-      throw new Error('Expected Processor sample account row to render.');
-    }
-
-    fireEvent.click(within(processorRow).getByRole('button', { name: 'Log In as Processor' }));
-
-    await waitFor(() => {
-      expect(login).toHaveBeenCalledWith('processor@example.com', 'Processor123!');
-    });
-    expect(screen.getByLabelText('Email')).toHaveValue('processor@example.com');
-    expect(screen.getByLabelText('Password')).toHaveValue('Processor123!');
-    expect(onLoggedIn).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders sample credentials but keeps development reset links hidden', async () => {
+  it('does not render quick login links and keeps development reset links hidden', async () => {
     const login = vi.fn().mockResolvedValue({ success: true, message: '' });
     const requestPasswordReset = vi.fn().mockResolvedValue({ message: 'Reset sent.', resetLink: 'http://localhost/reset' });
     useAuthStoreMock.mockImplementation((selector) => selector({ login, requestPasswordReset }));
 
     render(<LoginScreen onLoggedIn={vi.fn()} />);
 
-    expect(screen.getByText('Test account logins')).toBeInTheDocument();
-    expect(screen.getByText('Admin: admin@example.com / Admin123!')).toBeInTheDocument();
-    expect(screen.getByText('Owner: owner@example.com / Owner123!')).toBeInTheDocument();
-    expect(screen.getByText('Developer: developer@example.com / Developer123!')).toBeInTheDocument();
-    expect(screen.getByText('Processor: processor@example.com / Processor123!')).toBeInTheDocument();
-    expect(screen.getByText('Tester: tester@example.com / Tester123!')).toBeInTheDocument();
-    expect(screen.getByText('Photographer: photographer@example.com / Photographer123!')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log In as Admin' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log In as Owner' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log In as Developer' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log In as Processor' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log In as Tester' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log In as Photographer' })).toBeInTheDocument();
+    expect(screen.queryByText('Test account logins')).not.toBeInTheDocument();
+    expect(screen.queryByText(/@example\.com \//)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Log In as / })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Forgot password?'));
     fireEvent.change(screen.getByLabelText('Account email'), { target: { value: 'user@example.com' } });

@@ -106,6 +106,7 @@ describe('testingForm', () => {
     expect(result).toEqual({
       source: 'used-gear-workflow',
       itemTitle: 'McIntosh MC275 - Testing123',
+      workflowStatus: 'Testing In Progress',
       customerReference: {
         cosmeticNotes: 'Faceplate has one small nick.',
         functionalNotes: 'Seller reports both channels are working.',
@@ -174,7 +175,7 @@ describe('testingForm', () => {
     await expect(loadTestingFormValues('recTesting123')).rejects.toThrow('Unable to load the selected inventory record into Testing.');
   });
 
-  it('submits every non-file Testing schema field and uploads images when testing is completed', async () => {
+  it('submits every non-file Testing schema field and uploads images when moving the item to Photography', async () => {
     const values: TestingFormValues = {
       sku: 'SKU-100',
       arrivalDate: '2026-04-01',
@@ -218,7 +219,7 @@ describe('testingForm', () => {
 
     const result = await submitTestingForm(values, 'recTesting123', {
       recordSource: 'used-gear-workflow',
-      completeWorkflowStage: true,
+      workflowStatus: 'Photography In Progress',
     });
 
     expect(result).toEqual({
@@ -260,8 +261,6 @@ describe('testingForm', () => {
         Tested: '2026-04-05',
         Status: 'Tested',
         'Workflow Status': 'Photography In Progress',
-        'Testing Signed At': expect.any(String),
-        'Testing Signed By': 'Taylor Reviewer',
       }),
       { typecast: true },
     );
@@ -273,8 +272,6 @@ describe('testingForm', () => {
         .map((field) => field.airtableFieldName)
         .concat([
           'Item Title',
-          'Testing Signed At',
-          'Testing Signed By',
           'Workflow Status',
         ])
         .sort(),
@@ -566,7 +563,7 @@ describe('testingForm', () => {
 
     await submitTestingForm(values, 'recWorkflow123', {
       recordSource: 'used-gear-workflow',
-      completeWorkflowStage: true,
+      workflowStatus: 'Photography In Progress',
     });
 
     expect(updateConfiguredRecord).toHaveBeenCalledWith(
@@ -574,8 +571,6 @@ describe('testingForm', () => {
       'recWorkflow123',
       expect.objectContaining({
         'Workflow Status': 'Photography In Progress',
-        'Testing Signed At': expect.any(String),
-        'Testing Signed By': 'Taylor Reviewer',
       }),
       { typecast: true },
     );
@@ -588,7 +583,7 @@ describe('testingForm', () => {
     );
   });
 
-  it('advances workflow-owned rows into photography once testing is signed', async () => {
+  it('moves workflow-owned rows into photography; the server stamps the testing signoff', async () => {
     const values: TestingFormValues = {
       sku: 'SKU-202',
       arrivalDate: '',
@@ -634,7 +629,7 @@ describe('testingForm', () => {
 
     await submitTestingForm(values, 'recWorkflow202', {
       recordSource: 'used-gear-workflow',
-      completeWorkflowStage: true,
+      workflowStatus: 'Photography In Progress',
     });
 
     expect(updateConfiguredRecord).toHaveBeenCalledWith(
@@ -642,14 +637,12 @@ describe('testingForm', () => {
       'recWorkflow202',
       expect.objectContaining({
         'Workflow Status': 'Photography In Progress',
-        'Testing Signed At': expect.any(String),
-        'Testing Signed By': 'Taylor Reviewer',
       }),
       { typecast: true },
     );
   });
 
-  it('saves testing changes without workflow testing signoff when completion is not requested', async () => {
+  it('saves testing changes without a status move or signoff when no status is chosen', async () => {
     const values: TestingFormValues = {
       sku: 'SKU-203',
       arrivalDate: '',

@@ -64,6 +64,12 @@ export function buildPendingReviewQueueAgingSummary(records: AirtableRecord[], n
 }
 
 function getProgressStageStartedAt(record: AirtableRecord): string | null {
+  // Logged moves are exact, including skipped stages and moves back; older records fall back to stage signoffs.
+  const changedAt = record.fields['Workflow Status Changed At'];
+  if (typeof changedAt === 'string' && changedAt.trim()) {
+    return changedAt;
+  }
+
   const status = getUsedGearWorkflowStatus(record.fields);
 
   if (status === 'Accepted - Awaiting Arrival'

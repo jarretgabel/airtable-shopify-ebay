@@ -42,7 +42,7 @@ describe('EbayCategoriesSelect', () => {
     expect(screen.getByText('eBay Required')).toBeInTheDocument();
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveClass('border-rose-400/45');
-    expect(screen.getByText('No categories selected.')).toHaveClass('text-rose-200');
+    expect(screen.getByText('No categories selected.')).toHaveClass('text-[var(--chip-danger-ink)]');
   });
 
   it('clears the missing state when a required category is selected', () => {

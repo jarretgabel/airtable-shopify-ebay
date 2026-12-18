@@ -4,16 +4,14 @@ import { within } from '@testing-library/react';
 import { UsedGearPendingReviewRecordPage } from '@/components/tabs/UsedGearPendingReviewRecordPage';
 
 const {
-  acceptPendingReviewRecordMock,
-  completeProcessingStageMock,
+  moveUsedGearWorkflowRecordMock,
   hasUsedGearPendingReviewPricingPathMock,
   loadUsedGearOperationalRecordContextMock,
   markPendingReviewUnqualifiedMock,
   navigateMock,
   savePendingReviewRecordReviewMock,
 } = vi.hoisted(() => ({
-  acceptPendingReviewRecordMock: vi.fn(),
-  completeProcessingStageMock: vi.fn(),
+  moveUsedGearWorkflowRecordMock: vi.fn(),
   hasUsedGearPendingReviewPricingPathMock: vi.fn(),
   loadUsedGearOperationalRecordContextMock: vi.fn(),
   markPendingReviewUnqualifiedMock: vi.fn(),
@@ -31,8 +29,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/services/usedGearQueue', () => ({
-  acceptPendingReviewRecord: acceptPendingReviewRecordMock,
-  completeProcessingStage: completeProcessingStageMock,
+  buildParkingLotArrivalReviewFields: ({ arrivalDate, sku }: { arrivalDate: string; sku: string }) => ({ 'Arrival Date': arrivalDate || null, SKU: sku || null }),
+  moveUsedGearWorkflowRecord: moveUsedGearWorkflowRecordMock,
   hasUsedGearPendingReviewPricingPath: hasUsedGearPendingReviewPricingPathMock,
   loadUsedGearOperationalRecordContext: loadUsedGearOperationalRecordContextMock,
   markPendingReviewUnqualified: markPendingReviewUnqualifiedMock,
@@ -45,8 +43,7 @@ vi.mock('@/services/inventoryDirectory', () => ({
 
 describe('UsedGearPendingReviewRecordPage', () => {
   beforeEach(() => {
-    acceptPendingReviewRecordMock.mockReset();
-    completeProcessingStageMock.mockReset();
+    moveUsedGearWorkflowRecordMock.mockReset();
     hasUsedGearPendingReviewPricingPathMock.mockReset();
     loadUsedGearOperationalRecordContextMock.mockReset();
     markPendingReviewUnqualifiedMock.mockReset();
@@ -119,9 +116,9 @@ describe('UsedGearPendingReviewRecordPage', () => {
     );
 
     expect(await screen.findByText('Review & Qualify')).toBeInTheDocument();
-    expect(screen.getByLabelText('Parking Lot Status')).toBeInTheDocument();
+    expect(screen.getByLabelText('Workflow Status')).toHaveValue('Pending Review');
     expect(screen.getByRole('button', { name: 'Save Review' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move to Testing' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move to Testing' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('SKU')).toBeInTheDocument();
     const routeHeading = screen.getByRole('heading', { name: 'Route To Trash' });
     const snapshotHeading = screen.getByText('Intake Snapshot');
@@ -169,8 +166,12 @@ describe('UsedGearPendingReviewRecordPage', () => {
     });
   });
 
-  it('accepts the row into a parking lot status when one is selected on save', async () => {
-    acceptPendingReviewRecordMock.mockResolvedValue(undefined);
+  it('accepts the row into a Parking Lot status from the Workflow Status dropdown', async () => {
+    moveUsedGearWorkflowRecordMock.mockResolvedValue({
+      id: 'rec-pending-1',
+      createdTime: '2026-05-09T00:00:00.000Z',
+      fields: { 'Workflow Status': 'Accepted - Awaiting Arrival' },
+    });
 
     render(
       <UsedGearPendingReviewRecordPage
@@ -181,28 +182,22 @@ describe('UsedGearPendingReviewRecordPage', () => {
     );
 
     await screen.findByText('Review & Qualify');
-    fireEvent.change(screen.getByLabelText('Parking Lot Status'), {
-      target: { value: 'Accepted - Awaiting Arrival' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Review' }));
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Accepted - Awaiting Arrival' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Move anyway' }));
 
     await waitFor(() => {
-      expect(savePendingReviewRecordReviewMock).toHaveBeenCalledWith('rec-pending-1', {
-        qualificationNotes: 'Carry forward note',
-        arrivalDate: '',
-        sku: 'SKU-PENDING-1',
-      });
-      expect(acceptPendingReviewRecordMock).toHaveBeenCalledWith('rec-pending-1', 'Taylor Reviewer', {
-        acceptedStatus: 'Accepted - Awaiting Arrival',
-        qualificationNotes: 'Carry forward note',
-      });
+      expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledWith(
+        'rec-pending-1',
+        expect.objectContaining({ 'Workflow Status': 'Pending Review' }),
+        'Accepted - Awaiting Arrival',
+        expect.objectContaining({
+          'Qualification Notes': 'Carry forward note',
+          'Qualification Complete': true,
+          'Accepted By': 'Taylor Reviewer',
+        }),
+      );
     });
-
-    expect(navigateMock).toHaveBeenCalledWith({
-      pathname: '/parking-lot',
-      search: '?reviewMode=test',
-      hash: '#used-gear-parking-lot',
-    });
+    expect(moveUsedGearWorkflowRecordMock.mock.calls[0]?.[3]).not.toHaveProperty('Processing Signed By');
   });
 
   it('saves the pending-review fields without accepting the row', async () => {
@@ -231,18 +226,14 @@ describe('UsedGearPendingReviewRecordPage', () => {
     });
 
     expect(await screen.findByText('Saved pending-review fields.')).toBeInTheDocument();
-    expect(acceptPendingReviewRecordMock).not.toHaveBeenCalled();
+    expect(moveUsedGearWorkflowRecordMock).not.toHaveBeenCalled();
   });
 
-  it('moves the row straight to testing when the handoff is complete', async () => {
-    acceptPendingReviewRecordMock.mockResolvedValue(undefined);
-    completeProcessingStageMock.mockResolvedValue({
+  it('moves the row straight to Testing from the dropdown, signing off acceptance and processing', async () => {
+    moveUsedGearWorkflowRecordMock.mockResolvedValue({
       id: 'rec-pending-1',
       createdTime: '2026-05-09T00:00:00.000Z',
-      fields: {
-        SKU: 'SKU-LOT2-1',
-        'Workflow Status': 'Testing In Progress',
-      },
+      fields: { SKU: 'SKU-LOT2-1', 'Workflow Status': 'Testing In Progress' },
     });
 
     render(
@@ -256,19 +247,21 @@ describe('UsedGearPendingReviewRecordPage', () => {
     await screen.findByText('Review & Qualify');
     fireEvent.change(screen.getByLabelText('Arrival Date'), { target: { value: '2026-05-12' } });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'SKU-LOT2-1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Testing' }));
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     await waitFor(() => {
-      expect(savePendingReviewRecordReviewMock).toHaveBeenCalledWith('rec-pending-1', {
-        qualificationNotes: 'Carry forward note',
-        arrivalDate: '2026-05-12',
-        sku: 'SKU-LOT2-1',
-      });
-      expect(acceptPendingReviewRecordMock).toHaveBeenCalledWith('rec-pending-1', 'Taylor Reviewer', {
-        acceptedStatus: 'Accepted - Arrived, Awaiting SKU',
-        qualificationNotes: 'Carry forward note',
-      });
-      expect(completeProcessingStageMock).toHaveBeenCalledWith('rec-pending-1', 'Taylor Reviewer');
+      expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledWith(
+        'rec-pending-1',
+        expect.objectContaining({ 'Workflow Status': 'Pending Review' }),
+        'Testing In Progress',
+        expect.objectContaining({
+          'Arrival Date': '2026-05-12',
+          SKU: 'SKU-LOT2-1',
+          'Accepted By': 'Taylor Reviewer',
+          'Processing Signed By': 'Taylor Reviewer',
+        }),
+      );
     });
 
     expect(navigateMock).toHaveBeenCalledWith('/testing/rec-pending-1');

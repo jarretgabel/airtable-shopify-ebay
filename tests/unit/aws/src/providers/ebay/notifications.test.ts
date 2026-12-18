@@ -151,8 +151,8 @@ test('order line items are read from the Fulfillment API with the user token', a
     return undefined;
   }, async (calls) => {
     assert.deepEqual(await getOrderLineItems('12-34'), [
-      { legacyItemId: '111', sku: 'S1' },
-      { legacyItemId: '222', sku: '' },
+      { legacyItemId: '111', sku: 'S1', buyer: { orderRef: '12-34' } },
+      { legacyItemId: '222', sku: '', buyer: { orderRef: '12-34' } },
     ]);
     assert.equal(calls[0].auth, 'Bearer USER-TOKEN');
   });

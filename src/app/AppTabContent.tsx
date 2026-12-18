@@ -18,8 +18,9 @@ const DashboardTab = lazy(async () => ({ default: (await import('@/components/Da
 const IssuesTab = lazy(async () => ({ default: (await import('@/components/IssuesTab')).IssuesTab }));
 const AssistantInsightsTab = lazy(async () => ({ default: (await import('@/components/AssistantInsightsTab')).AssistantInsightsTab }));
 const SeoTab = lazy(async () => ({ default: (await import('@/components/SeoTab')).SeoTab }));
+const MarketingPage = lazy(async () => ({ default: (await import('@/components/marketing/MarketingPage')).MarketingPage }));
 const SalesTab = lazy(async () => ({ default: (await import('@/components/SalesTab')).SalesTab }));
-const PeopleTab = lazy(async () => ({ default: (await import('@/components/PeopleTab')).PeopleTab }));
+const CrmPage = lazy(async () => ({ default: (await import('@/components/crm/CrmPage')).CrmPage }));
 const ImageLab = lazy(async () => ({ default: (await import('@/components/ImageLab')).ImageLab }));
 const WorkflowGuideTab = lazy(async () => ({ default: (await import('@/components/tabs/WorkflowGuideTab')).WorkflowGuideTab }));
 const WorkflowGuideEditorTab = lazy(async () => ({ default: (await import('@/components/tabs/WorkflowGuideEditorTab')).WorkflowGuideEditorTab }));
@@ -42,8 +43,8 @@ const JotformTab = lazy(async () => ({ default: (await import('@/components/tabs
 const MarketTab = lazy(async () => ({ default: (await import('@/components/tabs/MarketTab')).MarketTab }));
 const PhotosFormTab = lazy(async () => ({ default: (await import('@/components/tabs/PhotosFormTab')).PhotosFormTab }));
 const TestingFormTab = lazy(async () => ({ default: (await import('@/components/tabs/TestingFormTab')).TestingFormTab }));
+const IntakeApiTestTab = lazy(async () => ({ default: (await import('@/components/intake-api-test/IntakeApiTestTab')).IntakeApiTestTab }));
 const UsedGearManualIntakePage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearManualIntakePage')).UsedGearManualIntakePage }));
-const UsedGearWorkflowSourceDirectoryPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearWorkflowSourceDirectoryPage')).UsedGearWorkflowSourceDirectoryPage }));
 const UsedGearParkingLotArrivalGroupPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearParkingLotArrivalGroupPage')).UsedGearParkingLotArrivalGroupPage }));
 const UsedGearParkingLotArrivalRecordPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearParkingLotArrivalRecordPage')).UsedGearParkingLotArrivalRecordPage }));
 const UsedGearTrashReviewGroupPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearTrashReviewGroupPage')).UsedGearTrashReviewGroupPage }));
@@ -90,9 +91,11 @@ function getTabLoadingLabel(tab: AppTabContentProps['activeTab']): string {
     case 'parking-lot':
       return 'Parking Lot';
     case 'jotform':
-      return 'JotForm';
+      return 'Quote Requests';
     case 'jotform-audit':
-      return 'JotForm Audit';
+      return 'Raw Form Feed';
+    case 'intake-api-test':
+      return 'intake API test';
     case 'trash-review':
       return 'Trash Review';
     case 'testing-queue':
@@ -160,9 +163,6 @@ export function AppTabContent({
   navigateToInventoryList,
   navigateToInventoryWorkflowView,
   navigateToInventoryPostPublishBucket,
-  navigateToPath,
-  navigateToParkingLotPendingReviewGroup,
-  navigateToManualIntake,
   navigateToCreateIntakeItem,
   navigateToManualIntakeForm,
   navigateToTestingForm,
@@ -363,7 +363,7 @@ export function AppTabContent({
       case 'sales':
         return <SalesTab currentUserRole={currentUserRole} />;
       case 'seo':
-        return <SeoTab site="resolutionav" />;
+        return <MarketingPage />;
       case 'seo-stereobuyers':
         return <SeoTab site="stereobuyers" />;
       case 'assistant-insights':
@@ -371,7 +371,7 @@ export function AppTabContent({
       case 'issues':
         return <IssuesTab />;
       case 'people':
-        return <PeopleTab currentUserRole={currentUserRole} />;
+        return <CrmPage currentUserRole={currentUserRole} currentUserName={currentUserName} />;
       case 'dashboard': {
         const dashboardViewModel = buildDashboardTabViewModel({
           atLoading,
@@ -467,7 +467,7 @@ export function AppTabContent({
               })}
               currentUserRole={currentUserRole}
               currentUserName={currentUserName}
-              onAddNewRecord={() => navigateToManualIntake()}
+              onAddNewRecord={() => navigateToCreateIntakeItem()}
               onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
               onOpenTestingForm={(recordId) => navigateToTestingForm(recordId)}
               onOpenPhotosForm={(recordId) => navigateToPhotosForm(recordId)}
@@ -574,31 +574,15 @@ export function AppTabContent({
             <UsedGearManualIntakePage
               recordId={deferredRouteState.manualIntakeRecordId}
               eyebrow="Manual Intake"
-              onBackToDirectory={() => navigateToManualIntake()}
-              backToDirectoryLabel="Back to Manual Intake"
+              onBackToDirectory={() => navigateToTab('parking-lot')}
+              backToDirectoryLabel="Back to Parking Lot"
               onOpenListingDetail={(recordId) => navigateToListingsRecord(recordId)}
             />
           );
         }
-        return (
-          <UsedGearWorkflowSourceDirectoryPage
-            title="Manual Intake"
-            workflowSource="Manual Entry"
-            onOpenRecord={(recordId) => navigateToManualIntakeForm(recordId)}
-            onOpenGroup={(groupId, routeKind) => {
-              if (routeKind === 'arrival-stage') {
-                navigateToPath(`/parking-lot/arrival/group/${encodeURIComponent(groupId)}`);
-                return;
-              }
-
-              navigateToParkingLotPendingReviewGroup(groupId);
-            }}
-            createActionLabel="Create Intake Item"
-            onCreateAction={() => navigateToCreateIntakeItem()}
-          />
-        );
+        return <ParkingLotTab currentUserName={currentUserName} />;
       case 'create-intake-item':
-        return <UsedGearManualIntakePage onCreateSuccess={() => navigateToManualIntake()} />;
+        return <UsedGearManualIntakePage onCreateSuccess={() => navigateToTab('parking-lot')} />;
       case 'testing':
         if (!deferredRouteState.testingRecordId) {
           return (
@@ -633,7 +617,6 @@ export function AppTabContent({
         if (deferredRouteState.parkingLotArrivalGroupId) {
           return (
             <UsedGearParkingLotArrivalGroupPage
-              currentUserName={currentUserName}
               groupId={deferredRouteState.parkingLotArrivalGroupId}
               onBackToParkingLot={() => navigateToTab('parking-lot')}
               onOpenTrashReview={() => navigateToTab('trash-review')}
@@ -644,7 +627,6 @@ export function AppTabContent({
         if (deferredRouteState.parkingLotArrivalRecordId) {
           return (
             <UsedGearParkingLotArrivalRecordPage
-              currentUserName={currentUserName}
               recordId={deferredRouteState.parkingLotArrivalRecordId}
               onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
             />
@@ -673,6 +655,8 @@ export function AppTabContent({
         return (
           <ParkingLotTab
             currentUserName={currentUserName}
+            onCreateIntakeItem={accessiblePages.includes('create-intake-item') ? () => navigateToCreateIntakeItem() : undefined}
+            onOpenFormFeed={accessiblePages.includes('jotform-audit') ? () => navigateToTab('jotform-audit') : undefined}
           />
         );
       case 'jotform':
@@ -680,33 +664,17 @@ export function AppTabContent({
           return (
             <UsedGearManualIntakePage
               recordId={deferredRouteState.jotformDirectoryRecordId}
-              eyebrow="JotForm"
-              onBackToDirectory={() => navigateToTab('jotform')}
-              backToDirectoryLabel="Back to JotForm"
+              eyebrow="Quote Request"
+              onBackToDirectory={() => navigateToTab('parking-lot')}
+              backToDirectoryLabel="Back to Parking Lot"
               onOpenListingDetail={(recordId) => navigateToListingsRecord(recordId)}
             />
           );
         }
-        return (
-          <UsedGearWorkflowSourceDirectoryPage
-            title="JotForm"
-            workflowSource="JotForm"
-            onOpenRecord={(recordId) => navigateToPath(`/jotform/${encodeURIComponent(recordId)}`)}
-            onOpenGroup={(groupId, routeKind) => {
-              if (routeKind === 'arrival-stage') {
-                navigateToPath(`/parking-lot/arrival/group/${encodeURIComponent(groupId)}`);
-                return;
-              }
-
-              navigateToParkingLotPendingReviewGroup(groupId);
-            }}
-            secondaryActionLabel="JotForm Feed"
-            onSecondaryAction={() => navigateToTab('jotform-audit')}
-          />
-        );
+        return <ParkingLotTab currentUserName={currentUserName} />;
       case 'jotform-audit':
         if (!runtimeFeatures.jotform.available && runtimeFeatures.jotform.message) {
-          return <FeatureUnavailableTab title="JotForm Audit unavailable" message={runtimeFeatures.jotform.message} />;
+          return <FeatureUnavailableTab title="Raw Form Feed unavailable" message={runtimeFeatures.jotform.message} />;
         }
         return <JotformTab viewModel={buildJotformTabViewModel({
           jfSubmissions,
@@ -718,6 +686,8 @@ export function AppTabContent({
           jfFreshCount,
           jfClearFresh,
         })} />;
+      case 'intake-api-test':
+        return <IntakeApiTestTab />;
       case 'trash-review':
         if (deferredRouteState.trashReviewGroupId) {
           return (

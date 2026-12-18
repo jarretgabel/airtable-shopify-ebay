@@ -75,6 +75,14 @@ export function applyThemeToDocument(theme: AppTheme): void {
   document.documentElement.setAttribute('data-theme', theme);
 }
 
+/**
+ * Applies the last theme used on this device before anyone signs in, so the login,
+ * reset and error screens keep the user's setting. Falls back to the OS preference.
+ */
+export function applyDeviceThemeToDocument(): void {
+  applyThemeToDocument(resolveTheme(loadThemePreference()));
+}
+
 export function getSystemTheme(): AppTheme {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark';
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';

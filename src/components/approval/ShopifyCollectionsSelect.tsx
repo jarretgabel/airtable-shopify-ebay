@@ -263,7 +263,7 @@ export function ShopifyCollectionsSelect({
           </button>
         )}
       </span>
-      {suggestError && <span role="alert" className="text-xs text-rose-400">{suggestError}</span>}
+      {suggestError && <span role="alert" className="text-xs text-[var(--chip-danger-ink)]">{suggestError}</span>}
 
       <div>
         <p className="m-0 mb-2 text-xs text-[var(--muted)]">
@@ -386,7 +386,7 @@ export function ShopifyCollectionsSelect({
           aria-multiselectable="true"
         >
           {isLoading && <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">Loading Shopify collections...</p>}
-          {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-rose-300">{error}</p>}
+          {!isLoading && error && <p className="m-0 px-2 py-2 text-sm text-[var(--chip-danger-ink)]">{error}</p>}
           {!isLoading && !error && options.length === 0 && (
             <p className="m-0 px-2 py-2 text-sm text-[var(--muted)]">No Shopify collections matched that search.</p>
           )}

@@ -7,9 +7,11 @@ import { getRuntimeHealthReport } from './config/runtimeHealth.ts'
 import { loadRuntimeConfig } from './config/runtimeConfig.ts'
 import '@fontsource-variable/inter'
 import './index.css'
+import { applyDeviceThemeToDocument } from './services/themePreference.ts'
 import { installChunkReloadHandlers, isChunkLoadError, reloadForChunkError } from './utils/chunkReload.ts'
 
 installChunkReloadHandlers();
+applyDeviceThemeToDocument();
 
 interface AppBootstrapErrorState {
   title: string;

@@ -25,6 +25,9 @@ import {
 } from '@/services/manualIntakeForm';
 import { USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES } from '@/services/usedGearWorkflowListingVisibility';
 import { buildJotFormSubmissionUrl } from '@/services/jotform';
+import { MANUAL_INTAKE_ACCEPTED_STATUS } from '@/services/manualIntakeAcceptance';
+import { getCurrentUser } from '@/stores/auth/authContextHelpers';
+import { useAuthStore } from '@/stores/auth/authStore';
 
 type ManualIntakeOptionSets = Record<ManualIntakeFormOptionFieldName, string[]>;
 type FieldValueMap = Record<string, string | File[]>;
@@ -41,6 +44,16 @@ function validateSingleForm(values: ManualIntakeFormValues): string | null {
   if (!values.model.trim()) return 'Model is required.';
   if (!values.componentType.trim()) return 'Component Type is required.';
   return null;
+}
+
+/** Fields that only apply while a SKU can still accept the item. */
+const SKU_ACCEPTANCE_FIELDS = new Set<keyof ManualIntakeFormValues>(['sku', 'arrivalDate']);
+
+function validateSkuFields(arrivalDate: string, skus: string[]): string | null {
+  const entered = skus.map((sku) => sku.trim()).filter(Boolean);
+  if (entered.length > 0 && !arrivalDate.trim()) return 'Arrival Date is required when a SKU is entered.';
+  const duplicate = entered.find((sku, index) => entered.indexOf(sku) !== index);
+  return duplicate ? `SKU ${duplicate} is used on more than one item.` : null;
 }
 
 function validateGroupedSharedForm(values: ManualIntakeSharedFormValues): string | null {
@@ -134,7 +147,7 @@ function renderField(
     return (
       <>
         <input
-          className={`${FIELD_CLASS} file:mr-4 file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:brightness-110`}
+          className={`${FIELD_CLASS} file:mr-4 file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-[var(--accent-ink)] hover:file:brightness-110`}
           type="file"
           accept="image/*"
           multiple
@@ -238,6 +251,8 @@ export function AirtableEmbeddedForm({
   const [workflowSource, setWorkflowSource] = useState('');
   const [workflowStatus, setWorkflowStatus] = useState<ManualIntakeFormLoadResult['workflowStatus']>('');
   const [jotFormSubmissionId, setJotFormSubmissionId] = useState('');
+  const [canAcceptWithSku, setCanAcceptWithSku] = useState(true);
+  const userName = useAuthStore((state) => getCurrentUser(state.users, state.currentUserId)?.name ?? '');
   const [optionSets, setOptionSets] = useState<ManualIntakeOptionSets | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
   const [loadingOptions, setLoadingOptions] = useState(true);
@@ -260,6 +275,7 @@ export function AirtableEmbeddedForm({
         workflowSource: '',
         workflowStatus: '',
         jotFormSubmissionId: '',
+        canAcceptWithSku: true,
         values: createManualIntakeFormDefaults(),
       });
 
@@ -277,6 +293,7 @@ export function AirtableEmbeddedForm({
           setWorkflowSource(nextFormValues.workflowSource ?? '');
           setWorkflowStatus(nextFormValues.workflowStatus ?? '');
           setJotFormSubmissionId(nextFormValues.jotFormSubmissionId ?? '');
+          setCanAcceptWithSku(nextFormValues.canAcceptWithSku);
           setSubmitError(null);
           setSubmitSuccess(null);
 
@@ -400,7 +417,8 @@ export function AirtableEmbeddedForm({
     clearSubmissionState();
 
     if (recordId) {
-      const validationError = validateSingleForm(editFormValues);
+      const validationError = validateSingleForm(editFormValues)
+        ?? (canAcceptWithSku ? validateSkuFields(editFormValues.arrivalDate, [editFormValues.sku]) : null);
       if (validationError) {
         setSubmitError(validationError);
         return;
@@ -408,12 +426,18 @@ export function AirtableEmbeddedForm({
 
       setSubmitting(true);
       try {
-        const result = await submitManualIntakeForm(editFormValues, recordId, { recordSource });
+        const result = await submitManualIntakeForm(editFormValues, recordId, { recordSource, userName });
         if (result.action === 'updated') {
           const nextValues = { ...editFormValues, imageFiles: [] };
           setEditFormValues(nextValues);
           setInitialEditFormValues(nextValues);
-          setSubmitSuccess(`Manual Intake fields updated for record ${result.recordId}.`);
+          if (result.movedToTesting) {
+            setCanAcceptWithSku(false);
+            setWorkflowStatus(MANUAL_INTAKE_ACCEPTED_STATUS);
+          }
+          setSubmitSuccess(result.movedToTesting
+            ? `Saved with SKU ${editFormValues.sku.trim()} and moved to Testing.`
+            : `Manual Intake fields updated for record ${result.recordId}.`);
         }
       } catch (error) {
         setSubmitError(error instanceof Error ? error.message : 'Unable to submit the Manual Intake form.');
@@ -424,7 +448,8 @@ export function AirtableEmbeddedForm({
       return;
     }
 
-    const sharedValidationError = validateGroupedSharedForm(sharedValues);
+    const sharedValidationError = validateGroupedSharedForm(sharedValues)
+      ?? validateSkuFields(sharedValues.arrivalDate, itemValues.map((item) => item.sku));
     const itemValidationErrors = itemValues.map((item, itemIndex) => validateGroupedItemForm(item, itemIndex) ?? '');
     const hasItemErrors = itemValidationErrors.some((value) => Boolean(value));
 
@@ -443,17 +468,20 @@ export function AirtableEmbeddedForm({
     setSubmitting(true);
     try {
       const createdRecordIds: string[] = [];
+      let movedToTestingCount = 0;
 
       for (const itemValue of itemValues) {
-        const result = await submitManualIntakeForm(mergeManualIntakeFormValues(sharedValues, itemValue));
+        const result = await submitManualIntakeForm(mergeManualIntakeFormValues(sharedValues, itemValue), null, { userName });
         createdRecordIds.push(result.recordId);
+        if (result.movedToTesting) movedToTestingCount += 1;
       }
 
-      setSubmitSuccess(
-        createdRecordIds.length === 1
-          ? `Submission saved. Record ID: ${createdRecordIds[0]}.`
-          : `Grouped intake saved. ${createdRecordIds.length} records created.`,
-      );
+      const parkedCount = createdRecordIds.length - movedToTestingCount;
+      setSubmitSuccess([
+        createdRecordIds.length === 1 ? 'Item saved.' : `${createdRecordIds.length} items saved.`,
+        movedToTestingCount > 0 ? `${movedToTestingCount} sent to Testing.` : '',
+        parkedCount > 0 ? `${parkedCount} waiting in Parking Lot.` : '',
+      ].filter(Boolean).join(' '));
       resetGroupedFormValues();
       onCreateSuccess?.(createdRecordIds);
     } catch (error) {
@@ -472,7 +500,7 @@ export function AirtableEmbeddedForm({
     && workflowStatus
     && USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES.has(workflowStatus),
   );
-  const editFieldGroups = groupFields(manualIntakeFormFields);
+  const editFieldGroups = groupFields(canAcceptWithSku ? manualIntakeFormFields : manualIntakeFormFields.filter((field) => !SKU_ACCEPTANCE_FIELDS.has(field.name)));
   const sharedFieldGroups = groupFields(manualIntakeSharedFormFields);
   const itemFieldGroups = groupFields(manualIntakeItemFormFields);
   const editFieldValues = editFormValues as unknown as FieldValueMap;
@@ -495,7 +523,7 @@ export function AirtableEmbeddedForm({
       ) : null}
 
       {submitSuccess ? (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-[var(--chip-success-ink)]">
           {submitSuccess}
         </div>
       ) : null}
@@ -638,7 +666,7 @@ export function AirtableEmbeddedForm({
                     </div>
 
                     {groupedItemErrors[itemIndex] ? (
-                      <div className="mt-4 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+                      <div className="mt-4 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-[var(--chip-danger-ink)]">
                         {groupedItemErrors[itemIndex]}
                       </div>
                     ) : null}
@@ -723,7 +751,7 @@ export function AirtableEmbeddedForm({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               disabled={submitting}
             >
               {submitting ? (isEditMode ? 'Saving...' : 'Creating...') : (isEditMode ? 'Save Intake' : 'Create Intake')}

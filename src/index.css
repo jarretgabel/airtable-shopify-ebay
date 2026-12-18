@@ -2,34 +2,43 @@
 
 @theme {
 	--font-sans: "Inter Variable", "Inter", -apple-system, "Segoe UI", sans-serif;
+	/* Signal Path display face. Loaded from Google Fonts in index.html for now; bundle it (@fontsource/instrument-serif) if Jarret approves the package. */
+	--font-display: "Instrument Serif", "Iowan Old Style", Charter, Georgia, serif;
+	/* Signal Path: the old blue/sky/cyan accents across the app now resolve to the brass scale (one place to undo). */
+	--color-blue-50: #fbf6ef; --color-blue-100: #f5e8d8; --color-blue-200: #ecd3b6; --color-blue-300: #e2b98a; --color-blue-400: #d6a574; --color-blue-500: #c89464; --color-blue-600: #b07a4a; --color-blue-700: #8f5f37; --color-blue-800: #6e4729; --color-blue-900: #52341f; --color-blue-950: #2e1d11;
+	--color-sky-50: #fbf6ef; --color-sky-100: #f5e8d8; --color-sky-200: #ecd3b6; --color-sky-300: #e2b98a; --color-sky-400: #d6a574; --color-sky-500: #c89464; --color-sky-600: #b07a4a; --color-sky-700: #8f5f37; --color-sky-800: #6e4729; --color-sky-900: #52341f; --color-sky-950: #2e1d11;
+	--color-cyan-50: #fbf6ef; --color-cyan-100: #f5e8d8; --color-cyan-200: #ecd3b6; --color-cyan-300: #e2b98a; --color-cyan-400: #d6a574; --color-cyan-500: #c89464; --color-cyan-600: #b07a4a; --color-cyan-700: #8f5f37; --color-cyan-800: #6e4729; --color-cyan-900: #52341f; --color-cyan-950: #2e1d11;
 }
 
 @layer base {
 	:root {
-		--sidebar-bg: #060d18;
-		--sidebar-line: rgba(148, 170, 200, 0.14);
-		--sidebar-ink: #a9b8cc;
-		--sidebar-muted: #6f82a0;
-		--sidebar-active-ink: #ffffff;
-		--sidebar-active-bg: rgba(77, 163, 255, 0.18);
-		--sidebar-hover-bg: rgba(255, 255, 255, 0.06);
-		--bg: #02060d;
-		--ink: #f5f9ff;
-		--muted: #c0cee0;
-		--panel: #0b1726;
-		--line: #314760;
-		--accent: #4da3ff;
-		--header-surface: rgba(3, 8, 15, 0.92);
-		--panel-soft: rgba(7, 14, 23, 0.82);
-		--accent-soft-bg: rgba(77, 163, 255, 0.2);
-		--accent-soft-ink: #d7ebff;
-		--skeleton-soft: rgba(220, 233, 250, 0.14);
-		--skeleton-strong: rgba(220, 233, 250, 0.22);
-		--surface-veil: rgba(3, 8, 15, 0.78);
-		--surface-veil-soft: rgba(3, 8, 15, 0.56);
-		--info-bg: rgba(77, 163, 255, 0.16);
-		--info-border: rgba(77, 163, 255, 0.4);
-		--info-ink: #d7ebff;
+		--sidebar-bg: #100b08;
+		--sidebar-line: rgba(255, 236, 210, 0.09);
+		--sidebar-ink: #f1e7da;
+		--sidebar-muted: #cdbba6;
+		--sidebar-active-ink: #f6ece0;
+		--sidebar-active-bg: rgba(200, 148, 100, 0.17);
+		--sidebar-hover-bg: rgba(255, 236, 210, 0.06);
+		--sidebar-icon: #dcaa76;
+		--bg: #17110c;
+		--ink: #f3e9dc;
+		--muted: #b9a998;
+		--panel: #211812;
+		--line: #3b2d22;
+		--accent: #c89464;
+		--heading-ink: #ffffff;
+		--accent-ink: #1a120b;
+		--header-surface: rgba(23, 17, 12, 0.92);
+		--panel-soft: rgba(36, 26, 18, 0.82);
+		--accent-soft-bg: rgba(200, 148, 100, 0.18);
+		--accent-soft-ink: #f1dcc2;
+		--skeleton-soft: rgba(243, 233, 220, 0.10);
+		--skeleton-strong: rgba(243, 233, 220, 0.17);
+		--surface-veil: rgba(23, 17, 12, 0.78);
+		--surface-veil-soft: rgba(23, 17, 12, 0.56);
+		--info-bg: rgba(200, 148, 100, 0.14);
+		--info-border: rgba(200, 148, 100, 0.40);
+		--info-ink: #f1dcc2;
 		--required-badge-border: rgba(251, 113, 133, 0.45);
 		--required-badge-bg: rgba(244, 63, 94, 0.15);
 		--required-badge-ink: #fecdd3;
@@ -39,48 +48,51 @@
 		--chip-success-bg: rgba(16, 185, 129, 0.2);
 		--chip-success-border: rgba(52, 211, 153, 0.45);
 		--chip-success-ink: #a7f3d0;
-		--chip-info-bg: rgba(14, 165, 233, 0.2);
-		--chip-info-border: rgba(56, 189, 248, 0.45);
-		--chip-info-ink: #bae6fd;
+		--chip-info-bg: rgba(200, 148, 100, 0.16);
+		--chip-info-border: rgba(226, 185, 138, 0.45);
+		--chip-info-ink: #f1dcc2;
 		--chip-warning-bg: rgba(245, 158, 11, 0.18);
 		--chip-warning-border: rgba(251, 191, 36, 0.45);
 		--chip-warning-ink: #fde68a;
 		--chip-danger-bg: rgba(244, 63, 94, 0.18);
 		--chip-danger-border: rgba(251, 113, 133, 0.45);
 		--chip-danger-ink: #fecdd3;
-		--chip-neutral-bg: rgba(148, 163, 184, 0.14);
-		--chip-neutral-border: rgba(203, 213, 225, 0.3);
-		--chip-neutral-ink: #e2e8f0;
-		--elevation-lg: 0 18px 36px rgba(0, 0, 0, 0.42);
+		--chip-neutral-bg: rgba(243, 233, 220, 0.08);
+		--chip-neutral-border: rgba(243, 233, 220, 0.22);
+		--chip-neutral-ink: #e9ddcf;
+		--elevation-lg: 0 18px 40px rgba(0, 0, 0, 0.45);
 		--error-bg: #3b181d;
 		--error-text: #ffd6d0;
 	}
 
 	:root[data-theme='light'] {
-		--sidebar-bg: #0a1220;
-		--sidebar-line: rgba(148, 170, 200, 0.14);
-		--sidebar-ink: #a9b8cc;
-		--sidebar-muted: #6f82a0;
-		--sidebar-active-ink: #ffffff;
-		--sidebar-active-bg: rgba(77, 163, 255, 0.2);
-		--sidebar-hover-bg: rgba(255, 255, 255, 0.07);
-		--bg: #f3f6fa;
-		--ink: #15253a;
-		--muted: #4b6078;
-		--panel: #ffffff;
-		--line: #cfdae8;
-		--accent: #005ecb;
-		--header-surface: rgba(255, 255, 255, 0.92);
-		--panel-soft: #e6edf6;
-		--accent-soft-bg: rgba(0, 94, 203, 0.14);
-		--accent-soft-ink: #08418b;
-		--skeleton-soft: rgba(8, 56, 120, 0.1);
-		--skeleton-strong: rgba(8, 56, 120, 0.16);
-		--surface-veil: rgba(255, 255, 255, 0.85);
-		--surface-veil-soft: rgba(255, 255, 255, 0.7);
-		--info-bg: rgba(0, 94, 203, 0.12);
-		--info-border: rgba(0, 94, 203, 0.3);
-		--info-ink: #0b4f9f;
+		--sidebar-bg: #17110c;
+		--sidebar-line: rgba(255, 236, 210, 0.09);
+		--sidebar-ink: #f1e7da;
+		--sidebar-muted: #cdbba6;
+		--sidebar-active-ink: #f6ece0;
+		--sidebar-active-bg: rgba(200, 148, 100, 0.2);
+		--sidebar-hover-bg: rgba(255, 236, 210, 0.07);
+		--sidebar-icon: #dcaa76;
+		--bg: #f6f2ec;
+		--ink: #1f1a15;
+		--muted: #6b5f53;
+		--panel: #fffdfa;
+		--line: #e3dacd;
+		--accent: #9a5f2e;
+		--heading-ink: #15110d;
+		--accent-ink: #ffffff;
+		--header-surface: rgba(255, 253, 250, 0.92);
+		--panel-soft: #f1ebe2;
+		--accent-soft-bg: rgba(154, 95, 46, 0.12);
+		--accent-soft-ink: #6e3f19;
+		--skeleton-soft: rgba(90, 60, 30, 0.08);
+		--skeleton-strong: rgba(90, 60, 30, 0.14);
+		--surface-veil: rgba(255, 253, 250, 0.85);
+		--surface-veil-soft: rgba(255, 253, 250, 0.7);
+		--info-bg: rgba(154, 95, 46, 0.10);
+		--info-border: rgba(154, 95, 46, 0.30);
+		--info-ink: #6e3f19;
 		--required-badge-border: rgba(225, 29, 72, 0.6);
 		--required-badge-bg: rgba(251, 113, 133, 0.22);
 		--required-badge-ink: #9f1239;
@@ -90,19 +102,19 @@
 		--chip-success-bg: #d1fae5;
 		--chip-success-border: #34d399;
 		--chip-success-ink: #065f46;
-		--chip-info-bg: #dbeafe;
-		--chip-info-border: #60a5fa;
-		--chip-info-ink: #1e3a8a;
+		--chip-info-bg: #f5e8d8;
+		--chip-info-border: #d9b48b;
+		--chip-info-ink: #6e3f19;
 		--chip-warning-bg: #fef3c7;
 		--chip-warning-border: #f59e0b;
 		--chip-warning-ink: #92400e;
 		--chip-danger-bg: #fee2e2;
 		--chip-danger-border: #fb7185;
 		--chip-danger-ink: #9f1239;
-		--chip-neutral-bg: #e2e8f0;
-		--chip-neutral-border: #94a3b8;
-		--chip-neutral-ink: #334155;
-		--elevation-lg: 0 14px 30px rgba(17, 33, 52, 0.12);
+		--chip-neutral-bg: #efe9e1;
+		--chip-neutral-border: #cfc4b6;
+		--chip-neutral-ink: #3d342c;
+		--elevation-lg: 0 14px 30px rgba(60, 40, 20, 0.12);
 		--error-bg: #fdeaea;
 		--error-text: #7d1f1f;
 	}
@@ -118,8 +130,8 @@
 	body {
 		font-family: var(--font-sans);
 		overflow-x: hidden;
-		background: radial-gradient(circle at 85% -15%, rgba(78, 143, 228, 0.1), transparent 40%),
-		            linear-gradient(180deg, #050a13, #040811 100%);
+		background: radial-gradient(1100px 520px at 70% -12%, rgba(200, 148, 100, 0.10), transparent 60%),
+		            linear-gradient(180deg, #1a130d, #140f0b 100%);
 		background-attachment: fixed;
 		color: var(--ink);
 		line-height: 1.5;
@@ -151,6 +163,13 @@
 		letter-spacing: -0.015em;
 	}
 
+	/* Signal Path: page titles use the serif display face. */
+	.font-display {
+		font-family: var(--font-display);
+		font-weight: 400;
+		letter-spacing: -0.005em;
+	}
+
 	table {
 		font-variant-numeric: tabular-nums;
 	}
@@ -171,7 +190,7 @@
 	}
 
 	:root[data-theme='light'] body {
-		background: linear-gradient(180deg, #f6f8fc, #eff3f9 100%);
+		background: linear-gradient(180deg, #f8f4ee, #f3eee6 100%);
 	}
 
 	* {
@@ -228,4 +247,26 @@
 .boot-loader {
   opacity: 0;
   animation: boot-loader-in 200ms ease 500ms forwards;
+}
+
+/* Signal Path (Keith, 2026-12-15): table column headings and section headings are bright white and bold
+   (darkest ink in light mode). Unlayered on purpose so it wins over per-component text colors.
+   A heading that needs its own color (e.g. read vs unread notifications) opts out with data-own-color. */
+thead th,
+thead th *,
+[role='columnheader'],
+[role='columnheader'] * {
+  color: var(--heading-ink);
+  font-weight: 700;
+}
+
+main section h2:not(.font-display):not([data-own-color]),
+main section h3:not([data-own-color]),
+main section h4:not([data-own-color]) {
+  color: var(--heading-ink);
+  font-weight: 700;
+}
+
+main section h2.font-display {
+  color: var(--heading-ink);
 }

@@ -11,6 +11,7 @@ import {
   getInventoryDirectorySku,
   getInventoryDirectoryStatus,
 } from '@/services/inventoryDirectory';
+import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
 
 interface InventoryDirectoryListSectionProps {
   records: AirtableRecord[];
@@ -70,19 +71,6 @@ function formatIntakeDate(record: AirtableRecord): string {
   return 'Unknown';
 }
 
-function renderWorkflowSource(value: unknown) {
-  const sourceLabel = displayInventoryValue(value);
-  if (!sourceLabel) {
-    return <span className="text-xs text-[var(--muted)]/60">-</span>;
-  }
-
-  return (
-    <span className="inline-flex rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
-      {sourceLabel}
-    </span>
-  );
-}
-
 export function InventoryDirectoryListSection({
   records,
   totalCount,
@@ -112,7 +100,6 @@ export function InventoryDirectoryListSection({
   getItemLabel = (record) => getInventoryDirectoryItemLabel(record.fields),
 }: InventoryDirectoryListSectionProps) {
   const [page, setPage] = useState(1);
-
   useEffect(() => {
     setPage(1);
   }, [records]);
@@ -148,7 +135,7 @@ export function InventoryDirectoryListSection({
       key: 'source',
       label: 'Source',
       width: '9rem',
-      renderCell: (record) => renderWorkflowSource(record.fields['Workflow Source']),
+      renderCell: (record) => <WorkflowSourceBadge value={record.fields['Workflow Source']} />,
     },
     {
       key: 'status',

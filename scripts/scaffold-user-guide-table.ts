@@ -23,7 +23,6 @@ const STARTER_FIELD_NAMES = ['Notes', 'Assignee', 'Status', 'Attachments', 'Atta
 const ROLE_OPTIONS = [
   { name: 'admin', color: 'redLight1' },
   { name: 'owner', color: 'orangeLight1' },
-  { name: 'processor', color: 'yellowLight2' },
   { name: 'tester', color: 'blueLight2' },
   { name: 'photographer', color: 'cyanLight2' },
   { name: 'developer', color: 'greenLight2' },

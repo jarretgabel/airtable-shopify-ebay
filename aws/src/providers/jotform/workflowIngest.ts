@@ -6,9 +6,10 @@ import {
 } from '../../store/index.js';
 import { archiveWorkflowImages } from '../media/workflowImageArchive.js';
 import { getSubmission, type JotFormSubmission } from './client.js';
-import { mapJotFormSubmissionToWorkflowItems } from './workflowIngestMapper.js';
+import { mapJotFormSubmissionToWorkflowItems, type NormalizedJotFormWorkflowItem } from './workflowIngestMapper.js';
 import { buildUsedGearItemTitle } from '../../shared/contracts/usedGearItemTitle.js';
 import { normalizeProductImageFilename } from '../../shared/imageNaming.js';
+import { HttpError } from '../../shared/errors.js';
 import { logError } from '../../shared/logging.js';
 import { isEbayHostedImageCache, type EbayHostedImageCache } from '../../shared/contracts/ebayImages.js';
 
@@ -211,27 +212,27 @@ async function findExistingSubmissionRecord(
   return records.find((record) => readStringField(record, 'JotForm Submission ID') === submissionId) ?? null;
 }
 
-export function createIngestJotFormSubmissionWorkflow(dependencies: WorkflowIngestDependencies = {}) {
-  const fetchSubmission = dependencies.getSubmission ?? getSubmission;
+// Shared save path for every intake source (JotForm webhook, intake API): creates new rows,
+// refreshes rows still in Pending Review, and skips rows that have moved on.
+export interface SaveWorkflowIntakeOptions {
+  // Public intake never updates rows: IDs are server-generated, so skip the lookup entirely.
+  createOnly?: boolean;
+}
+
+export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDependencies = {}) {
   const listRecords = dependencies.getConfiguredRecords ?? getConfiguredRecords;
   const createRecord = dependencies.createConfiguredRecord ?? createConfiguredRecord;
   const updateRecord = dependencies.updateConfiguredRecord ?? updateConfiguredRecord;
   const archiveImages = dependencies.archiveIntakeImagesForRecord ?? archiveIntakeImagesForRecord;
 
-  return async function ingestJotFormSubmissionWorkflow(
-    formId: string,
-    submissionId: string,
-  ): Promise<JotFormWorkflowIngestResult> {
-    const submission = await fetchSubmission(submissionId);
-    const effectiveSubmission = submission.form_id === formId
-      ? submission
-      : ({ ...submission, form_id: formId } satisfies JotFormSubmission);
-
-    const items = mapJotFormSubmissionToWorkflowItems(effectiveSubmission);
+  return async function saveWorkflowIntakeItems(
+    items: NormalizedJotFormWorkflowItem[],
+    options: SaveWorkflowIntakeOptions = {},
+  ): Promise<JotFormWorkflowIngestItemResult[]> {
     const results: JotFormWorkflowIngestItemResult[] = [];
 
     for (const item of items) {
-      const existingRecord = await findExistingSubmissionRecord(item.submissionId, listRecords);
+      const existingRecord = options.createOnly ? null : await findExistingSubmissionRecord(item.submissionId, listRecords);
 
       if (!existingRecord) {
         const createdRecord = await createRecord('used-gear-workflow', item.airtableFields, { typecast: true });
@@ -289,10 +290,54 @@ export function createIngestJotFormSubmissionWorkflow(dependencies: WorkflowInge
       });
     }
 
+    return results;
+  };
+}
+
+export function createIngestJotFormSubmissionWorkflow(dependencies: WorkflowIngestDependencies = {}) {
+  const fetchSubmission = dependencies.getSubmission ?? getSubmission;
+  const saveItems = createSaveWorkflowIntakeItems(dependencies);
+
+  return async function ingestJotFormSubmissionWorkflow(
+    formId: string,
+    submissionId: string,
+  ): Promise<JotFormWorkflowIngestResult> {
+    const submission = await fetchSubmission(submissionId);
+    const effectiveSubmission = submission.form_id === formId
+      ? submission
+      : ({ ...submission, form_id: formId } satisfies JotFormSubmission);
+
+    const items = mapJotFormSubmissionToWorkflowItems(effectiveSubmission);
+
     return {
       formId,
       submissionId,
-      items: results,
+      items: await saveItems(items),
+    };
+  };
+}
+
+// Intake API: the submission is built from posted JotForm field values instead of fetched from JotForm.
+export function createIngestJotFormFieldsSubmission(dependencies: WorkflowIngestDependencies = {}) {
+  const saveItems = createSaveWorkflowIntakeItems(dependencies);
+
+  return async function ingestJotFormFieldsSubmission(
+    submission: JotFormSubmission,
+    options: SaveWorkflowIntakeOptions = {},
+  ): Promise<JotFormWorkflowIngestResult> {
+    const items = mapJotFormSubmissionToWorkflowItems(submission);
+    if (items.length === 0) {
+      throw new HttpError(400, 'At least one item needs a brand or model.', {
+        service: 'intake',
+        code: 'INTAKE_NO_ITEMS',
+        retryable: false,
+      });
+    }
+
+    return {
+      formId: submission.form_id,
+      submissionId: submission.id,
+      items: await saveItems(items, options),
     };
   };
 }

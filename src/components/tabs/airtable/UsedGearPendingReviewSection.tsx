@@ -14,6 +14,7 @@ import {
 } from '@/services/usedGearQueue';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import type { AirtableRecord } from '@/types/airtable';
+import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
 
 export interface UsedGearPendingReviewSectionProps {
   currentUserName: string;
@@ -83,19 +84,6 @@ function formatIntakeDate(record: AirtableRecord): string {
   }
 
   return 'Unknown';
-}
-
-function renderWorkflowSource(value: unknown) {
-  const sourceLabel = displayInventoryValue(value);
-  if (!sourceLabel) {
-    return <span className="text-xs text-[var(--muted)]/60">-</span>;
-  }
-
-  return (
-    <span className="inline-flex rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
-      {sourceLabel}
-    </span>
-  );
 }
 
 export function UsedGearPendingReviewSection({
@@ -254,7 +242,7 @@ export function UsedGearPendingReviewSection({
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           {error}
         </div>
       ) : null}
@@ -318,7 +306,7 @@ export function UsedGearPendingReviewSection({
               key: 'source',
               label: 'Source',
               width: '9rem',
-              renderCell: (record) => renderWorkflowSource(record.fields['Workflow Source']),
+              renderCell: (record) => <WorkflowSourceBadge value={record.fields['Workflow Source']} />,
             },
             {
               key: 'intake',
@@ -379,7 +367,7 @@ export function UsedGearPendingReviewSection({
               )}
               renderGroupCell={(group) => {
                 if (group.items.length === 1) {
-                  return <span className="text-xs text-[var(--muted)]/45">-</span>;
+                  return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
                 return (
@@ -391,7 +379,7 @@ export function UsedGearPendingReviewSection({
               groupActionColumnLabel="Batch"
               renderGroupActionCell={(group) => {
                 if (group.items.length === 1 || !onOpenGroupReview) {
-                  return <span className="text-xs text-[var(--muted)]/45">-</span>;
+                  return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
                 return (

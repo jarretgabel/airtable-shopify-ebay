@@ -11,6 +11,7 @@ import { ListingApprovalSelectedRecordView } from '@/components/approval/Listing
 import { NotReadyForStageSurface } from '@/components/app/NotReadyForStageSurface';
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { ListingApprovalWorkflowSummary, type ListingApprovalWorkflowSummaryData } from '@/components/approval/ListingApprovalWorkflowSummary';
+import { ListingWorkflowStatusSection } from '@/components/approval/ListingWorkflowStatusSection';
 import type { buildListingApprovalSelectedRecordStatusProps } from '@/components/approval/listingApprovalSelectedRecordStatusProps';
 import type { buildListingApprovalSelectedRecordViewProps } from '@/components/approval/listingApprovalSelectedRecordViewProps';
 import { displayValue } from '@/stores/approvalStore';
@@ -219,12 +220,21 @@ export function ListingApprovalSelectedRecordPanel({
       actions={backButton}
       belowHeader={isEligible && !isEditorLoading ? combinedSectionNav : null}
     >
+      {isEligible && isCombinedApproval && !isEditorLoading ? (
+        <div className="mb-6">
+          <ListingWorkflowStatusSection
+            record={selectedRecord}
+            hasUnsavedChanges={selectedRecordStatusProps.actionsProps.hasUnsavedChanges}
+            disabled={saving}
+          />
+        </div>
+      ) : null}
       {isEligible ? selectedRecordView : (
         <NotReadyForStageSurface
           stageLabel="Listings"
           nextStepLabel={getStepLabel(currentStep)}
           onGoToNextStep={handleGoToCurrentStep}
-          currentStepLabel={getStepLabel(currentStep)}
+          currentStepLabel={currentStep}
         />
       )}
     </WorkflowRecordPageLayout>

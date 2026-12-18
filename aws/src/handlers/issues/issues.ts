@@ -2,8 +2,8 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda
 import { requireRouteAccess } from '../../shared/access.js';
 import { getPostgresPool } from '../../db/pool.js';
 import {
-  ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_STATUSES, MAX_ISSUE_IMAGES, addIssueComment, addIssueImage, countIssueImages, createIssue, getIssue, getIssueSummary, listIssuePeople, listIssues, updateIssue,
-  type IssueActor, type IssueKind, type IssuePriority, type IssueStatus, type IssueUpdate,
+  ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_SITES, ISSUE_STATUSES, MAX_ISSUE_IMAGES, addIssueComment, addIssueImage, countIssueImages, createIssue, getIssue, getIssueSummary, listIssuePeople, listIssues, updateIssue,
+  type IssueActor, type IssueKind, type IssuePriority, type IssueSite, type IssueStatus, type IssueUpdate,
 } from '../../db/issues.js';
 import { randomUUID } from 'node:crypto';
 import { getMediaStoreFromEnv } from '../../providers/media/mediaStore.js';
@@ -69,9 +69,11 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       const query = event.queryStringParameters ?? {};
       const status = query.status === 'open_all' ? 'open_all' : ISSUE_STATUSES.includes(query.status as IssueStatus) ? (query.status as IssueStatus) : null;
       const kind = ISSUE_KINDS.includes(query.kind as IssueKind) ? (query.kind as IssueKind) : null;
+      const site = ISSUE_SITES.includes(query.site as IssueSite) ? (query.site as IssueSite) : null;
       const issues = await listIssues(db, {
         status,
         kind,
+        site,
         search: query.q?.slice(0, 100),
         assignedTo: query.assignee === 'me' ? me.email : query.assignee || null,
         submittedBy: query.submitter === 'me' ? me.email : query.submitter || null,
@@ -81,11 +83,13 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
 
     if (route === 'POST /api/issues') {
       const input = body(event);
+      if (!input.site) throw badRequest('Site is required');
       const issue = await createIssue(db, {
         kind: oneOf(input.kind ?? 'bug', ISSUE_KINDS, 'kind'),
         title: text(input.title, 'Title', 200, true),
         description: text(input.description, 'Description', 5000),
         priority: oneOf(input.priority ?? 'normal', ISSUE_PRIORITIES, 'priority'),
+        site: oneOf(input.site, ISSUE_SITES, 'site'),
         area: text(input.area, 'Area', 100) || null,
         pageUrl: text(input.pageUrl, 'Page', 300) || null,
       }, me);
@@ -103,6 +107,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       const update: IssueUpdate = {};
       if (input.status !== undefined) update.status = oneOf(input.status, ISSUE_STATUSES, 'status');
       if (input.priority !== undefined) update.priority = oneOf(input.priority, ISSUE_PRIORITIES, 'priority');
+      if (input.site !== undefined) update.site = oneOf(input.site, ISSUE_SITES, 'site');
       if (input.resolutionNote !== undefined) update.resolutionNote = text(input.resolutionNote, 'Resolution note', 2000) || null;
       if (input.assignedTo !== undefined) {
         const assignee = input.assignedTo as { name?: unknown; email?: unknown } | null;

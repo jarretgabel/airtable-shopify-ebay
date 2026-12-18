@@ -12,6 +12,7 @@ export const APP_PAGES = [
   'create-intake-item',
   'jotform',
   'jotform-audit',
+  'intake-api-test',
   'parking-lot',
   'trash-review',
   'inventory',
@@ -41,18 +42,20 @@ export interface PageDefinition {
 
 export const PAGE_DEFINITIONS: Record<AppPage, PageDefinition> = {
   dashboard: { label: 'Dashboard', path: '/dashboard' },
-  sales: { label: 'Sales', path: '/sales' },
+  sales: { label: 'Revenue', path: '/sales' },
   seo: { label: 'SEO: Resolution AV', path: '/seo' },
   'seo-stereobuyers': { label: 'SEO: Stereobuyers', path: '/seo-stereobuyers' },
   'assistant-insights': { label: 'AI Assistant Audit', path: '/assistant-insights' },
   issues: { label: 'Issues', path: '/issues' },
-  people: { label: 'People', path: '/people' },
+  people: { label: 'Contacts', path: '/crm/contacts' },
   'workflow-guide': { label: 'User Guide', path: '/workflow-guide' },
   'workflow-guide-editor': { label: 'User Guide Admin', path: '/workflow-guide/edit', adminOnly: true },
   'manual-intake': { label: 'Manual Intake', path: '/manual-intake' },
   'create-intake-item': { label: 'Create Intake Item', path: '/create-intake-item' },
-  jotform: { label: 'JotForm', path: '/jotform' },
-  'jotform-audit': { label: 'JotForm Audit', path: '/jotform-audit' },
+  jotform: { label: 'Quote Requests', path: '/jotform' },
+  'jotform-audit': { label: 'Raw Form Feed', path: '/jotform-audit' },
+  // Developer-only test form for the intake submission API.
+  'intake-api-test': { label: 'Intake API Test', path: '/intake-api-test' },
   inventory: { label: 'Workflow Hub', path: '/workflow-hub' },
   listings: { label: 'Listings', path: '/listings' },
   'post-publish': { label: 'Post-Publish', path: '/post-publish' },
@@ -72,4 +75,4 @@ export const PAGE_DEFINITIONS: Record<AppPage, PageDefinition> = {
   users: { label: 'User Management', path: '/account/users', adminOnly: true },
 };
 
-export const ASSIGNABLE_PAGES: AppPage[] = APP_PAGES.filter((page) => page !== 'users' && page !== 'workflow-guide-editor' && page !== 'settings' && page !== 'notifications' && page !== 'testing' && page !== 'photos');
+export const ASSIGNABLE_PAGES: AppPage[] = APP_PAGES.filter((page) => page !== 'users' && page !== 'intake-api-test' && page !== 'workflow-guide-editor' && page !== 'settings' && page !== 'notifications' && page !== 'testing' && page !== 'photos');

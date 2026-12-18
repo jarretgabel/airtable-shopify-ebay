@@ -1,5 +1,12 @@
 import { useEffect } from 'react';
+import { isCrmPath, isMarketingPath } from './sectionPaths';
 import { Tab, TAB_PATHS, isTab } from './appNavigation';
+
+/** Old intake list pages, now the Parking Lot filtered by source. Their record routes are unchanged. */
+export const LEGACY_INTAKE_LIST_REDIRECTS: Record<string, string> = {
+  '/manual-intake': '/parking-lot?workflowParkingLotSource=Manual+Entry',
+  '/jotform': '/parking-lot?workflowParkingLotSource=JotForm',
+};
 
 interface UseAuthRouteGuardInput {
   authReady: boolean;
@@ -38,6 +45,12 @@ export function useAuthRouteGuard({
 
     if (isLoginPath || isResetPasswordPath || normalizedPath === '/') {
       navigate(TAB_PATHS[firstAccessibleTab], { replace: true });
+      return;
+    }
+
+    const legacyIntakeListRedirect = LEGACY_INTAKE_LIST_REDIRECTS[normalizedPath];
+    if (legacyIntakeListRedirect) {
+      navigate(legacyIntakeListRedirect, { replace: true });
       return;
     }
 
@@ -104,6 +117,8 @@ export function useAuthRouteGuard({
       normalizedPath === '/workflow-guide/edit' ||
       normalizedPath === '/workflow-guide' ||
       normalizedPath === '/account/users' ||
+      isCrmPath(normalizedPath) ||
+      isMarketingPath(normalizedPath) ||
       isUserDetailPath;
     if (!isKnownTabPath && !isKnownSubPath) {
       navigate(TAB_PATHS[firstAccessibleTab], { replace: true });
@@ -159,6 +174,10 @@ export function useAuthRouteGuard({
                     ? 'workflow-guide'
                   : normalizedPath === '/account/users' || isUserDetailPath
                 ? 'users'
+                : isCrmPath(normalizedPath)
+                  ? 'people'
+                : isMarketingPath(normalizedPath)
+                  ? 'seo'
                 : isKnownTabPath
                   ? (normalizedPath.slice(1) as Tab)
                   : null;

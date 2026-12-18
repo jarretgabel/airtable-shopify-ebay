@@ -29,9 +29,9 @@ export function UserPageAccessEditor({
         }
 
         return (
-        <section key={group.key} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+        <section key={group.key} className="rounded-2xl border border-[var(--line)] bg-white/5 p-3">
           <div className="mb-3">
-            <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300">{group.title}</p>
+            <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">{group.title}</p>
             <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{group.description}</p>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

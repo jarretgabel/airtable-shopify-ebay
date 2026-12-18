@@ -10,6 +10,7 @@ import {
   type AirtableConfiguredWriteSource,
 } from '../../store/index.js';
 import { inspectConfiguredWorkflowImageMetadata, validateConfiguredWorkflowImageMetadata } from '../../providers/airtable/workflowImageMetadataValidation.js';
+import { redactUserRecord } from './redactUserRecords.js';
 
 interface AirtableWriteBody {
   fields?: Record<string, unknown>;
@@ -202,14 +203,15 @@ export function createCreateHandler(dependencies: UpsertConfiguredRecordDependen
   return async function createConfiguredRecordHandler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
     const origin = getRequestOrigin(event);
     try {
-      await requireAccess(event);
+      const user = await requireAccess(event);
       const source = validateWriteSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
       const body = requireJsonBody<AirtableWriteBody>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
       const record = await createRecord(source, validateFields(body.fields), {
         typecast: body.typecast === true,
+        actor: { name: user.name, email: user.email },
       });
       logInfo('Created Airtable configured record', { source, recordId: record.id });
-      return jsonOk(record, { origin });
+      return jsonOk(redactUserRecord(source, record), { origin });
     } catch (error) {
       logError('Failed to create Airtable configured record', error, { source: event.pathParameters?.source || '' });
       return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_CREATE_RECORD_FAILED'), { origin });
@@ -264,9 +266,10 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
 
       const record = await updateRecord(source, recordId, fields, {
         typecast: body.typecast === true,
+        actor: { name: user.name, email: user.email },
       });
       logInfo('Updated Airtable configured record', { source, recordId: record.id });
-      return jsonOk(record, { origin });
+      return jsonOk(redactUserRecord(source, record), { origin });
     } catch (error) {
       logError('Failed to update Airtable configured record', error, {
         source: event.pathParameters?.source || '',

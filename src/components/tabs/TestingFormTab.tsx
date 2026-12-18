@@ -10,10 +10,12 @@ import {
   tabFormDateButtonClass,
   tabFormHelpClass,
   tabFormLabelClass,
-  tabFormSecondaryActionClass,
   uploadProgressBannerClass,
 } from '@/components/tabs/uiClasses';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
+import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
+import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { ComponentTypeSearchField } from '@/components/tabs/component-type-search-field';
 import { DatePickerField } from '@/components/tabs/date-picker-field';
 import { FormImageUploadEditor } from '@/components/tabs/FormImageUploadEditor';
@@ -90,8 +92,6 @@ const EDITABLE_TESTING_FIELD_NAMES: Array<keyof TestingFormValues> = [
   'testingDate',
 ];
 
-type TestingSubmitIntent = 'save' | 'complete';
-
 function getFieldLayoutClass(definition: TestingFormFieldDefinition): string {
   if (definition.name === 'testingDate') {
     return 'lg:col-start-1';
@@ -109,7 +109,7 @@ function FieldShell({ definition, children }: { definition: TestingFormFieldDefi
     <label className="block">
       <span className={LABEL_CLASS}>
         {definition.label}
-        {definition.required ? <span className="text-red-400"> *</span> : null}
+        {definition.required ? <span className="text-[var(--chip-danger-ink)]"> *</span> : null}
       </span>
       {definition.description ? <p className={HELP_CLASS}>{definition.description}</p> : null}
       {children}
@@ -127,6 +127,7 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
   const [formValues, setFormValues] = useState<TestingFormValues>(() => createTestingFormDefaults());
   const [itemTitle, setItemTitle] = useState('');
   const [recordSource, setRecordSource] = useState<TestingFormRecordSource>('inventory-directory');
+  const [workflowStatus, setWorkflowStatus] = useState<UsedGearWorkflowStatus | null>(null);
   const [customerReference, setCustomerReference] = useState<TestingFormCustomerReference>(EMPTY_CUSTOMER_REFERENCE);
   const [stageContext, setStageContext] = useState<TestingFormStageContext>(EMPTY_STAGE_CONTEXT);
   const [imageMetadata, setImageMetadata] = useState<WorkflowImageMetadataRecord[]>([]);
@@ -161,12 +162,14 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
                 values: createTestingFormDefaults(),
                 customerReference: EMPTY_CUSTOMER_REFERENCE,
                 stageContext: EMPTY_STAGE_CONTEXT,
+                workflowStatus: null,
               }),
         ]);
         if (!cancelled) {
           setOptionSets(nextOptionSets);
           setItemTitle(nextFormValues.itemTitle);
           setRecordSource(nextFormValues.source);
+          setWorkflowStatus(nextFormValues.workflowStatus);
           setCustomerReference(nextFormValues.customerReference);
           setStageContext(nextFormValues.stageContext);
           setImageMetadata(nextFormValues.stageContext.imageMetadata);
@@ -207,25 +210,20 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
     }
   };
 
-  const submitTesting = async (submitIntent: TestingSubmitIntent) => {
+  /** Saves the form, moving the item to `nextStatus` in the same save when given. Resolves true on success. */
+  const submitTesting = async (nextStatus?: UsedGearWorkflowStatus): Promise<boolean> => {
     setSubmitError(null);
     setSubmitSuccess(null);
 
-    const validationError = submitIntent === 'complete' ? validateTestingForm(formValues) : null;
-    if (validationError) {
-      setSubmitError(validationError);
-      return;
-    }
-
     if (imagesProcessing) {
       setSubmitError('Wait for image processing to finish before saving Testing.');
-      return;
+      return false;
     }
 
     const missingImageRole = imageUploadAssets.some((asset) => !isImageRoleComplete(asset.imageRole, asset.customImageRole));
     if (missingImageRole) {
       setSubmitError('Select an image role for every uploaded testing image before saving.');
-      return;
+      return false;
     }
 
     setSubmitting(true);
@@ -237,10 +235,11 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
         imageMetadata,
         originalImageMetadata: stageContext.imageMetadata,
         imageUploadAssets,
-        completeWorkflowStage: submitIntent === 'complete',
+        workflowStatus: nextStatus,
         onImageUploadProgress: setImageUploadProgress,
       });
       setSubmitSuccess(result);
+      if (nextStatus) setWorkflowStatus(nextStatus);
       setOriginalAudiogonRating(formValues.audiogonRating);
       setStageContext((current) => ({ ...current, imageMetadata }));
       if (result.action === 'updated') {
@@ -264,17 +263,31 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
         setImageUploadAssets([]);
         setUploadEditorResetKey((current) => current + 1);
       }
+      return true;
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Unable to submit the Testing form.');
+      return false;
     } finally {
       setSubmitting(false);
       setImageUploadProgress(null);
     }
   };
 
+  const statusMove = useWorkflowStatusMove({
+    recordId,
+    currentStatus: workflowStatus,
+    requestConfirmation,
+    getForwardWarnings: () => {
+      const issue = validateTestingForm(formValues);
+      return issue ? [issue] : [];
+    },
+    saveWithStatus: submitTesting,
+  });
+  const showStatusSelect = Boolean(recordId) && recordSource === 'used-gear-workflow';
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await submitTesting('save');
+    await submitTesting();
   };
 
   const renderField = (definition: TestingFormFieldDefinition) => {
@@ -423,7 +436,7 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
         />
 
         {imagesProcessing ? (
-          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-50/90">
+          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
             Preparing images: {imageProcessingSummary.processed} of {imageProcessingSummary.total} ready.
             {imageProcessingSummary.processing > 0 ? ` ${imageProcessingSummary.processing} still processing.` : ''}
             {imageProcessingSummary.failed > 0 ? ` ${imageProcessingSummary.failed} need attention before submit.` : ''}
@@ -483,8 +496,8 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
               role="alert"
               aria-live="assertive"
             >
-              <p className="m-0 text-sm font-semibold text-rose-200">Testing save failed</p>
-              <p className="m-0 mt-1 text-xs text-rose-200/90">{submitError}</p>
+              <p className="m-0 text-sm font-semibold text-[var(--chip-danger-ink)]">Testing save failed</p>
+              <p className="m-0 mt-1 text-xs text-[var(--chip-danger-ink)]">{submitError}</p>
             </section>
           ) : null}
 
@@ -494,50 +507,31 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
               role="status"
               aria-live="polite"
             >
-              <p className="m-0 text-sm font-semibold text-emerald-200">
+              <p className="m-0 text-sm font-semibold text-[var(--chip-success-ink)]">
                 {submitSuccess.action === 'updated' ? 'Testing changes saved' : 'Testing submission saved'}
               </p>
-              <p className="m-0 mt-1 text-xs text-emerald-200/90">
+              <p className="m-0 mt-1 text-xs text-[var(--chip-success-ink)]">
                 Testing details for <strong>{submitSuccess.sku}</strong> were saved.
               </p>
             </section>
           ) : null}
 
-          <div className="flex justify-end">
-            <div className="flex gap-3">
-              <button
-                type="submit"
-                className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            {showStatusSelect ? (
+              <WorkflowStatusSelect
+                value={workflowStatus}
+                options={statusMove.options}
                 disabled={submitting || imagesProcessing}
-              >
-                {submitting ? (recordId ? 'Saving...' : 'Submitting...') : imagesProcessing ? 'Processing images...' : (recordId ? 'Save Testing' : 'Submit Testing')}
-              </button>
-              <button
-                type="button"
-                className={tabFormSecondaryActionClass}
-                onClick={async () => {
-                  const confirmed = await requestConfirmation({
-                    title: 'Mark testing as complete?',
-                    message: 'This will mark the testing step complete for this record and move it to the next workflow state when the handoff requirements are satisfied.',
-                    confirmLabel: 'Yes, complete testing',
-                    cancelLabel: 'Cancel',
-                    bullets: [
-                      'Save Testing keeps the record in the testing step so the tester can come back later.',
-                      'Testing Complete advances the workflow only when the record is ready for handoff.',
-                    ],
-                  });
-
-                  if (!confirmed) {
-                    return;
-                  }
-
-                  void submitTesting('complete');
-                }}
-                disabled={submitting || imagesProcessing}
-              >
-                Testing Complete
-              </button>
-            </div>
+                onChange={(status) => void statusMove.move(status)}
+              />
+            ) : <span />}
+            <button
+              type="submit"
+              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={submitting || imagesProcessing}
+            >
+              {submitting ? (recordId ? 'Saving...' : 'Submitting...') : imagesProcessing ? 'Processing images...' : (recordId ? 'Save Testing' : 'Submit Testing')}
+            </button>
           </div>
         </form>
         {confirmationModal}

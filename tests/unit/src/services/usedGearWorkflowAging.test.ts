@@ -47,6 +47,23 @@ describe('usedGearWorkflowAging', () => {
     expect(summary.oldestAgeDays).toBe(7);
   });
 
+  it('ages a row from its logged status change, even after a move back to an earlier stage', () => {
+    const summary = buildWorkflowProgressQueueAgingSummary([
+      buildRecord({
+        fields: {
+          'Workflow Status': 'Testing In Progress',
+          // Signed long ago, before the item was sent back to Testing two days ago.
+          'Processing Signed At': '2026-04-01T00:00:00.000Z',
+          'Testing Signed At': '2026-04-10T00:00:00.000Z',
+          'Workflow Status Changed At': '2026-05-06T00:00:00.000Z',
+        },
+      }),
+    ], Date.parse('2026-05-08T00:00:00.000Z'));
+
+    expect(summary.oldestAgeDays).toBe(2);
+    expect(summary.alertCount).toBe(0);
+  });
+
   it('summarizes post-publish rows nearing or exceeding stale follow-up thresholds', () => {
     const summary = buildPostPublishQueueAgingSummary([
       buildRecord({

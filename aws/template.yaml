@@ -8,17 +8,17 @@ Parameters:
     Description: Public base URL of the API (https://host), used for stored image URLs. Empty stores /api/media/... paths.
   AirtableOutboxSync:
     Type: String
-    Default: 'on'
+    Default: paused
     AllowedValues: ['on', paused]
     Description: Kill switch for sending Postgres-first writes to Airtable. paused keeps writes queued in the outbox and sends nothing.
   AirtableDisabled:
     Type: String
-    Default: 'false'
+    Default: 'true'
     AllowedValues: ['false', 'true']
     Description: Tripwire. true makes every Airtable API call fail with 503 AIRTABLE_DISABLED and keeps the outbox worker idle; nothing is deleted.
   AirtableWriteMode:
     Type: String
-    Default: 'outbox'
+    Default: 'postgres-only'
     AllowedValues: ['outbox', 'postgres-only']
     Description: outbox queues every write for Airtable. postgres-only stops queuing (Postgres is the only system of record); existing queued rows are untouched.
   AirtableApiKey:
@@ -152,6 +152,27 @@ Parameters:
   JotformWebhookSecret:
     Type: String
     NoEcho: true
+    Default: ''
+  IntakeApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+  IntakePublicEnabled:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+  IntakePublicOriginSecret:
+    Type: String
+    NoEcho: true
+    Default: ''
+  IntakePublicAllowedOrigins:
+    Type: String
+    Default: ''
+  IntakePublicRateLimits:
+    Type: String
+    Default: ''
+  IntakeAlertEmail:
+    Type: String
     Default: ''
   GithubToken:
     Type: String
@@ -308,6 +329,12 @@ Globals:
         EBAY_NOTIFICATION_VERIFICATION_TOKEN: !Ref EbayNotificationVerificationToken
         JOTFORM_API_KEY: !Ref JotformApiKey
         JOTFORM_WEBHOOK_SECRET: !Ref JotformWebhookSecret
+        INTAKE_API_KEY: !Ref IntakeApiKey
+        INTAKE_PUBLIC_ENABLED: !Ref IntakePublicEnabled
+        INTAKE_PUBLIC_ORIGIN_SECRET: !Ref IntakePublicOriginSecret
+        INTAKE_PUBLIC_ALLOWED_ORIGINS: !Ref IntakePublicAllowedOrigins
+        INTAKE_PUBLIC_RATE_LIMITS: !Ref IntakePublicRateLimits
+        INTAKE_ALERT_EMAIL: !Ref IntakeAlertEmail
         GITHUB_TOKEN: !If
           - HasGithubToken
           - !Ref GithubToken
@@ -353,6 +380,11 @@ Resources:
           - DELETE
           - OPTIONS
         AllowCredentials: true
+      # Hard ceiling for the public intake form; real traffic is a few submissions an hour.
+      RouteSettings:
+        'POST /api/intake/public-submissions':
+          ThrottlingBurstLimit: 20
+          ThrottlingRateLimit: 5
 
   ShopifyGetProductsFunction:
     Type: AWS::Serverless::Function
@@ -986,6 +1018,71 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: POST
             Path: /api/hooks/jotform/submissions/{formId}
+
+  IntakeSubmitFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/intake/submitIntake.handler
+      Timeout: 30
+      Policies:
+        - !If
+          - CreatePostgres
+          - S3CrudPolicy:
+              BucketName: !Ref MediaBucket
+          - !Ref AWS::NoValue
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /api/intake/submissions
+
+  IntakeTestSubmitFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/intake/testIntake.handler
+      Timeout: 30
+      Policies:
+        - !If
+          - CreatePostgres
+          - S3CrudPolicy:
+              BucketName: !Ref MediaBucket
+          - !Ref AWS::NoValue
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /api/intake/test-submissions
+
+  IntakePublicSubmitFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/intake/submitPublicIntake.handler
+      Timeout: 30
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: '*'
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /api/intake/public-submissions
 
   AirtableGetListingsFunction:
     Type: AWS::Serverless::Function

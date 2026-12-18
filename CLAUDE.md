@@ -24,7 +24,7 @@ Airtable → Shopify/eBay listing sync tool for Resolution Audio Video (RAV).
 
 ## Issues
 - File an issue for major features/plans and any deferred work (not small fixes; not Drive Action Items):
-  `node --env-file=.env.local --import tsx scripts/create-issue.ts --kind feature|bug|question --title "..." --description "..." --priority low|normal|high|urgent --area "..."` (or `--file items.json`). Writes to staging DB; cite the issue number.
+  `node --env-file=.env.local --import tsx scripts/create-issue.ts --site rav|stereo_buyers|signal_path --kind feature|bug|question --title "..." --description "..." --priority low|normal|high|urgent --area "..."` (or `--file items.json`). Writes to staging DB; cite the issue number.
 
 ## More
 @docs/CODING_STANDARDS.md

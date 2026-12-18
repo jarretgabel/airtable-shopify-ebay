@@ -218,7 +218,7 @@ export function ListingApprovalSoldReadyPanel({
   return (
     <section className="mt-4 space-y-4">
       {error ? (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           {error}
         </div>
       ) : null}

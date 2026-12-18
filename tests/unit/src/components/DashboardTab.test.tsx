@@ -221,7 +221,8 @@ describe('DashboardTab', () => {
   it('exposes expanded sections for full-access roles', () => {
     render(<DashboardTab viewModel={buildViewModel()} />);
 
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    // Signal Path: the home page header is a time-of-day greeting.
+    expect(screen.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeInTheDocument();
     expect(screen.queryByText('Partial dashboard data')).not.toBeInTheDocument();
     expect(screen.getByText('Section nav')).toBeInTheDocument();
     expect(screen.getByText('Overview section')).toBeInTheDocument();
@@ -241,9 +242,9 @@ describe('DashboardTab', () => {
 
   it('keeps limited-role dashboards focused on the overview section', () => {
     const viewModel = buildViewModel();
-    viewModel.workflow.currentUserRole = 'processor';
+    viewModel.workflow.currentUserRole = 'tester';
     viewModel.workflow.canViewSensitiveMetrics = false;
-    viewModel.workflow.accessiblePages = ['dashboard', 'inventory', 'parking-lot'];
+    viewModel.workflow.accessiblePages = ['dashboard', 'testing-queue', 'testing'];
 
     render(<DashboardTab viewModel={viewModel} />);
 

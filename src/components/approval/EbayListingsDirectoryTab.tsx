@@ -55,13 +55,13 @@ export function EbayListingsDirectoryTab({
           ]}
           metrics={[
             { label: 'Tracked inventory items', value: trackedInventoryCount },
-            { label: 'Recent live listings', value: liveOffersCount, valueClass: 'text-green-400' },
-            { label: 'Draft offers', value: draftOffersCount, valueClass: 'text-amber-400' },
+            { label: 'Recent live listings', value: liveOffersCount, valueClass: 'text-[var(--chip-success-ink)]' },
+            { label: 'Draft offers', value: draftOffersCount, valueClass: 'text-[var(--chip-warning-ink)]' },
             { label: 'Known offers', value: ebayViewModel.inventory.offers.length },
             {
               label: usingAirtableSnapshot ? 'Snapshot source' : 'Connection status',
               value: connectionStatus,
-              valueClass: usingAirtableSnapshot || ebayViewModel.session.authenticated ? 'text-green-400' : 'text-[var(--ink)]',
+              valueClass: usingAirtableSnapshot || ebayViewModel.session.authenticated ? 'text-[var(--chip-success-ink)]' : 'text-[var(--ink)]',
             },
           ]}
         />

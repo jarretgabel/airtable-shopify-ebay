@@ -7,13 +7,13 @@ describe('buildAppFrameNavTabs', () => {
     const navigateToUsersList = vi.fn();
 
     const result = buildAppFrameNavTabs({
-      visibleTabs: ['dashboard', 'listings', 'parking-lot', 'jotform', 'ebay', 'shopify', 'market'],
+      visibleTabs: ['dashboard', 'listings', 'parking-lot', 'trash-review', 'ebay', 'shopify', 'market'],
       activeTab: 'dashboard',
       exportingPdf: false,
       workflowInventoryBadgeCount: 0,
       listingsBadgeCount: 0,
       disabledTabReasons: {
-        jotform: 'Missing public runtime config: VITE_JOTFORM_FORM_ID.',
+        'trash-review': 'Missing public runtime config: VITE_JOTFORM_FORM_ID.',
         listings: 'Missing public runtime config: VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF.',
       },
       navigateToTab,
@@ -24,7 +24,7 @@ describe('buildAppFrameNavTabs', () => {
       disabled: false,
       disabledReason: undefined,
     });
-    expect(result.intakeNavTabs.find((tab) => tab.key === 'jotform')).toMatchObject({
+    expect(result.intakeNavTabs.find((tab) => tab.key === 'trash-review')).toMatchObject({
       disabled: true,
       disabledReason: 'Missing public runtime config: VITE_JOTFORM_FORM_ID.',
     });
@@ -95,9 +95,7 @@ describe('buildAppFrameNavTabs', () => {
     ]));
     expect(result.inventoryProcessingNavTabs.find((tab) => tab.key === 'testing')).toBeUndefined();
     expect(result.inventoryProcessingNavTabs.find((tab) => tab.key === 'photos')).toBeUndefined();
-    expect(result.intakeNavTabs).toEqual(expect.arrayContaining([
-      expect.objectContaining({ key: 'manual-intake', label: 'Manual Intake' }),
-    ]));
+    expect(result.intakeNavTabs).toEqual([]);
     expect(result.postPublishNavTabs).toEqual([]);
   });
 
@@ -112,13 +110,33 @@ describe('buildAppFrameNavTabs', () => {
       navigateToUsersList: vi.fn(),
     });
 
-    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['manual-intake', 'create-intake-item', 'jotform', 'parking-lot', 'trash-review']);
+    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['parking-lot', 'trash-review']);
     expect(result.tabs.map((tab) => tab.key)).toEqual(['dashboard', 'inventory']);
     expect(result.tabs.find((tab) => tab.key === 'jotform-audit')).toBeUndefined();
-    expect(result.intakeNavTabs.find((tab) => tab.key === 'create-intake-item')).toBeDefined();
+    expect(result.intakeNavTabs.find((tab) => tab.key === 'create-intake-item')).toBeUndefined();
     expect(result.inventoryProcessingNavTabs.map((tab) => tab.key)).toEqual(['testing-queue', 'photography-queue']);
     expect(result.listingsNavTabs.map((tab) => tab.key)).toEqual(['listings', 'post-publish']);
     expect(result.postPublishNavTabs).toEqual([]);
+  });
+
+  it('lists the intake API test page under Intake when it is visible', () => {
+    const navigateToTab = vi.fn();
+    const result = buildAppFrameNavTabs({
+      visibleTabs: ['dashboard', 'manual-intake', 'trash-review', 'intake-api-test', 'settings'],
+      activeTab: 'intake-api-test',
+      exportingPdf: false,
+      workflowInventoryBadgeCount: 0,
+      listingsBadgeCount: 0,
+      navigateToTab,
+      navigateToUsersList: vi.fn(),
+    });
+
+    const testTab = result.intakeNavTabs.find((tab) => tab.key === 'intake-api-test');
+    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['trash-review', 'intake-api-test']);
+    expect(testTab).toEqual(expect.objectContaining({ label: 'Intake API Test', active: true }));
+    expect(result.tabs.find((tab) => tab.key === 'intake-api-test')).toBeUndefined();
+    testTab?.onClick();
+    expect(navigateToTab).toHaveBeenCalledWith('intake-api-test');
   });
 
   it('shows listing-phase work volume on the listings tab badge', () => {

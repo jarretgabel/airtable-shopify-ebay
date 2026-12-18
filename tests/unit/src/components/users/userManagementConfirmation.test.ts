@@ -8,7 +8,7 @@ describe('buildDeleteUserConfirmationRequest', () => {
       id: 'user-1',
       name: 'Alex Parker',
       email: 'alex@example.com',
-      role: 'processor',
+      role: 'tester',
       notificationPreferences: createDefaultUserNotificationPreferences(),
       allowedPages: ['dashboard'],
     });

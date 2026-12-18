@@ -121,7 +121,7 @@ export function ShopifyTaxonomyAttributesEditor({
   );
 
   if (value.trim() && !parsedDocument) {
-    return <p className="col-span-1 text-sm text-rose-300 md:col-span-2">Shopify taxonomy attributes JSON is malformed or from an unsupported version. Choose the category attributes again to replace it.</p>;
+    return <p className="col-span-1 text-sm text-[var(--chip-danger-ink)] md:col-span-2">Shopify taxonomy attributes JSON is malformed or from an unsupported version. Choose the category attributes again to replace it.</p>;
   }
 
   if (!category && !loading) {
@@ -140,7 +140,7 @@ export function ShopifyTaxonomyAttributesEditor({
       </summary>
       <div className={`${detailDisclosureBodyClass} space-y-3`}>
         {loading && <p className="m-0 text-sm text-[var(--muted)]">Loading category attributes...</p>}
-        {error && <p className="m-0 text-sm text-rose-300">{error}</p>}
+        {error && <p className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p>}
         {!loading && !error && definitions.map((definition) => {
         const selection = selectionById.get(definition.id);
         if (definition.type === 'choice') {

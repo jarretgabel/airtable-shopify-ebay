@@ -77,21 +77,23 @@ describe('WorkflowGuideTab', () => {
     expect(screen.queryByText('Where should I start if I am working intake?')).not.toBeInTheDocument();
   });
 
-  it('shows processor guidance with flow stages that match processor responsibilities', async () => {
+  it('shows admin guidance that covers the intake and handoff lane', async () => {
     render(
       <WorkflowGuideTab
-        currentUserRole="processor"
-        currentUserName="Pat Processor"
+        currentUserRole="admin"
+        currentUserName="Ada Admin"
         accessiblePages={['dashboard', 'workflow-guide', 'jotform', 'inventory', 'parking-lot', 'testing-queue', 'testing', 'listings']}
       />,
     );
 
-    expect(await screen.findByText('Processor quick start')).toBeInTheDocument();
-    expect(screen.getByText('Processor quick start')).toBeInTheDocument();
+    expect(await screen.findByText('Admin quick start')).toBeInTheDocument();
+    expect(screen.getByText('Admin quick start')).toBeInTheDocument();
+    expect(screen.queryByText('Processor quick start')).not.toBeInTheDocument();
     expect(screen.getByText('How To Use The Pages For This Role')).toBeInTheDocument();
     expect(screen.getByText('How Items Move To The Next Step')).toBeInTheDocument();
     expect(screen.getByText('Record And Detail Pages')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Start fresh intake here' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Start intake cleanup here' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Look up accepted work here' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Open Parking Lot' })[0]).toHaveAttribute('href', '/parking-lot');
     expect(screen.getAllByRole('link', { name: 'Open Workflow Hub' })[0]).toHaveAttribute('href', '/workflow-hub');
     expect(screen.getAllByRole('link', { name: 'Open Listings' })[0]).toHaveAttribute('href', '/listings');
@@ -101,11 +103,11 @@ describe('WorkflowGuideTab', () => {
     expect(screen.getByRole('heading', { name: 'Testing' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Listings' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Manual Intake' })[0]).toHaveAttribute('href', '/manual-intake');
-    expect(screen.getAllByRole('link', { name: 'JotForm' })[0]).toHaveAttribute('href', '/jotform');
+    expect(screen.getAllByRole('link', { name: 'Quote Requests' })[0]).toHaveAttribute('href', '/jotform');
     expect(screen.getAllByRole('link', { name: 'Parking Lot' })[0]).toHaveAttribute('href', '/parking-lot');
     expect(screen.getAllByRole('link', { name: 'Testing' })[0]).toHaveAttribute('href', '/testing');
     expect(screen.getAllByRole('link', { name: 'Photography' })[0]).toHaveAttribute('href', '/photography');
-    expect(screen.getAllByText(/JotForm/i).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/JotForm/i)).toHaveLength(0);
     expect(screen.getByRole('heading', { name: 'Pending Review Record And Group Pages' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Workflow Snapshot And Record Pages' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Testing Record Page' })).toBeInTheDocument();

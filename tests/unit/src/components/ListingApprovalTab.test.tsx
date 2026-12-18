@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render as baseRender, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingApprovalTab } from '@/components/ListingApprovalTab';
 import type { AirtableRecord } from '@/types/airtable';
@@ -268,6 +270,9 @@ vi.mock('@/services/workflowAnalytics', () => ({
 vi.mock('@/hooks/useUnsavedChangesPrompt', () => ({
   useUnsavedChangesPrompt: vi.fn(),
 }));
+
+// The listing page's Workflow Status control navigates, so it needs a router.
+const render = (ui: ReactElement) => baseRender(ui, { wrapper: MemoryRouter });
 
 describe('ListingApprovalTab', () => {
   beforeEach(() => {

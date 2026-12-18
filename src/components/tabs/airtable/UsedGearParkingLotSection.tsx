@@ -12,10 +12,17 @@ import {
   getParkingLotEffectiveStatus,
   getParkingLotItemTitle,
   getParkingLotStatusLabel,
+  getParkingLotSubmittedBy,
 } from '@/components/tabs/airtable/usedGearParkingLotPresentation';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import { groupUsedGearWorkflowRecords, loadParkingLotQueue, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
 import type { AirtableRecord } from '@/types/airtable';
+import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
+import { getWorkflowSourceLabel } from '@/components/tabs/airtable/workflowSourceLabel';
+import { ParkingLotBatchToggle, ParkingLotCollapsedBatch } from '@/components/tabs/airtable/ParkingLotBatchRow';
+import { ParkingLotBulkTrashDialog, ParkingLotSelectionBar, SelectCheckbox } from '@/components/tabs/airtable/ParkingLotBulkTrash';
+import { useParkingLotBulkTrash } from '@/hooks/useParkingLotBulkTrash';
+import { useRecordSelection } from '@/hooks/useRecordSelection';
 
 export interface UsedGearParkingLotSectionProps {
   currentUserName: string;
@@ -38,6 +45,8 @@ function recordSearchText(record: AirtableRecord): string {
     record.fields.Make,
     record.fields.Model,
     record.fields['Workflow Source'],
+    record.fields['Acquired From'],
+    getWorkflowSourceLabel(record.fields['Workflow Source']),
     record.fields['Workflow Status'],
   ]
     .flatMap((value) => Array.isArray(value) ? value : [value])
@@ -59,19 +68,6 @@ function arrivalTimestamp(record: AirtableRecord): number {
 
 function makeModelSortValue(record: AirtableRecord): string {
   return `${stringFieldValue(record, 'Make')} ${stringFieldValue(record, 'Model')} ${stringFieldValue(record, 'SKU')}`.trim().toLowerCase();
-}
-
-function renderWorkflowSource(value: unknown) {
-  const sourceLabel = displayInventoryValue(value);
-  if (!sourceLabel) {
-    return <span className="text-xs text-[var(--muted)]/60">-</span>;
-  }
-
-  return (
-    <span className="inline-flex rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
-      {sourceLabel}
-    </span>
-  );
 }
 
 const intakeDateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -122,6 +118,12 @@ export function UsedGearParkingLotSection({
   const searchTerm = typeof controlledSearchTerm === 'string' ? controlledSearchTerm : uncontrolledSearchTerm;
   const sortMode = controlledSortMode ?? uncontrolledSortMode;
   const sourceFilter = controlledSourceFilter ?? uncontrolledSourceFilter;
+  const [expandedGroupIds, setExpandedGroupIds] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleGroupExpanded = (groupId: string) => setExpandedGroupIds((current) => {
+    const next = new Set(current);
+    if (next.has(groupId)) next.delete(groupId); else next.add(groupId);
+    return next;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -207,6 +209,22 @@ export function UsedGearParkingLotSection({
   const totalGroupPages = Math.ceil(matrixGroups.length / 30);
   const pagedGroups = matrixGroups.slice((page - 1) * 30, page * 30);
   const pagedGroupRecordCount = pagedGroups.reduce((sum, g) => sum + g.items.length, 0);
+  const pagedRecordIds = pagedGroups.flatMap((group) => group.items.map((record) => record.id));
+
+  const selection = useRecordSelection();
+  // Only rows the current search and filter show can be acted on, so hidden rows are never trashed by mistake.
+  const visibleSelectedIds = useMemo(
+    () => new Set(filteredRecords.map((record) => record.id).filter((id) => selection.selectedIds.has(id))),
+    [filteredRecords, selection.selectedIds],
+  );
+  const bulkTrash = useParkingLotBulkTrash({
+    selectedIds: visibleSelectedIds,
+    onTrashed: (trashedIds) => {
+      const trashed = new Set(trashedIds);
+      setRecords((current) => current.filter((record) => !trashed.has(record.id)));
+      selection.remove(trashedIds);
+    },
+  });
   const refreshQueue = async () => {
     setRefreshing(true);
     setError(null);
@@ -253,7 +271,7 @@ export function UsedGearParkingLotSection({
         {!(loading && records.length === 0) ? (
         <QueueSearchToolbar
           searchAriaLabel="Search Parking Lot"
-          searchPlaceholder="Search by SKU, make, model, source, or status"
+          searchPlaceholder="Search by SKU, make, model, seller, source, or status"
           searchValue={searchTerm}
           onSearchChange={handleSearchTermChange}
           refreshLabel="Refresh Parking Lot queue"
@@ -270,7 +288,7 @@ export function UsedGearParkingLotSection({
               onChange: handleSourceFilterChange,
               options: [
                 { value: 'all', label: 'All Sources' },
-                { value: 'JotForm', label: 'JotForm' },
+                { value: 'JotForm', label: 'Quote Request' },
                 { value: 'Manual Entry', label: 'Manual Entry' },
               ],
             },
@@ -279,8 +297,19 @@ export function UsedGearParkingLotSection({
         ) : null}
       </div>
 
+      {bulkTrash.notice ? (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] px-4 py-3 text-sm text-[var(--chip-success-ink)]">
+          <span>{bulkTrash.notice}</span>
+          <button type="button" onClick={bulkTrash.dismissNotice} className="text-xs font-semibold underline-offset-2 hover:underline">Dismiss</button>
+        </div>
+      ) : null}
+
+      {visibleSelectedIds.size > 0 ? (
+        <ParkingLotSelectionBar count={visibleSelectedIds.size} onSendToTrash={bulkTrash.open} onClear={selection.clear} />
+      ) : null}
+
       {error ? (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           {error}
         </div>
       ) : null}
@@ -288,7 +317,7 @@ export function UsedGearParkingLotSection({
       {!loading && records.length === 0 ? (
         <EmptySurface title="Parking Lot is clear" message="No used-gear operational rows are currently waiting in the Parking Lot.">
           <p className="mt-3 text-sm text-[var(--muted)]">
-            Next route: check Manual Intake for new in-app deals, or open Trash Review when a rejected intake needs to be restored.
+            Use Create Intake Item for gear bought outside the quote form, or open Trash Review when a rejected intake needs to be restored.
           </p>
         </EmptySurface>
       ) : null}
@@ -304,6 +333,18 @@ export function UsedGearParkingLotSection({
               : 'newest';
 
           const columns: IntakeItemsMatrixColumn<AirtableRecord>[] = [
+            {
+              key: 'select',
+              label: <SelectCheckbox label="Select all items on this page" state={selection.stateOf(pagedRecordIds)} onToggle={() => selection.toggleMany(pagedRecordIds)} />,
+              width: '2.75rem',
+              renderCell: (record) => (
+                <SelectCheckbox
+                  label={`Select ${getParkingLotItemTitle(record) || displayInventoryValue(record.fields.SKU) || 'item'}`}
+                  state={selection.isSelected(record.id) ? 'all' : 'none'}
+                  onToggle={() => selection.toggle(record.id)}
+                />
+              ),
+            },
             {
               key: 'sku',
               label: 'SKU',
@@ -342,7 +383,18 @@ export function UsedGearParkingLotSection({
               key: 'source',
               label: 'Source',
               width: '9rem',
-              renderCell: (record) => renderWorkflowSource(record.fields['Workflow Source']),
+              renderCell: (record) => <WorkflowSourceBadge value={record.fields['Workflow Source']} />,
+            },
+            {
+              key: 'submitted-by',
+              label: 'Submitted By',
+              width: '10rem',
+              renderCell: (record) => {
+                const submittedBy = getParkingLotSubmittedBy(record);
+                return submittedBy
+                  ? <span className="block truncate text-sm text-[var(--ink)]" title={submittedBy}>{submittedBy}</span>
+                  : <span className="text-xs text-[var(--muted)]/60">-</span>;
+              },
             },
             {
               key: 'intake',
@@ -394,24 +446,42 @@ export function UsedGearParkingLotSection({
               )}
               renderGroupCell={(group) => {
                 if (group.items.length === 1) {
-                  return <span className="text-xs text-[var(--muted)]/45">-</span>;
+                  return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
                 return (
-                  <div className="flex min-h-[2.25rem] flex-col items-center justify-center gap-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">{group.items.length}</span>
-                  </div>
+                  <ParkingLotBatchToggle
+                    label={group.label}
+                    count={group.items.length}
+                    expanded={expandedGroupIds.has(group.id)}
+                    onToggle={() => toggleGroupExpanded(group.id)}
+                  />
                 );
               }}
+              renderCollapsedGroup={(group) => (group.items.length > 1 && !expandedGroupIds.has(group.id)
+                ? (
+                  <ParkingLotCollapsedBatch
+                    records={group.items}
+                    onExpand={() => toggleGroupExpanded(group.id)}
+                    selectControl={(
+                      <SelectCheckbox
+                        label={`Select all ${group.items.length} items in pickup set ${group.label}`}
+                        state={selection.stateOf(group.items.map((record) => record.id))}
+                        onToggle={() => selection.toggleMany(group.items.map((record) => record.id))}
+                      />
+                    )}
+                  />
+                )
+                : null)}
               groupActionColumnLabel="Batch"
               renderGroupActionCell={(group) => {
                 if (group.items.length === 1 || !onOpenGroupReview) {
-                  return <span className="text-xs text-[var(--muted)]/45">-</span>;
+                  return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
                 const sourceGroup = groupedRecords.find((candidate) => candidate.id === group.id);
                 if (!sourceGroup) {
-                  return <span className="text-xs text-[var(--muted)]/45">-</span>;
+                  return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
                 return (
@@ -457,6 +527,15 @@ export function UsedGearParkingLotSection({
           </div>
         ) : null}
       </div>
+      {bulkTrash.dialogOpen ? (
+        <ParkingLotBulkTrashDialog
+          count={visibleSelectedIds.size}
+          saving={bulkTrash.saving}
+          error={bulkTrash.error}
+          onConfirm={(reason) => { void bulkTrash.confirm(reason); }}
+          onCancel={bulkTrash.close}
+        />
+      ) : null}
     </AppPageSectionSurface>
   );
 }

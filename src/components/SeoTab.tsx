@@ -15,7 +15,7 @@ type SortKey = 'seoScore' | 'aioScore' | 'url';
 const POLL_MS = 15_000;
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
-export const scoreTone = (score: number | null) => (score === null ? 'text-[var(--muted)]' : score >= 80 ? 'text-emerald-500' : score >= 60 ? 'text-amber-500' : 'text-red-500');
+export const scoreTone = (score: number | null) => (score === null ? 'text-[var(--muted)]' : score >= 80 ? 'text-[var(--chip-success-ink)]' : score >= 60 ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--chip-danger-ink)]');
 
 function Score({ value }: { value: number | null }) {
   return <span className={`font-semibold ${scoreTone(value)}`}>{value === null ? '–' : value}</span>;
@@ -153,7 +153,7 @@ export function SeoTab({ site = 'resolutionav' }: { site?: SeoSiteId }) {
           </button>
           <span>{run?.finishedAt ? `Last audit ${dateTime.format(new Date(run.finishedAt))}${run.status === 'partial' ? ' (partial)' : ''}` : 'No audit has finished yet. Audits also run nightly.'}</span>
         </div>
-        {error ? <p role="alert" className="m-0 text-sm text-red-500">{error}</p> : null}
+        {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
         {run ? (
           <div className="grid gap-3 sm:grid-cols-3">
             <StatTile label="Average SEO score" value={run.avgSeoScore ?? '–'} />
@@ -172,7 +172,7 @@ export function SeoTab({ site = 'resolutionav' }: { site?: SeoSiteId }) {
               <ul className="m-0 list-none space-y-1.5 p-0 text-[0.85rem]">
                 {run.siteChecks.map((check) => (
                   <li key={check.id}>
-                    <span className={check.pass ? 'text-emerald-500' : 'text-red-500'}>{check.pass ? '✓' : '✕'}</span> {check.label}{check.detail ? <span className="text-[var(--muted)]"> ({check.detail})</span> : null}
+                    <span className={check.pass ? 'text-[var(--chip-success-ink)]' : 'text-[var(--chip-danger-ink)]'}>{check.pass ? '✓' : '✕'}</span> {check.label}{check.detail ? <span className="text-[var(--muted)]"> ({check.detail})</span> : null}
                   </li>
                 ))}
               </ul>

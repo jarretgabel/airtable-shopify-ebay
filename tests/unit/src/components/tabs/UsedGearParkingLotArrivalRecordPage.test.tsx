@@ -4,13 +4,13 @@ import { within } from '@testing-library/react';
 import { UsedGearParkingLotArrivalRecordPage } from '@/components/tabs/UsedGearParkingLotArrivalRecordPage';
 
 const {
-  completeProcessingStageMock,
+  moveUsedGearWorkflowRecordMock,
   loadUsedGearOperationalRecordContextMock,
   markPendingReviewUnqualifiedMock,
   navigateMock,
   saveParkingLotArrivalReviewRecordMock,
 } = vi.hoisted(() => ({
-  completeProcessingStageMock: vi.fn(),
+  moveUsedGearWorkflowRecordMock: vi.fn(),
   loadUsedGearOperationalRecordContextMock: vi.fn(),
   markPendingReviewUnqualifiedMock: vi.fn(),
   navigateMock: vi.fn(),
@@ -27,7 +27,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/services/usedGearQueue', () => ({
-  completeProcessingStage: completeProcessingStageMock,
+  buildParkingLotArrivalReviewFields: ({ arrivalDate, sku }: { arrivalDate: string; sku: string }) => ({ 'Arrival Date': arrivalDate || null, SKU: sku || null }),
+  moveUsedGearWorkflowRecord: moveUsedGearWorkflowRecordMock,
   loadUsedGearOperationalRecordContext: loadUsedGearOperationalRecordContextMock,
   markPendingReviewUnqualified: markPendingReviewUnqualifiedMock,
   saveParkingLotArrivalReviewRecord: saveParkingLotArrivalReviewRecordMock,
@@ -39,7 +40,7 @@ vi.mock('@/services/inventoryDirectory', () => ({
 
 describe('UsedGearParkingLotArrivalRecordPage', () => {
   beforeEach(() => {
-    completeProcessingStageMock.mockReset();
+    moveUsedGearWorkflowRecordMock.mockReset();
     loadUsedGearOperationalRecordContextMock.mockReset();
     markPendingReviewUnqualifiedMock.mockReset();
     navigateMock.mockReset();
@@ -91,7 +92,6 @@ describe('UsedGearParkingLotArrivalRecordPage', () => {
 
     render(
       <UsedGearParkingLotArrivalRecordPage
-        currentUserName="Taylor Reviewer"
         recordId="rec-lot-two-1"
         onOpenManualIntake={onOpenManualIntake}
       />,
@@ -117,7 +117,6 @@ describe('UsedGearParkingLotArrivalRecordPage', () => {
   it('saves the minimal Parking Lot review fields', async () => {
     render(
       <UsedGearParkingLotArrivalRecordPage
-        currentUserName="Taylor Reviewer"
         recordId="rec-lot-two-1"
         onOpenManualIntake={vi.fn()}
       />,
@@ -143,7 +142,6 @@ describe('UsedGearParkingLotArrivalRecordPage', () => {
 
     render(
       <UsedGearParkingLotArrivalRecordPage
-        currentUserName="Taylor Reviewer"
         recordId="rec-lot-two-1"
         onOpenManualIntake={vi.fn()}
       />,
@@ -169,37 +167,53 @@ describe('UsedGearParkingLotArrivalRecordPage', () => {
     });
   });
 
-  it('completes processing after the required handoff fields are present', async () => {
-    completeProcessingStageMock.mockResolvedValue({
+  it('moves the row to Testing from the Workflow Status dropdown, saving the handoff fields in the same write', async () => {
+    moveUsedGearWorkflowRecordMock.mockResolvedValue({
       id: 'rec-lot-two-1',
       createdTime: '2026-05-09T00:00:00.000Z',
-      fields: {
-        SKU: 'SKU-LOT2-1',
-        'Workflow Status': 'Testing In Progress',
-      },
+      fields: { SKU: 'SKU-LOT2-1', 'Workflow Status': 'Testing In Progress' },
     });
 
     render(
       <UsedGearParkingLotArrivalRecordPage
-        currentUserName="Taylor Reviewer"
         recordId="rec-lot-two-1"
         onOpenManualIntake={vi.fn()}
       />,
     );
 
     await screen.findByText('Update The Handoff Fields');
+    expect(screen.queryByRole('button', { name: 'Move to Testing' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Arrival Date'), { target: { value: '2026-05-12' } });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'SKU-LOT2-1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Testing' }));
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     await waitFor(() => {
-      expect(saveParkingLotArrivalReviewRecordMock).toHaveBeenCalledWith('rec-lot-two-1', {
-        arrivalDate: '2026-05-12',
-        sku: 'SKU-LOT2-1',
-      });
-      expect(completeProcessingStageMock).toHaveBeenCalledWith('rec-lot-two-1', 'Taylor Reviewer');
+      expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledWith(
+        'rec-lot-two-1',
+        expect.objectContaining({ 'Workflow Status': 'Accepted - Awaiting Arrival' }),
+        'Testing In Progress',
+        { 'Arrival Date': '2026-05-12', SKU: 'SKU-LOT2-1' },
+      );
     });
-
+    expect(saveParkingLotArrivalReviewRecordMock).not.toHaveBeenCalled();
     expect(navigateMock).toHaveBeenCalledWith('/testing/rec-lot-two-1');
+  });
+
+  it('warns instead of blocking when Arrival Date and SKU are empty', async () => {
+    render(
+      <UsedGearParkingLotArrivalRecordPage
+        recordId="rec-lot-two-1"
+        onOpenManualIntake={vi.fn()}
+      />,
+    );
+
+    await screen.findByText('Update The Handoff Fields');
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+
+    expect(await screen.findByText('Not done yet: Arrival Date is empty.')).toBeInTheDocument();
+    expect(screen.getByText('Not done yet: SKU is empty.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Move anyway' }));
+    await waitFor(() => expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalled());
   });
 });

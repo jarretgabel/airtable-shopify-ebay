@@ -39,7 +39,7 @@ describe('InventoryDirectoryListSection', () => {
     expect(screen.getAllByRole('columnheader', { name: /Source/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('columnheader', { name: /Intake/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Testing In Progress').length).toBeGreaterThan(0);
-    expect(screen.getByText('JotForm')).toBeInTheDocument();
+    expect(screen.getByText('Quote Request')).toBeInTheDocument();
     expect(screen.getByText('May 6, 2026')).toBeInTheDocument();
     expect(screen.queryByText('Amplifier')).not.toBeInTheDocument();
   });
@@ -167,5 +167,36 @@ describe('InventoryDirectoryListSection', () => {
 
     expect(screen.getByText('Stored Workflow Title')).toBeInTheDocument();
     expect(screen.queryByText('Thorens · TD 124')).not.toBeInTheDocument();
+  });
+
+  it('shows only the table, with no photo view toggle', () => {
+    window.localStorage.setItem('signalPath.hubViewMode', 'cards');
+
+    render(
+      <InventoryDirectoryListSection
+        records={[
+          {
+            id: 'rec-card-1',
+            createdTime: '2026-05-07T00:00:00.000Z',
+            fields: { SKU: 'CARD-1', Make: 'Krell', Model: 'S-300i', Status: 'Testing In Progress', 'Workflow Source': 'JotForm', 'Arrival Date': '2026-05-06' },
+          },
+        ]}
+        totalCount={1}
+        searchTerm=""
+        statusFilter="all"
+        sortMode="intake-newest"
+        statusOptions={['Testing In Progress']}
+        onSearchTermChange={vi.fn()}
+        onStatusFilterChange={vi.fn()}
+        onSortModeChange={vi.fn()}
+        onSelectRecord={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole('columnheader', { name: /Status/i }).length).toBeGreaterThan(0);
+    expect(screen.getByText('CARD-1')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'View as' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Photos' })).not.toBeInTheDocument();
+    window.localStorage.removeItem('signalPath.hubViewMode');
   });
 });

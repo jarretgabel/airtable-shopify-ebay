@@ -12,6 +12,18 @@ export interface WorkflowImageRoleSelectOption {
   customImageRole?: string;
 }
 
+const roleLabelCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+/** Shared roles are listed A–Z by label; the "Custom" entry stays last. */
+export function sortWorkflowImageRoleOptions(options: WorkflowImageRoleSelectOption[]): WorkflowImageRoleSelectOption[] {
+  return [...options].sort((left, right) => {
+    const leftIsCustomEntry = left.value === 'custom';
+    const rightIsCustomEntry = right.value === 'custom';
+    if (leftIsCustomEntry !== rightIsCustomEntry) return leftIsCustomEntry ? 1 : -1;
+    return roleLabelCollator.compare(left.label, right.label);
+  });
+}
+
 function ensureCustomSelectionOption(options: WorkflowImageRoleSelectOption[]): WorkflowImageRoleSelectOption[] {
   const hasCustom = options.some((option) => option.value === 'custom');
   if (hasCustom) {
@@ -169,7 +181,7 @@ export async function loadWorkflowImageRoleOptions(): Promise<WorkflowImageRoleS
       options.push(toRoleOption(choice));
     });
 
-    return ensureCustomSelectionOption(options);
+    return sortWorkflowImageRoleOptions(ensureCustomSelectionOption(options));
   } catch {
     return ensureCustomSelectionOption([]);
   }

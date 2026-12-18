@@ -78,9 +78,9 @@ export function DashboardShopifySection(props: DashboardShopifySectionProps) {
 
             <div className="grid grid-cols-2 gap-x-6 max-[520px]:grid-cols-1">
               <MetricRow label="Total Listings" value={productsCount} />
-              <MetricRow label="Open Pipeline" value={openPipelineCount} valueClass="text-blue-300" />
-              <MetricRow label="Live Inventory" value={activeProductsCount} valueClass="text-green-400" />
-              <MetricRow label="Awaiting Review / Draft" value={draftProductsCount} valueClass="text-amber-400" />
+              <MetricRow label="Open Pipeline" value={openPipelineCount} valueClass="text-[var(--chip-info-ink)]" />
+              <MetricRow label="Live Inventory" value={activeProductsCount} valueClass="text-[var(--chip-success-ink)]" />
+              <MetricRow label="Awaiting Review / Draft" value={draftProductsCount} valueClass="text-[var(--chip-warning-ink)]" />
               <MetricRow label="Closed Out" value={archivedProductsCount} valueClass="font-medium text-[var(--muted)]" />
             </div>
           </>

@@ -29,8 +29,8 @@ function toNumber(value: unknown): number | undefined {
 
 function Chip({ children, tone }: { children: string; tone: 'green' | 'amber' }) {
   const toneClass = tone === 'green'
-    ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-100'
-    : 'border-amber-400/30 bg-amber-500/10 text-amber-100';
+    ? 'border-emerald-400/30 bg-emerald-500/10 text-[var(--chip-success-ink)]'
+    : 'border-amber-400/30 bg-amber-500/10 text-[var(--chip-warning-ink)]';
   return <span className={`inline-flex rounded-full border px-3 py-1 text-sm ${toneClass}`}>{children}</span>;
 }
 
@@ -85,7 +85,7 @@ export function ShopifySmartCollectionsPreview({ fields }: ShopifySmartCollectio
     <div className="col-span-1 mt-3 flex flex-col gap-3 border-t border-[var(--line)] pt-5 md:col-span-2">
       <span className={labelClass}>Automatic Collections</span>
       <div>
-        {error && <p role="alert" className="m-0 text-xs text-rose-400">{error}</p>}
+        {error && <p role="alert" className="m-0 text-xs text-[var(--chip-danger-ink)]">{error}</p>}
         {!error && !collections && <p className="m-0 text-sm text-[var(--muted)]">Checking smart collection rules…</p>}
         {collections && (
           <>

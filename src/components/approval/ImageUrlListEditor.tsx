@@ -224,7 +224,7 @@ export function ImageUrlListEditor({ fieldLabel, value, onChange, disabled = fal
                 onClick={() => handleRemove(index)}
                 disabled={disabled}
                 aria-label={`Remove image ${index + 1}`}
-                className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-rose-500/20 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-rose-500/20 hover:text-[var(--chip-danger-ink)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M2 2l9 9M11 2L2 11" />

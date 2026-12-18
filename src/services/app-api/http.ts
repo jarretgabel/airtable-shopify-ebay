@@ -254,6 +254,16 @@ async function requestJson<T>(
     });
   }
 
+  // The CloudFront distribution serves index.html with a 200 for any 403/404, API paths included,
+  // so an HTML answer here means the API route was not found.
+  if (/text\/html/i.test(response.headers?.get?.('content-type') ?? '')) {
+    throw new AppApiHttpError('This API route is not available.', {
+      statusCode: 404,
+      code: 'APP_API_ROUTE_NOT_FOUND',
+      retryable: false,
+    });
+  }
+
   const body = await response.json() as T;
   maybePersistCsrfToken(body);
   return body;

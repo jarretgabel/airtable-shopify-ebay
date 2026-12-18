@@ -305,7 +305,7 @@ export function EbayAttributesEditor({
               type="button"
               onClick={clearAllRows}
               disabled={disabled || rows.every((row) => !row.name.trim() && !row.value.trim())}
-              className="rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:border-rose-400/45 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:border-rose-400/45 hover:text-[var(--chip-danger-ink)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Clear attributes
             </button>

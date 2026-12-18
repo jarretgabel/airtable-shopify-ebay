@@ -8,6 +8,7 @@ import { validateTestingForm } from '@/components/tabs/testing/testingFormValida
 import type { AssistantIntakeDraft } from '@/services/app-api/ai';
 import type { FormImageUploadAsset } from '@/services/formImageUploads';
 import { isImageRoleComplete } from '@/services/imageNamingFormatter';
+import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { loadPhotosFormValues, submitPhotosForm, type PhotosFormLoadResult } from '@/services/photosForm';
 import { loadTestingFormValues, submitTestingForm, type TestingFormLoadResult } from '@/services/testingForm';
 import { useAssistantStore } from '@/stores/assistantStore';
@@ -22,6 +23,11 @@ interface StageDraftCardProps {
 type Loaded = { stage: 'testing'; data: TestingFormLoadResult } | { stage: 'photos'; data: PhotosFormLoadResult };
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+const STAGE_STATUS = {
+  testing: { current: 'Testing In Progress', next: 'Photography In Progress' },
+  photos: { current: 'Photography In Progress', next: 'Awaiting Pre-Listing Review' },
+} as const satisfies Record<string, { current: UsedGearWorkflowStatus; next: UsedGearWorkflowStatus }>;
 
 export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCardProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -93,13 +99,16 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
         imageMetadata: loaded.data.stageContext.imageMetadata,
         originalImageMetadata: loaded.data.stageContext.imageMetadata,
         imageUploadAssets: assets,
-        completeWorkflowStage: intent === 'complete',
+        // Completing moves the item on only while it is still in this stage, as the old stage-complete action did.
+        workflowStatus: intent === 'complete' && loaded.data.workflowStatus === STAGE_STATUS[loaded.stage].current
+          ? STAGE_STATUS[loaded.stage].next
+          : undefined,
       };
       const result = loaded.stage === 'testing'
         ? await submitTestingForm(merged as TestingFormValues, draft.recordId, options)
         : await submitPhotosForm(merged as PhotosFormValues, draft.recordId, options);
       const verb = intent === 'complete' ? 'Completed' : 'Saved';
-      onDone(`${verb} ${stage === 'testing' ? 'testing' : 'photography'} for ${loaded.data.itemTitle}. [Open it](/workflow-hub/${encodeURIComponent(result.recordId)})`);
+      onDone(`${verb} ${stage === 'testing' ? 'testing' : 'photography'} for ${loaded.data.itemTitle}. [Open it](/${stage === 'testing' ? 'testing' : 'photography'}/${encodeURIComponent(result.recordId)})`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save.');
     } finally {

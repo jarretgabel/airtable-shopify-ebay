@@ -227,15 +227,15 @@ export function ShopifyApprovalPayloadDetails({
           <p className="m-0 mb-2 text-xs text-[var(--muted)]">
             This is the exact GraphQL ProductSet request. After it succeeds, the publish Lambda separately syncs available quantities to a Shopify location.
           </p>
-          <div className={`${warningInlineBannerClass} mb-2 px-2 py-2 text-xs text-amber-200/90`}>
-            <p className="m-0 font-semibold text-amber-200">Description Source Debug</p>
+          <div className={`${warningInlineBannerClass} mb-2 px-2 py-2 text-xs text-[var(--chip-warning-ink)]`}>
+            <p className="m-0 font-semibold text-[var(--chip-warning-ink)]">Description Source Debug</p>
             <p className="m-0 mt-1">Field: <code>{currentPageProductDescriptionResolution.sourceFieldName || '(none)'}</code></p>
             <p className="m-0 mt-1">Match: <code>{currentPageProductDescriptionResolution.sourceType}</code></p>
             <p className="m-0 mt-1">Resolved Length: <code>{String(currentPageProductDescription.length)}</code></p>
             <p className="m-0 mt-1">Rendered Body Length: <code>{String(currentPageShopifyBodyHtml.length)}</code></p>
           </div>
-          <div className={`${infoInlineBannerClass} mb-2 px-2 py-2 text-xs text-sky-100/90`}>
-            <p className="m-0 font-semibold text-sky-100">Category Sync Debug</p>
+          <div className={`${infoInlineBannerClass} mb-2 px-2 py-2 text-xs text-[var(--chip-info-ink)]`}>
+            <p className="m-0 font-semibold text-[var(--chip-info-ink)]">Category Sync Debug</p>
             <p className="m-0 mt-1">Category Field: <code>{currentPageProductCategoryResolution.sourceFieldName || '(none)'}</code></p>
             <p className="m-0 mt-1">Category Match: <code>{currentPageProductCategoryResolution.sourceType}</code></p>
             <p className="m-0 mt-1">Category ID Field: <code>{currentPageCategoryIdResolution.sourceFieldName || '(none)'}</code></p>
@@ -244,20 +244,20 @@ export function ShopifyApprovalPayloadDetails({
             <p className="m-0 mt-1">Resolved Category ID: <code>{currentPageCategoryIdResolution.value || shopifyCategoryResolution.match?.id || '(unresolved)'}</code></p>
             <p className="m-0 mt-1">Resolved Category Name: <code>{shopifyCategoryResolution.match?.fullName || shopifyCategoryResolution.error || '(unresolved)'}</code></p>
           </div>
-          <div className={`${infoInlineBannerClass} mb-2 px-2 py-2 text-xs text-sky-100/90`}>
-            <p className="m-0 font-semibold text-sky-100">Location-Aware Inventory Sync</p>
+          <div className={`${infoInlineBannerClass} mb-2 px-2 py-2 text-xs text-[var(--chip-info-ink)]`}>
+            <p className="m-0 font-semibold text-[var(--chip-info-ink)]">Location-Aware Inventory Sync</p>
             <p className="m-0 mt-1">After ProductSet succeeds, the publish Lambda sets each variant's available quantity with a separate Shopify inventory-level request. It uses <code>SHOPIFY_INVENTORY_LOCATION_ID</code> when configured; otherwise it selects the first active location using <code>read_locations</code>. Quantity updates require <code>write_inventory</code>. Sync failures are reported as publish warnings.</p>
           </div>
-          <div className={`${successInlineBannerClass} mb-2 px-2 py-2 text-xs text-emerald-100/90`}>
-            <p className="m-0 font-semibold text-emerald-100">Payload Field Debug</p>
+          <div className={`${successInlineBannerClass} mb-2 px-2 py-2 text-xs text-[var(--chip-success-ink)]`}>
+            <p className="m-0 font-semibold text-[var(--chip-success-ink)]">Payload Field Debug</p>
             <p className="m-0 mt-1">Tags: <code>{shopifyPayloadDebug.tags.length > 0 ? shopifyPayloadDebug.tags.join(', ') : '(none)'}</code></p>
             <p className="m-0 mt-1">Collections: <code>{shopifyPayloadDebug.collectionsToJoin.length > 0 ? shopifyPayloadDebug.collectionsToJoin.join(', ') : '(none)'}</code></p>
             <p className="m-0 mt-1">Metafields Count: <code>{String(shopifyPayloadDebug.metafieldsCount)}</code></p>
             <p className="m-0 mt-1">custom.condition: <code>{shopifyPayloadDebug.conditionMetafieldValue || '(missing)'}</code></p>
           </div>
           {!shopifyDraftCreatePayloadJson && (
-            <div className={`${cautionInlineBannerClass} mb-2 px-2 py-2 text-xs text-rose-100/90`}>
-              <p className="m-0 font-semibold text-rose-100">Shopify payload preview unavailable</p>
+            <div className={`${cautionInlineBannerClass} mb-2 px-2 py-2 text-xs text-[var(--chip-danger-ink)]`}>
+              <p className="m-0 font-semibold text-[var(--chip-danger-ink)]">Shopify payload preview unavailable</p>
               <p className="m-0 mt-1">The latest Shopify preview response did not include a payload. The fallback JSON below is a placeholder, not the live request.</p>
             </div>
           )}
@@ -324,8 +324,8 @@ export function EbayApprovalPayloadDetails({
             Live Inventory Location, Inventory Item, and Offer request bodies. eBay calls the HTML field <strong>listingDescription</strong>; postal code is sent in <strong>inventoryLocationSync</strong> before the offer is published.
           </p>
           {!ebayDraftPayloadBundleJson && (
-            <div className={`${cautionInlineBannerClass} mb-2 px-2 py-2 text-xs text-rose-100/90`}>
-              <p className="m-0 font-semibold text-rose-100">eBay payload preview unavailable</p>
+            <div className={`${cautionInlineBannerClass} mb-2 px-2 py-2 text-xs text-[var(--chip-danger-ink)]`}>
+              <p className="m-0 font-semibold text-[var(--chip-danger-ink)]">eBay payload preview unavailable</p>
               <p className="m-0 mt-1">The latest eBay preview response did not include a payload. The fallback JSON below is a placeholder, not the live request.</p>
             </div>
           )}

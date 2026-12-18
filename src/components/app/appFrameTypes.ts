@@ -3,12 +3,16 @@ import type { AppPage } from '@/auth/pages';
 
 export interface AppTab {
   key: AppPage;
+  /** Set when two menu items share one page key (CRM Contacts and Follow-ups both use `people`). */
+  id?: string;
   label: string;
   active: boolean;
   badgeCount?: number;
   disabled?: boolean;
   disabledReason?: string;
   onClick: () => void;
+  /** Sidebar only: the `id` of the item this one sits under. Shown indented while that item or a sibling is open. */
+  parentId?: string;
 }
 
 export interface ExportProgress {

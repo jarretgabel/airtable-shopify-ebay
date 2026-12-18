@@ -505,7 +505,7 @@ export function EbayTemplateCopyWysiwygEditor({
             <div className="flex gap-2">
               <button
                 type="button"
-                className="min-h-9 rounded-md bg-[var(--accent)] px-3 text-sm font-semibold text-white disabled:opacity-50"
+                className="min-h-9 rounded-md bg-[var(--accent)] px-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-50"
                 disabled={disabled || !templateName.trim() || !value.trim()}
                 onClick={() => {
                   const next = saveEbayTemplateCopy(templateName, value);
@@ -517,7 +517,7 @@ export function EbayTemplateCopyWysiwygEditor({
               </button>
               <button
                 type="button"
-                className="min-h-9 rounded-md border border-rose-400 px-3 text-sm font-semibold text-rose-500 disabled:opacity-50"
+                className="min-h-9 rounded-md border border-rose-400 px-3 text-sm font-semibold text-[var(--chip-danger-ink)] disabled:opacity-50"
                 disabled={disabled || !selectedTemplateId}
                 onClick={() => {
                   setTemplateEntries(deleteEbayTemplateCopy(selectedTemplateId));

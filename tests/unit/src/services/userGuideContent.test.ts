@@ -13,18 +13,18 @@ function buildRecord(id: string, fields: Record<string, unknown>): AirtableRecor
 describe('userGuideContent', () => {
   it('maps seeded Airtable rows into workflow guide content', () => {
     const content = buildWorkflowGuideContentFromRecords([
-      buildRecord('rec-role-processor', {
-        'Content Key': 'role-guide.processor',
+      buildRecord('rec-role-admin', {
+        'Content Key': 'role-guide.admin',
         'Content Type': 'role-guide',
-        'Role Summary': 'Processor Airtable summary.',
-        'Quick Start Title': 'Processor quick start from Airtable',
-        'Quick Start Summary': 'Processor Airtable quick start summary.',
+        'Role Summary': 'Admin Airtable summary.',
+        'Quick Start Title': 'Admin quick start from Airtable',
+        'Quick Start Summary': 'Admin Airtable quick start summary.',
         'Quick Start Item 1': 'First Airtable item',
-        'Flow Summary': 'Processor flow summary from Airtable.',
+        'Flow Summary': 'Admin flow summary from Airtable.',
         'Flow Step 1 Title': 'Airtable first step',
         'Flow Step 1 Detail': 'Airtable first step detail',
-        'Question 1': 'Airtable processor question?',
-        'Answer 1': 'Airtable processor answer.',
+        'Question 1': 'Airtable admin question?',
+        'Answer 1': 'Airtable admin answer.',
       }),
       buildRecord('rec-page-dashboard', {
         'Content Key': 'page-guide.01',
@@ -37,10 +37,10 @@ describe('userGuideContent', () => {
       }),
     ]);
 
-    expect(content.roleGuides.processor.roleSummary).toBe('Processor Airtable summary.');
-    expect(content.roleGuides.processor.quickStartTitle).toBe('Processor quick start from Airtable');
-    expect(content.roleGuides.processor.flowSteps[0].title).toBe('Airtable first step');
-    expect(content.roleGuides.processor.questions[0].question).toBe('Airtable processor question?');
+    expect(content.roleGuides.admin.roleSummary).toBe('Admin Airtable summary.');
+    expect(content.roleGuides.admin.quickStartTitle).toBe('Admin quick start from Airtable');
+    expect(content.roleGuides.admin.flowSteps[0].title).toBe('Airtable first step');
+    expect(content.roleGuides.admin.questions[0].question).toBe('Airtable admin question?');
     expect(content.pageCards[0].title).toBe('Dashboard Airtable');
     expect(content.pageCards[0].summary).toBe('Dashboard summary from Airtable.');
     expect(content.pageCards[0].modules[0]).toBe('Airtable module 1');
@@ -71,5 +71,30 @@ describe('userGuideContent', () => {
         }),
       }),
     ]);
+  });
+
+  it('ignores leftover Airtable rows for the retired processor role', () => {
+    const rows = [
+      buildRecord('rec-role-processor', {
+        Name: 'Processor quick start',
+        'Content Key': 'role-guide.processor',
+        'Content Type': 'role-guide',
+        'Role Summary': 'Old processor summary.',
+      }),
+      buildRecord('rec-start-processor', {
+        Name: 'Start - processor - Start fresh intake here',
+        'Content Key': 'role-start-point.processor.01',
+        'Content Type': 'role-start-point',
+        Summary: 'Start fresh intake here',
+      }),
+      buildRecord('rec-role-admin', {
+        Name: 'Admin quick start',
+        'Content Key': 'role-guide.admin',
+        'Content Type': 'role-guide',
+      }),
+    ];
+
+    expect(buildWorkflowGuideContentFromRecords(rows).roleGuides).not.toHaveProperty('processor');
+    expect(buildUserGuideEditableRecords(rows).map((record) => record.contentKey)).toEqual(['role-guide.admin']);
   });
 });

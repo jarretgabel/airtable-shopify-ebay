@@ -17,13 +17,14 @@ import { getFinanceSummary } from '../../../db/finance.js';
 import { getBuyersSummary } from '../../../db/buyers.js';
 import { getReportsSummary } from '../../../db/reports.js';
 import { getSeoSummary, queryPagesForAssistant } from '../../../db/seo.js';
-import { ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_STATUSES, createIssue, getIssue, listIssues, type IssueKind, type IssuePriority, type IssueStatus } from '../../../db/issues.js';
+import { ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_SITES, ISSUE_STATUSES, createIssue, getIssue, listIssues, type IssueKind, type IssuePriority, type IssueStatus } from '../../../db/issues.js';
 import { SEO_SITE_IDS, SEO_SITES } from '../../../seo/sites.js';
 import { getConfiguredRecord, getConfiguredRecords } from '../../../store/index.js';
 import type { AirtableRecord } from '../../airtable/client.js';
 import { INTAKE_DRAFT_FIELDS, PHOTOS_DRAFT_FIELDS, TESTING_DRAFT_FIELDS, type AssistantDraft, type DraftKind } from '../../../shared/contracts/intakeDraft.js';
 import { buildDraft } from './intake.js';
 import { searchAllKnowledge } from './knowledge.js';
+import { FEATURE_SEARCH_FIELDS, INCLUDED_ITEM_FIELDS, INCLUDED_ITEM_KEYS, hasIncludedItems, listIncludedItems, parseIncludedItemKeys, type IncludedItemKey } from '../../../shared/includedItems.js';
 import { isProgressOnlyScope, isStatusVisible, pickVisibleFields, resolveItemLink, type AssistantScope } from './scope.js';
 
 const SOURCE = 'used-gear-workflow' as const;
@@ -34,11 +35,20 @@ const MAX_SCAN = 500;
 const ITEM_AND_DOC_TOOLS = [
   {
     name: 'search_items',
-    description: 'Search inventory workflow items AND listings (the Listings page, incl. Ready for Publishing; listing results have kind "listing") — intake through post-publish — the user can see, including titles, prices, marketplace status and product specs where permitted. Optionally filter by free text (make, model, SKU, serial) and exact Workflow Status. Returns up to 25 items.',
+    description: 'Search inventory workflow items AND listings (the Listings page, incl. Ready for Publishing; listing results have kind "listing") — intake through post-publish — the user can see, including titles, prices, marketplace status and product specs where permitted. Optionally filter by free text (make, model, SKU, serial), exact Workflow Status, what the item comes with (includes) and feature keywords (features). Each result lists includedItems. Returns up to 25 items.',
     input_schema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Free-text match on make, model, SKU, serial number or notes.' },
+        query: { type: 'string', description: 'Free-text match on make, model, SKU or serial number.' },
+        includes: {
+          type: 'array',
+          items: { type: 'string', enum: [...INCLUDED_ITEM_KEYS] },
+          description: 'Only items that come with ALL of these. Use for "has a box", "with the original box", "comes with a remote/manual/power cable". A box noted as unusable does not count.',
+        },
+        features: {
+          type: 'string',
+          description: 'Keywords searched in Additional Items, key features, description and inclusion notes, e.g. "stands", "walnut case", "phono", "spikes". Every word must match.',
+        },
         status: { type: 'string', description: 'Exact Workflow Status, e.g. "Testing In Progress", "Photography In Progress" or "Ready to List".' },
         limit: { type: 'integer', minimum: 1, maximum: MAX_RESULTS },
       },
@@ -69,7 +79,7 @@ const ITEM_AND_DOC_TOOLS = [
   },
 ] as const;
 
-// Customer and seller data is personal data: full-access roles and processors only.
+// Customer and seller data is personal data: full-access roles only.
 const CUSTOMER_TOOLS = [
   {
     name: 'search_customers',
@@ -134,6 +144,7 @@ const ISSUE_TOOLS = [
         query: { type: 'string', description: 'Words in the title or description, or an issue number' },
         status: { type: 'string', enum: ['open_all', ...ISSUE_STATUSES], description: 'open_all means open, in progress or blocked' },
         kind: { type: 'string', enum: [...ISSUE_KINDS] },
+        site: { type: 'string', enum: [...ISSUE_SITES], description: 'rav, stereo_buyers or signal_path (this listing tool)' },
         mine: { type: 'boolean', description: 'Only issues the user submitted' },
         limit: { type: 'integer', minimum: 1, maximum: 25 },
       },
@@ -154,9 +165,10 @@ const ISSUE_TOOLS = [
         title: { type: 'string', description: 'Short summary, under 200 characters' },
         description: { type: 'string', description: 'What happened or what is needed; steps to reproduce for bugs' },
         priority: { type: 'string', enum: [...ISSUE_PRIORITIES], description: 'Defaults to normal' },
+        site: { type: 'string', enum: [...ISSUE_SITES], description: 'Which site it is for: rav = Resolution AV store, stereo_buyers = Stereo Buyers, signal_path = Signal Path (this listing tool). Ask the user if unclear.' },
         area: { type: 'string', description: 'App page or feature it relates to' },
       },
-      required: ['kind', 'title'],
+      required: ['kind', 'title', 'site'],
     },
   },
 ] as const;
@@ -235,7 +247,7 @@ function dateInput(value: unknown): string | null | 'invalid' {
   return typeof value === 'string' && DATE_ONLY.test(value.trim()) ? value.trim() : 'invalid';
 }
 
-/** Amounts paid to sellers are financial data; processors see seller history without them. */
+/** Amounts paid to sellers are financial data; roles without finance access see seller history without them. */
 function stripSellerAmounts<T extends { totals?: unknown; items?: unknown }>(scope: AssistantScope, history: T): T {
   if (scope.canViewFinance) return history;
   const { paidAmount: _paid, refundAmount: _refund, ...totals } = (history.totals ?? {}) as Record<string, unknown>;
@@ -254,13 +266,16 @@ function withItemLinks<T extends { recordId?: string | null; airtableRecordId?: 
 const COUNT_SCAN = 5000;
 
 /** Reads are filtered in the data store: the 500-record cap would otherwise hide the newest items, since records are ordered oldest first. */
+type RecordRead = { query?: string; searchFields?: string[]; includes?: IncludedItemKey[]; status?: string; fields?: string[]; maxRecords?: number };
+
 async function loadVisibleRecords(
   scope: AssistantScope,
-  read: { query?: string; status?: string; fields?: string[]; maxRecords?: number } = {},
+  read: RecordRead = {},
 ): Promise<AirtableRecord[]> {
   const records = await getConfiguredRecords(SOURCE, {
     ...(isProgressOnlyScope(scope) ? { subset: 'workflow-progress' as const } : {}),
-    ...(read.query ? { searchQuery: read.query, searchFields: SEARCH_FIELDS } : {}),
+    ...(read.query ? { searchQuery: read.query, searchFields: read.searchFields ?? SEARCH_FIELDS } : {}),
+    ...(read.includes?.length ? { includes: read.includes } : {}),
     ...(read.status ? { filters: { 'Workflow Status': read.status } } : {}),
     ...(read.fields ? { fields: read.fields } : {}),
     maxRecords: read.maxRecords ?? MAX_SCAN,
@@ -275,12 +290,13 @@ export function canViewListings(scope: AssistantScope): boolean {
 
 async function loadListingRecords(
   scope: AssistantScope,
-  read: { query?: string; status?: string; fields?: string[]; maxRecords?: number } = {},
+  read: RecordRead = {},
 ): Promise<AirtableRecord[]> {
   if (!canViewListings(scope)) return [];
   try {
     return await getConfiguredRecords(LISTING_SOURCE, {
-      ...(read.query ? { searchQuery: read.query, searchFields: SEARCH_FIELDS } : {}),
+      ...(read.query ? { searchQuery: read.query, searchFields: read.searchFields ?? SEARCH_FIELDS } : {}),
+      ...(read.includes?.length ? { includes: read.includes } : {}),
       ...(read.status ? { filters: { 'Workflow Status': read.status } } : {}),
       ...(read.fields ? { fields: read.fields } : {}),
       maxRecords: read.maxRecords ?? MAX_SCAN,
@@ -315,13 +331,22 @@ function withStatusLabel<T extends Record<string, unknown>>(item: T): T & { stat
   return status !== undefined && displayStatus(status) !== String(status) ? { ...item, statusLabel: displayStatus(status) } : item;
 }
 
+/** Box/manual/remote/power cable the item comes with, judged on the full record (a box noted unusable is left out), for fields this user can see. */
+function includedItemsFor(scope: AssistantScope, record: AirtableRecord): { includedItems?: IncludedItemKey[] } {
+  const visible = pickVisibleFields(scope, record.fields);
+  const known = INCLUDED_ITEM_KEYS.filter((key) => INCLUDED_ITEM_FIELDS[key] in visible);
+  if (known.length === 0) return {};
+  const included = listIncludedItems(record.fields);
+  return { includedItems: known.filter((key) => included.includes(key)) };
+}
+
 function summarizeListing(scope: AssistantScope, record: AirtableRecord) {
-  return withStatusLabel({ id: record.id, kind: 'listing', link: `/listings/${record.id}`, ...pickVisibleFields(scope, record.fields) });
+  return withStatusLabel({ id: record.id, kind: 'listing', link: `/listings/${record.id}`, ...pickVisibleFields(scope, record.fields), ...includedItemsFor(scope, record) });
 }
 
 function summarize(scope: AssistantScope, record: AirtableRecord) {
   const link = resolveItemLink(scope, record.id, record.fields['Workflow Status']);
-  return withStatusLabel({ id: record.id, ...(link ? { link } : {}), ...pickVisibleFields(scope, record.fields) });
+  return withStatusLabel({ id: record.id, ...(link ? { link } : {}), ...pickVisibleFields(scope, record.fields), ...includedItemsFor(scope, record) });
 }
 
 type ItemSummary = { id: string; link?: string; [field: string]: unknown };
@@ -416,13 +441,23 @@ export async function runAssistantTool(
   switch (name) {
     case 'search_items': {
       const query = typeof input.query === 'string' ? cleanSearchQuery(input.query.trim()) : '';
+      const features = typeof input.features === 'string' ? input.features.trim().slice(0, 120) : '';
+      const { keys: includes, unknown: unknownIncludes } = parseIncludedItemKeys(input.includes);
+      if (unknownIncludes.length > 0) {
+        return { error: `Unknown includes: ${unknownIncludes.join(', ')}. Use ${INCLUDED_ITEM_KEYS.join(', ')}; search other accessories with features.` };
+      }
       const requestedStatus = typeof input.status === 'string' ? input.status.trim() : '';
       const statuses = expandStatusFilter(requestedStatus);
+      // The store matches every word against any searched field, so feature words widen the fields rather than run a second search.
+      const searchText = [query, features].filter(Boolean).join(' ');
+      const searchFields = features ? Array.from(new Set([...SEARCH_FIELDS, ...FEATURE_SEARCH_FIELDS])) : SEARCH_FIELDS;
       const matchesFilters = (record: AirtableRecord) =>
-        (statuses.length === 0 || statuses.includes(String(record.fields['Workflow Status']))) && (!query || matchesQuery(record, scope, query));
+        (statuses.length === 0 || statuses.includes(String(record.fields['Workflow Status'])))
+        && (!searchText || matchesQuery(record, scope, searchText))
+        && hasIncludedItems(record.fields, includes);
       const limit = Math.min(Math.max(Number(input.limit) || 10, 1), MAX_RESULTS);
       const loadAll = async (load: typeof loadVisibleRecords) =>
-        (await Promise.all((statuses.length > 0 ? statuses : ['']).map((status) => load(scope, { query, status })))).flat().filter(matchesFilters);
+        (await Promise.all((statuses.length > 0 ? statuses : ['']).map((status) => load(scope, { query: searchText, searchFields, includes, status })))).flat().filter(matchesFilters);
       const matches = await loadAll(loadVisibleRecords);
       const listings = await loadAll(loadListingRecords);
       const items = mergeItemSummaries(
@@ -600,6 +635,7 @@ async function runIssueTool(scope: AssistantScope, name: string, input: Record<s
     const issues = await listIssues(pool, {
       status: status as IssueStatus | 'open_all' | null,
       kind,
+      site: ISSUE_SITES.find((value) => value === input.site) ?? null,
       search: typeof input.query === 'string' ? input.query.slice(0, 100) : null,
       submittedBy: input.mine === true ? scope.actor?.email ?? null : null,
       limit: Math.min(Math.max(Number(input.limit) || 10, 1), MAX_RESULTS),
@@ -607,7 +643,7 @@ async function runIssueTool(scope: AssistantScope, name: string, input: Record<s
     return {
       link: '/issues',
       issues: issues.map((issue) => ({
-        id: issue.id, kind: issue.kind, title: issue.title, status: issue.status, priority: issue.priority,
+        id: issue.id, kind: issue.kind, site: issue.site, title: issue.title, status: issue.status, priority: issue.priority,
         submittedBy: issue.submittedBy.name, assignedTo: issue.assignedTo?.name ?? null, resolvedBy: issue.resolvedBy?.name ?? null, createdAt: issue.createdAt,
       })),
     };
@@ -621,11 +657,14 @@ async function runIssueTool(scope: AssistantScope, name: string, input: Record<s
   if (!scope.actor) return { error: 'Could not tell who you are, so the issue was not filed.' };
   const title = typeof input.title === 'string' ? input.title.trim().slice(0, 200) : '';
   if (!title) return { error: 'A title is required.' };
+  const site = ISSUE_SITES.find((value) => value === input.site);
+  if (!site) return { error: 'Which site is this for: RAV, Stereo Buyers or Signal Path? Ask the user, then try again.' };
   const issue = await createIssue(pool, {
     kind: (ISSUE_KINDS.find((value) => value === input.kind) ?? 'bug') as IssueKind,
     title,
     description: typeof input.description === 'string' ? input.description.trim().slice(0, 5000) : '',
     priority: (ISSUE_PRIORITIES.find((value) => value === input.priority) ?? 'normal') as IssuePriority,
+    site,
     area: typeof input.area === 'string' ? input.area.trim().slice(0, 100) || null : null,
     source: 'assistant',
   }, scope.actor);

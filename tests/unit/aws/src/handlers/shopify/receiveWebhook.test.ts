@@ -99,6 +99,8 @@ test('shopify webhook handler writes orders/paid event and persists order identi
     'Shopify Last Webhook Event ID': 'evt-123',
     'Shopify Last Webhook At': '2025-06-01T12:00:00Z',
     'Shopify Last Webhook Event': 'orders/paid',
+    'Sold At': '2025-06-01',
+    'Sale Order': '#1001',
   });
   assert.match(response.body || '', /"skipped":false/);
 });

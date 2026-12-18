@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AppTab } from '@/components/app/appFrameTypes';
 import { TabBadge } from '@/components/app/AppFrameHeaderShared';
 import { NavIcon } from '@/components/app/navIcons';
+import { SignalPathLockup } from '@/components/app/SignalPathLogo';
+import { rowId, sidebarRows, type SidebarRow } from '@/components/app/sidebarRows';
 import { useNotificationStore } from '@/stores/notificationStore';
 
 export interface SidebarGroup {
@@ -25,6 +27,7 @@ interface AppSidebarProps {
   onOpenSettings: () => void;
   onOpenUserManagement: () => void;
   onLogout: () => void;
+  onOpenSearch?: () => void;
 }
 
 function userInitials(userLabel: string): string {
@@ -36,8 +39,15 @@ function userInitials(userLabel: string): string {
 
 const itemBase = 'group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[0.86rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55';
 
-function NavItem({ tab, collapsed, onSelect, showIcon = true }: { tab: AppTab; collapsed: boolean; onSelect: (tab: AppTab) => void; showIcon?: boolean }): ReactNode {
-  return (
+function NavItem({ tab, collapsed, onSelect, showIcon = true, row, onToggle }: { tab: AppTab; collapsed: boolean; onSelect: (tab: AppTab) => void; showIcon?: boolean; row?: SidebarRow; onToggle?: (row: SidebarRow) => void }): ReactNode {
+  const badge = row?.rollupBadge ?? tab.badgeCount;
+  const toggle = row?.hasChildren && onToggle && !collapsed;
+  const tone = tab.active
+    ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-ink)] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-[var(--accent)]'
+    : row?.childActive
+      ? 'text-[var(--sidebar-active-ink)] hover:bg-[var(--sidebar-hover-bg)]'
+      : 'text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-active-ink)]';
+  const button = (
     <button
       type="button"
       disabled={tab.disabled}
@@ -45,18 +55,34 @@ function NavItem({ tab, collapsed, onSelect, showIcon = true }: { tab: AppTab; c
       aria-label={tab.label}
       aria-current={tab.active ? 'page' : undefined}
       onClick={() => onSelect(tab)}
-      className={`${itemBase} ${collapsed ? 'justify-center px-0' : ''} ${showIcon ? '' : 'pl-9'} ${tab.active ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-ink)]' : 'text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-active-ink)]'}`}
+      className={`${itemBase} ${collapsed ? 'justify-center px-0' : ''} ${showIcon ? '' : row?.child ? 'py-1.5 pl-[3.25rem] text-[0.82rem]' : 'pl-9'} ${toggle ? 'pr-10' : ''} ${tone}`}
     >
-      {showIcon ? <NavIcon page={tab.key} className="h-[1.1rem] w-[1.1rem] shrink-0" /> : null}
+      {showIcon ? <NavIcon page={tab.key} className={`h-[1.1rem] w-[1.1rem] shrink-0 ${tab.active ? 'text-[#f0c99a]' : 'text-[var(--sidebar-icon)]'}`} /> : null}
       {collapsed ? (
         tab.badgeCount ? <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-red-500" aria-hidden="true" /> : null
       ) : (
         <>
           <span className="min-w-0 flex-1 truncate">{tab.label}</span>
-          <TabBadge count={tab.badgeCount} />
+          <TabBadge count={badge} />
         </>
       )}
     </button>
+  );
+  if (!toggle || !row) return button;
+  // The arrow is its own button: it opens or closes the branch without leaving the page (or closing the phone menu).
+  return (
+    <div className="relative">
+      {button}
+      <button
+        type="button"
+        aria-label={`${row.expanded ? 'Hide' : 'Show'} ${tab.label} pages`}
+        aria-expanded={row.expanded}
+        onClick={() => onToggle(row)}
+        className="absolute inset-y-0 right-1 my-auto flex h-7 w-7 items-center justify-center rounded-md text-[var(--sidebar-muted)] transition-colors hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-active-ink)]"
+      >
+        <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition-transform ${row.expanded ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </button>
+    </div>
   );
 }
 
@@ -75,6 +101,7 @@ export function AppSidebar({
   onOpenSettings,
   onOpenUserManagement,
   onLogout,
+  onOpenSearch,
 }: AppSidebarProps): ReactNode {
   const unreadCount = useNotificationStore((state) => state.notifications.filter((item) => !item.seen).length);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -83,6 +110,9 @@ export function AppSidebar({
   useEffect(() => {
     if (activeGroupId && activeGroupId !== 'main') setOpenGroups(new Set([activeGroupId]));
   }, [activeGroupId]);
+  // Branches the person opened or closed with the arrow. Kept while they move around, so other branches don't snap shut.
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const toggleRow = (row: SidebarRow) => setToggled((current) => new Map(current).set(rowId(row.tab), !row.expanded));
   const mainGroup = groups.find((group) => group.id === 'main');
   const sections = useMemo(() => {
     const exportTabs: AppTab[] = [
@@ -138,10 +168,9 @@ export function AppSidebar({
         data-export-ignore="true"
         className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[var(--sidebar-line)] bg-[var(--sidebar-bg)] text-[var(--sidebar-ink)] transition-[width,transform] duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${rail ? 'w-64 md:w-[4.25rem]' : 'w-64'}`}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--sidebar-line)] px-[1.125rem]">
+        <div className="relative flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[var(--sidebar-line)] px-[1.125rem]">
           <span className={`flex min-w-0 flex-1 flex-col overflow-hidden whitespace-nowrap leading-tight transition-opacity duration-150 ${rail ? 'md:pointer-events-none md:opacity-0' : ''}`} aria-hidden={rail ? true : undefined}>
-            <span className="text-[0.95rem] font-bold tracking-[0.02em] text-[var(--sidebar-active-ink)]">ResolutionAV</span>
-            <span className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-[var(--sidebar-muted)]">Operations portal</span>
+            <SignalPathLockup size="sm" />
           </span>
           <button
             type="button"
@@ -154,8 +183,28 @@ export function AppSidebar({
           </button>
         </div>
 
+        {onOpenSearch ? (
+          <div className="shrink-0 px-2 pt-3">
+            <button
+              type="button"
+              onClick={() => { onCloseMobile(); onOpenSearch(); }}
+              aria-label="Search or jump to"
+              title={rail ? 'Search (⌘K)' : undefined}
+              className={`${itemBase} border border-[var(--sidebar-line)] bg-[rgba(255,236,210,0.03)] text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-active-ink)] ${rail ? 'justify-center px-0' : ''}`}
+            >
+              <NavIcon page="search" className="h-[1.05rem] w-[1.05rem] shrink-0 text-[var(--sidebar-icon)]" />
+              {rail ? null : (
+                <>
+                  <span className="min-w-0 flex-1 truncate font-normal">Search or jump to…</span>
+                  <kbd className="rounded border border-[var(--sidebar-line)] px-1.5 text-[0.66rem] font-medium text-[var(--sidebar-muted)]">⌘K</kbd>
+                </>
+              )}
+            </button>
+          </div>
+        ) : null}
+
         <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-3">
-          {mainGroup ? mainGroup.tabs.map((tab) => <NavItem key={tab.key} tab={tab} collapsed={rail} onSelect={select} />) : null}
+          {mainGroup ? mainGroup.tabs.map((tab) => <NavItem key={tab.id ?? tab.key} tab={tab} collapsed={rail} onSelect={select} />) : null}
 
           {sections.map((group) => {
             const open = openGroups.has(group.id);
@@ -176,7 +225,7 @@ export function AppSidebar({
                     }}
                     className={`${itemBase} justify-center px-0 ${groupActive ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-ink)]' : 'text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-active-ink)]'}`}
                   >
-                    <NavIcon page={`group-${group.id}`} className="h-[1.1rem] w-[1.1rem] shrink-0" />
+                    <NavIcon page={`group-${group.id}`} className="h-[1.1rem] w-[1.1rem] shrink-0 text-[var(--sidebar-icon)]" />
                     {badge > 0 ? <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-red-500" aria-hidden="true" /> : null}
                   </button>
                 </div>
@@ -189,14 +238,14 @@ export function AppSidebar({
                   aria-expanded={open}
                   aria-controls={`sidebar-group-${group.id}`}
                   onClick={() => toggleGroup(group.id)}
-                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[var(--sidebar-muted)] transition-colors hover:text-[var(--sidebar-active-ink)]"
+                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-[0.72rem] font-bold uppercase tracking-[0.13em] text-[var(--sidebar-muted)] transition-colors hover:text-[var(--sidebar-active-ink)]"
                 >
-                  <span className="inline-flex items-center gap-2"><NavIcon page={`group-${group.id}`} className="h-[1.1rem] w-[1.1rem] shrink-0" />{group.title}{!open && badge > 0 ? <TabBadge count={badge} /> : null}</span>
+                  <span className="inline-flex items-center gap-2"><NavIcon page={`group-${group.id}`} className="h-[1.1rem] w-[1.1rem] shrink-0 text-[var(--sidebar-icon)]" />{group.title}{!open && badge > 0 ? <TabBadge count={badge} /> : null}</span>
                   <span aria-hidden="true" className="text-base leading-none">{open ? '−' : '+'}</span>
                 </button>
                 {open ? (
                   <div id={`sidebar-group-${group.id}`} className="mt-0.5 space-y-0.5">
-                    {group.tabs.map((tab) => <NavItem key={tab.key} tab={tab} collapsed={false} onSelect={select} showIcon={false} />)}
+                    {sidebarRows(group.tabs, { toggled }).map((row) => <NavItem key={rowId(row.tab)} tab={row.tab} row={row} collapsed={false} onSelect={select} onToggle={toggleRow} showIcon={false} />)}
                   </div>
                 ) : null}
               </div>
@@ -212,7 +261,7 @@ export function AppSidebar({
             onClick={() => { onCloseMobile(); onOpenNotifications(); }}
             className={`${itemBase} relative text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover-bg)] ${rail ? 'justify-center px-0' : ''}`}
           >
-            <NavIcon page="notifications" className="h-[1.1rem] w-[1.1rem] shrink-0" />
+            <NavIcon page="notifications" className="h-[1.1rem] w-[1.1rem] shrink-0 text-[var(--sidebar-icon)]" />
             {rail ? (
               unreadCount > 0 ? <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-red-500" aria-hidden="true" /> : null
             ) : (
@@ -248,7 +297,7 @@ export function AppSidebar({
               onClick={() => setAccountOpen((open) => !open)}
               className={`${itemBase} text-[var(--sidebar-ink)] hover:bg-[var(--sidebar-hover-bg)] ${rail ? 'justify-center px-0' : ''}`}
             >
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft-bg)] text-[0.66rem] font-bold text-[var(--accent-soft-ink)]">{userInitials(currentUserLabel)}</span>
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--sidebar-active-bg)] text-[0.66rem] font-bold text-[var(--sidebar-active-ink)]">{userInitials(currentUserLabel)}</span>
               {rail ? null : <span className="min-w-0 flex-1 truncate">{(currentUserLabel.split('·')[0] ?? '').trim() || 'Account'}</span>}
             </button>
           </div>
@@ -265,7 +314,7 @@ export function AppSidebar({
             className="fixed left-[4.5rem] z-50 hidden w-56 rounded-xl border border-[var(--sidebar-line)] bg-[var(--sidebar-bg)] p-2 shadow-xl md:block"
           >
             <p className="m-0 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[var(--sidebar-muted)]">{flyoutGroup.title}</p>
-            {flyoutGroup.tabs.map((tab) => <NavItem key={tab.key} tab={tab} collapsed={false} onSelect={select} showIcon={false} />)}
+            {sidebarRows(flyoutGroup.tabs, { showAllChildren: true }).map((row) => <NavItem key={rowId(row.tab)} tab={row.tab} row={row} collapsed={false} onSelect={select} showIcon={false} />)}
           </div>
         </>
       ) : null}

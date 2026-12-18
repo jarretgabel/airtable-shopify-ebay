@@ -46,7 +46,6 @@ Use these credentials to test the staging environment. These are sample accounts
 | jarretisagabel@gmail.com | Jarret123! | developer |
 | developer@example.com | Developer123! | developer |
 | owner@example.com | Owner123! | owner |
-| processor@example.com | Processor123! | processor |
 | photographer@example.com | Photographer123! | photographer |
 | tester@example.com | Tester123! | tester |
 

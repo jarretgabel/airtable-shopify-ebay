@@ -17,8 +17,8 @@ function defaultFormState(): NewUserFormState {
     name: '',
     email: '',
     password: generateTemporaryPassword(),
-    role: 'processor',
-    allowedPages: getRoleDefaultPages('processor'),
+    role: 'tester',
+    allowedPages: getRoleDefaultPages('tester'),
   };
 }
 
@@ -28,26 +28,22 @@ interface UserManagementTabProps {
 
 function roleBadgeClassName(role: AppUser['role']): string {
   if (role === 'admin') {
-    return 'inline-flex rounded-full bg-cyan-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-cyan-300';
+    return 'inline-flex rounded-full bg-cyan-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--chip-info-ink)]';
   }
 
   if (role === 'owner') {
-    return 'inline-flex rounded-full bg-fuchsia-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-fuchsia-200';
+    return 'inline-flex rounded-full bg-fuchsia-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--chip-info-ink)]';
   }
 
   if (role === 'developer') {
-    return 'inline-flex rounded-full bg-violet-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-violet-200';
-  }
-
-  if (role === 'processor') {
-    return 'inline-flex rounded-full bg-blue-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-blue-200';
+    return 'inline-flex rounded-full bg-violet-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--chip-info-ink)]';
   }
 
   if (role === 'tester') {
-    return 'inline-flex rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-amber-200';
+    return 'inline-flex rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--chip-warning-ink)]';
   }
 
-  return 'inline-flex rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-200';
+  return 'inline-flex rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--chip-success-ink)]';
 }
 
 function formatAccessiblePages(user: AppUser): string {
@@ -170,9 +166,9 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
     }
   }
 
-  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300';
-  const inputClassName = 'w-full rounded-xl border border-white/15 bg-slate-950/55 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
-  const checkboxClassName = 'h-4 w-4 rounded border-white/20 bg-slate-950/55 text-cyan-500 focus:ring-cyan-500/40 disabled:opacity-60';
+  const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]';
+  const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
+  const checkboxClassName = 'h-4 w-4 rounded border-[var(--line)] bg-[var(--panel-soft)] text-cyan-500 focus:ring-cyan-500/40 disabled:opacity-60';
 
   const selectedUser = selectedUserId
     ? sortedUsers.find((user) => user.id === selectedUserId) ?? null
@@ -182,10 +178,10 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
     return (
       <AppPageLayout>
         <section>
-          <p className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">User not found.</p>
+          <p className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-sm text-[var(--chip-warning-ink)]">User not found.</p>
           <button
             type="button"
-            className="mt-3 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
+            className="mt-3 rounded-xl border border-[var(--line)] bg-white/5 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-white/10"
             onClick={onBackToList}
           >
             Back to Users List
@@ -200,7 +196,8 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
     const deletingMainAdmin = selectedUser.id === 'u-admin';
     const deletingOwner = selectedUser.role === 'owner';
     const canDeleteSelectedUser = !deletingSelf && !deletingMainAdmin && !deletingOwner;
-    const canSendPasswordReset = selectedUser.role !== 'owner';
+    const viewerIsOwner = users.find((user) => user.id === currentUserId)?.role === 'owner';
+    const canSendPasswordReset = selectedUser.role !== 'owner' || viewerIsOwner;
     const deleteDisabledReason = deletingSelf
       ? 'You cannot delete your own account.'
       : deletingMainAdmin
@@ -208,7 +205,7 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
         : deletingOwner
           ? 'Owner accounts cannot be deleted from User Management.'
         : undefined;
-    const passwordResetDisabledReason = selectedUser.role === 'owner'
+    const passwordResetDisabledReason = !canSendPasswordReset
       ? 'Owner password changes must be handled by the owner through Account Settings.'
       : undefined;
 
@@ -217,6 +214,7 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
         <AppPageLayout>
           <UserDetailPanel
           selectedUser={selectedUser}
+          viewerIsOwner={viewerIsOwner}
           canDeleteSelectedUser={canDeleteSelectedUser}
           deleteDisabledReason={deleteDisabledReason}
           canSendPasswordReset={canSendPasswordReset}

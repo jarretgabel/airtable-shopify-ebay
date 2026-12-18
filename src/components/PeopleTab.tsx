@@ -11,7 +11,8 @@ import { DashboardSellersSection } from '@/components/dashboard/DashboardSellers
 import { buildDashboardSections } from '@/components/dashboard/dashboardTabHelpers';
 import { useDashboardSectionTracking } from '@/components/dashboard/useDashboardSectionTracking';
 
-export function PeopleTab({ currentUserRole }: { currentUserRole: UserRole }) {
+/** Seller and customer reports. `embedded` renders them inside the CRM Contacts page (Reports view) without a page header. */
+export function PeopleTab({ currentUserRole, embedded = false }: { currentUserRole: UserRole; embedded?: boolean }) {
   const showWarnings = isDeveloperRole(currentUserRole);
   const fullAccess = hasFullAccessRole(currentUserRole);
   const sections = useMemo(
@@ -28,9 +29,8 @@ export function PeopleTab({ currentUserRole }: { currentUserRole: UserRole }) {
   const { allLoaded, reporter } = useSectionLoadTracker(expectedSections);
   const { activeSectionId, scrollToSection } = useDashboardSectionTracking(sections);
 
-  return (
-    <AppPageLayout className="[overflow-anchor:none]">
-      <WorkflowPageHeader eyebrow="Business" title="People" />
+  const content = (
+    <>
       {expectedSections.length > 0 && !allLoaded ? <LoadingSurface message="Loading people..." /> : (
         <DashboardSectionNav sections={sections} activeSectionId={activeSectionId} onSelectSection={scrollToSection} />
       )}
@@ -38,6 +38,15 @@ export function PeopleTab({ currentUserRole }: { currentUserRole: UserRole }) {
         {fullAccess ? <DashboardSellersSection showWarnings={showWarnings} onLoadedChange={reporter('sellers')} /> : null}
         {fullAccess ? <DashboardCustomersSection showWarnings={showWarnings} onLoadedChange={reporter('customers')} /> : null}
       </div>
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <AppPageLayout className="[overflow-anchor:none]">
+      <WorkflowPageHeader eyebrow="Business" title="People" />
+      {content}
     </AppPageLayout>
   );
 }

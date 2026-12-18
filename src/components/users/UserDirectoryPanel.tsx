@@ -108,7 +108,7 @@ export function UserDirectoryPanel({
           actions={(
             <button
               type="button"
-              className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400"
+              className="rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500"
               onClick={() => scrollToSection('create')}
             >
               Create User
@@ -116,7 +116,7 @@ export function UserDirectoryPanel({
           )}
         />
 
-        {statusMessage && <p className="mt-3 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">{statusMessage}</p>}
+        {statusMessage && <p className="mt-3 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-[var(--chip-success-ink)]">{statusMessage}</p>}
       </section>
 
       <MainPageSectionNav
@@ -178,7 +178,7 @@ export function UserDirectoryPanel({
             onToggleRoleWorkflowNotificationDefault={onToggleRoleWorkflowNotificationDefault}
             onApplyRoleWorkflowNotificationDefaults={onApplyRoleWorkflowNotificationDefaults}
             sectionRef={defaultsSectionRef}
-            className={`scroll-mt-20 ${activeSection === 'defaults' ? 'border-cyan-500/45' : 'border-white/15'}`}
+            className={`scroll-mt-20 ${activeSection === 'defaults' ? 'border-cyan-500/45' : 'border-[var(--line)]'}`}
           />
       </div>
     </section>

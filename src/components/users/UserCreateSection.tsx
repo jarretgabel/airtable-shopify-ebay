@@ -73,14 +73,14 @@ export function UserCreateSection({
         <div className="mt-1 flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+            className="rounded-lg border border-[var(--line)] bg-white/5 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-white/10"
             onClick={() => setShowTemporaryPassword((value) => !value)}
           >
             {showTemporaryPassword ? 'Hide password' : 'Reveal password'}
           </button>
           <button
             type="button"
-            className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+            className="rounded-lg border border-[var(--line)] bg-white/5 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-white/10"
             onClick={onRegenerateTemporaryPassword}
           >
             Regenerate password
@@ -102,7 +102,7 @@ export function UserCreateSection({
 
         {newUser.role !== 'admin' && (
           <div className="mt-2">
-            <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300">Role Access</p>
+            <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Role Access</p>
             <UserPageAccessEditor
               userRole={newUser.role}
               selectedPages={newUser.allowedPages}
@@ -114,8 +114,8 @@ export function UserCreateSection({
           </div>
         )}
 
-        <button type="submit" className="mt-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-400 hover:to-blue-400">Create User</button>
-        {createdMessage && <p className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">{createdMessage}</p>}
+        <button type="submit" className="mt-3 rounded-xl bg-gradient-to-r from-cyan-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-600 hover:to-blue-500">Create User</button>
+        {createdMessage && <p className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-[var(--chip-success-ink)]">{createdMessage}</p>}
       </form>
     </section>
   );

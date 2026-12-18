@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { WorkflowQueuePageTemplate } from '@/components/app/WorkflowQueuePageTemplate';
 import { getParkingLotEffectiveStatus } from '@/components/tabs/airtable/usedGearParkingLotPresentation';
 import { UsedGearParkingLotSection } from '@/components/tabs/airtable/UsedGearParkingLotSection';
@@ -8,6 +9,10 @@ import type { AirtableRecord } from '@/types/airtable';
 
 interface ParkingLotTabProps {
   currentUserName: string;
+  /** Opens the manual entry form for gear bought outside the quote form. */
+  onCreateIntakeItem?: () => void;
+  /** Opens the raw quote form feed; omitted when the user cannot open it. */
+  onOpenFormFeed?: () => void;
 }
 
 const WORKFLOW_PARKING_LOT_SEARCH_PARAM = 'workflowParkingLotSearch';
@@ -22,7 +27,7 @@ function isArrivalStageGroup(group: UsedGearWorkflowGroup): boolean {
   return group.records.every((record) => isArrivalStageRecord(record));
 }
 
-export function ParkingLotTab({ currentUserName }: ParkingLotTabProps) {
+export function ParkingLotTab({ currentUserName, onCreateIntakeItem, onOpenFormFeed }: ParkingLotTabProps) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -61,6 +66,12 @@ export function ParkingLotTab({ currentUserName }: ParkingLotTabProps) {
     <WorkflowQueuePageTemplate
       eyebrow="Intake"
       title="Parking Lot"
+      actions={onCreateIntakeItem || onOpenFormFeed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {onCreateIntakeItem ? <SecondaryActionButton onClick={onCreateIntakeItem}>Create Intake Item</SecondaryActionButton> : null}
+          {onOpenFormFeed ? <SecondaryActionButton onClick={onOpenFormFeed}>Raw Form Feed</SecondaryActionButton> : null}
+        </div>
+      ) : undefined}
     >
       <UsedGearParkingLotSection
         currentUserName={currentUserName}

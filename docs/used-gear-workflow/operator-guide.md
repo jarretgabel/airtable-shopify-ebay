@@ -14,7 +14,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
 
 ## End-To-End Workflow
 
-1. Intake arrives through JotForm or Manual Intake.
+1. Intake arrives in Parking Lot as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).
 2. Parking Lot decides whether the row qualifies into workflow or moves to Trash Review.
 3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.
 4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.
@@ -102,7 +102,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - figuring out where a job belongs before you open a queue or record
   - clarifying ownership between intake, workflow, listings, and post-publish pages
 
-### JotForm
+### Raw Form Feed (from Parking Lot)
 - Purpose:
   - show the raw source-feed intake submissions as reference data
 - Modules:
@@ -112,9 +112,9 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - verifying seller-provided source data before or during Parking Lot review
   - checking the original intake context without turning JotForm into the operational decision page
 
-### Manual Intake
+### Create Intake Item (from Parking Lot)
 - Purpose:
-  - create or correct intake rows inside the app when the work did not start from JotForm
+  - create or correct intake rows inside the app when the work did not start from the quote form
 - Modules:
   - manual intake form
   - route selection into Parking Lot review or accepted Parking Lot arrival-stage work
@@ -190,7 +190,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - record-level workflow context
 - Use it for:
   - capturing findings, issue notes, and testing signoff
-  - sending the item forward with clear usable notes
+  - sending the item forward with clear usable notes: pick the next stage in **Workflow Status**
 
 ### Photography Queue
 - Purpose:
@@ -210,7 +210,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - photos form fields
   - record-level handoff context
 - Use it for:
-  - marking photography complete
+  - marking photography complete: pick the next stage in **Workflow Status**
   - leaving clean handoff notes before Listings review
 
 ### Listings
@@ -339,6 +339,16 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - provisioning accounts
   - adjusting role access
   - applying role-level workflow notification defaults
+
+## Moving An Item Between Stages
+
+- Testing, Photos, the Parking Lot arrival page and the Listings record page have a **Workflow Status** dropdown. Pick a stage to save the page and move the item there, forward, backward or skipping stages.
+- Moving forward with unfinished checks (for example empty Testing Notes, or no SKU at arrival) shows what is missing and asks you to confirm. It never blocks the move.
+- On Listings the dropdown changes only the status; save listing edits first.
+- Listed, Stale Listing, Sold - Ready to Ship and Shipped are normally set by Shopify, eBay and the sale and shipping steps. Only admin, owner and developer roles can pick them by hand.
+- Moving forward out of a stage records who finished it and when (the stage's Signed At/By). Moving back keeps those, and the stage age restarts from the move.
+- Every move is kept in the status history. Queue age and "last touched" use the latest move.
+- Pending Review, the arrival group page and Trash Review still use their own buttons (issue #30).
 
 ## Suggested Daily Flow
 

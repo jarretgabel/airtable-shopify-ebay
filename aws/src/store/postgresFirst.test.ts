@@ -57,6 +57,7 @@ if (!url) {
       pool, store, baseId, calls, reader,
       async cleanup() {
         await pool.query('DELETE FROM workflow_images WHERE base_id = $1', [baseId]);
+        await pool.query('DELETE FROM workflow_status_events WHERE base_id = $1', [baseId]);
         await pool.query('DELETE FROM write_outbox WHERE base_id = $1', [baseId]);
         await pool.query('DELETE FROM audit_log WHERE base_id = $1', [baseId]);
         await pool.query('DELETE FROM records WHERE base_id = $1', [baseId]);

@@ -11,6 +11,8 @@ import {
 
 interface UserDetailPanelProps {
   selectedUser: AppUser;
+  // Owners see and manage every account's details, including other owner accounts.
+  viewerIsOwner: boolean;
   canDeleteSelectedUser: boolean;
   deleteDisabledReason?: string;
   canSendPasswordReset: boolean;
@@ -30,6 +32,7 @@ interface UserDetailPanelProps {
 
 export function UserDetailPanel({
   selectedUser,
+  viewerIsOwner,
   canDeleteSelectedUser,
   deleteDisabledReason,
   canSendPasswordReset,
@@ -47,6 +50,7 @@ export function UserDetailPanel({
   onDeleteUser,
 }: UserDetailPanelProps) {
   const isOwner = selectedUser.role === 'owner';
+  const hidesOwnerDetails = isOwner && !viewerIsOwner;
   const isDeveloper = selectedUser.role === 'developer';
   const hasFullAccess = hasFullAccessRole(selectedUser.role);
   const roleAccessPages = hasFullAccess ? [] : getRoleDefaultPages(selectedUser.role);
@@ -62,7 +66,7 @@ export function UserDetailPanel({
         <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
           <button
             type="button"
-            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
+            className="rounded-xl border border-[var(--line)] bg-white/5 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-white/10"
             onClick={onBackToList}
           >
             Back to Users List
@@ -75,21 +79,21 @@ export function UserDetailPanel({
         </div>
 
       {statusMessage && (
-        <p className="mb-4 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+        <p className="mb-4 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-[var(--chip-success-ink)]">
           {statusMessage}
         </p>
       )}
 
-      <article className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-slate-950/45 p-4 shadow-[0_12px_26px_rgba(0,0,0,0.28)]">
+      <article className="flex flex-col gap-4 rounded-2xl border border-[var(--line)] bg-[var(--panel-soft)] p-4 shadow-[0_12px_26px_rgba(0,0,0,0.28)]">
         <div>
-          <p className="m-0 text-xs uppercase tracking-[0.12em] text-slate-300">User ID</p>
-          <p className="mt-1 font-mono text-sm text-slate-200">{selectedUser.id}</p>
+          <p className="m-0 text-xs uppercase tracking-[0.12em] text-[var(--muted)]">User ID</p>
+          <p className="mt-1 font-mono text-sm text-[var(--ink)]">{selectedUser.id}</p>
         </div>
 
         {isOwner ? (
           <div>
-            <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300">Role</p>
-            <p className="mt-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-semibold text-[var(--ink)]">Owner (script-managed)</p>
+            <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Role</p>
+            <p className="mt-2 rounded-xl border border-[var(--line)] bg-white/5 px-3 py-2.5 text-sm font-semibold text-[var(--ink)]">Owner (script-managed)</p>
             <p className="mt-2 text-xs leading-5 text-[var(--muted)]">Owner assignment is package-script only and cannot be changed from the app.</p>
           </div>
         ) : (
@@ -111,9 +115,9 @@ export function UserDetailPanel({
         )}
 
         <div>
-          <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300">Accessible Pages</p>
+          <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Accessible Pages</p>
           {isOwner ? (
-            <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
+            <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
               <p className="m-0 font-semibold text-[var(--ink)]">Full app access</p>
               <p className="mt-2 text-xs leading-5">Owners keep full app access. Page permissions for owner accounts are managed outside User Management.</p>
             </div>
@@ -136,21 +140,21 @@ export function UserDetailPanel({
         </div>
 
         <div>
-          <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-300">Used Gear Workflow Alerts</p>
-          {isOwner ? (
-            <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
+          <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Used Gear Workflow Alerts</p>
+          {hidesOwnerDetails ? (
+            <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
               <p className="m-0 font-semibold text-[var(--ink)]">Owner-managed notification preferences</p>
               <p className="mt-2 text-xs leading-5">Manage owner notification preferences from Account Settings while signed into the owner account.</p>
             </div>
           ) : isDeveloper ? (
-            <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
+            <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
               <p className="m-0 font-semibold text-[var(--ink)]">Developer notifications only</p>
-              <p className="mt-2 text-xs leading-5">Developer accounts can access the JotForm source feed and dashboard module, but used-gear workflow alert subscriptions remain disabled.</p>
+              <p className="mt-2 text-xs leading-5">Developer accounts can access the Raw Form Feed and dashboard module, but used-gear workflow alert subscriptions remain disabled.</p>
             </div>
           ) : (
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <label className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
+                <label className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
                   <span className="flex items-start gap-2">
                     <input
                       type="checkbox"
@@ -164,7 +168,7 @@ export function UserDetailPanel({
                     </span>
                   </span>
                 </label>
-                <label className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
+                <label className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
                   <span className="flex items-start gap-2">
                     <input
                       type="checkbox"
@@ -181,7 +185,7 @@ export function UserDetailPanel({
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {USED_GEAR_WORKFLOW_NOTIFICATION_EVENT_OPTIONS.map((option) => (
-                  <label key={`${selectedUser.id}-${option.key}`} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
+                  <label key={`${selectedUser.id}-${option.key}`} className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-2 text-sm text-[var(--ink)]">
                     <span className="flex items-start gap-2">
                       <input
                         type="checkbox"
@@ -201,8 +205,8 @@ export function UserDetailPanel({
           )}
         </div>
 
-        {isOwner ? (
-          <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
+        {hidesOwnerDetails ? (
+          <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
             <p className="m-0 font-semibold text-[var(--ink)]">Password management</p>
             <p className="mt-2 text-xs leading-5">Owner password changes must be handled by the owner through Account Settings.</p>
           </div>
@@ -210,7 +214,7 @@ export function UserDetailPanel({
           <>
             <button
               type="button"
-              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl border border-[var(--line)] bg-white/5 px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={onSendPasswordReset}
               disabled={!canSendPasswordReset}
               title={canSendPasswordReset ? 'Send password reset email' : passwordResetDisabledReason}
@@ -224,17 +228,17 @@ export function UserDetailPanel({
         )}
 
         {isOwner ? (
-          <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
+          <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
             <p className="m-0 font-semibold text-[var(--ink)]">Owner account protection</p>
             <p className="mt-2 text-xs leading-5">Owner account deletion and other owner-specific mutations are hidden in User Management and remain script-managed or self-managed through the owner session.</p>
           </div>
         ) : (
           <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-3">
-            <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-rose-300">Danger Zone</p>
-            <p className="mt-1 text-sm text-rose-200/90">Delete this user account and revoke access immediately.</p>
+            <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--chip-danger-ink)]">Danger Zone</p>
+            <p className="mt-1 text-sm text-[var(--chip-danger-ink)]">Delete this user account and revoke access immediately.</p>
             <button
               type="button"
-              className="mt-3 rounded-xl border border-rose-300/50 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-100 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-3 rounded-xl border border-rose-300/50 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-[var(--chip-danger-ink)] transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={!canDeleteSelectedUser}
               title={canDeleteSelectedUser ? 'Delete user' : deleteDisabledReason}
               onClick={onDeleteUser}
@@ -242,7 +246,7 @@ export function UserDetailPanel({
               Delete User
             </button>
             {!canDeleteSelectedUser && deleteDisabledReason && (
-              <p className="mt-2 text-xs text-rose-200/80">{deleteDisabledReason}</p>
+              <p className="mt-2 text-xs text-[var(--chip-danger-ink)]">{deleteDisabledReason}</p>
             )}
           </div>
         )}

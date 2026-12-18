@@ -19,12 +19,12 @@ export function getEffectiveShopifyStatus(product: Pick<ShopifyProduct, 'status'
 function StatusBadge({ status }: { status: string }) {
   const normalizedStatus = status.toLowerCase();
   const statusClassName = normalizedStatus === 'active'
-    ? 'border border-emerald-400/35 bg-emerald-500/20 text-emerald-200'
+    ? 'border border-emerald-400/35 bg-emerald-500/20 text-[var(--chip-success-ink)]'
     : normalizedStatus === 'sold'
-      ? 'border border-rose-400/35 bg-rose-500/20 text-rose-200'
+      ? 'border border-rose-400/35 bg-rose-500/20 text-[var(--chip-danger-ink)]'
     : normalizedStatus === 'draft'
-      ? 'border border-amber-400/35 bg-amber-500/20 text-amber-200'
-      : 'border border-slate-400/35 bg-slate-500/20 text-slate-200';
+      ? 'border border-amber-400/35 bg-amber-500/20 text-[var(--chip-warning-ink)]'
+      : 'border border-slate-400/35 bg-slate-500/20 text-[var(--ink)]';
   return (
     <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.06em] ${statusClassName}`}>{status}</span>
   );

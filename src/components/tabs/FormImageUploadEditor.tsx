@@ -629,7 +629,7 @@ export function FormImageUploadEditor({
         <div>
           <p className="m-0 text-sm font-semibold text-[var(--ink)]">
             {title}
-            {required ? <span className="text-red-400"> *</span> : null}
+            {required ? <span className="text-[var(--chip-danger-ink)]"> *</span> : null}
           </p>
           {description ? <p className="mt-1 text-xs text-[var(--muted)]">{description}</p> : null}
         </div>
@@ -658,7 +658,7 @@ export function FormImageUploadEditor({
               <div className={[
                 'flex h-14 w-14 items-center justify-center rounded-full border text-xl font-semibold transition sm:h-16 sm:w-16',
                 isDragActive
-                  ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]'
+                  ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent-soft-ink)]'
                   : 'border-[var(--line)] bg-[var(--panel)]/40 text-[var(--ink)]',
               ].join(' ')}>
                 <svg
@@ -822,7 +822,7 @@ export function FormImageUploadEditor({
                     >
                       Save defaults
                     </button>
-                    {defaultsSavedNotice ? <span className="text-sm font-semibold text-emerald-300">Defaults saved</span> : null}
+                    {defaultsSavedNotice ? <span className="text-sm font-semibold text-[var(--chip-success-ink)]">Defaults saved</span> : null}
                   </div>
                 </div>
               </div>
@@ -859,7 +859,7 @@ export function FormImageUploadEditor({
                     Original {formatBytes(item.originalFile.size)}
                     {item.processed ? ` · Edited ${formatBytes(item.processed.processedBytes)} · ${item.processed.width}×${item.processed.height}` : ''}
                   </p>
-                  {item.error ? <p className="mt-2 text-sm text-rose-300">{item.error}</p> : null}
+                  {item.error ? <p className="mt-2 text-sm text-[var(--chip-danger-ink)]">{item.error}</p> : null}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -883,7 +883,7 @@ export function FormImageUploadEditor({
                   </button>
                   <button
                     type="button"
-                    className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm font-semibold text-[var(--chip-danger-ink)] transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                     onClick={() => removeItem(item.id)}
                     disabled={disabled || item.status === 'processing'}
                   >
@@ -922,7 +922,7 @@ export function FormImageUploadEditor({
                           </button>
                         )}
                       />
-                      <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-slate-950/30">
+                      <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel-soft)]">
                         <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2">
                           <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Edited preview</span>
                           <button
@@ -960,7 +960,7 @@ export function FormImageUploadEditor({
                         <label className="block">
                           <span className="text-sm font-semibold text-[var(--ink)]">
                             Image role
-                            {requireImageRole ? <span className="ml-1 text-rose-300">*</span> : null}
+                            {requireImageRole ? <span className="ml-1 text-[var(--chip-danger-ink)]">*</span> : null}
                           </span>
                           <ApprovalSelect
                             selectClassName="mt-2 w-full appearance-none rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 pr-10 text-sm text-[var(--ink)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
@@ -1001,7 +1001,7 @@ export function FormImageUploadEditor({
                             ))}
                           </ApprovalSelect>
                           {roleValidationError ? (
-                            <p className="mt-2 text-xs text-amber-200/90">{roleValidationError}</p>
+                            <p className="mt-2 text-xs text-[var(--chip-warning-ink)]">{roleValidationError}</p>
                           ) : null}
                         </label>
 
@@ -1056,10 +1056,10 @@ export function FormImageUploadEditor({
                               <span className="text-xs text-[var(--muted)]">Saves this custom role to the shared roles table.</span>
                             </div>
                             {customRoleSaveErrors[item.id] ? (
-                              <p className="m-0 text-xs text-rose-300">{customRoleSaveErrors[item.id]}</p>
+                              <p className="m-0 text-xs text-[var(--chip-danger-ink)]">{customRoleSaveErrors[item.id]}</p>
                             ) : null}
                             {customRoleSaveSuccess[item.id] ? (
-                              <p className="m-0 text-xs text-emerald-300">{customRoleSaveSuccess[item.id]}</p>
+                              <p className="m-0 text-xs text-[var(--chip-success-ink)]">{customRoleSaveSuccess[item.id]}</p>
                             ) : null}
                           </div>
                         ) : null}
@@ -1123,7 +1123,7 @@ export function FormImageUploadEditor({
                       </div>
 
                       {item.outputWarnings.length > 0 ? (
-                        <p className="text-xs text-amber-200/90">{item.outputWarnings.join(' ')}</p>
+                        <p className="text-xs text-[var(--chip-warning-ink)]">{item.outputWarnings.join(' ')}</p>
                       ) : null}
                     </div>
                   </div>
@@ -1139,7 +1139,7 @@ export function FormImageUploadEditor({
         <div className="mt-5 flex justify-end border-t border-[var(--line)] pt-4">
           <button
             type="button"
-            className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => {
               void processAll();
             }}
@@ -1163,7 +1163,7 @@ export function FormImageUploadEditor({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between px-1">
-              <p className="m-0 text-sm font-semibold text-[var(--ink)]">{enlargedPreview.title}</p>
+              <p className="m-0 text-sm font-semibold text-white">{enlargedPreview.title}</p>
               <button
                 type="button"
                 className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2 py-1 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
@@ -1172,7 +1172,7 @@ export function FormImageUploadEditor({
                 Close
               </button>
             </div>
-            <div className="h-[calc(94vh-52px)] overflow-auto rounded-xl bg-slate-950/25 p-2">
+            <div className="h-[calc(94vh-52px)] overflow-auto rounded-xl bg-[var(--panel-soft)] p-2">
               <img src={enlargedPreview.src} alt={enlargedPreview.alt} className="mx-auto h-full w-full object-contain" />
             </div>
           </div>

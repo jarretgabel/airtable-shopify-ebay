@@ -128,6 +128,21 @@ if (!url) {
     assert.equal(noMatch.length, 0);
   }));
 
+  test('postgres: includes keeps items that come with every item and drops boxes noted unusable', () => withStore(async (store, seed) => {
+    await seed([
+      { id: 'rec1', fields: { 'Original Box': ['Yes'], Remote: ['Yes'] } },
+      { id: 'rec2', fields: { 'Original Box': 'Included', Remote: ['No'] } },
+      { id: 'rec3', fields: { 'Original Box': ['Yes'], 'Internal Inclusion Notes': 'Box is unusable' } },
+      { id: 'rec4', fields: { 'Original Box': ['Yes'], 'Testing Cosmetic Notes': 'box is a little rough' } },
+      { id: 'rec5', fields: { 'Original Box': ['Other (describe in notes)'] } },
+      { id: 'rec6', fields: { 'Original Box': ['Yes'], 'Inventory Notes': 'Original box, broken tonearm lift' } },
+    ]);
+    const boxes = await store.getRecords('approval-combined', { includes: ['box'] });
+    assert.deepEqual(boxes.map((r) => r.id), ['rec1', 'rec2', 'rec4', 'rec6']);
+    const boxAndRemote = await store.getRecords('approval-combined', { includes: ['box', 'remote'] });
+    assert.deepEqual(boxAndRemote.map((r) => r.id), ['rec1']);
+  }));
+
   test('postgres: pages, sorts and filters in the database and reports the total', () => withStore(async (store, seed) => {
     await seed([
       { id: 'rec1', fields: { Title: 'B', Price: 10, Status: 'Ready' } },

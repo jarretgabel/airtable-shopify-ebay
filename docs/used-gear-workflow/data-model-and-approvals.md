@@ -119,6 +119,12 @@ Use this checklist to approve, reject, or revise the proposed Airtable/workflow 
 - [x] Approve `Sold - Ready to Ship`
 - [x] Approve `Shipped`
 
+#### Workflow Status History (Postgres only)
+No new Airtable fields (decided 2026-12-18, issue #29). Every save that changes `Workflow Status` writes a row to the Postgres table `workflow_status_events` (`from_status`, `to_status`, `changed_at`, `changed_by`, `changed_by_email`) in the same transaction (`aws/src/db/workflowStatusEvents.ts`). Webhook and other system writes have no `changed_by`.
+- Moving forward out of a stage sets that stage's complete fields to the latest time and user: Accepted - * → `Processing Signed At/By`, Testing → `Testing Signed At/By`, Photography → `Photography Signed At/By`, Awaiting Pre-Listing Review → `Pre-Listing Reviewed At/By`. Fields the save already sets are kept.
+- Moving backward, or into or out of `Unqualified`, never sets or clears them.
+- Reads add two derived, read-only fields from the latest event, only when it led to the current status: `Workflow Status Changed At` and `Workflow Status Changed By` (`aws/src/store/workflowStatusReadFields.ts`). They are never stored or written. Stage aging and "last touched" use them, and fall back to the stage signoff fields for records with no logged move. Until migration `0026` is applied, reads skip them.
+
 #### Phase-1 Post-Sale Decisions
 - [x] Approve `Post-Sale Outcome`
 - [x] Approve `Post-Sale Outcome At`

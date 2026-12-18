@@ -35,14 +35,15 @@ const record = (rating: unknown): AirtableRecord => ({
 });
 const stages = [
   {
-    name: 'Testing', load: loadTestingFormValues, options: loadTestingFormOptionSets,
+    name: 'Testing', load: loadTestingFormValues, options: loadTestingFormOptionSets, writesRating: true,
     save: (rating: string) => submitTestingForm(
       { ...createTestingFormDefaults(), sku: '11750', audiogonRating: rating },
       'rec-rating', { recordSource: 'used-gear-workflow' },
     ),
   },
   {
-    name: 'Photography', load: loadPhotosFormValues, options: loadPhotosFormOptionSets,
+    // Photography shows the rating read-only; only Testing may change it.
+    name: 'Photography', load: loadPhotosFormValues, options: loadPhotosFormOptionSets, writesRating: false,
     save: (rating: string) => submitPhotosForm(
       { ...createPhotosFormDefaults(), sku: '11750', audiogonRating: rating },
       'rec-rating', { recordSource: 'used-gear-workflow' },
@@ -65,13 +66,19 @@ describe.each(stages)('$name Audiogon rating compatibility', (stage) => {
     expect(options).toHaveProperty('Audiogon Rating', labels);
   });
 
-  it('saves a new grade as one complete multi-select choice, including its comma', async () => {
+  it.runIf(stage.writesRating)('saves a new grade as one complete multi-select choice, including its comma', async () => {
     vi.mocked(getConfiguredRecord).mockResolvedValue(record(['7/10']));
     await stage.save(labels[2]);
     expect(updateConfiguredRecord).toHaveBeenCalledWith(
       'used-gear-workflow', 'rec-rating',
       expect.objectContaining({ 'Audiogon Rating': [labels[2]] }), { typecast: true },
     );
+  });
+
+  it.skipIf(stage.writesRating)('never writes a changed grade', async () => {
+    vi.mocked(getConfiguredRecord).mockResolvedValue(record(['7/10']));
+    await stage.save(labels[2]);
+    expect(vi.mocked(updateConfiguredRecord).mock.calls[0][2]).not.toHaveProperty('Audiogon Rating');
   });
 
   it.each([
@@ -95,8 +102,11 @@ describe.each(stages)('$name Audiogon rating compatibility', (stage) => {
       ...createTestingFormDefaults(), ...createPhotosFormDefaults(),
       sku: '11750', audiogonRating: '8/10',
     };
-    const submit = stage.name === 'Testing' ? submitTestingForm : submitPhotosForm;
-    await submit(values, 'rec-rating', { recordSource: 'used-gear-workflow', originalAudiogonRating: '8/10' });
+    if (stage.name === 'Testing') {
+      await submitTestingForm(values, 'rec-rating', { recordSource: 'used-gear-workflow', originalAudiogonRating: '8/10' });
+    } else {
+      await submitPhotosForm(values, 'rec-rating', { recordSource: 'used-gear-workflow' });
+    }
     expect(vi.mocked(updateConfiguredRecord).mock.calls[0][2]).not.toHaveProperty('Audiogon Rating');
   });
 });
