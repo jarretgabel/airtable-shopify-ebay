@@ -562,8 +562,10 @@ async function updateWorkflowOwnerFields(
   return withWorkflow(record);
 }
 
+/** A price is on file: Cost (from Manual Intake) or any of the offer amounts. */
 export function hasUsedGearPendingReviewPricingPath(fields: Record<string, unknown>): boolean {
-  return getNumericFieldValue(fields, 'Offer Amount') !== null
+  return getNumericFieldValue(fields, 'Cost') !== null
+    || getNumericFieldValue(fields, 'Offer Amount') !== null
     || getNumericFieldValue(fields, 'Paid Amount') !== null
     || getNumericFieldValue(fields, 'Confirmed Grand Total') !== null;
 }
@@ -1022,7 +1024,7 @@ export async function acceptPendingReviewRecord(
 
   const currentRecord = await getConfiguredRecord('used-gear-workflow', recordId);
   if (!hasUsedGearPendingReviewPricingPath(currentRecord.fields)) {
-    throw new Error('Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
+    throw new Error('Cost, Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
   }
 
   const record = await updateConfiguredRecord(
