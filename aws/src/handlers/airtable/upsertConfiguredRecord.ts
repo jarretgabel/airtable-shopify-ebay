@@ -203,11 +203,12 @@ export function createCreateHandler(dependencies: UpsertConfiguredRecordDependen
   return async function createConfiguredRecordHandler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
     const origin = getRequestOrigin(event);
     try {
-      await requireAccess(event);
+      const user = await requireAccess(event);
       const source = validateWriteSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
       const body = requireJsonBody<AirtableWriteBody>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
       const record = await createRecord(source, validateFields(body.fields), {
         typecast: body.typecast === true,
+        actor: { name: user.name, email: user.email },
       });
       logInfo('Created Airtable configured record', { source, recordId: record.id });
       return jsonOk(redactUserRecord(source, record), { origin });
@@ -265,6 +266,7 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
 
       const record = await updateRecord(source, recordId, fields, {
         typecast: body.typecast === true,
+        actor: { name: user.name, email: user.email },
       });
       logInfo('Updated Airtable configured record', { source, recordId: record.id });
       return jsonOk(redactUserRecord(source, record), { origin });
