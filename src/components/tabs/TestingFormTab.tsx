@@ -22,7 +22,7 @@ import { FormImageUploadEditor } from '@/components/tabs/FormImageUploadEditor';
 import { WorkflowReferenceImagesPanel } from '@/components/tabs/WorkflowReferenceImagesPanel';
 import { WorkflowImageMetadataEditor } from '@/components/tabs/WorkflowImageMetadataEditor';
 import { AudiogonRatingSelect } from '@/components/tabs/AudiogonRatingSelect';
-import { SELLER_AUDIOGON_RATING_LABEL } from '@contracts/audiogonRating';
+import { AUDIOGON_RATING_REQUIRED_TO_FINISH_TESTING, SELLER_AUDIOGON_RATING_LABEL } from '@contracts/audiogonRating';
 import { getTestingCompleteBlocker } from '@/services/usedGearWorkflowStatusMove';
 import type { FormImageProcessingSummary } from '@/components/tabs/FormImageUploadEditor';
 import type { FormImageUploadAsset } from '@/services/formImageUploads';
@@ -508,7 +508,9 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
               role="alert"
               aria-live="assertive"
             >
-              <p className="m-0 text-sm font-semibold text-[var(--chip-danger-ink)]">Testing save failed</p>
+              <p className="m-0 text-sm font-semibold text-[var(--chip-danger-ink)]">
+                {submitError === AUDIOGON_RATING_REQUIRED_TO_FINISH_TESTING ? 'Testing not finished' : 'Testing save failed'}
+              </p>
               <p className="m-0 mt-1 text-xs text-[var(--chip-danger-ink)]">{submitError}</p>
             </section>
           ) : null}
