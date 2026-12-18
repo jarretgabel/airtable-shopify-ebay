@@ -1,4 +1,10 @@
 import type { ReactNode } from 'react';
+import {
+  getIntakeItemsMatrixMinWidthRem,
+  GROUP_ACTION_COLUMN_REM,
+  GROUP_COLUMN_REM,
+  toRem,
+} from '@/components/app/intakeItemsMatrixWidth';
 
 type IntakeItemsMatrixAlign = 'left' | 'center' | 'right';
 
@@ -59,14 +65,19 @@ export function IntakeItemsMatrix<TItem>({
   const showGroupActionColumn = Boolean(renderGroupActionCell && groups);
   const totalRowCount = resolvedGroups.reduce((count, group) => count + group.items.length, 0);
   let renderedRowCount = 0;
+  const minWidthRem = getIntakeItemsMatrixMinWidthRem(
+    columns.map((column) => column.width),
+    (showGroupColumn ? GROUP_COLUMN_REM : 0) + (showGroupActionColumn ? GROUP_ACTION_COLUMN_REM : 0),
+  );
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-collapse table-fixed">
+      <table className="w-full border-collapse table-fixed" style={{ minWidth: `${minWidthRem}rem` }}>
         <colgroup>
           {showGroupColumn ? <col style={{ width: '3.5rem' }} /> : null}
           {columns.map((column) => (
-            <col key={column.key} style={column.width ? { width: column.width } : undefined} />
+            // Only plain lengths are valid column widths; flexible columns share the space that is left.
+            <col key={column.key} style={toRem(column.width) !== null ? { width: column.width } : undefined} />
           ))}
           {showGroupActionColumn ? <col style={{ width: '4.75rem' }} /> : null}
         </colgroup>
