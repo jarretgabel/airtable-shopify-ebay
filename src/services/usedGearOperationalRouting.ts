@@ -1,3 +1,4 @@
+import type { AppPage } from '@/auth/pages';
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 
 function encodeRecordId(recordId: string): string {
@@ -81,4 +82,18 @@ export function resolveUsedGearOperationalPath(recordId: string, fields: Record<
   }
 
   return `/workflow-hub/${encodedRecordId}`;
+}
+
+const OPERATIONAL_PATH_PAGES: Array<[prefix: string, page: AppPage]> = [
+  ['/trash-review/', 'trash-review'],
+  ['/parking-lot/', 'parking-lot'],
+  ['/testing/', 'testing'],
+  ['/photography/', 'photos'],
+  ['/listings/', 'listings'],
+  ['/sold-ready/', 'post-publish'],
+];
+
+/** The page that owns an operational path, so callers can check access before linking to it. */
+export function getUsedGearOperationalPage(path: string): AppPage {
+  return OPERATIONAL_PATH_PAGES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'inventory';
 }

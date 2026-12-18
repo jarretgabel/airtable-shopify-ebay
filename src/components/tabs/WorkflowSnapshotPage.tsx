@@ -16,6 +16,7 @@ import { isUsedGearWorkflowListingSurfaceEligible } from '@/services/usedGearWor
 import { usePageSectionTracking } from '@/components/app/usePageSectionTracking';
 import { WorkflowReferenceImagesPanel } from '@/components/tabs/WorkflowReferenceImagesPanel';
 import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
+import { usePageAccess } from '@/hooks/usePageAccess';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import {
@@ -222,8 +223,12 @@ export function WorkflowSnapshotPage({
   const stageImages = useMemo(() => (record ? buildSnapshotStageImages(record) : { intakeImages: [], testingImages: [], photographyImages: [] }), [record]);
   const postPublishSnapshot = useMemo(() => (record ? getUsedGearWorkflowPostPublishSnapshot(record) : null), [record]);
   const listingsComplete = postPublishSnapshot?.bucket === 'sold-ready' || postPublishSnapshot?.bucket === 'shipped';
+  // Stage buttons only show for pages the user can open (testers and photographers only have their own).
+  const canAccessPage = usePageAccess();
   const showSpecialistCards = workflowStatus !== 'Pending Review' && workflowStatus !== 'Unqualified';
-  const showListingsCard = showSpecialistCards && workflowStatus !== 'Accepted - Awaiting Arrival';
+  const showTestingAction = showSpecialistCards && canAccessPage('testing');
+  const showPhotosAction = showSpecialistCards && canAccessPage('photos');
+  const showListingsCard = showSpecialistCards && workflowStatus !== 'Accepted - Awaiting Arrival' && canAccessPage('listings');
   const sectionItems = useMemo(
     () => WORKFLOW_SNAPSHOT_SECTION_ITEMS.filter((item) => item.id !== 'post-publish' || Boolean(postPublishSnapshot)),
     [postPublishSnapshot],
@@ -355,7 +360,7 @@ export function WorkflowSnapshotPage({
                 sectionId="intake"
                 title="Intake Data"
                 actionLabel="Open Intake"
-                onAction={() => onOpenIntake(record.id)}
+                onAction={canAccessPage('manual-intake') ? () => onOpenIntake(record.id) : null}
                 fieldsClassName="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3"
                 fields={[
                   {
@@ -407,8 +412,8 @@ export function WorkflowSnapshotPage({
               <SnapshotCard
                 sectionId="testing"
                 title="Testing"
-                actionLabel={showSpecialistCards ? 'Open Testing' : undefined}
-                onAction={showSpecialistCards ? () => onOpenTesting(record.id) : null}
+                actionLabel={showTestingAction ? 'Open Testing' : undefined}
+                onAction={showTestingAction ? () => onOpenTesting(record.id) : null}
                 fields={[
                   { label: 'Testing Notes', value: record.fields['Testing Notes'] },
                   { label: 'Testing Cosmetic Notes', value: record.fields['Testing Cosmetic Notes'] },
@@ -428,8 +433,8 @@ export function WorkflowSnapshotPage({
               <SnapshotCard
                 sectionId="photography"
                 title="Photography"
-                actionLabel={showSpecialistCards ? 'Open Photos' : undefined}
-                onAction={showSpecialistCards ? () => onOpenPhotos(record.id) : null}
+                actionLabel={showPhotosAction ? 'Open Photos' : undefined}
+                onAction={showPhotosAction ? () => onOpenPhotos(record.id) : null}
                 fields={[
                   { label: 'Photography Cosmetic Notes', value: record.fields['Photography Cosmetic Notes'] },
                   { label: "Photo'd At", value: record.fields['Photography Signed At'] },
@@ -489,7 +494,7 @@ export function WorkflowSnapshotPage({
                   sectionId="post-publish"
                   title="Post-Publish"
                   actionLabel="Open Post-Publish"
-                  onAction={() => onOpenPostPublish(postPublishSnapshot.bucket)}
+                  onAction={canAccessPage('post-publish') ? () => onOpenPostPublish(postPublishSnapshot.bucket) : null}
                   fields={[
                     { label: 'Current Post-Publish Status', value: postPublishSnapshot.status },
                     { label: 'Listed At', value: postPublishSnapshot.listedAt },

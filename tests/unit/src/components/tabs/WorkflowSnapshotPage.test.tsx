@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkflowSnapshotPage } from '@/components/tabs/WorkflowSnapshotPage';
+import { getRoleDefaultPages } from '@/auth/roleAccess';
 import { useAuthStore } from '@/stores/auth/authStore';
 import type { AppUser, UserRole } from '@/stores/auth/authTypes';
 
@@ -120,7 +121,7 @@ describe('WorkflowSnapshotPage', () => {
   });
 
   function signInAs(role: UserRole) {
-    const user = { id: `u-${role}`, name: role, email: `${role}@example.com`, role, allowedPages: [] } as unknown as AppUser;
+    const user = { id: `u-${role}`, name: role, email: `${role}@example.com`, role, allowedPages: getRoleDefaultPages(role) } as unknown as AppUser;
     useAuthStore.setState({ users: [user], currentUserId: user.id });
   }
 
@@ -157,5 +158,26 @@ describe('WorkflowSnapshotPage', () => {
     expect(await screen.findByText('Workflow timeline')).toBeInTheDocument();
     expect(screen.getAllByText('Cost').length).toBeGreaterThan(0);
     expect(screen.getByText('pat@example.com')).toBeInTheDocument();
+  });
+
+  it('shows a tester only the stage buttons for pages they can open', async () => {
+    signInAs('tester');
+    renderSnapshot();
+
+    expect(await screen.findByText('Workflow timeline')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Testing' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Intake' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Photos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Listings' })).not.toBeInTheDocument();
+  });
+
+  it('shows an admin every stage button', async () => {
+    signInAs('admin');
+    renderSnapshot();
+
+    expect(await screen.findByText('Workflow timeline')).toBeInTheDocument();
+    for (const name of ['Open Intake', 'Open Testing', 'Open Photos']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 });
