@@ -10,10 +10,12 @@ import {
   tabFormDateButtonClass,
   tabFormHelpClass,
   tabFormLabelClass,
-  tabFormSecondaryActionClass,
   uploadProgressBannerClass,
 } from '@/components/tabs/uiClasses';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
+import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
+import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { ComponentTypeSearchField } from '@/components/tabs/component-type-search-field';
 import { DatePickerField } from '@/components/tabs/date-picker-field';
 import { FormImageUploadEditor } from '@/components/tabs/FormImageUploadEditor';
@@ -25,7 +27,6 @@ import {
   buildApplicableIncludedItems,
   validatePhotosForm,
   type InclusionConfirmationKey,
-  type PhotosSubmitIntent,
 } from '@/components/tabs/photos/photosFormValidation';
 import { isImageRoleComplete } from '@/services/imageNamingFormatter';
 import { filterWorkflowImageMetadataByStage, replaceWorkflowImageMetadataStage } from '@/services/workflowImageMetadata';
@@ -115,6 +116,7 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
   const [formValues, setFormValues] = useState<PhotosFormValues>(() => createPhotosFormDefaults());
   const [itemTitle, setItemTitle] = useState('');
   const [recordSource, setRecordSource] = useState<PhotosFormRecordSource>('inventory-directory');
+  const [workflowStatus, setWorkflowStatus] = useState<UsedGearWorkflowStatus | null>(null);
   const [customerReference, setCustomerReference] = useState<PhotosFormCustomerReference>(EMPTY_CUSTOMER_REFERENCE);
   const [stageContext, setStageContext] = useState<PhotosFormStageContext>(EMPTY_STAGE_CONTEXT);
   const [imageMetadata, setImageMetadata] = useState<WorkflowImageMetadataRecord[]>([]);
@@ -149,12 +151,14 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
                 values: createPhotosFormDefaults(),
                 customerReference: EMPTY_CUSTOMER_REFERENCE,
                 stageContext: EMPTY_STAGE_CONTEXT,
+                workflowStatus: null,
               }),
         ]);
         if (!cancelled) {
           setOptionSets(nextOptionSets);
           setItemTitle(nextFormValues.itemTitle);
           setRecordSource(nextFormValues.source);
+          setWorkflowStatus(nextFormValues.workflowStatus);
           setCustomerReference(nextFormValues.customerReference);
           setStageContext(nextFormValues.stageContext);
           setImageMetadata(nextFormValues.stageContext.imageMetadata);
@@ -187,20 +191,21 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
     setFormValues((current) => ({ ...current, [fieldName]: value }));
   };
 
-  const submitPhotos = async (submitIntent: PhotosSubmitIntent) => {
+  /** Saves the form, moving the item to `nextStatus` in the same save when given. Resolves true on success. */
+  const submitPhotos = async (nextStatus?: UsedGearWorkflowStatus): Promise<boolean> => {
     setSubmitError(null);
     setSubmitSuccess(null);
 
     const missingImageRole = imageUploadAssets.some((asset) => !isImageRoleComplete(asset.imageRole, asset.customImageRole));
     if (missingImageRole) {
       setSubmitError('Select an image role for every uploaded photography image before saving.');
-      return;
+      return false;
     }
 
-    const validationError = validatePhotosForm(formValues, stageContext, inclusionConfirmations, submitIntent, imagesProcessing);
+    const validationError = validatePhotosForm(formValues, stageContext, inclusionConfirmations, 'save', imagesProcessing);
     if (validationError) {
       setSubmitError(validationError);
-      return;
+      return false;
     }
 
     setSubmitting(true);
@@ -211,10 +216,11 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
         imageMetadata,
         originalImageMetadata: stageContext.imageMetadata,
         imageUploadAssets,
-        completeWorkflowStage: submitIntent === 'complete',
+        workflowStatus: nextStatus,
         onImageUploadProgress: setImageUploadProgress,
       });
       setSubmitSuccess(result);
+      if (nextStatus) setWorkflowStatus(nextStatus);
       setStageContext((current) => ({ ...current, imageMetadata }));
       if (result.action === 'updated') {
         if (recordId) {
@@ -237,17 +243,31 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
         setImageUploadAssets([]);
         setUploadEditorResetKey((current) => current + 1);
       }
+      return true;
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Unable to submit the Photos form.');
+      return false;
     } finally {
       setSubmitting(false);
       setImageUploadProgress(null);
     }
   };
 
+  const statusMove = useWorkflowStatusMove({
+    recordId,
+    currentStatus: workflowStatus,
+    requestConfirmation,
+    getForwardWarnings: () => {
+      const issue = validatePhotosForm(formValues, stageContext, inclusionConfirmations, 'complete', imagesProcessing);
+      return issue ? [issue] : [];
+    },
+    saveWithStatus: submitPhotos,
+  });
+  const showStatusSelect = Boolean(recordId) && recordSource === 'used-gear-workflow';
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await submitPhotos('save');
+    await submitPhotos();
   };
 
   const renderField = (definition: PhotosFormFieldDefinition) => {
@@ -503,7 +523,7 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
             <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-5">
               <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--chip-warning-ink)]">Required Included Item Confirmations</p>
               <p className="mt-2 text-sm leading-6 text-[var(--chip-warning-ink)]">
-                Before the photo stage can be completed, confirm that each applicable included item was checked and photographed.
+                Before moving this item on from Photography, confirm that each applicable included item was checked and photographed.
               </p>
               <div className="mt-4 space-y-3">
                 {applicableIncludedItems.map((item) => (
@@ -536,41 +556,22 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
             </section>
           ) : null}
 
-          <div className="flex justify-end">
-            <div className="flex gap-3">
-              <button
-                type="submit"
-                className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            {showStatusSelect ? (
+              <WorkflowStatusSelect
+                value={workflowStatus}
+                options={statusMove.options}
                 disabled={submitting || imagesProcessing}
-              >
-                {submitting ? (recordId ? 'Saving...' : 'Submitting...') : imagesProcessing ? 'Processing images...' : (recordId ? 'Save Photos' : 'Submit Photos')}
-              </button>
-              <button
-                type="button"
-                className={tabFormSecondaryActionClass}
-                onClick={async () => {
-                  const confirmed = await requestConfirmation({
-                    title: 'Mark photography as complete?',
-                    message: 'This will mark the photography step complete for this record and move it to the next workflow state when the handoff requirements are satisfied.',
-                    confirmLabel: 'Yes, complete photography',
-                    cancelLabel: 'Cancel',
-                    bullets: [
-                      'Save Photos keeps the record in the photography step so the photographer can come back later.',
-                      'Photos Complete advances the workflow only after the required confirmations are satisfied.',
-                    ],
-                  });
-
-                  if (!confirmed) {
-                    return;
-                  }
-
-                  void submitPhotos('complete');
-                }}
-                disabled={submitting || imagesProcessing}
-              >
-                Photos Complete
-              </button>
-            </div>
+                onChange={(status) => void statusMove.move(status)}
+              />
+            ) : <span />}
+            <button
+              type="submit"
+              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={submitting || imagesProcessing}
+            >
+              {submitting ? (recordId ? 'Saving...' : 'Submitting...') : imagesProcessing ? 'Processing images...' : (recordId ? 'Save Photos' : 'Submit Photos')}
+            </button>
           </div>
         </form>
         {confirmationModal}

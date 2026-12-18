@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhotosFormTab } from '@/components/tabs/PhotosFormTab';
@@ -76,6 +78,10 @@ vi.mock('@/services/photosForm', async () => {
   };
 });
 
+function renderTab(ui: ReactElement) {
+  return render(<MemoryRouter initialEntries={['/photography/rec-photo']}>{ui}</MemoryRouter>);
+}
+
 describe('PhotosFormTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -90,6 +96,7 @@ describe('PhotosFormTab', () => {
     });
     loadPhotosFormValuesMock.mockResolvedValue({
       source: 'used-gear-workflow',
+      workflowStatus: 'Photography In Progress',
       customerReference: {
         cosmeticNotes: 'Seller noted cabinet scratches.',
         functionalNotes: '',
@@ -151,7 +158,7 @@ describe('PhotosFormTab', () => {
   it('renders the back-arrow action for the photography queue when a directory callback is provided', async () => {
     const onBackToDirectory = vi.fn();
 
-    render(<PhotosFormTab recordId="rec-photo" onBackToDirectory={onBackToDirectory} />);
+    renderTab(<PhotosFormTab recordId="rec-photo" onBackToDirectory={onBackToDirectory} />);
 
     await screen.findByRole('heading', { name: 'SKU-400' });
 
@@ -159,8 +166,8 @@ describe('PhotosFormTab', () => {
     expect(onBackToDirectory).toHaveBeenCalledTimes(1);
   });
 
-  it('requires included-item confirmations before allowing photo-stage completion', async () => {
-    render(<PhotosFormTab recordId="rec-photo" />);
+  it('warns about missing included-item confirmations when moving the item on, and saves the move once confirmed', async () => {
+    renderTab(<PhotosFormTab recordId="rec-photo" />);
 
     await screen.findByRole('heading', { name: 'SKU-400' });
 
@@ -198,11 +205,11 @@ describe('PhotosFormTab', () => {
     expect(screen.queryByText('Customer Intake Reference')).not.toBeInTheDocument();
     expect(await screen.findByAltText('intake.jpg')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Photos Complete' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Yes, complete photography' }));
-
-    await screen.findByText('Confirm that the following included items were checked and photographed: Manual, Power Cable, Additional Items.');
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Awaiting Pre-Listing Review' } });
+    await screen.findByText('Not done yet: Confirm that the following included items were checked and photographed: Manual, Power Cable, Additional Items.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(submitPhotosFormMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Photos Complete' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText('I checked and photographed Manual for this unit.'));
     fireEvent.click(screen.getByLabelText('I checked and photographed Power Cable for this unit.'));
@@ -218,12 +225,12 @@ describe('PhotosFormTab', () => {
       },
     });
     fireEvent.change(screen.getByLabelText('Alt text for hero.jpg'), { target: { value: 'Updated hero shot' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Photos Complete' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Yes, complete photography' }));
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Awaiting Pre-Listing Review' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     await waitFor(() => {
       expect(submitPhotosFormMock).toHaveBeenCalledWith(expect.any(Object), 'rec-photo', expect.objectContaining({
-        completeWorkflowStage: true,
+        workflowStatus: 'Awaiting Pre-Listing Review',
         recordSource: 'used-gear-workflow',
         originalImageMetadata: expect.arrayContaining([expect.objectContaining({ alt: 'Original hero shot' })]),
         imageUploadAssets: [],
@@ -259,7 +266,7 @@ describe('PhotosFormTab', () => {
   });
 
   it('submits upload-editor files through the photos save flow', async () => {
-    render(<PhotosFormTab recordId="rec-photo" />);
+    renderTab(<PhotosFormTab recordId="rec-photo" />);
 
     await screen.findByRole('heading', { name: 'SKU-400' });
 
@@ -274,7 +281,7 @@ describe('PhotosFormTab', () => {
     });
 
     expect(submitPhotosFormMock).toHaveBeenLastCalledWith(expect.any(Object), 'rec-photo', expect.objectContaining({
-      completeWorkflowStage: false,
+      workflowStatus: undefined,
       imageUploadAssets: [
         expect.objectContaining({
           originalFile: expect.objectContaining({ name: 'original-photo.jpg' }),
@@ -330,7 +337,7 @@ describe('PhotosFormTab', () => {
       },
     });
 
-    render(<PhotosFormTab recordId="rec-photo" />);
+    renderTab(<PhotosFormTab recordId="rec-photo" />);
 
     await screen.findByRole('heading', { name: 'SKU-400' });
 
@@ -341,7 +348,7 @@ describe('PhotosFormTab', () => {
   });
 
   it('shows processing progress and disables submission while photo images are still being prepared', async () => {
-    render(<PhotosFormTab recordId="rec-photo" />);
+    renderTab(<PhotosFormTab recordId="rec-photo" />);
 
     await screen.findByRole('heading', { name: 'SKU-400' });
 
@@ -349,7 +356,7 @@ describe('PhotosFormTab', () => {
 
     expect(await screen.findByText('Preparing images: 2 of 3 ready. 1 still processing.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Processing images...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Photos Complete' })).toBeDisabled();
+    expect(screen.getByLabelText('Workflow Status')).toBeDisabled();
   });
 
   it('shows upload progress while photo images are being submitted', async () => {
@@ -363,7 +370,7 @@ describe('PhotosFormTab', () => {
       });
     });
 
-    render(<PhotosFormTab recordId="rec-photo" />);
+    renderTab(<PhotosFormTab recordId="rec-photo" />);
 
     await screen.findByRole('heading', { name: 'SKU-400' });
 

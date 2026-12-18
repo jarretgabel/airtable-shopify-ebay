@@ -8,14 +8,14 @@ import type { AirtableAttachmentUploadOptions } from '@/services/app-api/airtabl
 import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
 import { createTestingFormDefaults, type TestingFormOptionFieldName, type TestingFormValues } from '@/components/tabs/testing/testingFormSchema';
-import { resolveCurrentActorName } from '@/services/currentUserAudit';
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
 import type { FormImageUploadAsset } from '@/services/formImageUploads';
 import {
   getUsedGearWorkflowStatus,
   isAcceptedUsedGearWorkflowStatus,
-  USED_GEAR_WORKFLOW_STATUS_FIELD,
+  type UsedGearWorkflowStatus,
 } from '@/services/usedGearWorkflow';
+import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import type { AirtableRecord } from '@/types/airtable';
 import {
   filterWorkflowAttachmentsByStage,
@@ -75,6 +75,8 @@ export interface TestingFormLoadResult {
   values: TestingFormValues;
   customerReference: TestingFormCustomerReference;
   stageContext: TestingFormStageContext;
+  /** Current Workflow Status for workflow records; null for inventory records. */
+  workflowStatus: UsedGearWorkflowStatus | null;
 }
 
 export interface TestingFormSubmitResult {
@@ -158,25 +160,9 @@ interface TestingFormSubmitOptions {
   imageMetadata?: WorkflowImageMetadataRecord[];
   originalImageMetadata?: WorkflowImageMetadataRecord[];
   imageUploadAssets?: FormImageUploadAsset[];
-  completeWorkflowStage?: boolean;
+  /** Moves a workflow record to this status in the same save (the server stamps the stage being left). */
+  workflowStatus?: UsedGearWorkflowStatus;
   onImageUploadProgress?: (progress: TestingFormImageUploadProgress) => void;
-}
-
-function buildWorkflowTestingFields(record: AirtableRecord, actorName: string | null, testedAt: string): Record<string, unknown> {
-  const signoffFields = compactFields({
-    'Testing Signed At': testedAt,
-    'Testing Signed By': actorName ?? undefined,
-  });
-  const currentStatus = getUsedGearWorkflowStatus(record.fields);
-
-  if (currentStatus === 'Testing In Progress') {
-    return {
-      ...signoffFields,
-      [USED_GEAR_WORKFLOW_STATUS_FIELD]: 'Photography In Progress',
-    };
-  }
-
-  return signoffFields;
 }
 
 function dedupeOptions(values: string[]): string[] {
@@ -343,6 +329,7 @@ export async function loadTestingFormValues(recordId: string): Promise<TestingFo
     return {
       source,
       itemTitle: getUsedGearRecordItemTitle(record.fields, record.id),
+      workflowStatus: source === 'used-gear-workflow' ? getUsedGearWorkflowStatus(record.fields) : null,
       customerReference: buildCustomerReference(record),
       stageContext: buildStageContext(record),
       values: {
@@ -431,7 +418,6 @@ export async function submitTestingForm(
   options: TestingFormSubmitOptions = {},
 ): Promise<TestingFormSubmitResult> {
   const recordSource = options.recordSource ?? 'inventory-directory';
-  const actorName = resolveCurrentActorName();
   const testedAt = new Date().toISOString();
   const statusValue = DEFAULT_STATUS;
 
@@ -502,7 +488,9 @@ export async function submitTestingForm(
       [WORKFLOW_IMAGE_METADATA_FIELD_NAME]: imageMetadata
         ? mergeWorkflowImageStageEdits(rawImageMetadata, imageMetadata, 'testing', originalImageMetadata, { allowRemovals: true })
         : undefined,
-      ...(options.completeWorkflowStage ? buildWorkflowTestingFields(workflowRecord, actorName, testedAt) : {}),
+      ...(recordSource === 'used-gear-workflow' && options.workflowStatus && options.workflowStatus !== getUsedGearWorkflowStatus(workflowRecord.fields)
+        ? buildWorkflowStatusMoveFields(workflowRecord.fields, options.workflowStatus, testedAt)
+        : {}),
     });
 
     const updatedRecord = await updateConfiguredRecord(recordSource, recordId, baseFields, { typecast: true });

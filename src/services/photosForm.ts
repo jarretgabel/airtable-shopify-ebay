@@ -5,7 +5,6 @@ import {
   uploadConfiguredAttachment,
 } from '@/services/app-api/airtable';
 import type { AirtableAttachmentUploadOptions } from '@/services/app-api/airtable';
-import { resolveCurrentActorName } from '@/services/currentUserAudit';
 import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
 import { createPhotosFormDefaults, type PhotosFormOptionFieldName, type PhotosFormValues } from '@/components/tabs/photos/photosFormSchema';
@@ -14,8 +13,9 @@ import type { FormImageUploadAsset } from '@/services/formImageUploads';
 import {
   getUsedGearWorkflowStatus,
   isAcceptedUsedGearWorkflowStatus,
-  USED_GEAR_WORKFLOW_STATUS_FIELD,
+  type UsedGearWorkflowStatus,
 } from '@/services/usedGearWorkflow';
+import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import type { AirtableRecord } from '@/types/airtable';
 import {
   filterWorkflowAttachmentsByStage,
@@ -84,6 +84,8 @@ export interface PhotosFormLoadResult {
   values: PhotosFormValues;
   customerReference: PhotosFormCustomerReference;
   stageContext: PhotosFormStageContext;
+  /** Current Workflow Status of the workflow record. */
+  workflowStatus: UsedGearWorkflowStatus | null;
 }
 
 export interface PhotosFormSubmitResult {
@@ -163,28 +165,9 @@ interface PhotosFormSubmitOptions {
   imageMetadata?: WorkflowImageMetadataRecord[];
   originalImageMetadata?: WorkflowImageMetadataRecord[];
   imageUploadAssets?: FormImageUploadAsset[];
-  completeWorkflowStage?: boolean;
+  /** Moves the record to this status in the same save (the server stamps the stage being left). */
+  workflowStatus?: UsedGearWorkflowStatus;
   onImageUploadProgress?: (progress: PhotosFormImageUploadProgress) => void;
-}
-
-function buildWorkflowPhotographyFields(record: AirtableRecord, actorName: string | null, photographedAt: string): Record<string, unknown> {
-  const signoffFields = compactFields({
-    'Photography Signed At': photographedAt,
-    'Photography Signed By': actorName ?? undefined,
-  });
-  const currentStatus = getUsedGearWorkflowStatus(record.fields);
-
-  if (currentStatus === 'Photography In Progress') {
-    return {
-      ...signoffFields,
-      [USED_GEAR_WORKFLOW_STATUS_FIELD]: 'Awaiting Pre-Listing Review',
-      'Awaiting Pre-Listing Review At': typeof record.fields['Awaiting Pre-Listing Review At'] === 'string' && record.fields['Awaiting Pre-Listing Review At'].trim().length > 0
-        ? record.fields['Awaiting Pre-Listing Review At']
-        : photographedAt,
-    };
-  }
-
-  return signoffFields;
 }
 
 function dedupeOptions(values: string[]): string[] {
@@ -238,14 +221,6 @@ function assertApprovedPhotosWorkflowRecord(record: AirtableRecord): void {
 
   if (!workflowStatus || !isAcceptedUsedGearWorkflowStatus(workflowStatus)) {
     throw new Error('Photos is available only for workflow items that have already been approved for intake.');
-  }
-}
-
-function assertPhotographyStageReadyForCompletion(record: AirtableRecord): void {
-  const workflowStatus = getUsedGearWorkflowStatus(record.fields);
-
-  if (workflowStatus === 'Testing In Progress') {
-    throw new Error('Photography can start only after testing is complete.');
   }
 }
 
@@ -357,6 +332,7 @@ export async function loadPhotosFormValues(recordId: string): Promise<PhotosForm
     return {
       source,
       itemTitle: getUsedGearRecordItemTitle(record.fields, record.id),
+      workflowStatus: getUsedGearWorkflowStatus(record.fields),
       customerReference: buildCustomerReference(record),
       stageContext: buildStageContext(record),
       values: {
@@ -437,7 +413,6 @@ export async function submitPhotosForm(
   const skuValue = values.sku.trim();
   const statusValue = DEFAULT_STATUS;
   const recordSource = options.recordSource ?? 'inventory-directory';
-  const actorName = resolveCurrentActorName();
   const photographedAt = new Date().toISOString();
 
   if (recordId) {
@@ -462,9 +437,6 @@ export async function submitPhotosForm(
       const originalImageMetadata = roleRenamed?.originalImageMetadata ?? options.originalImageMetadata;
       const rawImageMetadata = roleRenamed ? roleRenamed.rawMetadata : workflowRecord.fields[WORKFLOW_IMAGE_METADATA_FIELD_NAME];
       assertApprovedPhotosWorkflowRecord(workflowRecord);
-      if (options.completeWorkflowStage) {
-        assertPhotographyStageReadyForCompletion(workflowRecord);
-      }
       const baseFields = compactFields({
         SKU: skuValue,
         'Item Title': buildUsedGearItemTitle({
@@ -491,7 +463,9 @@ export async function submitPhotosForm(
         [WORKFLOW_IMAGE_METADATA_FIELD_NAME]: imageMetadata
           ? mergeWorkflowImageStageEdits(rawImageMetadata, imageMetadata, 'photos', originalImageMetadata, { allowRemovals: true })
           : undefined,
-        ...(options.completeWorkflowStage ? buildWorkflowPhotographyFields(workflowRecord, actorName, photographedAt) : {}),
+        ...(options.workflowStatus && options.workflowStatus !== getUsedGearWorkflowStatus(workflowRecord.fields)
+          ? buildWorkflowStatusMoveFields(workflowRecord.fields, options.workflowStatus, photographedAt)
+          : {}),
       });
 
       const updatedRecord = await updateConfiguredRecord(recordSource, recordId, baseFields, { typecast: true });

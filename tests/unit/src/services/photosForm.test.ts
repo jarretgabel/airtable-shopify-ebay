@@ -134,6 +134,7 @@ describe('photosForm', () => {
     expect(result).toEqual({
       source: 'used-gear-workflow',
       itemTitle: 'Marantz 2270 - Photos123',
+      workflowStatus: 'Testing In Progress',
       customerReference: {
         cosmeticNotes: 'Seller flagged scratches on the top cover.',
         functionalNotes: 'Tuner lamp flickers intermittently.',
@@ -237,7 +238,7 @@ describe('photosForm', () => {
     ]);
   });
 
-  it('submits photo changes back to the workflow source when photography is completed', async () => {
+  it('saves photo changes and moves the item to Awaiting Pre-Listing Review in one save', async () => {
     const values: PhotosFormValues = {
       sku: 'SKU-300',
       make: 'Marantz',
@@ -262,7 +263,7 @@ describe('photosForm', () => {
     }));
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
 
-    const result = await submitPhotosForm(values, 'recPhotos123', { recordSource: 'used-gear-workflow', completeWorkflowStage: true });
+    const result = await submitPhotosForm(values, 'recPhotos123', { recordSource: 'used-gear-workflow', workflowStatus: 'Awaiting Pre-Listing Review' });
 
     expect(result).toEqual({
       recordId: 'recPhotos123',
@@ -276,8 +277,6 @@ describe('photosForm', () => {
       expect.objectContaining({
         'Workflow Status': 'Awaiting Pre-Listing Review',
         'Awaiting Pre-Listing Review At': expect.any(String),
-        'Photography Signed At': expect.any(String),
-        'Photography Signed By': 'Phoebe Photographer',
       }),
       { typecast: true },
     );
@@ -444,7 +443,7 @@ describe('photosForm', () => {
     ]);
   });
 
-  it('blocks photography completion until testing is signed', async () => {
+  it('moves an item that is still in Testing without blocking, keeping an existing pre-listing entry time', async () => {
     const values: PhotosFormValues = {
       sku: 'SKU-302',
       make: 'Marantz',
@@ -464,13 +463,15 @@ describe('photosForm', () => {
 
     vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({
       'Workflow Status': 'Testing In Progress',
+      'Awaiting Pre-Listing Review At': '2026-05-01T09:00:00.000Z',
     }));
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
 
-    await expect(submitPhotosForm(values, 'recPhotos302', { recordSource: 'used-gear-workflow', completeWorkflowStage: true }))
-      .rejects.toThrow('Unable to update the Photos fields for this workflow item.');
+    await submitPhotosForm(values, 'recPhotos302', { recordSource: 'used-gear-workflow', workflowStatus: 'Awaiting Pre-Listing Review' });
 
-    expect(updateConfiguredRecord).not.toHaveBeenCalled();
+    const submittedFields = vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2] ?? {};
+    expect(submittedFields).toMatchObject({ 'Workflow Status': 'Awaiting Pre-Listing Review' });
+    expect(submittedFields).not.toHaveProperty('Awaiting Pre-Listing Review At');
   });
 
   it('persists workflow image metadata when it is provided by the Photos form', async () => {
@@ -499,7 +500,7 @@ describe('photosForm', () => {
 
     await submitPhotosForm(values, 'recPhotos123', {
       recordSource: 'used-gear-workflow',
-      completeWorkflowStage: true,
+      workflowStatus: 'Awaiting Pre-Listing Review',
       imageMetadata: [
         {
           attachmentId: 'att-9',
@@ -560,7 +561,7 @@ describe('photosForm', () => {
 
     await expect(submitPhotosForm(values, 'recPhotos123', {
       recordSource: 'used-gear-workflow',
-      completeWorkflowStage: true,
+      workflowStatus: 'Awaiting Pre-Listing Review',
       imageMetadata: [
         {
           attachmentId: 'att-10',
@@ -642,7 +643,7 @@ describe('photosForm', () => {
     expect(updateConfiguredRecord).not.toHaveBeenCalled();
   });
 
-  it('saves photo changes without workflow photography signoff when completion is not requested', async () => {
+  it('saves photo changes without a status move or signoff when no status is chosen', async () => {
     const values: PhotosFormValues = {
       sku: 'SKU-305',
       make: 'Marantz',
@@ -665,7 +666,7 @@ describe('photosForm', () => {
     }));
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
 
-    await submitPhotosForm(values, 'recPhotos305', { recordSource: 'used-gear-workflow', completeWorkflowStage: false });
+    await submitPhotosForm(values, 'recPhotos305', { recordSource: 'used-gear-workflow' });
 
     expect(updateConfiguredRecord).toHaveBeenCalledWith(
       'used-gear-workflow',
@@ -675,6 +676,7 @@ describe('photosForm', () => {
       }),
       { typecast: true },
     );
+    expect(vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2]).not.toHaveProperty('Workflow Status');
   });
 
   it('rejects records that are not approved workflow intake items', async () => {

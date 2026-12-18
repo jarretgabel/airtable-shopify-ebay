@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestingFormTab } from '@/components/tabs/TestingFormTab';
@@ -97,6 +99,10 @@ vi.mock('@/services/testingForm', async () => {
   };
 });
 
+function renderTab(ui: ReactElement) {
+  return render(<MemoryRouter initialEntries={['/testing/rec-testing']}>{ui}</MemoryRouter>);
+}
+
 describe('TestingFormTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -112,6 +118,7 @@ describe('TestingFormTab', () => {
     });
     loadTestingFormValuesMock.mockResolvedValue({
       source: 'used-gear-workflow',
+      workflowStatus: 'Testing In Progress',
       customerReference: {
         cosmeticNotes: 'Customer noted one chip on the rack handle.',
         functionalNotes: '',
@@ -181,7 +188,7 @@ describe('TestingFormTab', () => {
   it('renders the back-arrow action for the testing queue when a directory callback is provided', async () => {
     const onBackToDirectory = vi.fn();
 
-    render(<TestingFormTab recordId="rec-testing" onBackToDirectory={onBackToDirectory} />);
+    renderTab(<TestingFormTab recordId="rec-testing" onBackToDirectory={onBackToDirectory} />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
 
@@ -190,7 +197,7 @@ describe('TestingFormTab', () => {
   });
 
   it('explains how to enter shipping weight and dimensions separately', async () => {
-    render(<TestingFormTab recordId="rec-testing" />);
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
 
@@ -198,8 +205,8 @@ describe('TestingFormTab', () => {
     expect(screen.getByText('Enter package dimensions in inches as W x D x H. Keep weight separate; do not include it here. Example: 22 x 20 x 12.')).toBeInTheDocument();
   });
 
-  it('submits edited workflow image metadata only after testing completion is confirmed', async () => {
-    render(<TestingFormTab recordId="rec-testing" />);
+  it('saves edited image metadata with the move when Workflow Status is changed', async () => {
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
 
@@ -234,12 +241,12 @@ describe('TestingFormTab', () => {
     });
 
     fireEvent.change(screen.getByLabelText('Alt text for testing.jpg'), { target: { value: 'Updated bench overview' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Testing Complete' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Yes, complete testing' }));
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
+    fireEvent.click(await screen.findByRole('button', { name: /^Move (item|anyway)$/ }));
 
     await waitFor(() => {
       expect(submitTestingFormMock).toHaveBeenCalledWith(expect.any(Object), 'rec-testing', expect.objectContaining({
-        completeWorkflowStage: true,
+        workflowStatus: 'Photography In Progress',
         recordSource: 'used-gear-workflow',
         originalImageMetadata: expect.arrayContaining([expect.objectContaining({ alt: 'Bench overview' })]),
         imageUploadAssets: [],
@@ -275,7 +282,7 @@ describe('TestingFormTab', () => {
   });
 
   it('submits upload-editor files through the testing save flow', async () => {
-    render(<TestingFormTab recordId="rec-testing" />);
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
 
@@ -287,7 +294,7 @@ describe('TestingFormTab', () => {
     });
 
     expect(submitTestingFormMock).toHaveBeenLastCalledWith(expect.any(Object), 'rec-testing', expect.objectContaining({
-      completeWorkflowStage: false,
+      workflowStatus: undefined,
       imageUploadAssets: [
         expect.objectContaining({
           originalFile: expect.objectContaining({ name: 'original-testing.jpg' }),
@@ -308,7 +315,7 @@ describe('TestingFormTab', () => {
   });
 
   it('submits the selected complete Audiogon choice while retaining the loaded rating baseline', async () => {
-    render(<TestingFormTab recordId="rec-testing" />);
+    renderTab(<TestingFormTab recordId="rec-testing" />);
     const rating = await screen.findByRole('combobox', { name: 'Audiogon Rating' });
     const fullChoice = '8/10: Very Good - Flawless front face, other minor imperfections.';
     expect(screen.getByRole('option', { name: fullChoice })).toHaveValue(fullChoice);
@@ -368,7 +375,7 @@ describe('TestingFormTab', () => {
       },
     });
 
-    render(<TestingFormTab recordId="rec-testing" />);
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
 
@@ -390,7 +397,7 @@ describe('TestingFormTab', () => {
   });
 
   it('allows saving incremental work when required fields are blank', async () => {
-    render(<TestingFormTab recordId="rec-testing" />);
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
     fireEvent.change(screen.getByLabelText(/Service Time/), { target: { value: '' } });
@@ -400,25 +407,44 @@ describe('TestingFormTab', () => {
       expect(submitTestingFormMock).toHaveBeenCalledWith(
         expect.objectContaining({ serviceTimeMinutes: '' }),
         'rec-testing',
-        expect.objectContaining({ completeWorkflowStage: false }),
+        expect.objectContaining({ workflowStatus: undefined }),
       );
     });
   });
 
-  it('blocks Testing Complete when required Service Time is blank', async () => {
-    render(<TestingFormTab recordId="rec-testing" />);
+  it('warns but still moves the item forward when required Service Time is blank', async () => {
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
     fireEvent.change(screen.getByLabelText(/Service Time/), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Testing Complete' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Yes, complete testing' }));
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Service Time is required.');
+    expect(await screen.findByText('Not done yet: Service Time is required.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Move anyway' }));
+
+    await waitFor(() => {
+      expect(submitTestingFormMock).toHaveBeenCalledWith(
+        expect.objectContaining({ serviceTimeMinutes: '' }),
+        'rec-testing',
+        expect.objectContaining({ workflowStatus: 'Photography In Progress' }),
+      );
+    });
+  });
+
+  it('does not save when the move is cancelled, and has no stage-complete button', async () => {
+    renderTab(<TestingFormTab recordId="rec-testing" />);
+
+    await screen.findByRole('heading', { name: 'SKU-500' });
+    expect(screen.queryByRole('button', { name: 'Testing Complete' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Pending Review' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
     expect(submitTestingFormMock).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Workflow Status')).toHaveValue('Testing In Progress');
   });
 
   it('shows processing progress and disables submission while testing images are still being prepared', async () => {
-    render(<TestingFormTab recordId="rec-testing" />);
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
 
@@ -426,7 +452,7 @@ describe('TestingFormTab', () => {
 
     expect(await screen.findByText('Preparing images: 1 of 2 ready. 1 still processing.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Processing images...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Testing Complete' })).toBeDisabled();
+    expect(screen.getByLabelText('Workflow Status')).toBeDisabled();
   });
 
   it('shows upload progress while testing images are being submitted', async () => {
@@ -440,7 +466,7 @@ describe('TestingFormTab', () => {
       });
     });
 
-    render(<TestingFormTab recordId="rec-testing" />);
+    renderTab(<TestingFormTab recordId="rec-testing" />);
 
     await screen.findByRole('heading', { name: 'SKU-500' });
 
