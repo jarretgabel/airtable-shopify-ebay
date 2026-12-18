@@ -95,7 +95,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
     quickStartSummary: 'You own intake and handoff as well as oversight: clear new intake, keep items moving to the next specialist, then drop into the exact queue or record that needs intervention.',
     quickStartItems: [
       'Start on the dashboard to spot backlog, processing blockers, handoff gaps, and publish blockers.',
-      'Work fresh intake in Parking Lot, use Manual Intake and JotForm for editable intake directories, JotForm Audit for raw submission context, and the Workflow Hub for accepted-row lookup and workflow snapshots.',
+      'Work all new intake in Parking Lot (quote requests and manual entries, filtered by source), use Create Intake Item from there for gear bought outside the quote form, Raw Form Feed for the original submission, and the Workflow Hub for accepted-row lookup and workflow snapshots.',
       'Clean up notes, confirm the next stage, and move items through the testing and photography queues into Listings, then use Post-Publish for live-listing and post-sale follow-through and Archive for shipped lookup.',
     ],
     flowSummary: 'You need the whole map because your role crosses intake, active workflow, listings, and follow-through.',
@@ -106,7 +106,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       },
       {
         title: 'Review intake and clear routing blockers',
-        detail: 'Parking Lot is where each new row is qualified into the workflow or routed out with a clear reason. Once a row is accepted, use JotForm to edit the webhooked intake row, JotForm Audit to verify the original submission, and the Workflow Hub to confirm stage status and open the page that owns the next step.',
+        detail: 'Parking Lot is where each new row is qualified into the workflow or routed out with a clear reason. Once a row is accepted, open it from Parking Lot to edit the intake details, use Raw Form Feed to verify the original submission, and the Workflow Hub to confirm stage status and open the page that owns the next step.',
       },
       {
         title: 'Confirm publish readiness before release',
@@ -388,24 +388,24 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     ],
   },
   {
-    title: 'JotForm',
+    title: 'Quote Requests',
     pages: ['jotform', 'jotform-audit'],
-    summary: 'Use JotForm as the editable directory for webhooked intake rows, and use JotForm Audit as the raw source-feed reference page for incoming submissions.',
+    summary: 'Quote requests from the stereobuyers.com form land in Parking Lot with the source Quote Request. Raw Form Feed is the read-only copy of what the seller submitted.',
     modules: [
-      'JotForm directory: searchable list of webhooked intake rows that are still in intake-stage Parking Lot statuses and do not have a SKU yet.',
-      'JotForm Audit: read-only submission feed with raw seller answers and source timestamps.',
+      'Parking Lot source filter: pick Quote Request to see only form submissions.',
+      'Raw Form Feed (button on Parking Lot): read-only submission feed with raw seller answers and source timestamps.',
     ],
     workflows: [
-      'Use JotForm to open the editable intake record that came from a webhooked submission.',
-      'Use JotForm Audit to verify raw source intake data before or during Parking Lot review.',
+      'Open a quote request from Parking Lot to review or edit it.',
+      'Use Raw Form Feed to verify raw source intake data before or during Parking Lot review.',
     ],
   },
   {
     title: 'Manual Intake',
     pages: ['manual-intake', 'create-intake-item'],
-    summary: 'Use Manual Intake as the directory for staff-created intake rows, and use Create Intake Item when staff needs to create a new row inside the app.',
+    summary: 'Staff-created intake rows live in Parking Lot with the source Manual Entry. Use the Create Intake Item button on Parking Lot to add a new one.',
     modules: [
-      'Manual intake directory: searchable list of staff-created intake rows that are still in intake-stage Parking Lot statuses and do not have a SKU yet, with short-id item labels and direct access into the intake editor.',
+      'Parking Lot source filter: pick Manual Entry to see only staff-created rows.',
       'Create Intake Item: staff-facing intake form for seller reference, condition context, grouping IDs, and route selection.',
     ],
     workflows: [

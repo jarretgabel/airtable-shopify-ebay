@@ -2,6 +2,12 @@ import { useEffect } from 'react';
 import { isCrmPath, isMarketingPath } from './sectionPaths';
 import { Tab, TAB_PATHS, isTab } from './appNavigation';
 
+/** Old intake list pages, now the Parking Lot filtered by source. Their record routes are unchanged. */
+export const LEGACY_INTAKE_LIST_REDIRECTS: Record<string, string> = {
+  '/manual-intake': '/parking-lot?workflowParkingLotSource=Manual+Entry',
+  '/jotform': '/parking-lot?workflowParkingLotSource=JotForm',
+};
+
 interface UseAuthRouteGuardInput {
   authReady: boolean;
   currentUser: unknown;
@@ -39,6 +45,12 @@ export function useAuthRouteGuard({
 
     if (isLoginPath || isResetPasswordPath || normalizedPath === '/') {
       navigate(TAB_PATHS[firstAccessibleTab], { replace: true });
+      return;
+    }
+
+    const legacyIntakeListRedirect = LEGACY_INTAKE_LIST_REDIRECTS[normalizedPath];
+    if (legacyIntakeListRedirect) {
+      navigate(legacyIntakeListRedirect, { replace: true });
       return;
     }
 

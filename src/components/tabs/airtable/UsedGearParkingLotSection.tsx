@@ -16,6 +16,8 @@ import {
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import { groupUsedGearWorkflowRecords, loadParkingLotQueue, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
 import type { AirtableRecord } from '@/types/airtable';
+import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
+import { getWorkflowSourceLabel } from '@/components/tabs/airtable/workflowSourceLabel';
 
 export interface UsedGearParkingLotSectionProps {
   currentUserName: string;
@@ -38,6 +40,7 @@ function recordSearchText(record: AirtableRecord): string {
     record.fields.Make,
     record.fields.Model,
     record.fields['Workflow Source'],
+    getWorkflowSourceLabel(record.fields['Workflow Source']),
     record.fields['Workflow Status'],
   ]
     .flatMap((value) => Array.isArray(value) ? value : [value])
@@ -59,19 +62,6 @@ function arrivalTimestamp(record: AirtableRecord): number {
 
 function makeModelSortValue(record: AirtableRecord): string {
   return `${stringFieldValue(record, 'Make')} ${stringFieldValue(record, 'Model')} ${stringFieldValue(record, 'SKU')}`.trim().toLowerCase();
-}
-
-function renderWorkflowSource(value: unknown) {
-  const sourceLabel = displayInventoryValue(value);
-  if (!sourceLabel) {
-    return <span className="text-xs text-[var(--muted)]/60">-</span>;
-  }
-
-  return (
-    <span className="inline-flex rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
-      {sourceLabel}
-    </span>
-  );
 }
 
 const intakeDateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -270,7 +260,7 @@ export function UsedGearParkingLotSection({
               onChange: handleSourceFilterChange,
               options: [
                 { value: 'all', label: 'All Sources' },
-                { value: 'JotForm', label: 'JotForm' },
+                { value: 'JotForm', label: 'Quote Request' },
                 { value: 'Manual Entry', label: 'Manual Entry' },
               ],
             },
@@ -288,7 +278,7 @@ export function UsedGearParkingLotSection({
       {!loading && records.length === 0 ? (
         <EmptySurface title="Parking Lot is clear" message="No used-gear operational rows are currently waiting in the Parking Lot.">
           <p className="mt-3 text-sm text-[var(--muted)]">
-            Next route: check Manual Intake for new in-app deals, or open Trash Review when a rejected intake needs to be restored.
+            Use Create Intake Item for gear bought outside the quote form, or open Trash Review when a rejected intake needs to be restored.
           </p>
         </EmptySurface>
       ) : null}
@@ -342,7 +332,7 @@ export function UsedGearParkingLotSection({
               key: 'source',
               label: 'Source',
               width: '9rem',
-              renderCell: (record) => renderWorkflowSource(record.fields['Workflow Source']),
+              renderCell: (record) => <WorkflowSourceBadge value={record.fields['Workflow Source']} />,
             },
             {
               key: 'intake',

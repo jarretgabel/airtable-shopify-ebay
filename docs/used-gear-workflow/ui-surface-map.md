@@ -8,7 +8,9 @@ This document tracks the app-owned pages, forms, queues, and review surfaces inv
 - Keep form, queue, and detail pages aligned with the approved workflow model.
 
 ### Current Navigation Order
-- `Intake`: `manual-intake`, `jotform`, `parking-lot-1`, `trash-review`
+- `Intake`: `parking-lot`, `trash-review`
+- Parking Lot (`/parking-lot`) is the one intake list (issue #30). Its source filter covers Quote Request (stored as `JotForm`) and Manual Entry. Its header has Create Intake Item (`/create-intake-item`) and Raw Form Feed (`/jotform-audit`).
+- `/manual-intake` and `/jotform` redirect to `/parking-lot` with the matching source filter. Record routes `/manual-intake/:recordId` and `/jotform/:recordId` still open the intake editor; `manual-intake`, `create-intake-item` and `jotform` are hidden from the sidebar.
 - `Processing`: `inventory`, `testing-queue`, `photography-queue`, `testing`, `photos`
 - `Listing`: `listings`, `shopify`, `ebay`
 - Utility pages remain outside the operational workflow sequence.
