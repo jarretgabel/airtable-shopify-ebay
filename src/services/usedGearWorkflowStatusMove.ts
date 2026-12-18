@@ -1,3 +1,4 @@
+import { RESTRICTED_WORKFLOW_STATUSES } from '@contracts/usedGearWorkflowStatuses';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import type { UserRole } from '@/stores/auth/authTypes';
 import {
@@ -7,15 +8,6 @@ import {
   type UsedGearWorkflowStatus,
 } from '@/services/usedGearWorkflow';
 
-/** Normally set by marketplace webhooks and sale/shipping actions; only full-access roles (admin, owner, developer) may pick them by hand. */
-const RESTRICTED_STATUSES: ReadonlySet<string> = new Set<UsedGearWorkflowStatus>([
-  'Listed, Shopify',
-  'Listed, eBay',
-  'Stale Listing, Shopify',
-  'Stale Listing, eBay',
-  'Sold - Ready to Ship',
-  'Shipped',
-]);
 
 /** Timestamp set the first time an item enters a status; kept as-is on later visits. */
 const ENTRY_TIMESTAMP_FIELDS: Partial<Record<UsedGearWorkflowStatus, string>> = {
@@ -29,13 +21,13 @@ const ENTRY_TIMESTAMP_FIELDS: Partial<Record<UsedGearWorkflowStatus, string>> = 
 };
 
 export function isRestrictedWorkflowStatus(status: string): boolean {
-  return RESTRICTED_STATUSES.has(status);
+  return RESTRICTED_WORKFLOW_STATUSES.has(status);
 }
 
 /** Statuses the user may pick; the current status is always listed so the control shows it. */
 export function getSelectableWorkflowStatuses(role: UserRole | null, current: string | null): UsedGearWorkflowStatus[] {
   const fullAccess = role !== null && hasFullAccessRole(role);
-  return USED_GEAR_WORKFLOW_STATUSES.filter((status) => fullAccess || !RESTRICTED_STATUSES.has(status) || status === current);
+  return USED_GEAR_WORKFLOW_STATUSES.filter((status) => fullAccess || !RESTRICTED_WORKFLOW_STATUSES.has(status) || status === current);
 }
 
 /** Forward along the workflow; Unqualified is off the path, so moves into or out of it are not forward. */

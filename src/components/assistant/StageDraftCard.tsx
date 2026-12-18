@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PHOTOS_DRAFT_FIELDS, TESTING_DRAFT_FIELDS } from '../../../aws/src/shared/contracts/intakeDraft';
 import { FormImageUploadEditor } from '@/components/tabs/FormImageUploadEditor';
-import { buildApplicableIncludedItems, validatePhotosForm, type InclusionConfirmationKey, type PhotosSubmitIntent } from '@/components/tabs/photos/photosFormValidation';
+import { buildApplicableIncludedItems, validatePhotosForm, type InclusionConfirmationKey } from '@/components/tabs/photos/photosFormValidation';
 import type { PhotosFormValues } from '@/components/tabs/photos/photosFormSchema';
 import type { TestingFormValues } from '@/components/tabs/testing/testingFormSchema';
 import { validateTestingForm } from '@/components/tabs/testing/testingFormValidation';
@@ -24,6 +24,7 @@ type Loaded = { stage: 'testing'; data: TestingFormLoadResult } | { stage: 'phot
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** The stage that usually follows; only named in the question after a save. Saving never moves the item. */
 const STAGE_STATUS = {
   testing: { current: 'Testing In Progress', next: 'Photography In Progress' },
   photos: { current: 'Photography In Progress', next: 'Awaiting Pre-Listing Review' },
@@ -69,13 +70,14 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
 
   const includedItems = loaded?.stage === 'photos' && merged ? buildApplicableIncludedItems(merged as PhotosFormValues) : [];
 
-  function completionIssue(): string | null {
-    if (!loaded || !merged) return 'Still loading the item.';
+  /** What the stage still lacks; shown as a note only, since saving is always allowed. */
+  function outstandingIssue(): string | null {
+    if (!loaded || !merged) return null;
     if (loaded.stage === 'testing') return validateTestingForm(merged as TestingFormValues);
     return validatePhotosForm(merged as PhotosFormValues, loaded.data.stageContext, confirmations, 'complete', processing);
   }
 
-  async function submit(intent: PhotosSubmitIntent) {
+  async function submit() {
     if (!loaded || !merged || saving) return;
     setError(null);
     if (processing) { setError('Wait for image processing to finish.'); return; }
@@ -83,10 +85,7 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
       setError('Select an image role for every uploaded image.');
       return;
     }
-    if (intent === 'complete') {
-      const issue = completionIssue();
-      if (issue) { setError(issue); return; }
-    } else if (loaded.stage === 'photos') {
+    if (loaded.stage === 'photos') {
       const issue = validatePhotosForm(merged as PhotosFormValues, loaded.data.stageContext, confirmations, 'save', processing);
       if (issue) { setError(issue); return; }
     }
@@ -99,16 +98,15 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
         imageMetadata: loaded.data.stageContext.imageMetadata,
         originalImageMetadata: loaded.data.stageContext.imageMetadata,
         imageUploadAssets: assets,
-        // Completing moves the item on only while it is still in this stage, as the old stage-complete action did.
-        workflowStatus: intent === 'complete' && loaded.data.workflowStatus === STAGE_STATUS[loaded.stage].current
-          ? STAGE_STATUS[loaded.stage].next
-          : undefined,
       };
       const result = loaded.stage === 'testing'
         ? await submitTestingForm(merged as TestingFormValues, draft.recordId, options)
         : await submitPhotosForm(merged as PhotosFormValues, draft.recordId, options);
-      const verb = intent === 'complete' ? 'Completed' : 'Saved';
-      onDone(`${verb} ${stage === 'testing' ? 'testing' : 'photography'} for ${loaded.data.itemTitle}. [Open it](/${stage === 'testing' ? 'testing' : 'photography'}/${encodeURIComponent(result.recordId)})`);
+      const { current, next } = STAGE_STATUS[loaded.stage];
+      const question = loaded.data.workflowStatus === current
+        ? `\n\nIt's still in ${current}. Want to change its status? Say "change status to ${next}" (or any other status).`
+        : '';
+      onDone(`Saved ${stage === 'testing' ? 'testing' : 'photography'} for ${loaded.data.itemTitle}. [Open it](/${stage === 'testing' ? 'testing' : 'photography'}/${encodeURIComponent(result.recordId)})${question}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save.');
     } finally {
@@ -116,7 +114,7 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
     }
   }
 
-  const issue = loaded ? completionIssue() : null;
+  const issue = outstandingIssue();
   const label = stage === 'testing' ? 'Testing' : 'Photography';
 
   return (
@@ -164,14 +162,11 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
           ))}
         </div>
       )}
-      {loaded && issue && <p className="m-0 text-amber-300">To complete: {issue}</p>}
+      {issue && <p className="m-0 text-amber-300">Not done yet: {issue}</p>}
       {error && <p role="alert" className="m-0 text-red-300">{error}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
-        <button type="button" onClick={() => void submit('save')} disabled={!loaded || saving || draft.invalid.length > 0} className="rounded-lg border border-sky-500 px-3 py-1.5 font-semibold text-sky-100 disabled:opacity-50">
-          {saving ? 'Saving…' : 'Save progress'}
-        </button>
-        <button type="button" onClick={() => void submit('complete')} disabled={!loaded || saving || draft.invalid.length > 0 || Boolean(issue)} className="rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">
-          Complete {label.toLowerCase()}
+        <button type="button" onClick={() => void submit()} disabled={!loaded || saving || draft.invalid.length > 0} className="rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+          {saving ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={onDiscard} disabled={saving} className="rounded-lg border border-slate-600 px-3 py-1.5 text-slate-200">Discard</button>
       </div>

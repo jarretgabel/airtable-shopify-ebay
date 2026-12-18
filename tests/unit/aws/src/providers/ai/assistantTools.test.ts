@@ -108,3 +108,15 @@ test('search_items rejects unknown includes and points to features', async () =>
   assert.match(result.error ?? '', /Unknown includes: stands/);
   assert.match(result.error ?? '', /features/);
 });
+
+test('status changes are offered to roles that work items, and only proposed, never applied', async () => {
+  assert.ok(names('admin', ['dashboard']).includes('propose_status_change'));
+  assert.ok(names('tester', ['testing']).includes('propose_status_change'));
+  assert.ok(!names('tester', ['dashboard']).includes('propose_status_change'));
+  const tester = resolveAssistantScope({ role: 'tester', allowedPages: ['testing'] });
+  assert.deepEqual(await runAssistantTool(tester, 'propose_status_change', { record_id: 'nope', status: 'Testing In Progress' }), { error: 'Invalid record id.' });
+  assert.match(String((await runAssistantTool(tester, 'propose_status_change', { record_id: 'recAAAAAAAAAAAA', status: 'Done' }) as { error: string }).error), /Unknown status/);
+  assert.match(String((await runAssistantTool(tester, 'propose_status_change', { record_id: 'recAAAAAAAAAAAA', status: 'Shipped' }) as { error: string }).error), /cannot pick it by hand/);
+  const dashboardOnly = resolveAssistantScope({ role: 'tester', allowedPages: ['dashboard'] });
+  assert.deepEqual(await runAssistantTool(dashboardOnly, 'propose_status_change', { record_id: 'recAAAAAAAAAAAA', status: 'Testing In Progress' }), { error: 'You do not have access to change item statuses.' });
+});
