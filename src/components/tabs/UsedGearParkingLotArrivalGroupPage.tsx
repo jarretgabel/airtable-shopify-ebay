@@ -11,16 +11,16 @@ import { ErrorSurface, LoadingSurface } from '@/components/app/StateSurfaces';
 import { applyUsedGearWorkflowNoteTemplate } from '@/services/usedGearWorkflowNoteTemplates';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import {
-  completeProcessingStage,
+  buildParkingLotArrivalReviewFields,
   loadParkingLotArrivalGroup,
   markPendingReviewUnqualified,
+  moveUsedGearWorkflowRecord,
   saveParkingLotArrivalReviewRecord,
   type UsedGearWorkflowGroup,
 } from '@/services/usedGearQueue';
 import type { AirtableRecord } from '@/types/airtable';
 
 interface UsedGearParkingLotArrivalGroupPageProps {
-  currentUserName: string;
   onBackToParkingLot: () => void;
   groupId: string;
   onOpenTrashReview: () => void;
@@ -64,7 +64,6 @@ function sortGroupRecords(records: AirtableRecord[]): AirtableRecord[] {
 }
 
 export function UsedGearParkingLotArrivalGroupPage({
-  currentUserName,
   groupId,
   onBackToParkingLot,
   onOpenTrashReview,
@@ -191,14 +190,14 @@ export function UsedGearParkingLotArrivalGroupPage({
     setSuccessMessage(null);
 
     try {
+      // Ready rows save their fields and move to Testing in one write; the server signs off processing and logs the move.
       await Promise.all(records.map((record) => {
         const editor = recordEditors[record.id];
-        return saveParkingLotArrivalReviewRecord(record.id, {
-          arrivalDate: editor?.arrivalDate ?? '',
-          sku: editor?.sku ?? '',
-        });
+        const reviewInput = { arrivalDate: editor?.arrivalDate ?? '', sku: editor?.sku ?? '' };
+        return readyRecordIds.includes(record.id)
+          ? moveUsedGearWorkflowRecord(record.id, record.fields, 'Testing In Progress', buildParkingLotArrivalReviewFields(reviewInput))
+          : saveParkingLotArrivalReviewRecord(record.id, reviewInput);
       }));
-      await Promise.all(readyRecordIds.map((recordId) => completeProcessingStage(recordId, currentUserName)));
 
       try {
         await refreshGroup();

@@ -1,6 +1,7 @@
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import type { UserRole } from '@/stores/auth/authTypes';
 import {
+  getUsedGearWorkflowStatus,
   USED_GEAR_WORKFLOW_STATUS_FIELD,
   USED_GEAR_WORKFLOW_STATUSES,
   type UsedGearWorkflowStatus,
@@ -59,4 +60,36 @@ export function buildWorkflowStatusMoveFields(
   const existing = entryField ? currentFields[entryField] : undefined;
   if (entryField && !(typeof existing === 'string' && existing.trim())) fields[entryField] = nowIso;
   return fields;
+}
+
+const PENDING_REVIEW_STATUS = 'Pending Review';
+/** Accepted statuses that still sit in Parking Lot; the server signs off processing when an item leaves them. */
+const ACCEPTED_PARKING_LOT_STATUSES: ReadonlySet<string> = new Set<UsedGearWorkflowStatus>([
+  'Accepted - Awaiting Arrival',
+  'Accepted - Arrived, Awaiting SKU',
+  'Accepted - Arrived, Awaiting Missing Item',
+]);
+
+/**
+ * Extra fields for a forward move out of Pending Review: marks the item accepted (first acceptance kept), and signs
+ * off processing when it skips the accepted Parking Lot statuses, since the server only stamps processing when an item leaves them.
+ */
+export function buildPendingReviewAcceptFields(
+  currentFields: Record<string, unknown>,
+  to: UsedGearWorkflowStatus,
+  userName: string,
+  nowIso: string,
+): Record<string, unknown> {
+  const from = getUsedGearWorkflowStatus(currentFields);
+  if (from !== PENDING_REVIEW_STATUS || !isForwardWorkflowMove(from, to)) return {};
+
+  const acceptedBy = userName.trim() || undefined;
+  const alreadyAccepted = typeof currentFields['Accepted At'] === 'string' && currentFields['Accepted At'].trim();
+  return {
+    'Qualification Complete': true,
+    ...(alreadyAccepted ? {} : { 'Accepted By': acceptedBy, 'Accepted At': nowIso }),
+    'Trash Status': null,
+    'Unqualified Reason': null,
+    ...(ACCEPTED_PARKING_LOT_STATUSES.has(to) ? {} : { 'Processing Signed By': acceptedBy, 'Processing Signed At': nowIso }),
+  };
 }

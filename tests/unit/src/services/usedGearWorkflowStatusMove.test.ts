@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPendingReviewAcceptFields,
   buildWorkflowStatusMoveFields,
   getSelectableWorkflowStatuses,
   isForwardWorkflowMove,
@@ -72,5 +73,38 @@ describe('buildWorkflowStatusMoveConfirmation', () => {
   it('notes when a status is normally set by marketplaces or sale steps', () => {
     const request = buildWorkflowStatusMoveConfirmation('Approved for Publish', 'Listed, Shopify', []);
     expect(request.bullets).toEqual(['This status is normally set by Shopify, eBay or the sale and shipping steps.']);
+  });
+});
+
+describe('buildPendingReviewAcceptFields', () => {
+  const pending = { 'Workflow Status': 'Pending Review' };
+
+  it('accepts a Pending Review item moved into an accepted Parking Lot status', () => {
+    expect(buildPendingReviewAcceptFields(pending, 'Accepted - Awaiting Arrival', 'Adam', NOW)).toEqual({
+      'Qualification Complete': true,
+      'Accepted By': 'Adam',
+      'Accepted At': NOW,
+      'Trash Status': null,
+      'Unqualified Reason': null,
+    });
+  });
+
+  it('also signs off processing when the item skips straight to Testing', () => {
+    expect(buildPendingReviewAcceptFields(pending, 'Testing In Progress', 'Adam', NOW)).toEqual(expect.objectContaining({
+      'Accepted By': 'Adam',
+      'Processing Signed By': 'Adam',
+      'Processing Signed At': NOW,
+    }));
+  });
+
+  it('keeps an earlier acceptance', () => {
+    const fields = buildPendingReviewAcceptFields({ ...pending, 'Accepted At': '2026-12-01T00:00:00.000Z' }, 'Testing In Progress', 'Adam', NOW);
+    expect(fields).not.toHaveProperty('Accepted By');
+    expect(fields).not.toHaveProperty('Accepted At');
+  });
+
+  it('adds nothing for moves that are not forward out of Pending Review', () => {
+    expect(buildPendingReviewAcceptFields(pending, 'Unqualified', 'Adam', NOW)).toEqual({});
+    expect(buildPendingReviewAcceptFields({ 'Workflow Status': 'Accepted - Awaiting Arrival' }, 'Testing In Progress', 'Adam', NOW)).toEqual({});
   });
 });

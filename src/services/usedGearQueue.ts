@@ -1312,41 +1312,6 @@ export async function moveUsedGearWorkflowRecord(
   return withWorkflow(record);
 }
 
-export async function completeProcessingStage(recordId: string, userName: string): Promise<AirtableRecord> {
-  const normalizedUserName = userName.trim();
-  if (!normalizedUserName) {
-    throw new Error('Processing completion requires the current user name.');
-  }
-
-  const currentRecord = await loadUsedGearOperationalRecord(recordId);
-  const currentStatus = getUsedGearWorkflowStatus(currentRecord.fields);
-  if (!isParkingLotArrivalStageStatus(currentStatus)) {
-    throw new Error('Only Parking Lot arrival rows can be moved to Testing.');
-  }
-
-  if (!getTrimmedFieldValue(currentRecord, 'Arrival Date')) {
-    throw new Error('Arrival Date is required before moving this row to Testing.');
-  }
-
-  if (!getTrimmedFieldValue(currentRecord, 'SKU')) {
-    throw new Error('SKU is required before moving this row to Testing.');
-  }
-
-  const fieldNames = getUsedGearWorkflowSignoffFieldNames('processing');
-  const record = await updateConfiguredRecord(
-    'used-gear-workflow',
-    recordId,
-    {
-      [fieldNames.signedBy]: normalizedUserName,
-      [fieldNames.signedAt]: new Date().toISOString(),
-      [USED_GEAR_WORKFLOW_STATUS_FIELD]: TESTING_IN_PROGRESS_STATUS,
-    },
-    { typecast: true },
-  );
-
-  return withWorkflow(record);
-}
-
 export function getUsedGearWorkflowPrimaryAction(record: AirtableRecord): string {
   const status = getUsedGearWorkflowStatus(record.fields);
   switch (status) {
