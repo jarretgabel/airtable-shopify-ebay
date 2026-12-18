@@ -15,7 +15,6 @@ interface ResolveListingApprovalPhotographySectionFieldsOptions {
 const LISTING_APPROVAL_PHOTOGRAPHY_SECTION_DEFINITIONS = [
   { label: 'Photo Date', candidates: ["Photo'd", 'Photo Date'], multiline: false },
   { label: 'Additional Items', candidates: ['Additional Items'], multiline: false },
-  { label: 'Audiogon Rating', candidates: ['Audiogon Rating'], multiline: false },
   {
     label: 'Cosmetic Notes',
     candidates: ['Photography Cosmetic Notes'],

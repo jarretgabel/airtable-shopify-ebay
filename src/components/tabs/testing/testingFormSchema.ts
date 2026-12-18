@@ -155,8 +155,9 @@ export const testingFormFields: TestingFormFieldDefinition[] = [
   {
     name: 'audiogonRating',
     airtableFieldName: 'Audiogon Rating',
-    label: 'Audiogon Rating',
+    label: 'Our Audiogon Rating',
     type: 'select',
+    description: 'Listings use this rating. Moving the item on without it shows a warning.',
     optionFieldName: 'Audiogon Rating',
   },
   {

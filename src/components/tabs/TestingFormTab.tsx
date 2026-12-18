@@ -22,6 +22,7 @@ import { FormImageUploadEditor } from '@/components/tabs/FormImageUploadEditor';
 import { WorkflowReferenceImagesPanel } from '@/components/tabs/WorkflowReferenceImagesPanel';
 import { WorkflowImageMetadataEditor } from '@/components/tabs/WorkflowImageMetadataEditor';
 import { AudiogonRatingSelect } from '@/components/tabs/AudiogonRatingSelect';
+import { SELLER_AUDIOGON_RATING_LABEL } from '@contracts/audiogonRating';
 import type { FormImageProcessingSummary } from '@/components/tabs/FormImageUploadEditor';
 import type { FormImageUploadAsset } from '@/services/formImageUploads';
 import { validateTestingForm } from '@/components/tabs/testing/testingFormValidation';
@@ -346,13 +347,18 @@ export function TestingFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' 
 
     if (definition.name === 'audiogonRating') {
       return (
-        <AudiogonRatingSelect
-          className={FIELD_CLASS}
-          value={formValues.audiogonRating}
-          options={optionSets?.['Audiogon Rating'] ?? []}
-          onChange={(nextValue) => setFieldValue('audiogonRating', nextValue)}
-          disabled={submitting}
-        />
+        <>
+          <AudiogonRatingSelect
+            className={FIELD_CLASS}
+            value={formValues.audiogonRating}
+            options={optionSets?.['Audiogon Rating'] ?? []}
+            onChange={(nextValue) => setFieldValue('audiogonRating', nextValue)}
+            disabled={submitting}
+          />
+          <p className={HELP_CLASS}>
+            {SELLER_AUDIOGON_RATING_LABEL}: {customerReference.cosmeticNotes.trim() || 'None provided'}
+          </p>
+        </>
       );
     }
 
