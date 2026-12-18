@@ -72,6 +72,13 @@ function buildAuthenticatedSessionUser(input: {
   };
 }
 
+// Login and session checks only return the signed-in account, so full-access roles load the
+// whole directory afterwards for User Management. The signed-in user is kept if the list misses them.
+async function loadFullUserDirectory(sessionUser: AppUser): Promise<AppUser[]> {
+  const users = await loadUsersFromAirtable();
+  return users.some((user) => user.id === sessionUser.id) ? users : [sessionUser, ...users];
+}
+
 function isOwnerRoleChangeLocked(currentRole: UserRole, nextRole: UserRole): boolean {
   return currentRole === 'owner' || nextRole === 'owner';
 }
@@ -106,7 +113,20 @@ export interface AuthStoreState {
   applyRoleWorkflowNotificationDefaults: (role: UserRole) => Promise<AccountUpdateResult>;
 }
 
-export const useAuthStore = create<AuthStoreState>((set, get) => ({
+export const useAuthStore = create<AuthStoreState>((set, get) => {
+  function refreshUserDirectory(sessionUser: AppUser): void {
+    void loadFullUserDirectory(sessionUser)
+      .then((users) => {
+        if (get().currentUserId !== sessionUser.id) return;
+        set({ users });
+        saveUsersCacheToSession(users);
+      })
+      .catch((error) => {
+        console.error('Failed to load the user directory:', error);
+      });
+  }
+
+  return {
   users: [],
   roleNotificationDefaults: loadRoleWorkflowNotificationDefaults(),
   usersLoading: false,
@@ -186,6 +206,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       }
 
       if (sessionUser && hasFullAccessRole(sessionUser.role)) {
+        refreshUserDirectory(sessionUser);
         void syncRoleWorkflowNotificationDefaultsFromAirtable()
           .then((defaults) => {
             set({ roleNotificationDefaults: defaults });
@@ -253,6 +274,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         requiresPasswordChange: auth.mustChangePassword,
       });
       saveUsersCacheToSession(initialUsers);
+      refreshUserDirectory(loginUser);
 
       return { success: true, message: 'Login successful.' };
     } catch (error) {
@@ -576,7 +598,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       return { success: false, message: 'Only admins or owners can update other users.' };
     }
 
-    if (targetUser.role === 'owner' && actingUser.id !== targetUser.id) {
+    if (targetUser.role === 'owner' && actingUser.role !== 'owner') {
       return { success: false, message: 'Owner notification preferences must be managed from the owner account settings.' };
     }
 
@@ -626,7 +648,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       return { success: false, message: 'Only admins or owners can update other users.' };
     }
 
-    if (targetUser.role === 'owner' && actingUser.id !== targetUser.id) {
+    if (targetUser.role === 'owner' && actingUser.role !== 'owner') {
       return { success: false, message: 'Owner workflow alerts must be managed from the owner account settings.' };
     }
 
@@ -730,4 +752,5 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       };
     }
   },
-}));
+};
+});

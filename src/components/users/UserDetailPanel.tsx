@@ -11,6 +11,8 @@ import {
 
 interface UserDetailPanelProps {
   selectedUser: AppUser;
+  // Owners see and manage every account's details, including other owner accounts.
+  viewerIsOwner: boolean;
   canDeleteSelectedUser: boolean;
   deleteDisabledReason?: string;
   canSendPasswordReset: boolean;
@@ -30,6 +32,7 @@ interface UserDetailPanelProps {
 
 export function UserDetailPanel({
   selectedUser,
+  viewerIsOwner,
   canDeleteSelectedUser,
   deleteDisabledReason,
   canSendPasswordReset,
@@ -47,6 +50,7 @@ export function UserDetailPanel({
   onDeleteUser,
 }: UserDetailPanelProps) {
   const isOwner = selectedUser.role === 'owner';
+  const hidesOwnerDetails = isOwner && !viewerIsOwner;
   const isDeveloper = selectedUser.role === 'developer';
   const hasFullAccess = hasFullAccessRole(selectedUser.role);
   const roleAccessPages = hasFullAccess ? [] : getRoleDefaultPages(selectedUser.role);
@@ -137,7 +141,7 @@ export function UserDetailPanel({
 
         <div>
           <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Used Gear Workflow Alerts</p>
-          {isOwner ? (
+          {hidesOwnerDetails ? (
             <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
               <p className="m-0 font-semibold text-[var(--ink)]">Owner-managed notification preferences</p>
               <p className="mt-2 text-xs leading-5">Manage owner notification preferences from Account Settings while signed into the owner account.</p>
@@ -201,7 +205,7 @@ export function UserDetailPanel({
           )}
         </div>
 
-        {isOwner ? (
+        {hidesOwnerDetails ? (
           <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
             <p className="m-0 font-semibold text-[var(--ink)]">Password management</p>
             <p className="mt-2 text-xs leading-5">Owner password changes must be handled by the owner through Account Settings.</p>
