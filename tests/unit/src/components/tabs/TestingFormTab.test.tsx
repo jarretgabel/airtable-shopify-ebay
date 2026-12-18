@@ -218,7 +218,7 @@ describe('TestingFormTab', () => {
     expect(screen.queryByLabelText('Shipping Method')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();
     screen.getByRole('heading', { name: 'Intake Snapshot' });
-    expect(screen.getByText('Audiogon Rating')).toBeInTheDocument();
+    expect(screen.getByText('Our Audiogon Rating')).toBeInTheDocument();
     expect(screen.getAllByText('Original Box').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Manual').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Remote').length).toBeGreaterThan(0);
@@ -394,6 +394,27 @@ describe('TestingFormTab', () => {
     expect(statusNotice).toHaveTextContent('Testing details for SKU-500 were saved.');
     expect(statusNotice).toHaveClass('rounded-lg', 'border-emerald-400/35');
     expect(statusNotice?.nextElementSibling).toContainElement(screen.getByRole('button', { name: 'Save Testing' }));
+  });
+
+  it('shows the seller rating beside ours, and will not finish Testing until our rating is set', async () => {
+    const loaded = await loadTestingFormValuesMock('rec-testing');
+    loadTestingFormValuesMock.mockClear();
+    loadTestingFormValuesMock.mockResolvedValueOnce({
+      ...loaded,
+      customerReference: { ...loaded.customerReference, cosmeticNotes: '9/10: Excellent - light use, no visible imperfections' },
+      values: { ...loaded.values, audiogonRating: '' },
+    });
+
+    renderTab(<TestingFormTab recordId="rec-testing" />);
+    await screen.findByRole('heading', { name: 'SKU-500' });
+
+    expect(screen.getAllByText("Seller's Audiogon Rating (Quote Request): 9/10: Excellent - light use, no visible imperfections").length).toBe(1);
+
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
+
+    expect(await screen.findByText('Set Our Audiogon Rating before finishing Testing.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Move (item|anyway)$/ })).not.toBeInTheDocument();
+    expect(submitTestingFormMock).not.toHaveBeenCalled();
   });
 
   it('allows saving incremental work when required fields are blank', async () => {

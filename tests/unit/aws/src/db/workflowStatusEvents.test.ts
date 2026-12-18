@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { Pool } from 'pg';
 import {
   buildStageCompletePatch,
+  findTestingCompleteBlocker,
   planWorkflowStatusChange,
   readWorkflowStatus,
   recordWorkflowStatusChange,
@@ -89,7 +90,7 @@ function fakeStore(fields: Record<string, unknown>) {
 }
 
 test('store: a status change saves the stage-complete stamp and logs one event in the same transaction', async () => {
-  const { store, statements, events } = fakeStore({ 'Workflow Status': 'Testing In Progress' });
+  const { store, statements, events } = fakeStore({ 'Workflow Status': 'Testing In Progress', 'Audiogon Rating': ['8/10'] });
   const record = await store.updateRecord('used-gear-workflow', 'rec1', { 'Workflow Status': 'Photography In Progress' }, { actor: sam });
   assert.equal(record.fields['Workflow Status'], 'Photography In Progress');
   assert.equal(record.fields['Testing Signed By'], 'Sam');
@@ -103,5 +104,32 @@ test('store: a save that does not change the status logs no event', async () => 
   const { store, events } = fakeStore({ 'Workflow Status': 'Testing In Progress' });
   await store.updateRecord('used-gear-workflow', 'rec1', { Notes: 'checked' }, { actor: sam });
   await store.updateRecord('used-gear-workflow', 'rec1', { 'Workflow Status': 'Testing In Progress' }, { actor: sam });
+  assert.deepEqual(events(), []);
+});
+
+test('finishing Testing needs our Audiogon Rating, saved or in the same write', () => {
+  const testing = { 'Workflow Status': 'Testing In Progress' };
+  const toPhotos = { 'Workflow Status': 'Photography In Progress' };
+  const message = 'Set Our Audiogon Rating before finishing Testing.';
+  assert.equal(findTestingCompleteBlocker(testing, toPhotos, sam), message);
+  assert.equal(findTestingCompleteBlocker({ ...testing, 'Audiogon Rating': [] }, { 'Workflow Status': 'Awaiting Pre-Listing Review' }, sam), message);
+  assert.equal(findTestingCompleteBlocker({ ...testing, 'Audiogon Rating': ['8/10'] }, toPhotos, sam), null);
+  assert.equal(findTestingCompleteBlocker(testing, { ...toPhotos, 'Audiogon Rating': ['7/10'] }, sam), null);
+  assert.equal(findTestingCompleteBlocker({ ...testing, 'Audiogon Rating': ['8/10'] }, { ...toPhotos, 'Audiogon Rating': null }, sam), message);
+  // Not finishing Testing: backward, off the path, no status change, or a system write.
+  assert.equal(findTestingCompleteBlocker(testing, { 'Workflow Status': 'Accepted - Arrived, Awaiting SKU' }, sam), null);
+  assert.equal(findTestingCompleteBlocker(testing, { 'Workflow Status': 'Unqualified' }, sam), null);
+  assert.equal(findTestingCompleteBlocker(testing, { Notes: 'x' }, sam), null);
+  assert.equal(findTestingCompleteBlocker(testing, toPhotos, undefined), null);
+  assert.equal(findTestingCompleteBlocker({ 'Workflow Status': 'Accepted - Arrived, Awaiting SKU' }, toPhotos, sam), null);
+});
+
+test('store: refuses to move an item out of Testing without our Audiogon Rating, and writes nothing', async () => {
+  const { store, statements, events } = fakeStore({ 'Workflow Status': 'Testing In Progress' });
+  await assert.rejects(
+    store.updateRecord('used-gear-workflow', 'rec1', { 'Workflow Status': 'Photography In Progress' }, { actor: sam }),
+    (error: Error & { statusCode?: number }) => error.message === 'Set Our Audiogon Rating before finishing Testing.' && error.statusCode === 400,
+  );
+  assert.equal(statements.some((s) => s.text.startsWith('UPDATE records')), false);
   assert.deepEqual(events(), []);
 });

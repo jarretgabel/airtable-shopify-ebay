@@ -1,3 +1,4 @@
+import { AUDIOGON_RATING_REQUIRED_TO_FINISH_TESTING, hasAudiogonRatingValue } from '@contracts/audiogonRating';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import type { UserRole } from '@/stores/auth/authTypes';
 import {
@@ -44,6 +45,12 @@ export function isForwardWorkflowMove(from: string | null, to: string): boolean 
   const order = USED_GEAR_WORKFLOW_STATUSES as readonly string[];
   const fromIndex = order.indexOf(from);
   return fromIndex >= 0 && order.indexOf(to) > fromIndex;
+}
+
+/** Why the item may not move forward out of Testing yet (finishing Testing needs our Audiogon Rating), or null. */
+export function getTestingCompleteBlocker(from: string | null, to: string, audiogonRating: unknown): string | null {
+  if (from !== 'Testing In Progress' || !isForwardWorkflowMove(from, to)) return null;
+  return hasAudiogonRatingValue(audiogonRating) ? null : AUDIOGON_RATING_REQUIRED_TO_FINISH_TESTING;
 }
 
 /**

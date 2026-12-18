@@ -27,7 +27,6 @@ import { renameImagesForChangedRoles } from '@/services/workflowImageRename';
 import { mergeWorkflowImageStageEdits, WorkflowImageEditError } from '@/services/workflowImageStageEdits';
 import { buildUsedGearItemTitle } from '../../aws/src/shared/contracts/usedGearItemTitle';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
-import { getAudiogonRatingOptions } from '@contracts/audiogonRating';
 
 const INVENTORY_IMAGE_ATTACHMENT_FIELD_ID = 'fldMXp0EaUHGglU8M';
 const WORKFLOW_IMAGE_ATTACHMENT_FIELD_ID = 'fld1zIzmZEciQECah';
@@ -45,7 +44,6 @@ function isReferenceWorkflowImage(filename: string, url?: string): boolean {
 const OPTION_FIELD_NAMES = [
   'Status',
   'Component Type',
-  'Audiogon Rating',
   'Original Box',
   'Manual',
   'Remote',
@@ -347,7 +345,6 @@ export async function loadPhotosFormValues(recordId: string): Promise<PhotosForm
         remote: extractInventoryScalarValue(record.fields.Remote),
         powerCable: extractInventoryScalarValue(record.fields['Power Cable']),
         additionalItems: extractInventoryScalarValue(record.fields['Additional Items']),
-        audiogonRating: extractInventoryScalarValue(record.fields['Audiogon Rating']),
         cosmeticConditionNotes: extractInventoryScalarValue(record.fields[PHOTOGRAPHY_COSMETIC_NOTES_FIELD_NAME]),
         imageFiles: [],
         photoDate: dateOrFallback(record.fields["Photo'd"], defaults.photoDate),
@@ -379,12 +376,11 @@ export async function loadPhotosFormOptionSets(): Promise<PhotosOptionSet> {
     return OPTION_FIELD_NAMES.reduce<PhotosOptionSet>((acc, fieldName) => {
       const field = fields.find((entry) => entry.name === fieldName);
       const choices = dedupeOptions((field?.options?.choices ?? []).map((choice) => choice.name));
-      acc[fieldName] = fieldName === 'Audiogon Rating' ? getAudiogonRatingOptions(choices) : choices;
+      acc[fieldName] = choices;
       return acc;
     }, {
       Status: [],
       'Component Type': [],
-      'Audiogon Rating': [],
       'Original Box': [],
       Manual: [],
       Remote: [],
@@ -456,7 +452,7 @@ export async function submitPhotosForm(
         Remote: arrayOrUndefined(values.remote),
         'Power Cable': arrayOrUndefined(values.powerCable),
         'Additional Items': trimToUndefined(values.additionalItems),
-        // Audiogon Rating is set in the Testing form only; Photography shows it read-only and never writes it.
+        // Audiogon Rating belongs to Testing; Photography neither shows nor writes it.
         [PHOTOGRAPHY_COSMETIC_NOTES_FIELD_NAME]: trimToUndefined(values.cosmeticConditionNotes),
         "Photo'd": trimToUndefined(values.photoDate),
         Status: statusValue,

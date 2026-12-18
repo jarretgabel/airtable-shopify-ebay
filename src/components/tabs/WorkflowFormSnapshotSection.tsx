@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SELLER_AUDIOGON_RATING_LABEL } from '@contracts/audiogonRating';
 import { IntakeSnapshotSection, type IntakeSnapshotCard, type IntakeSnapshotField } from '@/components/tabs/IntakeSnapshotSection';
 
 export interface WorkflowFormSnapshotValues {
@@ -12,12 +13,14 @@ export interface WorkflowFormSnapshotValues {
   remote: string;
   powerCable: string;
   additionalItems: string;
-  audiogonRating: string;
+  /** Our Audiogon Rating; left out on Photography, where it does not show. */
+  audiogonRating?: string;
 }
 
 export interface WorkflowFormSnapshotSectionProps {
   values: WorkflowFormSnapshotValues;
-  customerCosmeticNotes: string;
+  /** The seller's Audiogon Rating from the Quote Request (stored as Customer Cosmetic Notes); its card is hidden when not given. */
+  customerCosmeticNotes?: string;
   inventoryNotes: string;
   omittedFieldKeys?: Array<keyof WorkflowFormSnapshotValues>;
   extraCards?: IntakeSnapshotCard[];
@@ -41,7 +44,7 @@ const BASE_SNAPSHOT_FIELDS: Array<{
   { label: 'Remote', key: 'remote' },
   { label: 'Power Cable', key: 'powerCable' },
   { label: 'Additional Items', key: 'additionalItems' },
-  { label: 'Audiogon Rating', key: 'audiogonRating' },
+  { label: 'Our Audiogon Rating', key: 'audiogonRating' },
 ];
 
 export function WorkflowFormSnapshotSection({
@@ -67,7 +70,9 @@ export function WorkflowFormSnapshotSection({
     <IntakeSnapshotSection
       fields={fields}
       cards={[
-        { title: 'Customer Cosmetic Notes', value: customerCosmeticNotes, emptyValue: 'None provided' },
+        ...(customerCosmeticNotes === undefined
+          ? []
+          : [{ title: SELLER_AUDIOGON_RATING_LABEL, value: customerCosmeticNotes, emptyValue: 'None provided' }]),
         { title: 'Inventory Notes', value: inventoryNotes, emptyValue: 'No inventory notes available.' },
         ...extraCards,
       ]}

@@ -13,6 +13,18 @@ export const AUDIOGON_RATINGS = [
 
 export type AudiogonRating = typeof AUDIOGON_RATINGS[number];
 
+/** Ours: set by our team on Testing (stored as Audiogon Rating); listings use this one. */
+export const OUR_AUDIOGON_RATING_LABEL = 'Our Audiogon Rating';
+/** The seller's: picked on the Quote Request (stored as Customer Cosmetic Notes); reference only. */
+export const SELLER_AUDIOGON_RATING_LABEL = "Seller's Audiogon Rating (Quote Request)";
+export const AUDIOGON_RATING_REQUIRED_TO_FINISH_TESTING = `Set ${OUR_AUDIOGON_RATING_LABEL} before finishing Testing.`;
+
+/** True when a stored or form value holds a rating: a non-empty string, or a list with one. */
+export function hasAudiogonRatingValue(value: unknown): boolean {
+  if (typeof value === 'string') return value.trim().length > 0;
+  return Array.isArray(value) && value.some((entry) => typeof entry === 'string' && entry.trim().length > 0);
+}
+
 export function audiogonRatingLabel(rating: AudiogonRating): string {
   return `${rating.score}/10: ${rating.name}`;
 }

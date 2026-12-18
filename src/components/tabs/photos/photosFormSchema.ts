@@ -1,7 +1,6 @@
 export type PhotosFormOptionFieldName =
   | 'Status'
   | 'Component Type'
-  | 'Audiogon Rating'
   | 'Original Box'
   | 'Manual'
   | 'Remote'
@@ -18,7 +17,6 @@ export interface PhotosFormValues {
   remote: string;
   powerCable: string;
   additionalItems: string;
-  audiogonRating: string;
   cosmeticConditionNotes: string;
   imageFiles: File[];
   photoDate: string;
@@ -51,7 +49,6 @@ export function createPhotosFormDefaults(): PhotosFormValues {
     remote: '',
     powerCable: '',
     additionalItems: '',
-    audiogonRating: '',
     cosmeticConditionNotes: '',
     imageFiles: [],
     photoDate: new Date().toISOString().slice(0, 10),
@@ -130,19 +127,12 @@ export const photosFormFields: PhotosFormFieldDefinition[] = [
     rows: 3,
   },
   {
-    name: 'audiogonRating',
-    airtableFieldName: 'Audiogon Rating',
-    label: 'Audiogon Rating',
-    type: 'select',
-    optionFieldName: 'Audiogon Rating',
-  },
-  {
     name: 'cosmeticConditionNotes',
     airtableFieldName: 'Photography Cosmetic Notes',
     label: 'Cosmetic Notes',
     type: 'textarea',
     rows: 4,
-    description: 'Additional details if Audiogon rating is below an 8/10.',
+    description: 'Cosmetic flaws seen while photographing.',
   },
   {
     name: 'imageFiles',

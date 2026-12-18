@@ -1,3 +1,4 @@
+import { AUDIOGON_RATING_REQUIRED_TO_FINISH_TESTING, hasAudiogonRatingValue } from '../shared/contracts/audiogonRating.js';
 import type { Queryable } from './sellersSummary.js';
 
 export const WORKFLOW_STATUS_FIELD = 'Workflow Status';
@@ -69,6 +70,26 @@ export function buildStageCompletePatch(
   if (!(stage.signedAt in patch)) stamp[stage.signedAt] = at;
   if (!(stage.signedBy in patch)) stamp[stage.signedBy] = actorName;
   return stamp;
+}
+
+const TESTING_STATUS = 'Testing In Progress';
+const AUDIOGON_RATING_FIELD = 'Audiogon Rating';
+
+/**
+ * Why a person may not move this item forward out of Testing, or null when they may: finishing Testing needs our
+ * Audiogon Rating, either already saved or in the same write. System writes (no actor) are never blocked.
+ */
+export function findTestingCompleteBlocker(
+  current: Record<string, unknown>,
+  patch: Record<string, unknown>,
+  actor: WorkflowStatusActor | undefined,
+): string | null {
+  if (!actor || !(WORKFLOW_STATUS_FIELD in patch)) return null;
+  const from = readWorkflowStatus(current);
+  const to = readWorkflowStatus(patch);
+  if (from !== TESTING_STATUS || rank(to) <= rank(from)) return null;
+  const rating = AUDIOGON_RATING_FIELD in patch ? patch[AUDIOGON_RATING_FIELD] : current[AUDIOGON_RATING_FIELD];
+  return hasAudiogonRatingValue(rating) ? null : AUDIOGON_RATING_REQUIRED_TO_FINISH_TESTING;
 }
 
 /** Appends one event when the status changed; a no-op otherwise. Run inside the record's write transaction. */

@@ -117,7 +117,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
   const [itemTitle, setItemTitle] = useState('');
   const [recordSource, setRecordSource] = useState<PhotosFormRecordSource>('inventory-directory');
   const [workflowStatus, setWorkflowStatus] = useState<UsedGearWorkflowStatus | null>(null);
-  const [customerReference, setCustomerReference] = useState<PhotosFormCustomerReference>(EMPTY_CUSTOMER_REFERENCE);
   const [stageContext, setStageContext] = useState<PhotosFormStageContext>(EMPTY_STAGE_CONTEXT);
   const [imageMetadata, setImageMetadata] = useState<WorkflowImageMetadataRecord[]>([]);
   const [imageUploadAssets, setImageUploadAssets] = useState<FormImageUploadAsset[]>([]);
@@ -159,7 +158,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
           setItemTitle(nextFormValues.itemTitle);
           setRecordSource(nextFormValues.source);
           setWorkflowStatus(nextFormValues.workflowStatus);
-          setCustomerReference(nextFormValues.customerReference);
           setStageContext(nextFormValues.stageContext);
           setImageMetadata(nextFormValues.stageContext.imageMetadata);
           setImageUploadAssets([]);
@@ -431,9 +429,8 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
             remote: formValues.remote,
             powerCable: formValues.powerCable,
             additionalItems: formValues.additionalItems,
-            audiogonRating: formValues.audiogonRating,
           }}
-          customerCosmeticNotes={customerReference.cosmeticNotes}
+          omittedFieldKeys={['audiogonRating']}
           inventoryNotes={stageContext.inventoryNotes}
           extraCards={[
             { title: 'Testing Cosmetic Notes', value: stageContext.testingCosmeticNotes, emptyValue: 'No testing cosmetic notes available yet.' },

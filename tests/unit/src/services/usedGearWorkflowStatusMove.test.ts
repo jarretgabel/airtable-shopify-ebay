@@ -3,6 +3,7 @@ import {
   buildPendingReviewAcceptFields,
   buildWorkflowStatusMoveFields,
   getSelectableWorkflowStatuses,
+  getTestingCompleteBlocker,
   isForwardWorkflowMove,
 } from '@/services/usedGearWorkflowStatusMove';
 import { buildWorkflowStatusMoveConfirmation } from '@/hooks/useWorkflowStatusMove';
@@ -106,5 +107,19 @@ describe('buildPendingReviewAcceptFields', () => {
   it('adds nothing for moves that are not forward out of Pending Review', () => {
     expect(buildPendingReviewAcceptFields(pending, 'Unqualified', 'Adam', NOW)).toEqual({});
     expect(buildPendingReviewAcceptFields({ 'Workflow Status': 'Accepted - Awaiting Arrival' }, 'Testing In Progress', 'Adam', NOW)).toEqual({});
+  });
+});
+
+describe('getTestingCompleteBlocker', () => {
+  const message = 'Set Our Audiogon Rating before finishing Testing.';
+  it('blocks a forward move out of Testing until our rating is set', () => {
+    expect(getTestingCompleteBlocker('Testing In Progress', 'Photography In Progress', '')).toBe(message);
+    expect(getTestingCompleteBlocker('Testing In Progress', 'Awaiting Pre-Listing Review', '  ')).toBe(message);
+    expect(getTestingCompleteBlocker('Testing In Progress', 'Photography In Progress', '8/10')).toBeNull();
+  });
+  it('lets other moves through, including into Testing without a rating', () => {
+    expect(getTestingCompleteBlocker('Accepted - Arrived, Awaiting SKU', 'Testing In Progress', '')).toBeNull();
+    expect(getTestingCompleteBlocker('Testing In Progress', 'Accepted - Arrived, Awaiting SKU', '')).toBeNull();
+    expect(getTestingCompleteBlocker('Testing In Progress', 'Unqualified', '')).toBeNull();
   });
 });

@@ -72,7 +72,8 @@ export const TESTING_DRAFT_FIELDS: IntakeDraftFieldSpec[] = [
 /** Fields the Photos form can change on an existing item. */
 export const PHOTOS_DRAFT_FIELDS: IntakeDraftFieldSpec[] = [
   { key: 'photoDate', label: 'Photo Date', kind: 'date', maxLength: 10 },
-  ...CONDITION_FIELDS.filter((spec) => spec.key !== 'serialNumber' && spec.key !== 'voltage'),
+  // Audiogon Rating belongs to Testing, so the Photos draft never sets it.
+  ...CONDITION_FIELDS.filter((spec) => spec.key !== 'serialNumber' && spec.key !== 'voltage' && spec.key !== 'audiogonRating'),
 ];
 
 export interface AssistantDraft extends IntakeDraftResult {

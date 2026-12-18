@@ -95,7 +95,7 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
     try {
       const options = {
         recordSource: loaded.data.source,
-        originalAudiogonRating: loaded.data.values.audiogonRating,
+        originalAudiogonRating: loaded.stage === 'testing' ? loaded.data.values.audiogonRating : undefined,
         imageMetadata: loaded.data.stageContext.imageMetadata,
         originalImageMetadata: loaded.data.stageContext.imageMetadata,
         imageUploadAssets: assets,
