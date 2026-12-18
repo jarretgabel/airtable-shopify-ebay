@@ -25,7 +25,10 @@ import {
 } from '@/services/manualIntakeForm';
 import { USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES } from '@/services/usedGearWorkflowListingVisibility';
 import { buildJotFormSubmissionUrl } from '@/services/jotform';
-import { MANUAL_INTAKE_ACCEPTED_STATUS } from '@/services/manualIntakeAcceptance';
+import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
+import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
+import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { getCurrentUser } from '@/stores/auth/authContextHelpers';
 import { useAuthStore } from '@/stores/auth/authStore';
 
@@ -45,9 +48,6 @@ function validateSingleForm(values: ManualIntakeFormValues): string | null {
   if (!values.componentType.trim()) return 'Component Type is required.';
   return null;
 }
-
-/** Fields that only apply while a SKU can still accept the item. */
-const SKU_ACCEPTANCE_FIELDS = new Set<keyof ManualIntakeFormValues>(['sku', 'arrivalDate']);
 
 function validateSkuFields(arrivalDate: string, skus: string[]): string | null {
   const entered = skus.map((sku) => sku.trim()).filter(Boolean);
@@ -251,7 +251,6 @@ export function AirtableEmbeddedForm({
   const [workflowSource, setWorkflowSource] = useState('');
   const [workflowStatus, setWorkflowStatus] = useState<ManualIntakeFormLoadResult['workflowStatus']>('');
   const [jotFormSubmissionId, setJotFormSubmissionId] = useState('');
-  const [canAcceptWithSku, setCanAcceptWithSku] = useState(true);
   const userName = useAuthStore((state) => getCurrentUser(state.users, state.currentUserId)?.name ?? '');
   const [optionSets, setOptionSets] = useState<ManualIntakeOptionSets | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
@@ -275,7 +274,6 @@ export function AirtableEmbeddedForm({
         workflowSource: '',
         workflowStatus: '',
         jotFormSubmissionId: '',
-        canAcceptWithSku: true,
         values: createManualIntakeFormDefaults(),
       });
 
@@ -293,7 +291,6 @@ export function AirtableEmbeddedForm({
           setWorkflowSource(nextFormValues.workflowSource ?? '');
           setWorkflowStatus(nextFormValues.workflowStatus ?? '');
           setJotFormSubmissionId(nextFormValues.jotFormSubmissionId ?? '');
-          setCanAcceptWithSku(nextFormValues.canAcceptWithSku);
           setSubmitError(null);
           setSubmitSuccess(null);
 
@@ -412,13 +409,47 @@ export function AirtableEmbeddedForm({
     setCollapsedItemIndexes([]);
   };
 
+  /** Saves the form and moves the item to `status` in one write; only the Workflow Status dropdown calls this. */
+  const saveWithStatus = async (status: UsedGearWorkflowStatus): Promise<boolean> => {
+    if (!recordId) return false;
+    clearSubmissionState();
+    setSubmitting(true);
+    try {
+      await submitManualIntakeForm(editFormValues, recordId, { recordSource, userName, workflowStatus: status });
+      const nextValues = { ...editFormValues, imageFiles: [] };
+      setEditFormValues(nextValues);
+      setInitialEditFormValues(nextValues);
+      setWorkflowStatus(status);
+      setSubmitSuccess(`Saved and moved to ${status}.`);
+      return true;
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Unable to save and move this item.');
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const { requestConfirmation, confirmationModal } = useConfirmationDialog();
+  const statusMove = useWorkflowStatusMove({
+    recordId,
+    currentStatus: workflowStatus || null,
+    requestConfirmation,
+    getForwardWarnings: () => [
+      validateSingleForm(editFormValues),
+      validateSkuFields(editFormValues.arrivalDate, [editFormValues.sku]),
+    ].filter((warning): warning is string => Boolean(warning)),
+    saveWithStatus,
+  });
+  const showStatusSelect = Boolean(recordId) && recordSource === 'used-gear-workflow';
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     clearSubmissionState();
 
     if (recordId) {
       const validationError = validateSingleForm(editFormValues)
-        ?? (canAcceptWithSku ? validateSkuFields(editFormValues.arrivalDate, [editFormValues.sku]) : null);
+        ?? validateSkuFields(editFormValues.arrivalDate, [editFormValues.sku]);
       if (validationError) {
         setSubmitError(validationError);
         return;
@@ -431,13 +462,7 @@ export function AirtableEmbeddedForm({
           const nextValues = { ...editFormValues, imageFiles: [] };
           setEditFormValues(nextValues);
           setInitialEditFormValues(nextValues);
-          if (result.movedToTesting) {
-            setCanAcceptWithSku(false);
-            setWorkflowStatus(MANUAL_INTAKE_ACCEPTED_STATUS);
-          }
-          setSubmitSuccess(result.movedToTesting
-            ? `Saved with SKU ${editFormValues.sku.trim()} and moved to Testing.`
-            : `Manual Intake fields updated for record ${result.recordId}.`);
+          setSubmitSuccess(`Manual Intake fields updated for record ${result.recordId}.`);
         }
       } catch (error) {
         setSubmitError(error instanceof Error ? error.message : 'Unable to submit the Manual Intake form.');
@@ -468,20 +493,15 @@ export function AirtableEmbeddedForm({
     setSubmitting(true);
     try {
       const createdRecordIds: string[] = [];
-      let movedToTestingCount = 0;
 
       for (const itemValue of itemValues) {
         const result = await submitManualIntakeForm(mergeManualIntakeFormValues(sharedValues, itemValue), null, { userName });
         createdRecordIds.push(result.recordId);
-        if (result.movedToTesting) movedToTestingCount += 1;
       }
 
-      const parkedCount = createdRecordIds.length - movedToTestingCount;
-      setSubmitSuccess([
-        createdRecordIds.length === 1 ? 'Item saved.' : `${createdRecordIds.length} items saved.`,
-        movedToTestingCount > 0 ? `${movedToTestingCount} sent to Testing.` : '',
-        parkedCount > 0 ? `${parkedCount} waiting in Parking Lot.` : '',
-      ].filter(Boolean).join(' '));
+      setSubmitSuccess(createdRecordIds.length === 1
+        ? 'Item saved to Parking Lot.'
+        : `${createdRecordIds.length} items saved to Parking Lot.`);
       resetGroupedFormValues();
       onCreateSuccess?.(createdRecordIds);
     } catch (error) {
@@ -500,7 +520,7 @@ export function AirtableEmbeddedForm({
     && workflowStatus
     && USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES.has(workflowStatus),
   );
-  const editFieldGroups = groupFields(canAcceptWithSku ? manualIntakeFormFields : manualIntakeFormFields.filter((field) => !SKU_ACCEPTANCE_FIELDS.has(field.name)));
+  const editFieldGroups = groupFields(manualIntakeFormFields);
   const sharedFieldGroups = groupFields(manualIntakeSharedFormFields);
   const itemFieldGroups = groupFields(manualIntakeItemFormFields);
   const editFieldValues = editFormValues as unknown as FieldValueMap;
@@ -720,6 +740,15 @@ export function AirtableEmbeddedForm({
           </>
         )}
 
+        {showStatusSelect ? (
+          <WorkflowStatusSelect
+            value={workflowStatus || null}
+            options={statusMove.options}
+            disabled={submitting}
+            onChange={(status) => void statusMove.move(status)}
+          />
+        ) : null}
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {showListingDetailsButton ? (
             <div className="flex">
@@ -759,6 +788,7 @@ export function AirtableEmbeddedForm({
           </div>
         </div>
       </form>
+      {confirmationModal}
     </div>
   );
 }

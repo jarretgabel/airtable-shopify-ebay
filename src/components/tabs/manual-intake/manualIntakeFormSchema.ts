@@ -25,7 +25,7 @@ export interface ManualIntakeSharedFormValues {
 }
 
 export interface ManualIntakeItemFormValues {
-  /** A SKU accepts the item and sends it to Testing; blank keeps it in Parking Lot. */
+  /** Saved with the item; it never moves the item. Moves happen through the Workflow Status dropdown. */
   sku: string;
   customerCosmeticNotes: string;
   customerFunctionalNotes: string;
@@ -269,7 +269,7 @@ export const manualIntakeSharedFormFields: ManualIntakeFormFieldDefinition[] = [
     airtableFieldName: 'Arrival Date',
     label: 'Arrival Date',
     type: 'date',
-    description: 'Saved only for items with a SKU.',
+    description: 'Saved together with a SKU.',
     halfWidth: true,
   },
 ];
@@ -298,7 +298,7 @@ export const manualIntakeItemFormFields: ManualIntakeFormFieldDefinition[] = [
     airtableFieldName: 'SKU',
     label: 'SKU',
     type: 'text',
-    description: 'Enter a SKU to accept this item and send it to Testing. Leave blank to keep it in Parking Lot.',
+    description: 'Saving a SKU does not move the item. Use Workflow Status to send it to Testing.',
     halfWidth: true,
   },
   {

@@ -75,7 +75,6 @@ describe('manualIntakeForm', () => {
       workflowSource: '',
       workflowStatus: '',
       jotFormSubmissionId: '',
-      canAcceptWithSku: true,
       values: {
         sku: '',
         arrivalDate: todayIsoDate(),
@@ -179,7 +178,6 @@ describe('manualIntakeForm', () => {
     expect(result).toEqual({
       recordId: 'recIncoming123',
       action: 'updated',
-      movedToTesting: false,
     });
 
     expect(createConfiguredRecord).not.toHaveBeenCalled();
@@ -396,46 +394,59 @@ describe('manualIntakeForm', () => {
     );
   });
 
-  it('creates an item with a SKU as accepted and in Testing', async () => {
+  it('creates an item with a SKU in Pending Review: the SKU is saved but never moves it', async () => {
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
     const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', sku: '12500', arrivalDate: '2026-12-18' };
 
-    const result = await submitManualIntakeForm(values, null, { userName: 'Adam' });
+    await submitManualIntakeForm(values, null, { userName: 'Adam' });
 
-    expect(result.movedToTesting).toBe(true);
-    expect(vi.mocked(createConfiguredRecord).mock.calls[0]?.[1]).toEqual(expect.objectContaining({
+    const fields = vi.mocked(createConfiguredRecord).mock.calls[0]?.[1] ?? {};
+    expect(fields).toEqual(expect.objectContaining({
       'Workflow Source': 'Manual Entry',
-      'Workflow Status': 'Testing In Progress',
+      'Workflow Status': 'Pending Review',
+      'Qualification Complete': false,
       SKU: '12500',
       'Arrival Date': '2026-12-18',
-      'Qualification Complete': true,
-      'Accepted By': 'Adam',
     }));
+    expect(fields).not.toHaveProperty('Accepted By');
   });
 
   it('creates an item without a SKU in Pending Review', async () => {
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
     const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier' };
 
-    const result = await submitManualIntakeForm(values, null, { userName: 'Adam' });
+    await submitManualIntakeForm(values, null, { userName: 'Adam' });
 
-    expect(result.movedToTesting).toBe(false);
     const fields = vi.mocked(createConfiguredRecord).mock.calls[0]?.[1] ?? {};
     expect(fields).toEqual(expect.objectContaining({ 'Workflow Status': 'Pending Review', 'Qualification Complete': false }));
     expect(fields).not.toHaveProperty('SKU');
+    expect(fields).not.toHaveProperty('Arrival Date');
   });
 
-  it('moves a saved Pending Review item to Testing when a SKU is added', async () => {
+  it('saves a SKU on a Pending Review item without moving it', async () => {
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
+    const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', sku: '12500', arrivalDate: '2026-12-18' };
+
+    await submitManualIntakeForm(values, 'recIncoming123', { recordSource: 'used-gear-workflow', userName: 'Adam' });
+
+    const fields = vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2] ?? {};
+    expect(fields).toEqual(expect.objectContaining({ SKU: '12500', 'Arrival Date': '2026-12-18' }));
+    expect(fields).not.toHaveProperty('Workflow Status');
+    expect(fields).not.toHaveProperty('Qualification Complete');
+  });
+
+  it('moves the item only when a status is chosen, accepting it on the way out of Pending Review', async () => {
     vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({ 'Workflow Status': 'Pending Review' }));
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
     const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', sku: '12500', arrivalDate: '2026-12-18' };
 
-    const result = await submitManualIntakeForm(values, 'recIncoming123', { recordSource: 'used-gear-workflow', userName: 'Adam' });
+    await submitManualIntakeForm(values, 'recIncoming123', { recordSource: 'used-gear-workflow', userName: 'Adam', workflowStatus: 'Testing In Progress' });
 
-    expect(result.movedToTesting).toBe(true);
     expect(vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2]).toEqual(expect.objectContaining({
       'Workflow Status': 'Testing In Progress',
       SKU: '12500',
+      'Qualification Complete': true,
+      'Accepted By': 'Adam',
     }));
   });
 });
