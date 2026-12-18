@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { InventoryItemPanel, InventoryPhotoCards } from '@/components/tabs/airtable/InventoryPhotoCards';
-import { getConfiguredRecord } from '@/services/app-api/airtable';
 import { CompactIconActionButton } from '@/components/app/CompactIconActionButton';
 import { IntakeItemsMatrix, type IntakeItemsMatrixColumn } from '@/components/app/IntakeItemsMatrix';
 import { QueueSearchToolbar } from '@/components/app/QueueSearchToolbar';
@@ -44,15 +42,6 @@ interface InventoryDirectoryListSectionProps {
 }
 
 const PAGE_SIZE = 30;
-
-/** Read one workflow record in full (with photos) for the side panel. */
-const loadFullRecord = (recordId: string) => getConfiguredRecord('used-gear-workflow', recordId);
-const VIEW_MODE_KEY = 'signalPath.hubViewMode';
-type HubViewMode = 'cards' | 'table';
-
-function loadViewMode(): HubViewMode {
-  try { return window.localStorage.getItem(VIEW_MODE_KEY) === 'table' ? 'table' : 'cards'; } catch { return 'cards'; }
-}
 
 const intakeDateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -123,15 +112,6 @@ export function InventoryDirectoryListSection({
   getItemLabel = (record) => getInventoryDirectoryItemLabel(record.fields),
 }: InventoryDirectoryListSectionProps) {
   const [page, setPage] = useState(1);
-  const [viewMode, setViewMode] = useState<HubViewMode>(loadViewMode);
-  const [openRecordId, setOpenRecordId] = useState<string | null>(null);
-  const openRecord = openRecordId ? records.find((record) => record.id === openRecordId) ?? null : null;
-
-  function changeViewMode(mode: HubViewMode) {
-    setViewMode(mode);
-    try { window.localStorage.setItem(VIEW_MODE_KEY, mode); } catch { /* preference is optional */ }
-  }
-
   useEffect(() => {
     setPage(1);
   }, [records]);
@@ -249,35 +229,11 @@ export function InventoryDirectoryListSection({
         ]}
       />
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="m-0 text-sm text-[var(--muted)]">
-          Showing <strong>{records.length}</strong> of <strong>{totalCount}</strong> {resultLabel}
-        </p>
-        <div role="group" aria-label="View as" className="inline-flex rounded-lg border border-[var(--line)] p-0.5">
-          {(['cards', 'table'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={viewMode === mode}
-              onClick={() => changeViewMode(mode)}
-              className={`rounded-md px-3 py-1 text-xs font-semibold capitalize ${viewMode === mode ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'}`}
-            >
-              {mode === 'cards' ? 'Photos' : 'Table'}
-            </button>
-          ))}
-        </div>
-      </div>
+      <p className="mb-3 text-sm text-[var(--muted)]">
+        Showing <strong>{records.length}</strong> of <strong>{totalCount}</strong> {resultLabel}
+      </p>
 
-      {records.length > 0 && viewMode === 'cards' ? (
-        <InventoryPhotoCards
-          records={pagedRecords}
-          selectedId={openRecordId}
-          getItemLabel={getItemLabel}
-          getSourceLabel={(record) => displayInventoryValue(record.fields['Workflow Source'])}
-          getIntakeLabel={formatIntakeDate}
-          onOpen={(record) => setOpenRecordId(record.id)}
-        />
-      ) : records.length > 0 ? (
+      {records.length > 0 ? (
         <div className="overflow-x-auto">
           <IntakeItemsMatrix items={pagedRecords} columns={columns} getItemKey={(record) => record.id} />
         </div>
@@ -314,23 +270,6 @@ export function InventoryDirectoryListSection({
             </button>
           </div>
         </div>
-      ) : null}
-
-      {openRecord ? (
-        <InventoryItemPanel
-          record={openRecord}
-          itemLabel={displayInventoryValue(getItemLabel(openRecord)) || 'Untitled item'}
-          sourceLabel={displayInventoryValue(openRecord.fields['Workflow Source'])}
-          intakeLabel={formatIntakeDate(openRecord)}
-          nextStepLabel={getNextStepLabel?.(openRecord) ?? null}
-          onNextStep={onOpenNextStep ? () => { setOpenRecordId(null); onOpenNextStep(openRecord); } : undefined}
-          secondaryLabel={getSecondaryActionLabel?.(openRecord) ?? null}
-          onSecondary={onOpenSecondaryAction ? () => { setOpenRecordId(null); onOpenSecondaryAction(openRecord); } : undefined}
-          openLabel={selectRecordLabel}
-          onOpen={() => { setOpenRecordId(null); onSelectRecord(openRecord.id); }}
-          onClose={() => setOpenRecordId(null)}
-          loadRecord={loadFullRecord}
-        />
       ) : null}
     </section>
   );
