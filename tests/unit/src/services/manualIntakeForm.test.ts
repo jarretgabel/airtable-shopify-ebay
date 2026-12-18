@@ -25,7 +25,7 @@ vi.mock('@/services/inventoryDirectory', () => ({
 }));
 
 import { createConfiguredRecord, getConfiguredRecord, updateConfiguredRecord, uploadConfiguredAttachment } from '@/services/app-api/airtable';
-import { manualIntakeFormFields, type ManualIntakeFormValues } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
+import { createManualIntakeFormDefaults, manualIntakeFormFields, todayIsoDate, type ManualIntakeFormValues } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
 import { loadManualIntakeFormValues, submitManualIntakeForm } from '@/services/manualIntakeForm';
 
 function buildRecord(fields: Record<string, unknown>): AirtableRecord {
@@ -75,7 +75,10 @@ describe('manualIntakeForm', () => {
       workflowSource: '',
       workflowStatus: '',
       jotFormSubmissionId: '',
+      canAcceptWithSku: true,
       values: {
+        sku: '',
+        arrivalDate: todayIsoDate(),
         pickUpNumber: 'PU-42',
         sellerFirstName: 'Walk-in',
         sellerLastName: 'seller',
@@ -165,6 +168,8 @@ describe('manualIntakeForm', () => {
       howDidYouHear: 'Friend',
       originalOwner: 'Yes - original owner',
       smokeExposure: 'No, smoke-free home',
+      sku: '',
+      arrivalDate: '',
     };
 
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -174,6 +179,7 @@ describe('manualIntakeForm', () => {
     expect(result).toEqual({
       recordId: 'recIncoming123',
       action: 'updated',
+      movedToTesting: false,
     });
 
     expect(createConfiguredRecord).not.toHaveBeenCalled();
@@ -218,7 +224,8 @@ describe('manualIntakeForm', () => {
     expect(Object.keys(submittedFields).sort()).toEqual(
       [...new Set(
         manualIntakeFormFields
-          .filter((field) => field.type !== 'file')
+          // SKU and Arrival Date are written only when a SKU accepts the item (covered below).
+          .filter((field) => field.type !== 'file' && field.name !== 'sku' && field.name !== 'arrivalDate')
           .map((field) => field.airtableFieldName)
           .concat(['Item Title', 'Voltage']),
       )].sort(),
@@ -264,6 +271,8 @@ describe('manualIntakeForm', () => {
       howDidYouHear: '',
       originalOwner: '',
       smokeExposure: '',
+      sku: '',
+      arrivalDate: '',
     };
 
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -307,6 +316,8 @@ describe('manualIntakeForm', () => {
       howDidYouHear: '',
       originalOwner: '',
       smokeExposure: '',
+      sku: '',
+      arrivalDate: '',
     };
 
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -369,6 +380,8 @@ describe('manualIntakeForm', () => {
       howDidYouHear: '',
       originalOwner: '',
       smokeExposure: '',
+      sku: '',
+      arrivalDate: '',
     };
 
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -381,5 +394,48 @@ describe('manualIntakeForm', () => {
       'fld1zIzmZEciQECah',
       values.imageFiles[0],
     );
+  });
+
+  it('creates an item with a SKU as accepted and in Testing', async () => {
+    vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
+    const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', sku: '12500', arrivalDate: '2026-12-18' };
+
+    const result = await submitManualIntakeForm(values, null, { userName: 'Adam' });
+
+    expect(result.movedToTesting).toBe(true);
+    expect(vi.mocked(createConfiguredRecord).mock.calls[0]?.[1]).toEqual(expect.objectContaining({
+      'Workflow Source': 'Manual Entry',
+      'Workflow Status': 'Testing In Progress',
+      SKU: '12500',
+      'Arrival Date': '2026-12-18',
+      'Qualification Complete': true,
+      'Accepted By': 'Adam',
+    }));
+  });
+
+  it('creates an item without a SKU in Pending Review', async () => {
+    vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
+    const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier' };
+
+    const result = await submitManualIntakeForm(values, null, { userName: 'Adam' });
+
+    expect(result.movedToTesting).toBe(false);
+    const fields = vi.mocked(createConfiguredRecord).mock.calls[0]?.[1] ?? {};
+    expect(fields).toEqual(expect.objectContaining({ 'Workflow Status': 'Pending Review', 'Qualification Complete': false }));
+    expect(fields).not.toHaveProperty('SKU');
+  });
+
+  it('moves a saved Pending Review item to Testing when a SKU is added', async () => {
+    vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({ 'Workflow Status': 'Pending Review' }));
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
+    const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', sku: '12500', arrivalDate: '2026-12-18' };
+
+    const result = await submitManualIntakeForm(values, 'recIncoming123', { recordSource: 'used-gear-workflow', userName: 'Adam' });
+
+    expect(result.movedToTesting).toBe(true);
+    expect(vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2]).toEqual(expect.objectContaining({
+      'Workflow Status': 'Testing In Progress',
+      SKU: '12500',
+    }));
   });
 });

@@ -470,7 +470,7 @@ describe('usedGearQueue', () => {
     await expect(acceptPendingReviewRecord('recPending', 'Taylor Reviewer', {
       acceptedStatus: 'Accepted - Awaiting Arrival',
       qualificationNotes: 'Offer discussed with seller.',
-    })).rejects.toThrow('Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
+    })).rejects.toThrow('Cost, Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
   });
 
   it('loads a specific pending-review group by its grouped queue id', async () => {

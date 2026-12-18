@@ -32,7 +32,6 @@ function buildInput(overrides: Partial<AppTabContentProps> = {}): AppTabContentP
     navigateToInventoryWorkflowView: vi.fn(),
     navigateToInventoryPostPublishBucket: vi.fn(),
     navigateToPath: vi.fn(),
-    navigateToManualIntake: vi.fn(),
     navigateToCreateIntakeItem: vi.fn(),
     navigateToManualIntakeForm: vi.fn(),
     navigateToTestingForm: vi.fn(),
@@ -49,7 +48,6 @@ function buildInput(overrides: Partial<AppTabContentProps> = {}): AppTabContentP
     navigateToUserRecord: vi.fn(),
     navigateToUsersList: vi.fn(),
     navigateToTab: vi.fn(),
-    navigateToParkingLotPendingReviewGroup: vi.fn(),
     runtimeFeatures: {
       jotform: { available: true, message: null, missingEnvNames: [] },
       ebay: { available: true, message: null, missingEnvNames: [] },

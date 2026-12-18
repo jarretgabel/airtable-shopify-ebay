@@ -19,6 +19,6 @@ describe('usedGearParkingLotPresentation', () => {
     };
 
     expect(getParkingLotEffectiveStatus(record)).toBe('Accepted - Arrived, Awaiting SKU');
-    expect(getParkingLotStatusLabel(record)).toBe('Awaiting SKU');
+    expect(getParkingLotStatusLabel(record)).toBe('Accepted - Arrived, Awaiting SKU');
   });
 });

@@ -14,7 +14,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
 
 ## End-To-End Workflow
 
-1. Intake arrives through JotForm or Manual Intake.
+1. Intake arrives in Parking Lot as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).
 2. Parking Lot decides whether the row qualifies into workflow or moves to Trash Review.
 3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.
 4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.
@@ -102,7 +102,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - figuring out where a job belongs before you open a queue or record
   - clarifying ownership between intake, workflow, listings, and post-publish pages
 
-### JotForm
+### Raw Form Feed (from Parking Lot)
 - Purpose:
   - show the raw source-feed intake submissions as reference data
 - Modules:
@@ -112,9 +112,9 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - verifying seller-provided source data before or during Parking Lot review
   - checking the original intake context without turning JotForm into the operational decision page
 
-### Manual Intake
+### Create Intake Item (from Parking Lot)
 - Purpose:
-  - create or correct intake rows inside the app when the work did not start from JotForm
+  - create or correct intake rows inside the app when the work did not start from the quote form
 - Modules:
   - manual intake form
   - route selection into Parking Lot review or accepted Parking Lot arrival-stage work

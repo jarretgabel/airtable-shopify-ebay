@@ -154,16 +154,21 @@ describe('useAuthRouteGuard', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('allows the manual-intake route when the user has access', () => {
+  it.each([
+    ['/manual-intake', '/parking-lot?workflowParkingLotSource=Manual+Entry'],
+    ['/jotform', '/parking-lot?workflowParkingLotSource=JotForm'],
+  ])('redirects the old %s list to the Parking Lot filtered by source', (path, target) => {
     const navigate = vi.fn();
 
-    render(
-      <GuardHarness
-        normalizedPath="/manual-intake"
-        canAccessPage={(tab) => tab === 'manual-intake' || tab === 'dashboard'}
-        navigate={navigate}
-      />,
-    );
+    render(<GuardHarness normalizedPath={path} navigate={navigate} />);
+
+    expect(navigate).toHaveBeenCalledWith(target, { replace: true });
+  });
+
+  it.each(['/manual-intake/rec-1', '/jotform/rec-1'])('keeps the %s record route', (path) => {
+    const navigate = vi.fn();
+
+    render(<GuardHarness normalizedPath={path} navigate={navigate} />);
 
     expect(navigate).not.toHaveBeenCalled();
   });

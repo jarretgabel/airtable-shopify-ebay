@@ -39,7 +39,7 @@ describe('InventoryDirectoryListSection', () => {
     expect(screen.getAllByRole('columnheader', { name: /Source/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('columnheader', { name: /Intake/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Testing In Progress').length).toBeGreaterThan(0);
-    expect(screen.getByText('JotForm')).toBeInTheDocument();
+    expect(screen.getByText('Quote Request')).toBeInTheDocument();
     expect(screen.getByText('May 6, 2026')).toBeInTheDocument();
     expect(screen.queryByText('Amplifier')).not.toBeInTheDocument();
   });

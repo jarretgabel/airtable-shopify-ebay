@@ -86,8 +86,8 @@ describe('ParkingLotTab', () => {
       expect(loadParkingLotQueueMock).toHaveBeenCalledTimes(1);
     });
 
-    expect(await screen.findByText('Awaiting Arrival')).toBeInTheDocument();
-    expect((await screen.findAllByText('Awaiting Missing Item')).length).toBeGreaterThan(0);
+    expect(await screen.findByText('Accepted - Awaiting Arrival')).toBeInTheDocument();
+    expect((await screen.findAllByText('Accepted - Arrived, Awaiting Missing Item')).length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByLabelText('Filter Parking Lot by source'), { target: { value: 'JotForm' } });
 

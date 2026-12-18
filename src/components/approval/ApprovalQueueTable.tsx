@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { getWorkflowStatusDisplayLabel } from '@/services/usedGearWorkflow';
 import { CompactIconActionButton } from '@/components/app/CompactIconActionButton';
 import { IntakeItemsMatrix, type IntakeItemsMatrixColumn } from '@/components/app/IntakeItemsMatrix';
 import { SortableColumnLabel } from '@/components/app/SortableColumnLabel';
@@ -288,7 +287,7 @@ export function ApprovalQueueTable({
 	// A column where every row shows the same label adds no information.
 	const hasSingleWorkflowStatus = Boolean(workflowStatusFieldName)
 		&& records.length > 0
-		&& new Set(records.map((record) => getWorkflowStatusDisplayLabel(getWorkflowStatusCell(record, workflowStatusFieldName) ?? ''))).size === 1;
+		&& new Set(records.map((record) => getWorkflowStatusCell(record, workflowStatusFieldName) ?? '')).size === 1;
 	const workflowStatusColumnLabel = onSortModeChange ? (
 		<SortableColumnLabel
 			label="Workflow Status"
@@ -486,7 +485,7 @@ export function ApprovalQueueTable({
 					renderCell: (record: AirtableRecord) => {
 						const status = getWorkflowStatusCell(record, workflowStatusFieldName);
 						return status
-							? <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${workflowStatusClasses(status)}`}>{getWorkflowStatusDisplayLabel(status)}</span>
+							? <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${workflowStatusClasses(status)}`}>{status}</span>
 							: <span className="inline-flex rounded-full border border-[var(--chip-neutral-border)] bg-[var(--chip-neutral-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--chip-neutral-ink)]">Not Set</span>;
 					},
 				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]

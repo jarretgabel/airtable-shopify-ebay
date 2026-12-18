@@ -36,8 +36,8 @@ describe('AirtableEmbeddedForm grouped intake', () => {
 
   it('submits one Airtable record per grouped item card', async () => {
     vi.mocked(submitManualIntakeForm)
-      .mockResolvedValueOnce({ recordId: 'rec-group-1', action: 'created' })
-      .mockResolvedValueOnce({ recordId: 'rec-group-2', action: 'created' });
+      .mockResolvedValueOnce({ recordId: 'rec-group-1', action: 'created', movedToTesting: false })
+      .mockResolvedValueOnce({ recordId: 'rec-group-2', action: 'created', movedToTesting: false });
 
     render(<AirtableEmbeddedForm />);
 
@@ -71,6 +71,8 @@ describe('AirtableEmbeddedForm grouped intake', () => {
         model: 'MC275',
         componentType: 'Amplifier',
       }),
+      null,
+      { userName: '' },
     );
 
     expect(submitManualIntakeForm).toHaveBeenNthCalledWith(
@@ -82,9 +84,11 @@ describe('AirtableEmbeddedForm grouped intake', () => {
         model: 'Model 8B',
         componentType: 'Amplifier',
       }),
+      null,
+      { userName: '' },
     );
 
-    expect(await screen.findByText('Grouped intake saved. 2 records created.')).toBeInTheDocument();
+    expect(await screen.findByText('2 items saved. 2 waiting in Parking Lot.')).toBeInTheDocument();
   });
 
   it('duplicates item fields into a new card', async () => {
@@ -155,6 +159,7 @@ describe('AirtableEmbeddedForm grouped intake', () => {
       workflowSource: 'Manual Entry',
       workflowStatus: 'Awaiting Pre-Listing Review',
       jotFormSubmissionId: '',
+      canAcceptWithSku: false,
       values: createManualIntakeFormDefaults(),
     });
 
@@ -175,6 +180,7 @@ describe('AirtableEmbeddedForm grouped intake', () => {
       workflowSource: 'Manual Entry',
       workflowStatus: 'Testing In Progress',
       jotFormSubmissionId: '',
+      canAcceptWithSku: false,
       values: createManualIntakeFormDefaults(),
     });
 
@@ -182,5 +188,26 @@ describe('AirtableEmbeddedForm grouped intake', () => {
 
     await screen.findByRole('button', { name: 'Save Intake' });
     expect(screen.queryByRole('button', { name: 'Open Listing Details' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [true, 'Pending Review'],
+    [false, 'Testing In Progress'],
+  ] as const)('shows SKU and Arrival Date only while a SKU can accept the item (%s)', async (canAcceptWithSku, workflowStatus) => {
+    vi.mocked(loadManualIntakeFormValues).mockResolvedValue({
+      source: 'used-gear-workflow',
+      itemTitle: 'McIntosh MC252',
+      workflowSource: 'Manual Entry',
+      workflowStatus,
+      jotFormSubmissionId: '',
+      canAcceptWithSku,
+      values: createManualIntakeFormDefaults(),
+    });
+
+    render(<AirtableEmbeddedForm recordId="rec-intake-1" />);
+
+    await screen.findByLabelText('Make *');
+    expect(screen.queryAllByLabelText(/^SKU/).length > 0).toBe(canAcceptWithSku);
+    expect(screen.queryAllByText('Arrival Date').length > 0).toBe(canAcceptWithSku);
   });
 });

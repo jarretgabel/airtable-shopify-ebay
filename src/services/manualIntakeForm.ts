@@ -12,7 +12,8 @@ import {
 import { buildUsedGearItemTitle } from '../../aws/src/shared/contracts/usedGearItemTitle';
 import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
-import { createManualIntakeFormDefaults, type ManualIntakeFormOptionFieldName, type ManualIntakeFormValues } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
+import { createManualIntakeFormDefaults, todayIsoDate, type ManualIntakeFormOptionFieldName, type ManualIntakeFormValues } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
+import { buildManualIntakeAcceptanceFields, canAcceptFromManualIntake } from '@/services/manualIntakeAcceptance';
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
@@ -51,11 +52,15 @@ export interface ManualIntakeFormLoadResult {
   workflowSource?: string;
   workflowStatus?: UsedGearWorkflowStatus | '';
   jotFormSubmissionId?: string;
+  /** True when a SKU entered on the form accepts the item and sends it to Testing. */
+  canAcceptWithSku: boolean;
 }
 
 export interface ManualIntakeFormSubmitResult {
   recordId: string;
   action: 'created' | 'updated';
+  /** True when the save gave the item a SKU and moved it to Testing. */
+  movedToTesting: boolean;
 }
 
 function dedupeOptions(values: string[]): string[] {
@@ -113,8 +118,11 @@ export async function loadManualIntakeFormValues(recordId: string): Promise<Manu
       workflowSource: extractInventoryScalarValue(record.fields['Workflow Source']),
       workflowStatus: getUsedGearWorkflowStatus(record.fields) ?? '',
       jotFormSubmissionId: extractInventoryScalarValue(record.fields['JotForm Submission ID']),
+      canAcceptWithSku: source === 'used-gear-workflow' && canAcceptFromManualIntake(record.fields),
       values: {
         ...defaults,
+        sku: extractInventoryScalarValue(record.fields.SKU),
+        arrivalDate: extractInventoryScalarValue(record.fields['Arrival Date']).slice(0, 10) || todayIsoDate(),
         pickUpNumber: extractInventoryScalarValue(record.fields['Pick Up ID']),
         ...(() => {
           const full = extractInventoryScalarValue(record.fields['Acquired From']) ?? '';
@@ -213,8 +221,17 @@ export async function submitManualIntakeForm(
   recordId?: string | null,
   options: {
     recordSource?: ManualIntakeRecordSource;
+    /** Saved as Accepted By when a SKU accepts the item. */
+    userName?: string;
   } = {},
 ): Promise<ManualIntakeFormSubmitResult> {
+  const buildAcceptanceFields = (currentFields: Record<string, unknown>) => buildManualIntakeAcceptanceFields({
+    sku: values.sku,
+    arrivalDate: values.arrivalDate,
+    currentFields,
+    userName: options.userName ?? '',
+    nowIso: new Date().toISOString(),
+  });
   const costValue = trimToUndefined(values.cost);
 
   const baseFields = buildUsedGearIntakeBaseFields({
@@ -254,7 +271,10 @@ export async function submitManualIntakeForm(
     try {
       const writeSource = options.recordSource ?? 'inventory-directory';
       const itemTitle = buildManualIntakeItemTitle(values, { recordId });
-      const fieldsToUpdate = { ...intakeFields, 'Item Title': itemTitle };
+      const acceptanceFields = writeSource === 'used-gear-workflow' && values.sku.trim()
+        ? buildAcceptanceFields((await getConfiguredRecord(writeSource, recordId)).fields)
+        : {};
+      const fieldsToUpdate = { ...intakeFields, ...acceptanceFields, 'Item Title': itemTitle };
       const updatedRecord = await updateConfiguredRecord(
         writeSource,
         recordId,
@@ -269,6 +289,7 @@ export async function submitManualIntakeForm(
       return {
         recordId: updatedRecord.id,
         action: 'updated',
+        movedToTesting: Object.keys(acceptanceFields).length > 0,
       };
     } catch (error) {
       logServiceError('manualIntakeForm', `Error updating Manual Intake submission ${recordId}`, error);
@@ -296,10 +317,11 @@ export async function submitManualIntakeForm(
   };
 
   try {
+    const acceptanceFields = buildAcceptanceFields({});
     const initialItemTitle = buildManualIntakeItemTitle(values);
     const createdRecord = await createConfiguredRecord(
       'used-gear-workflow',
-      { ...intakeFields, ...createWorkflowFields, 'Item Title': initialItemTitle },
+      { ...intakeFields, ...createWorkflowFields, ...acceptanceFields, 'Item Title': initialItemTitle },
       { typecast: true },
     );
 
@@ -317,6 +339,7 @@ export async function submitManualIntakeForm(
     return {
       recordId: createdRecord.id,
       action: 'created',
+      movedToTesting: Object.keys(acceptanceFields).length > 0,
     };
   } catch (error) {
     lastError = error;

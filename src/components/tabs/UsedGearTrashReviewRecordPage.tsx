@@ -34,9 +34,9 @@ const REQUALIFY_ROUTE_OPTIONS: Array<{
   value: UsedGearPendingReviewAcceptedStatus;
   label: string;
 }> = [
-  { value: 'Accepted - Awaiting Arrival', label: 'Awaiting Arrival' },
-  { value: 'Accepted - Arrived, Awaiting SKU', label: 'Arrived, Awaiting SKU' },
-  { value: 'Accepted - Arrived, Awaiting Missing Item', label: 'Arrived, Awaiting Missing Item' },
+  { value: 'Accepted - Awaiting Arrival', label: 'Accepted - Awaiting Arrival' },
+  { value: 'Accepted - Arrived, Awaiting SKU', label: 'Accepted - Arrived, Awaiting SKU' },
+  { value: 'Accepted - Arrived, Awaiting Missing Item', label: 'Accepted - Arrived, Awaiting Missing Item' },
 ];
 
 function stringFieldValue(fields: Record<string, unknown>, fieldName: string): string {
@@ -288,7 +288,7 @@ export function UsedGearTrashReviewRecordPage({
                 }}
               />
               {!hasPricingPath ? (
-                <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Offer amount, paid amount, or confirmed grand total is still required before this row can be re-qualified into Parking Lot.</p>
+                <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Cost, offer amount, paid amount, or confirmed grand total is still required before this row can be re-qualified into Parking Lot.</p>
               ) : null}
               <button
                 type="button"
