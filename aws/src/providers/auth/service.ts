@@ -1,5 +1,5 @@
 import { HttpError } from '../../shared/errors.js';
-import type { UserRole } from '../../shared/appPages.js';
+import { isAppPage, normalizeAllowedPages, type UserRole } from '../../shared/appPages.js';
 import { sendPlainTextEmail } from '../gmail/client.js';
 import { findAuthUserByEmail, findAuthUserById, updateAuthUserEmail, updateAuthUserPassword, type AuthUserRecord } from './users.js';
 import { needsPasswordUpgrade, verifyStoredPassword } from './passwords.js';
@@ -165,7 +165,8 @@ export async function resolveSession(sessionToken: string): Promise<AuthSessionR
     email: payload.email,
     mustChangePassword: payload.mustChangePassword,
     role: payload.role,
-    allowedPages: payload.allowedPages,
+    // Re-apply role rules so pages granted to every role reach sessions issued before the change.
+    allowedPages: normalizeAllowedPages(payload.allowedPages.filter(isAppPage), payload.role),
   };
 }
 

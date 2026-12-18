@@ -5,6 +5,7 @@ import { ErrorSurface, LoadingSurface } from '@/components/app/StateSurfaces';
 import { InventoryRecordEditor } from '@/components/tabs/airtable/InventoryRecordEditor';
 import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
 import {
   buildInventoryDraftValues,
@@ -71,7 +72,11 @@ export function InventoryPriceEditorPage({ recordId, onBackToInventoryRecord }: 
     };
   }, [recordId, reloadKey]);
 
-  const editableFields = useMemo(() => getInventoryEditableFields(fieldMetadata), [fieldMetadata]);
+  const canViewField = useItemFieldVisibility();
+  const editableFields = useMemo(
+    () => getInventoryEditableFields(fieldMetadata).filter((field) => canViewField(field.name)),
+    [canViewField, fieldMetadata],
+  );
 
   const dirtyFieldNames = useMemo(
     () => editableFields

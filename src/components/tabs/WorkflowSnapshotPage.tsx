@@ -15,6 +15,7 @@ import { NotReadyForStageSurface } from '@/components/app/NotReadyForStageSurfac
 import { isUsedGearWorkflowListingSurfaceEligible } from '@/services/usedGearWorkflowListingVisibility';
 import { usePageSectionTracking } from '@/components/app/usePageSectionTracking';
 import { WorkflowReferenceImagesPanel } from '@/components/tabs/WorkflowReferenceImagesPanel';
+import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import {
@@ -79,6 +80,8 @@ function SnapshotCard({
   fieldsClassName?: string;
   children?: React.ReactNode;
 }) {
+  // Field labels here are the item field names, so finance-only fields drop out by label.
+  const canViewField = useItemFieldVisibility();
   return (
     <section id={sectionId} className="rounded-2xl border border-[var(--line)] bg-[var(--bg)]/70 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.18)] scroll-mt-28">
       <AppSectionTitle
@@ -90,7 +93,7 @@ function SnapshotCard({
       />
 
       <dl className={fieldsClassName ?? 'mt-4 grid gap-3 md:grid-cols-2'}>
-        {fields.map((field) => (
+        {fields.filter((field) => canViewField(field.label)).map((field) => (
           <div key={field.label} className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-4 py-3">
             <dt className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">{field.label}</dt>
             <dd className="m-0 mt-2 text-sm leading-6 text-[var(--ink)]">{displayInventoryValue(field.value)}</dd>

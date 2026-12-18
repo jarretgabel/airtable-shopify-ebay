@@ -179,6 +179,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       'Start in the testing queue to see what is ready for hands-on work.',
       'Open the testing form to capture working condition, issues, and signoff notes, and tag each processed image with a role label (front/rear/serial-plate/cosmetic-detail/connections/custom).',
       'If something blocks the next step, leave a clear note so workflow can route it correctly.',
+      'Use Workflow Hub to look up any item and see where it is in the workflow.',
     ],
     flowSummary: 'You do not need the full commerce map every day. The relevant part is where an item enters testing, gets documented, and returns to workflow.',
     flowSteps: [
@@ -218,6 +219,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       'Start in the photography queue to see what is ready for image work.',
       'Open the photos form when you are doing the actual image work, assign a role label per image, and keep filenames in the `{brand}-{model}-{product-type}-{metadata}.jpg` format.',
       'Use clear completion notes so the next listing step is not guessing about image readiness.',
+      'Use Workflow Hub to look up any item and see where it is in the workflow.',
     ],
     flowSummary: 'You only need the slice of the workflow that delivers items into photography and hands them onward after images are complete.',
     flowSteps: [
@@ -781,10 +783,12 @@ const ROLE_START_POINTS: Record<UserRole, RoleStartPoint[]> = {
   tester: [
     { page: 'testing-queue', title: 'Start ready work here', detail: 'Open Testing Queue to find the rows that are actually ready for hands-on bench work.' },
     { page: 'testing', title: 'Do the hands-on work here', detail: 'Open the Testing page when you are completing findings, issue notes, and signoff on one row.' },
+    { page: 'inventory', title: 'Look up any item here', detail: 'Open Workflow Hub to find an item and see where it is in the workflow.' },
   ],
   photographer: [
     { page: 'photography-queue', title: 'Start image work here', detail: 'Open Photography Queue to find the rows that are ready for image work.' },
     { page: 'photos', title: 'Finish the image handoff here', detail: 'Open the Photos page when you are doing the actual image work and completion notes.' },
+    { page: 'inventory', title: 'Look up any item here', detail: 'Open Workflow Hub to find an item and see where it is in the workflow.' },
   ],
   developer: [
     { page: 'dashboard', title: 'Start with the app map', detail: 'Open Dashboard when you need the fastest read on which operational surface or backlog is relevant to the code you are changing.' },

@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkflowSnapshotPage } from '@/components/tabs/WorkflowSnapshotPage';
+import { useAuthStore } from '@/stores/auth/authStore';
+import type { AppUser, UserRole } from '@/stores/auth/authTypes';
 
 const {
   loadUsedGearOperationalRecordContextMock,
@@ -51,6 +53,9 @@ describe('WorkflowSnapshotPage', () => {
           'Photography Cosmetic Notes': 'Hero image ready.',
           "Photo'd": '2026-05-21',
           'Additional Items': 'Tube cage',
+          Cost: 450,
+          'Acquired From': 'Pat Seller',
+          'Seller Email': 'pat@example.com',
           Images: [
             { id: 'att-testing', url: 'https://v5.airtableusercontent.com/current/testing-processed.jpg', filename: 'testing-processed.jpg' },
             { id: 'att-photo', url: 'https://v5.airtableusercontent.com/current/photo-processed.jpg', filename: 'photo-processed.jpg' },
@@ -112,5 +117,45 @@ describe('WorkflowSnapshotPage', () => {
     });
     // Airtable-only attachments are never shown or requested.
     expect(screen.queryByAltText('airtable-only.jpg')).not.toBeInTheDocument();
+  });
+
+  function signInAs(role: UserRole) {
+    const user = { id: `u-${role}`, name: role, email: `${role}@example.com`, role, allowedPages: [] } as unknown as AppUser;
+    useAuthStore.setState({ users: [user], currentUserId: user.id });
+  }
+
+  function renderSnapshot() {
+    render(
+      <WorkflowSnapshotPage
+        recordId="rec-workflow-1"
+        onBackToDirectory={vi.fn()}
+        onOpenIntake={vi.fn()}
+        onOpenTesting={vi.fn()}
+        onOpenPhotos={vi.fn()}
+        onOpenListings={vi.fn()}
+        onOpenPostPublish={vi.fn()}
+      />,
+    );
+  }
+
+  it.each(['tester', 'photographer'] as const)('hides Cost and seller contact from a %s', async (role) => {
+    signInAs(role);
+    renderSnapshot();
+
+    expect(await screen.findByText('Workflow timeline')).toBeInTheDocument();
+    expect(screen.getAllByText('SKU').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Cost')).not.toBeInTheDocument();
+    expect(screen.queryByText('Seller Email')).not.toBeInTheDocument();
+    expect(screen.queryByText('pat@example.com')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pat Seller')).not.toBeInTheDocument();
+  });
+
+  it('shows Cost and seller contact to an admin', async () => {
+    signInAs('admin');
+    renderSnapshot();
+
+    expect(await screen.findByText('Workflow timeline')).toBeInTheDocument();
+    expect(screen.getAllByText('Cost').length).toBeGreaterThan(0);
+    expect(screen.getByText('pat@example.com')).toBeInTheDocument();
   });
 });

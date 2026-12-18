@@ -427,7 +427,7 @@ test('users still stored with the retired processor role, or no role, get tester
     try {
       const user = await findAuthUserByEmail('legacy@example.com');
       assert.equal(user?.role, 'tester', storedRole || '(blank)');
-      assert.deepEqual(user?.allowedPages, ['dashboard', 'issues', 'workflow-guide']);
+      assert.deepEqual(user?.allowedPages, ['dashboard', 'issues', 'workflow-guide', 'inventory']);
     } finally {
       authUserDependencies.getConfiguredRecords = original;
       clearAuthUserLookupCache();

@@ -42,8 +42,8 @@ const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
   admin: [...APP_PAGES],
   owner: [...APP_PAGES],
   developer: [...APP_PAGES],
-  tester: ['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing'],
-  photographer: ['dashboard', 'issues', 'workflow-guide', 'photography-queue', 'photos', 'imagelab'],
+  tester: ['dashboard', 'issues', 'workflow-guide', 'inventory', 'testing-queue', 'testing'],
+  photographer: ['dashboard', 'issues', 'workflow-guide', 'inventory', 'photography-queue', 'photos', 'imagelab'],
 };
 
 export function isAppPage(value: string): value is AppPage {
@@ -65,6 +65,11 @@ export function normalizeAllowedPages(pages: AppPage[], role: UserRole): AppPage
 
   if (allowedSet.has('issues')) {
     nextPages.add('issues');
+  }
+
+  // Workflow Hub is open to every role, including users whose stored Allowed Pages predate it.
+  if (allowedSet.has('inventory')) {
+    nextPages.add('inventory');
   }
 
   if (nextPages.has('manual-intake') && allowedSet.has('create-intake-item')) {

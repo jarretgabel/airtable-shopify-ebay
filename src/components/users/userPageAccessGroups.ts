@@ -11,7 +11,7 @@ export const USER_PAGE_ACCESS_GROUPS: UserPageAccessGroup[] = [
   {
     key: 'core',
     title: 'Core Workspace',
-    description: 'Primary day-to-day pages for dashboard, directory, listings, and the role-appropriate commerce utilities.',
+    description: 'Primary day-to-day pages for dashboard, directory, listings, and the role-appropriate commerce utilities. Every role always has Workflow Hub; testers and photographers do not see Cost or seller contact details.',
     pages: ['dashboard', 'inventory', 'listings', 'shopify', 'market', 'imagelab', 'ebay'],
   },
   {
