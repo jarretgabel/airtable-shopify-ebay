@@ -15,6 +15,8 @@ export const USED_GEAR_POST_PUBLISH_FIELDS = [
   'Pick Up ID',
   'Workflow Owner',
   'Workflow Owner Assigned At',
+  'Workflow Status Changed At',
+  'Workflow Status Changed By',
   'Listed At',
   'Stale Listing At',
   'Stale Recovery Status',

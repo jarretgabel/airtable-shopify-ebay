@@ -37,6 +37,22 @@ describe('usedGearWorkflowLastTouched', () => {
     expect(summary.description).toBe('Testing signed by Jamie Bench');
   });
 
+  it('shows the latest logged status move with who made it', () => {
+    const summary = buildWorkflowProgressLastTouchedSummary({
+      id: 'rec-progress-moved',
+      createdTime: '2026-05-08T00:00:00.000Z',
+      fields: {
+        'Workflow Status': 'Testing In Progress',
+        'Testing Signed At': '2026-05-08T04:00:00.000Z',
+        'Testing Signed By': 'Jamie Bench',
+        'Workflow Status Changed At': '2026-05-09T09:00:00.000Z',
+        'Workflow Status Changed By': 'Pat Photo',
+      },
+    });
+
+    expect(summary.description).toBe('Moved to Testing In Progress by Pat Photo');
+  });
+
   it('prefers stale recovery updates over older post-publish lifecycle timestamps', () => {
     const summary = buildPostPublishLastTouchedSummary({
       id: 'rec-post',

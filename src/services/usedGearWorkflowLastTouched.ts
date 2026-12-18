@@ -83,6 +83,22 @@ function chooseLatest(
   };
 }
 
+function createStatusMoveCandidate(
+  fields: Record<string, unknown>,
+  actionLabel: string,
+  actionTarget: UsedGearWorkflowLastTouchedSummary['actionTarget'],
+): LastTouchedCandidate | null {
+  const status = getTrimmedString(fields['Workflow Status']);
+  const changedBy = getTrimmedString(fields['Workflow Status Changed By']);
+  if (!status) return null;
+  return createCandidate(
+    fields['Workflow Status Changed At'],
+    changedBy ? `Moved to ${status} by ${changedBy}` : `Moved to ${status}`,
+    actionLabel,
+    actionTarget,
+  );
+}
+
 export function buildPendingReviewLastTouchedSummary(record: AirtableRecord): UsedGearWorkflowLastTouchedSummary {
   const workflowOwner = getTrimmedString(record.fields['Workflow Owner']);
 
@@ -104,6 +120,7 @@ export function buildWorkflowProgressLastTouchedSummary(record: AirtableRecord):
   const photographySignedBy = getTrimmedString(record.fields['Photography Signed By']);
 
   return chooseLatest([
+    createStatusMoveCandidate(record.fields, 'Open Stage Review', 'operational-record'),
     createCandidate(
       record.fields['Workflow Owner Assigned At'],
       workflowOwner ? `Owner assigned to ${workflowOwner}` : 'Owner assignment updated',
@@ -149,6 +166,7 @@ export function buildPostPublishLastTouchedSummary(record: AirtableRecord): Used
   const staleRecoveryStatus = getTrimmedString(record.fields['Stale Recovery Status']);
 
   return chooseLatest([
+    createStatusMoveCandidate(record.fields, 'Open Operational Record', 'operational-record'),
     createCandidate(
       record.fields['Workflow Owner Assigned At'],
       workflowOwner ? `Owner assigned to ${workflowOwner}` : 'Owner assignment updated',

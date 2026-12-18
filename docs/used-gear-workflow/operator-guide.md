@@ -190,7 +190,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - record-level workflow context
 - Use it for:
   - capturing findings, issue notes, and testing signoff
-  - sending the item forward with clear usable notes
+  - sending the item forward with clear usable notes: pick the next stage in **Workflow Status**
 
 ### Photography Queue
 - Purpose:
@@ -210,7 +210,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - photos form fields
   - record-level handoff context
 - Use it for:
-  - marking photography complete
+  - marking photography complete: pick the next stage in **Workflow Status**
   - leaving clean handoff notes before Listings review
 
 ### Listings
@@ -339,6 +339,16 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - provisioning accounts
   - adjusting role access
   - applying role-level workflow notification defaults
+
+## Moving An Item Between Stages
+
+- Testing, Photos, the Parking Lot arrival page and the Listings record page have a **Workflow Status** dropdown. Pick a stage to save the page and move the item there, forward, backward or skipping stages.
+- Moving forward with unfinished checks (for example empty Testing Notes, or no SKU at arrival) shows what is missing and asks you to confirm. It never blocks the move.
+- On Listings the dropdown changes only the status; save listing edits first.
+- Listed, Stale Listing, Sold - Ready to Ship and Shipped are normally set by Shopify, eBay and the sale and shipping steps. Only admin, owner and developer roles can pick them by hand.
+- Moving forward out of a stage records who finished it and when (the stage's Signed At/By). Moving back keeps those, and the stage age restarts from the move.
+- Every move is kept in the status history. Queue age and "last touched" use the latest move.
+- Pending Review, the arrival group page and Trash Review still use their own buttons (issue #30).
 
 ## Suggested Daily Flow
 
