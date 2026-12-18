@@ -396,7 +396,7 @@ describe('TestingFormTab', () => {
     expect(statusNotice?.nextElementSibling).toContainElement(screen.getByRole('button', { name: 'Save Testing' }));
   });
 
-  it('shows the seller rating beside ours, and will not finish Testing until our rating is set', async () => {
+  it('shows the seller rating beside ours, and warns but still moves on when our rating is blank', async () => {
     const loaded = await loadTestingFormValuesMock('rec-testing');
     loadTestingFormValuesMock.mockClear();
     loadTestingFormValuesMock.mockResolvedValueOnce({
@@ -412,9 +412,15 @@ describe('TestingFormTab', () => {
 
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
 
-    expect(await screen.findByText('Set Our Audiogon Rating before finishing Testing.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Move (item|anyway)$/ })).not.toBeInTheDocument();
-    expect(submitTestingFormMock).not.toHaveBeenCalled();
+    expect(await screen.findByText('Not done yet: Our Audiogon Rating is blank.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Move anyway' }));
+    await waitFor(() => {
+      expect(submitTestingFormMock).toHaveBeenCalledWith(
+        expect.objectContaining({ audiogonRating: '' }),
+        'rec-testing',
+        expect.objectContaining({ workflowStatus: 'Photography In Progress' }),
+      );
+    });
   });
 
   it('allows saving incremental work when required fields are blank', async () => {

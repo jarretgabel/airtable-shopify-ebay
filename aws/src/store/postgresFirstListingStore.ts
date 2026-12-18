@@ -6,7 +6,7 @@ import { validateFieldValues, type FieldMeta } from './fieldValidation.js';
 import { applyLastModifiedStamps } from './computedFields.js';
 import { newRecordId, type PostgresTable } from './postgresListingStore.js';
 import { findWorkflowImageMetadataPatch, syncWorkflowImages } from '../db/workflowImages.js';
-import { findTestingCompleteBlocker, planWorkflowStatusChange, recordWorkflowStatusChange } from '../db/workflowStatusEvents.js';
+import { planWorkflowStatusChange, recordWorkflowStatusChange } from '../db/workflowStatusEvents.js';
 import type { MediaStore } from '../providers/media/mediaStore.js';
 import type { ListingRecord, ListingSource, ListingStore } from './listingStore.js';
 
@@ -256,8 +256,6 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         if (!current.rows[0]) {
           throw httpError(404, 'POSTGRES_RECORD_NOT_FOUND', 'Record not found.');
         }
-        const testingBlocker = findTestingCompleteBlocker(current.rows[0].fields, writable, writeOptions?.actor);
-        if (testingBlocker) throw httpError(400, 'AUDIOGON_RATING_REQUIRED', testingBlocker);
         const at = new Date().toISOString();
         const status = planWorkflowStatusChange(current.rows[0].fields, writable, meta, writeOptions?.actor, at);
         const patch = { ...writable, ...status.stamp };

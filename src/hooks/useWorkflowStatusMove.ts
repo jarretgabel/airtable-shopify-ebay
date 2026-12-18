@@ -17,10 +17,6 @@ interface UseWorkflowStatusMoveOptions {
   requestConfirmation: (request: ConfirmationRequest) => Promise<boolean>;
   /** What this stage still lacks; shown as warnings on a forward move, never a block. */
   getForwardWarnings: () => string[];
-  /** A reason the move may not happen at all (checked before confirming), or null. */
-  getBlocker?: (to: UsedGearWorkflowStatus) => string | null;
-  /** Shows a blocker returned by getBlocker. */
-  onBlocked?: (message: string) => void;
   /** Saves the form together with the new status; resolves true when the save succeeded. */
   saveWithStatus: (status: UsedGearWorkflowStatus) => Promise<boolean>;
   /** Called instead of navigating when the new status is owned by the page already open. */
@@ -56,8 +52,6 @@ export function useWorkflowStatusMove({
   currentStatus,
   requestConfirmation,
   getForwardWarnings,
-  getBlocker,
-  onBlocked,
   saveWithStatus,
   onStayedOnPage,
   savesPageEdits = true,
@@ -69,17 +63,12 @@ export function useWorkflowStatusMove({
 
   const move = useCallback(async (to: UsedGearWorkflowStatus) => {
     if (!recordId || to === currentStatus) return;
-    const blocker = getBlocker?.(to);
-    if (blocker) {
-      onBlocked?.(blocker);
-      return;
-    }
     const confirmed = await requestConfirmation(buildWorkflowStatusMoveConfirmation(currentStatus, to, getForwardWarnings(), savesPageEdits));
     if (!confirmed || !(await saveWithStatus(to))) return;
     const nextPath = resolveUsedGearOperationalPath(recordId, { [USED_GEAR_WORKFLOW_STATUS_FIELD]: to });
     if (nextPath !== pathname) navigate(nextPath);
     else onStayedOnPage?.();
-  }, [recordId, currentStatus, requestConfirmation, getForwardWarnings, getBlocker, onBlocked, saveWithStatus, onStayedOnPage, savesPageEdits, pathname, navigate]);
+  }, [recordId, currentStatus, requestConfirmation, getForwardWarnings, saveWithStatus, onStayedOnPage, savesPageEdits, pathname, navigate]);
 
   return { options, move };
 }
