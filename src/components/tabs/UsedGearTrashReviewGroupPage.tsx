@@ -43,9 +43,9 @@ const REQUALIFY_ROUTE_OPTIONS: Array<{
   value: UsedGearPendingReviewAcceptedStatus;
   label: string;
 }> = [
-  { value: 'Accepted - Awaiting Arrival', label: 'Awaiting Arrival' },
-  { value: 'Accepted - Arrived, Awaiting SKU', label: 'Arrived, Awaiting SKU' },
-  { value: 'Accepted - Arrived, Awaiting Missing Item', label: 'Arrived, Awaiting Missing Item' },
+  { value: 'Accepted - Awaiting Arrival', label: 'Accepted - Awaiting Arrival' },
+  { value: 'Accepted - Arrived, Awaiting SKU', label: 'Accepted - Arrived, Awaiting SKU' },
+  { value: 'Accepted - Arrived, Awaiting Missing Item', label: 'Accepted - Arrived, Awaiting Missing Item' },
 ];
 
 function stringFieldValue(record: AirtableRecord, fieldName: string): string {

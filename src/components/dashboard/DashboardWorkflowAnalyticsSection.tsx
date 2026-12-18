@@ -20,12 +20,13 @@ import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 const STATUS_ROWS: Array<{ label: string; status: UsedGearWorkflowStatus }> = [
   { label: 'Pending Review', status: 'Pending Review' },
   { label: 'Trash', status: 'Unqualified' },
-  { label: 'Awaiting Arrival', status: 'Accepted - Awaiting Arrival' },
-  { label: 'Awaiting SKU', status: 'Accepted - Arrived, Awaiting SKU' },
-  { label: 'Awaiting Missing Item', status: 'Accepted - Arrived, Awaiting Missing Item' },
-  { label: 'Testing', status: 'Testing In Progress' },
-  { label: 'Photography', status: 'Photography In Progress' },
-  { label: 'Ready to List', status: 'Awaiting Pre-Listing Review' },
+  { label: 'Accepted - Awaiting Arrival', status: 'Accepted - Awaiting Arrival' },
+  { label: 'Accepted - Arrived, Awaiting SKU', status: 'Accepted - Arrived, Awaiting SKU' },
+  { label: 'Accepted - Arrived, Awaiting Missing Item', status: 'Accepted - Arrived, Awaiting Missing Item' },
+  { label: 'Testing In Progress', status: 'Testing In Progress' },
+  { label: 'Photography In Progress', status: 'Photography In Progress' },
+  // Includes legacy Approved for Publish rows.
+  { label: 'Awaiting Pre-Listing Review', status: 'Awaiting Pre-Listing Review' },
 ];
 
 // "Approved for Publish" is a legacy status that now means the same as "Awaiting Pre-Listing Review".
