@@ -32,30 +32,30 @@ export function IntakeDraftCard({ draft, onCreated, onDiscard }: IntakeDraftCard
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-sky-700 bg-slate-950 p-3 text-xs">
-      <p className="m-0 text-sm font-semibold text-sky-200">Draft intake item (not saved)</p>
+    <div className="space-y-2 rounded-xl border border-[var(--info-border)] bg-[var(--bg)] p-3 text-xs">
+      <p className="m-0 text-sm font-semibold text-[var(--info-ink)]">Draft intake item (not saved)</p>
       {filled.length === 0 ? (
-        <p className="m-0 text-slate-400">No details yet.</p>
+        <p className="m-0 text-[var(--muted)]">No details yet.</p>
       ) : (
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           {filled.map((spec) => (
             <div key={spec.key} className="contents">
-              <dt className="text-slate-400">{spec.label}</dt>
+              <dt className="text-[var(--muted)]">{spec.label}</dt>
               <dd className="m-0 break-words">{draft.values[spec.key]}</dd>
             </div>
           ))}
         </dl>
       )}
-      {draft.missing.length > 0 && <p className="m-0 text-amber-300">Still needed: {draft.missing.join(', ')}</p>}
+      {draft.missing.length > 0 && <p className="m-0 text-[var(--chip-warning-ink)]">Still needed: {draft.missing.join(', ')}</p>}
       {draft.invalid.map((issue) => (
-        <p key={issue.field} className="m-0 text-red-300">{issue.field}: {issue.message}</p>
+        <p key={issue.field} className="m-0 text-[var(--error-text)]">{issue.field}: {issue.message}</p>
       ))}
-      {error && <p role="alert" className="m-0 text-red-300">{error}</p>}
+      {error && <p role="alert" className="m-0 text-[var(--error-text)]">{error}</p>}
       <div className="flex gap-2 pt-1">
-        <button type="button" onClick={() => void create()} disabled={!ready || saving} className="rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+        <button type="button" onClick={() => void create()} disabled={!ready || saving} className="rounded-lg bg-[var(--accent)] px-3 py-1.5 font-semibold text-[var(--accent-ink)] disabled:opacity-50">
           {saving ? 'Creating…' : 'Create item'}
         </button>
-        <button type="button" onClick={onDiscard} disabled={saving} className="rounded-lg border border-slate-600 px-3 py-1.5 text-slate-200">Discard</button>
+        <button type="button" onClick={onDiscard} disabled={saving} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-[var(--ink)]">Discard</button>
       </div>
     </div>
   );

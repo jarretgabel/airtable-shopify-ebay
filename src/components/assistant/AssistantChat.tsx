@@ -20,11 +20,11 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     if (start > last) nodes.push(<Fragment key={`${keyPrefix}t${last}`}>{text.slice(last, start)}</Fragment>);
     const key = `${keyPrefix}m${start}`;
     if (match[2]) {
-      nodes.push(<Link key={key} to={match[2]} className="font-semibold text-sky-300 underline hover:text-sky-200">{match[1]}</Link>);
+      nodes.push(<Link key={key} to={match[2]} className="font-semibold text-[var(--accent)] underline hover:brightness-110">{match[1]}</Link>);
     } else if (match[3]) {
       nodes.push(<strong key={key}>{match[3]}</strong>);
     } else {
-      nodes.push(<code key={key} className="rounded bg-slate-950 px-1">{match[4]}</code>);
+      nodes.push(<code key={key} className="rounded bg-[var(--bg)] px-1">{match[4]}</code>);
     }
     last = start + match[0].length;
   }
@@ -119,7 +119,7 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
         onClick={() => setOpen(true)}
         aria-label="Open assistant"
         title="Ask assistant"
-        className="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-sky-600 text-white shadow-lg hover:bg-sky-500"
+        className="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)] shadow-[var(--elevation-lg)] hover:brightness-110"
       >
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -141,30 +141,30 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
         if (stageDraft) addPendingFiles(images);
         else setError('To attach images, first ask me to start a testing or photography update for an item.');
       }}
-      className={`fixed inset-x-2 bottom-2 z-40 flex h-[min(32rem,calc(100dvh-1rem))] flex-col sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[32rem] sm:max-h-[80vh] ${stageDraft ? 'sm:w-[30rem]' : 'sm:w-[22rem]'} sm:max-w-[calc(100vw-2.5rem)] overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl`}
+      className={`fixed inset-x-2 bottom-2 z-40 flex h-[min(32rem,calc(100dvh-1rem))] flex-col sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[32rem] sm:max-h-[80vh] ${stageDraft ? 'sm:w-[30rem]' : 'sm:w-[22rem]'} sm:max-w-[calc(100vw-2.5rem)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--elevation-lg)]`}
     >
       {dragActive && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-sky-900/80 text-sm font-semibold text-white">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--surface-veil)] text-sm font-semibold text-[var(--ink)]">
           {stageDraft ? 'Drop images to attach them' : 'Start a testing or photography update first'}
         </div>
       )}
-      <header className="flex items-center justify-between border-b border-slate-700 px-4 py-3">
+      <header className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
         <h2 className="m-0 text-sm font-semibold">Assistant</h2>
         <div className="flex gap-3 text-xs">
-          <button type="button" onClick={() => { setMessages([]); setDraft(null); setStatusChange(null); setError(null); }} className="text-slate-300 hover:text-white">New chat</button>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant" className="text-slate-300 hover:text-white">Close</button>
+          <button type="button" onClick={() => { setMessages([]); setDraft(null); setStatusChange(null); setError(null); }} className="text-[var(--muted)] hover:text-[var(--ink)]">New chat</button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant" className="text-[var(--muted)] hover:text-[var(--ink)]">Close</button>
         </div>
       </header>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
         {messages.length === 0 && (
           <div className="space-y-2">
-            <p className="m-0 text-slate-300">Ask about items, intake status, specs, or the workflow.</p>
+            <p className="m-0 text-[var(--muted)]">Ask about items, intake status, specs, or the workflow.</p>
             {getAssistantSuggestions(role).map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"
                 onClick={() => void send(suggestion)}
-                className="block w-full rounded-lg border border-slate-700 px-3 py-2 text-left text-slate-200 hover:bg-slate-800"
+                className="block w-full rounded-lg border border-[var(--line)] px-3 py-2 text-left text-[var(--ink)] hover:bg-[var(--panel-soft)]"
               >
                 {suggestion}
               </button>
@@ -173,7 +173,7 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
         )}
         {messages.map((message, index) => (
           <div key={index} className={message.role === 'user' ? 'text-right' : ''}>
-            <div className={`inline-block max-w-full whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-left ${message.role === 'user' ? 'bg-sky-700' : 'bg-slate-800'}`}>
+            <div className={`inline-block max-w-full whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-left ${message.role === 'user' ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'border border-[var(--line)] bg-[var(--bg)]'}`}>
               {message.role === 'assistant' ? renderMarkdown(message.content) : message.content}
             </div>
           </div>
@@ -214,20 +214,20 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
             }}
           />
         )}
-        {busy && <p className="m-0 text-slate-400">Thinking…</p>}
-        {error && <p role="alert" className="m-0 text-red-300">{error}</p>}
+        {busy && <p className="m-0 text-[var(--muted)]">Thinking…</p>}
+        {error && <p role="alert" className="m-0 text-[var(--error-text)]">{error}</p>}
         <div ref={endRef} />
       </div>
-      <form onSubmit={onSubmit} className="flex gap-2 border-t border-slate-700 p-3">
+      <form onSubmit={onSubmit} className="flex gap-2 border-t border-[var(--line)] p-3">
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder="Ask a question…"
           aria-label="Message"
           maxLength={4000}
-          className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-base sm:text-sm"
+          className="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none sm:text-sm"
         />
-        <button type="submit" disabled={busy || !input.trim()} className="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold disabled:opacity-50">Send</button>
+        <button type="submit" disabled={busy || !input.trim()} className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-50">Send</button>
       </form>
     </section>
   );

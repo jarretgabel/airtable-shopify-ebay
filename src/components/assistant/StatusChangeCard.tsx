@@ -33,17 +33,17 @@ export function StatusChangeCard({ change, onDone, onCancel }: StatusChangeCardP
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-sky-700 bg-slate-950 p-3 text-xs">
-      <p className="m-0 text-sm font-semibold text-sky-200">{confirmation.title}</p>
-      <p className="m-0 text-slate-300">{itemLabel}</p>
-      <p className="m-0 text-slate-400">{confirmation.message}</p>
-      {confirmation.bullets?.map((bullet) => <p key={bullet} className="m-0 text-amber-300">{bullet}</p>)}
-      {error && <p role="alert" className="m-0 text-red-300">{error}</p>}
+    <div className="space-y-2 rounded-xl border border-[var(--info-border)] bg-[var(--bg)] p-3 text-xs">
+      <p className="m-0 text-sm font-semibold text-[var(--info-ink)]">{confirmation.title}</p>
+      <p className="m-0 text-[var(--muted)]">{itemLabel}</p>
+      <p className="m-0 text-[var(--muted)]">{confirmation.message}</p>
+      {confirmation.bullets?.map((bullet) => <p key={bullet} className="m-0 text-[var(--chip-warning-ink)]">{bullet}</p>)}
+      {error && <p role="alert" className="m-0 text-[var(--error-text)]">{error}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
-        <button type="button" onClick={() => void move()} disabled={saving} className="rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+        <button type="button" onClick={() => void move()} disabled={saving} className="rounded-lg bg-[var(--accent)] px-3 py-1.5 font-semibold text-[var(--accent-ink)] disabled:opacity-50">
           {saving ? 'Moving…' : confirmation.confirmLabel}
         </button>
-        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-slate-600 px-3 py-1.5 text-slate-200">Cancel</button>
+        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-[var(--ink)]">Cancel</button>
       </div>
     </div>
   );

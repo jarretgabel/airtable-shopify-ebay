@@ -118,24 +118,24 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
   const label = stage === 'testing' ? 'Testing' : 'Photography';
 
   return (
-    <div className="space-y-2 rounded-xl border border-sky-700 bg-slate-950 p-3 text-xs">
-      <p className="m-0 text-sm font-semibold text-sky-200">Draft {label} update (not saved)</p>
-      {loadError && <p role="alert" className="m-0 text-red-300">{loadError}</p>}
-      {!loaded && !loadError && <p className="m-0 text-slate-400">Loading item…</p>}
-      {loaded && <p className="m-0 text-slate-300">{loaded.data.itemTitle}</p>}
-      <p className="m-0 text-sky-300">Tip: drag photos anywhere onto this chat to attach them.</p>
+    <div className="space-y-2 rounded-xl border border-[var(--info-border)] bg-[var(--bg)] p-3 text-xs">
+      <p className="m-0 text-sm font-semibold text-[var(--info-ink)]">Draft {label} update (not saved)</p>
+      {loadError && <p role="alert" className="m-0 text-[var(--error-text)]">{loadError}</p>}
+      {!loaded && !loadError && <p className="m-0 text-[var(--muted)]">Loading item…</p>}
+      {loaded && <p className="m-0 text-[var(--muted)]">{loaded.data.itemTitle}</p>}
+      <p className="m-0 text-[var(--accent)]">Tip: drag photos anywhere onto this chat to attach them.</p>
       {changed.length > 0 && (
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           {changed.map((spec) => (
             <div key={spec.key} className="contents">
-              <dt className="text-slate-400">{spec.label}</dt>
+              <dt className="text-[var(--muted)]">{spec.label}</dt>
               <dd className="m-0 break-words">{draft.values[spec.key]}</dd>
             </div>
           ))}
         </dl>
       )}
       {draft.invalid.map((entry) => (
-        <p key={entry.field} className="m-0 text-red-300">{entry.field}: {entry.message}</p>
+        <p key={entry.field} className="m-0 text-[var(--error-text)]">{entry.field}: {entry.message}</p>
       ))}
       {loaded && merged && (
         <FormImageUploadEditor
@@ -153,7 +153,7 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
       )}
       {includedItems.length > 0 && (
         <div className="space-y-1">
-          <p className="m-0 text-slate-400">Confirm these included items were checked and photographed:</p>
+          <p className="m-0 text-[var(--muted)]">Confirm these included items were checked and photographed:</p>
           {includedItems.map((item) => (
             <label key={item.key} className="flex items-center gap-2">
               <input type="checkbox" checked={Boolean(confirmations[item.key])} onChange={(event) => setConfirmations((current) => ({ ...current, [item.key]: event.target.checked }))} />
@@ -162,13 +162,13 @@ export function StageDraftCard({ stage, draft, onDone, onDiscard }: StageDraftCa
           ))}
         </div>
       )}
-      {issue && <p className="m-0 text-amber-300">Not done yet: {issue}</p>}
-      {error && <p role="alert" className="m-0 text-red-300">{error}</p>}
+      {issue && <p className="m-0 text-[var(--chip-warning-ink)]">Not done yet: {issue}</p>}
+      {error && <p role="alert" className="m-0 text-[var(--error-text)]">{error}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
-        <button type="button" onClick={() => void submit()} disabled={!loaded || saving || draft.invalid.length > 0} className="rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+        <button type="button" onClick={() => void submit()} disabled={!loaded || saving || draft.invalid.length > 0} className="rounded-lg bg-[var(--accent)] px-3 py-1.5 font-semibold text-[var(--accent-ink)] disabled:opacity-50">
           {saving ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onDiscard} disabled={saving} className="rounded-lg border border-slate-600 px-3 py-1.5 text-slate-200">Discard</button>
+        <button type="button" onClick={onDiscard} disabled={saving} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-[var(--ink)]">Discard</button>
       </div>
     </div>
   );
