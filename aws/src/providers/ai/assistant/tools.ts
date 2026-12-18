@@ -23,6 +23,8 @@ import { getConfiguredRecord, getConfiguredRecords } from '../../../store/index.
 import type { AirtableRecord } from '../../airtable/client.js';
 import { INTAKE_DRAFT_FIELDS, PHOTOS_DRAFT_FIELDS, TESTING_DRAFT_FIELDS, type AssistantDraft, type DraftKind } from '../../../shared/contracts/intakeDraft.js';
 import { buildDraft } from './intake.js';
+import { STATUS_CHANGE_TOOL, canChangeStatus, proposeStatusChange } from './statusChange.js';
+import type { AssistantStatusChange } from '../../../shared/contracts/usedGearWorkflowStatuses.js';
 import { searchAllKnowledge } from './knowledge.js';
 import { FEATURE_SEARCH_FIELDS, INCLUDED_ITEM_FIELDS, INCLUDED_ITEM_KEYS, hasIncludedItems, listIncludedItems, parseIncludedItemKeys, type IncludedItemKey } from '../../../shared/includedItems.js';
 import { isProgressOnlyScope, isStatusVisible, pickVisibleFields, resolveItemLink, type AssistantScope } from './scope.js';
@@ -221,11 +223,13 @@ export function getAssistantToolDefinitions(scope: AssistantScope) {
     ...(canUseIssues(scope) ? ISSUE_TOOLS : []),
     ...(canDraftIntake(scope) ? [INTAKE_TOOL] : []),
     ...(canDraftAnyStage(scope) ? [STAGE_TOOL] : []),
+    ...(canChangeStatus(scope) ? [STATUS_CHANGE_TOOL] : []),
   ];
 }
 
 export interface AssistantToolContext {
   draft?: AssistantDraft;
+  statusChange?: AssistantStatusChange;
 }
 
 function requireCustomerAccess(scope: AssistantScope): string | null {
@@ -524,7 +528,13 @@ export async function runAssistantTool(
       }
       const kind: DraftKind = stage;
       context.draft = { kind, recordId, ...await buildDraft(kind, input) };
-      return { ...context.draft, note: 'Draft shown to the user with Save and Complete buttons. It is NOT saved yet.' };
+      return { ...context.draft, note: 'Draft shown to the user with a Save button. It is NOT saved yet. Saving never changes the Workflow Status.' };
+    }
+    case 'propose_status_change': {
+      const proposal = await proposeStatusChange(scope, input);
+      if ('error' in proposal) return proposal;
+      context.statusChange = proposal;
+      return { ...proposal, note: 'Shown to the user with Move and Cancel buttons. The status has NOT changed yet.' };
     }
     case 'search_customers': {
       const denied = requireCustomerAccess(scope);

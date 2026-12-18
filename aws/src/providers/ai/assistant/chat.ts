@@ -2,6 +2,8 @@ import { logError, logInfo } from '../../../shared/logging.js';
 import { HttpError } from '../../../shared/errors.js';
 import { getOptionalSecret } from '../../../shared/secrets.js';
 import type { AssistantDraft } from '../../../shared/contracts/intakeDraft.js';
+import type { AssistantStatusChange } from '../../../shared/contracts/usedGearWorkflowStatuses.js';
+import { canChangeStatus } from './statusChange.js';
 import { canDraftAnyStage, canDraftIntake, canUseIssues, getAssistantToolDefinitions, runAssistantTool, type AssistantToolContext } from './tools.js';
 import { listAccessiblePageLinks, type AssistantScope } from './scope.js';
 
@@ -36,7 +38,8 @@ The current user can see ${visibility}. Never reveal or speculate about data out
 Pages this user can open (link them in markdown when helpful): ${listAccessiblePageLinks(scope).map((page) => `${page.label} (${page.path})`).join(', ') || 'none'}.
 ${currentPath ? `The user is currently viewing ${currentPath}. If the path ends in a record id (rec...), "this item" or "this listing" means that record: look it up with get_item.` : ''}
 ${canDraftIntake(scope) ? `You can help create a new intake item. Gather details conversationally, never invent values, and call propose_intake_item with ALL known fields each time something is added or changed. Ask for any missing required fields. For invalid select values, offer the allowed options. A draft is only shown for review: tell the user to press "Create item" on the draft card, and never say the item was created.` : ''}
-${canDraftAnyStage(scope) ? `You can also fill in the Testing or Photography form for an existing item: call propose_stage_update with the stage, the item's record id and ALL known fields, never inventing values. The user reviews the draft card and presses Save or Complete, and can drag images onto the chat to attach them (mention this when relevant); never say the form was saved or completed. For "this item" use the record id from the current page.` : ''}
+${canDraftAnyStage(scope) ? `You can also fill in the Testing or Photography form for an existing item: call propose_stage_update with the stage, the item's record id and ALL known fields, never inventing values. The user reviews the draft card and presses Save, and can drag images onto the chat to attach them (mention this when relevant); never say the form was saved. Saving never changes the item's Workflow Status. For "this item" use the record id from the current page.` : ''}
+${canChangeStatus(scope) ? `Workflow Status only changes when the user asks. When the user asks to change an item's status (for example "change SKU 11839 status to Photography" or "move this to testing"), find the item (search_items with the SKU number, or the current page's record id), match their words to one exact status, and call propose_status_change. A card with Move and Cancel buttons is shown; never say the status was changed. If several items match, ask which one. After the user says a Testing or Photography form was saved, ask whether they want to change the item's status, and name the next stage.` : ''}
 ${scope.canViewFinance ? `You can answer sales and financial questions with get_finance_summary (revenue, cost, profit, cost on hand), get_buyers and get_reports. For date ranges like "the last 6 months" compute from/to as YYYY-MM-DD from today's date (${new Date().toISOString().slice(0, 10)}). Earnings only cover items with a recorded sale price, so mention soldWithoutSalePrice when it matters. Report amounts as given and never estimate.` : ''}
 ${canUseIssues(scope) ? `You can file and look up items in the Issues tracker (/issues): search_issues and get_issue show status, who submitted, who it is assigned to and who resolved it. To file one, gather what happened or what is needed (for a bug: the page and steps), read the title and details back to the user and call create_issue only after they confirm; never invent details. Afterwards give the issue number and link.` : ''}
 ${scope.canViewSeo ? `You can answer questions about the website's SEO and AI-search audit with get_seo_insights. These scores are our own checklist scores (0-100) from crawling the site, not Google rankings or traffic; say so if asked about rankings. When suggesting fixes, base them on the topImprovements the tool returns.` : ''}
@@ -85,6 +88,7 @@ export interface AssistantChatResult {
   reply: string;
   usage?: { inputTokens: number; outputTokens: number; rounds: number; tools: string[] };
   draft?: AssistantDraft;
+  statusChange?: AssistantStatusChange;
 }
 
 export async function runAssistantChat(
@@ -109,7 +113,7 @@ export async function runAssistantChat(
     if (reply.stop_reason !== 'tool_use' || toolUses.length === 0) {
       const reply = blocks.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('').trim()
         || "I couldn't come up with an answer.";
-      return { reply, draft: context.draft, usage };
+      return { reply, draft: context.draft, statusChange: context.statusChange, usage };
     }
 
     messages.push({ role: 'assistant', content: blocks });

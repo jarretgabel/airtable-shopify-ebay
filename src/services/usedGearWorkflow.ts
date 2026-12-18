@@ -1,22 +1,7 @@
 import type { AirtableRecord } from '@/types/airtable';
 
-export const USED_GEAR_WORKFLOW_STATUSES = [
-  'Pending Review',
-  'Unqualified',
-  'Accepted - Awaiting Arrival',
-  'Accepted - Arrived, Awaiting SKU',
-  'Accepted - Arrived, Awaiting Missing Item',
-  'Testing In Progress',
-  'Photography In Progress',
-  'Awaiting Pre-Listing Review',
-  'Approved for Publish',
-  'Listed, Shopify',
-  'Listed, eBay',
-  'Stale Listing, Shopify',
-  'Stale Listing, eBay',
-  'Sold - Ready to Ship',
-  'Shipped',
-] as const;
+export { USED_GEAR_WORKFLOW_STATUSES } from '@contracts/usedGearWorkflowStatuses';
+import { USED_GEAR_WORKFLOW_STATUSES } from '@contracts/usedGearWorkflowStatuses';
 
 export type UsedGearWorkflowStatus = (typeof USED_GEAR_WORKFLOW_STATUSES)[number];
 
