@@ -149,7 +149,7 @@ export function UserDetailPanel({
           ) : isDeveloper ? (
             <div className="rounded-xl border border-[var(--line)] bg-white/5 px-3 py-3 text-sm text-[var(--muted)]">
               <p className="m-0 font-semibold text-[var(--ink)]">Developer notifications only</p>
-              <p className="mt-2 text-xs leading-5">Developer accounts can access the JotForm source feed and dashboard module, but used-gear workflow alert subscriptions remain disabled.</p>
+              <p className="mt-2 text-xs leading-5">Developer accounts can access the Raw Form Feed and dashboard module, but used-gear workflow alert subscriptions remain disabled.</p>
             </div>
           ) : (
             <div className="space-y-3">

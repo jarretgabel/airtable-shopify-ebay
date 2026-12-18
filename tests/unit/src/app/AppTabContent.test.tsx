@@ -453,7 +453,7 @@ describe('AppTabContent', () => {
       />,
     );
 
-    expect(await screen.findByText('JotForm Audit unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Raw Form Feed unavailable')).toBeInTheDocument();
     expect(screen.queryByText('JotForm content')).not.toBeInTheDocument();
 
     rerender(
