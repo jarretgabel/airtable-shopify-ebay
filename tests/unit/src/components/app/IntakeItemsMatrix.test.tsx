@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { getIntakeItemsMatrixMinWidthRem, IntakeItemsMatrix } from '@/components/app/IntakeItemsMatrix';
+import { IntakeItemsMatrix } from '@/components/app/IntakeItemsMatrix';
+import { getIntakeItemsMatrixMinWidthRem } from '@/components/app/intakeItemsMatrixWidth';
 
 describe('IntakeItemsMatrix', () => {
   it('keeps room for flexible columns when fixed columns are wide', () => {
