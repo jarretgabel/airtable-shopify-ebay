@@ -8,6 +8,7 @@ import type {
 } from '../providers/airtable/sources.js';
 import type { AirtableMetadataField, AirtableRecord } from '../providers/airtable/client.js';
 import type { IncludedItemKey } from '../shared/includedItems.js';
+import type { WorkflowStatusActor } from '../db/workflowStatusEvents.js';
 
 export type ListingSource = AirtableConfiguredRecordsSource;
 export type ListingWriteSource = AirtableConfiguredWriteSource;
@@ -41,6 +42,8 @@ export interface ListingRecordsPage {
 
 export interface ListingWriteOptions {
   typecast?: boolean;
+  /** The signed-in user making the change; recorded on Workflow Status events. Absent for system writes. */
+  actor?: WorkflowStatusActor;
 }
 
 export interface ListingAttachmentPayload {

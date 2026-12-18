@@ -6,6 +6,7 @@ import { validateFieldValues, type FieldMeta } from './fieldValidation.js';
 import { applyLastModifiedStamps } from './computedFields.js';
 import { newRecordId, type PostgresTable } from './postgresListingStore.js';
 import { findWorkflowImageMetadataPatch, syncWorkflowImages } from '../db/workflowImages.js';
+import { planWorkflowStatusChange, recordWorkflowStatusChange } from '../db/workflowStatusEvents.js';
 import type { MediaStore } from '../providers/media/mediaStore.js';
 import type { ListingRecord, ListingSource, ListingStore } from './listingStore.js';
 
@@ -205,6 +206,8 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
       const recordId = newRecordId();
       const { writable, meta } = await writableFields(source, recordId, baseId, tableId, fields);
       assertValid(meta, writable, {}, Boolean(writeOptions?.typecast));
+      const at = new Date().toISOString();
+      const status = planWorkflowStatusChange({}, writable, meta, writeOptions?.actor, at);
 
       return inTransaction(source, recordId, async (client) => {
         await assertSkuAllowed(client, baseId, tableId, recordId, writable);
@@ -216,6 +219,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
           [baseId, tableId, recordId, JSON.stringify(applyFieldPatch({}, stamped.mirror))],
         );
         await recordChange(client, { source, baseId, tableId, recordId, fields: stamped.outbox, typecast: Boolean(writeOptions?.typecast), op: 'create' });
+        await recordWorkflowStatusChange(client, { baseId, tableId, recordId, from: status.from, to: status.to, actor: writeOptions?.actor, at });
         const metadata = findWorkflowImageMetadataPatch(writable);
         if (metadata) await syncWorkflowImages(client, baseId, recordId, metadata.value);
         const row = created.rows[0];
@@ -252,9 +256,12 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         if (!current.rows[0]) {
           throw httpError(404, 'POSTGRES_RECORD_NOT_FOUND', 'Record not found.');
         }
-        assertValid(meta, writable, current.rows[0].fields, Boolean(writeOptions?.typecast));
-        await assertSkuAllowed(client, baseId, tableId, recordId, writable);
-        const stamped = applyLastModifiedStamps(current.rows[0].fields, writable);
+        const at = new Date().toISOString();
+        const status = planWorkflowStatusChange(current.rows[0].fields, writable, meta, writeOptions?.actor, at);
+        const patch = { ...writable, ...status.stamp };
+        assertValid(meta, patch, current.rows[0].fields, Boolean(writeOptions?.typecast));
+        await assertSkuAllowed(client, baseId, tableId, recordId, patch);
+        const stamped = applyLastModifiedStamps(current.rows[0].fields, patch);
         const merged = applyFieldPatch(current.rows[0].fields, stamped.mirror);
         const updated = await client.query<RecordRow>(
           `UPDATE records SET fields = $4::jsonb, synced_at = now()
@@ -265,6 +272,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         if (Object.keys(stamped.outbox).length > 0) {
           await recordChange(client, { source, baseId, tableId, recordId, fields: stamped.outbox, typecast: Boolean(writeOptions?.typecast), op: 'update' });
         }
+        await recordWorkflowStatusChange(client, { baseId, tableId, recordId, from: status.from, to: status.to, actor: writeOptions?.actor, at });
         const metadata = findWorkflowImageMetadataPatch(writable);
         if (metadata) await syncWorkflowImages(client, baseId, recordId, metadata.value);
         await client.query('COMMIT');
