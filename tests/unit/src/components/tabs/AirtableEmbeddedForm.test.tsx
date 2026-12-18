@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { AirtableEmbeddedForm } from '@/components/tabs/AirtableEmbeddedForm';
+
+/** The status dropdown navigates after a move, so the form needs a router. */
+const renderForm = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 vi.mock('@/services/manualIntakeForm', () => ({
   loadManualIntakeFormOptionSets: vi.fn(),
@@ -36,10 +41,10 @@ describe('AirtableEmbeddedForm grouped intake', () => {
 
   it('submits one Airtable record per grouped item card', async () => {
     vi.mocked(submitManualIntakeForm)
-      .mockResolvedValueOnce({ recordId: 'rec-group-1', action: 'created', movedToTesting: false })
-      .mockResolvedValueOnce({ recordId: 'rec-group-2', action: 'created', movedToTesting: false });
+      .mockResolvedValueOnce({ recordId: 'rec-group-1', action: 'created' })
+      .mockResolvedValueOnce({ recordId: 'rec-group-2', action: 'created' });
 
-    render(<AirtableEmbeddedForm />);
+    renderForm(<AirtableEmbeddedForm />);
 
     await screen.findAllByRole('button', { name: 'Add Another Item' });
 
@@ -88,11 +93,11 @@ describe('AirtableEmbeddedForm grouped intake', () => {
       { userName: '' },
     );
 
-    expect(await screen.findByText('2 items saved. 2 waiting in Parking Lot.')).toBeInTheDocument();
+    expect(await screen.findByText('2 items saved to Parking Lot.')).toBeInTheDocument();
   });
 
   it('duplicates item fields into a new card', async () => {
-    render(<AirtableEmbeddedForm />);
+    renderForm(<AirtableEmbeddedForm />);
 
     await screen.findAllByRole('button', { name: 'Add Another Item' });
 
@@ -113,7 +118,7 @@ describe('AirtableEmbeddedForm grouped intake', () => {
   });
 
   it('shows grouped item validation errors and blocks submit when a later item is incomplete', async () => {
-    render(<AirtableEmbeddedForm />);
+    renderForm(<AirtableEmbeddedForm />);
 
     await screen.findAllByRole('button', { name: 'Add Another Item' });
 
@@ -136,7 +141,7 @@ describe('AirtableEmbeddedForm grouped intake', () => {
   });
 
   it('collapses and expands grouped item details', async () => {
-    render(<AirtableEmbeddedForm />);
+    renderForm(<AirtableEmbeddedForm />);
 
     await screen.findAllByRole('button', { name: 'Add Another Item' });
 
@@ -159,13 +164,12 @@ describe('AirtableEmbeddedForm grouped intake', () => {
       workflowSource: 'Manual Entry',
       workflowStatus: 'Awaiting Pre-Listing Review',
       jotFormSubmissionId: '',
-      canAcceptWithSku: false,
       values: createManualIntakeFormDefaults(),
     });
 
     const onOpenListingDetail = vi.fn();
 
-    render(<AirtableEmbeddedForm recordId="rec-listing-1" onOpenListingDetail={onOpenListingDetail} />);
+    renderForm(<AirtableEmbeddedForm recordId="rec-listing-1" onOpenListingDetail={onOpenListingDetail} />);
 
     const button = await screen.findByRole('button', { name: 'Open Listing Details' });
     fireEvent.click(button);
@@ -180,34 +184,41 @@ describe('AirtableEmbeddedForm grouped intake', () => {
       workflowSource: 'Manual Entry',
       workflowStatus: 'Testing In Progress',
       jotFormSubmissionId: '',
-      canAcceptWithSku: false,
       values: createManualIntakeFormDefaults(),
     });
 
-    render(<AirtableEmbeddedForm recordId="rec-testing-1" onOpenListingDetail={vi.fn()} />);
+    renderForm(<AirtableEmbeddedForm recordId="rec-testing-1" onOpenListingDetail={vi.fn()} />);
 
     await screen.findByRole('button', { name: 'Save Intake' });
     expect(screen.queryByRole('button', { name: 'Open Listing Details' })).not.toBeInTheDocument();
   });
 
-  it.each([
-    [true, 'Pending Review'],
-    [false, 'Testing In Progress'],
-  ] as const)('shows SKU and Arrival Date only while a SKU can accept the item (%s)', async (canAcceptWithSku, workflowStatus) => {
+  it('always shows SKU and Arrival Date, and offers the Workflow Status dropdown for workflow items', async () => {
     vi.mocked(loadManualIntakeFormValues).mockResolvedValue({
       source: 'used-gear-workflow',
       itemTitle: 'McIntosh MC252',
       workflowSource: 'Manual Entry',
-      workflowStatus,
+      workflowStatus: 'Pending Review',
       jotFormSubmissionId: '',
-      canAcceptWithSku,
-      values: createManualIntakeFormDefaults(),
+      values: { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier' },
     });
+    vi.mocked(submitManualIntakeForm).mockResolvedValue({ recordId: 'rec-intake-1', action: 'updated' });
 
-    render(<AirtableEmbeddedForm recordId="rec-intake-1" />);
+    renderForm(<AirtableEmbeddedForm recordId="rec-intake-1" />);
 
     await screen.findByLabelText('Make *');
-    expect(screen.queryAllByLabelText(/^SKU/).length > 0).toBe(canAcceptWithSku);
-    expect(screen.queryAllByText('Arrival Date').length > 0).toBe(canAcceptWithSku);
+    expect(screen.getAllByLabelText(/^SKU/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Arrival Date').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Intake' }));
+    await waitFor(() => expect(submitManualIntakeForm).toHaveBeenCalledWith(
+      expect.any(Object), 'rec-intake-1', expect.not.objectContaining({ workflowStatus: expect.anything() }),
+    ));
+
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(await screen.findByRole('button', { name: /^Move (item|anyway)$/ }));
+    await waitFor(() => expect(submitManualIntakeForm).toHaveBeenLastCalledWith(
+      expect.any(Object), 'rec-intake-1', expect.objectContaining({ workflowStatus: 'Testing In Progress' }),
+    ));
   });
 });
