@@ -16,25 +16,28 @@ import {
   groupedIntakeNoticeSectionClass,
   successInlineBannerClass,
   tabFormControlBaseClass,
-  tabFormControlClass,
   tabFormDateButtonClass,
   tabSectionPrimaryActionClass,
   tabSectionSurfaceClass,
   tabTemplatePillClass,
   warningInlineBannerClass,
 } from '@/components/tabs/uiClasses';
+import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
+import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
 import {
-  acceptPendingReviewRecord,
-  completeProcessingStage,
+  buildParkingLotArrivalReviewFields,
   hasUsedGearPendingReviewPricingPath,
   loadUsedGearOperationalRecordContext,
   markPendingReviewUnqualified,
+  moveUsedGearWorkflowRecord,
   savePendingReviewRecordReview,
   type UsedGearOperationalRecordContext,
-  type UsedGearPendingReviewAcceptedStatus,
 } from '@/services/usedGearQueue';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import { resolveUsedGearOperationalPath } from '@/services/usedGearOperationalRouting';
+import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
+import { buildPendingReviewAcceptFields } from '@/services/usedGearWorkflowStatusMove';
 import { applyUsedGearWorkflowNoteTemplate, getUsedGearWorkflowNoteTemplates } from '@/services/usedGearWorkflowNoteTemplates';
 
 interface UsedGearPendingReviewRecordPageProps {
@@ -104,7 +107,7 @@ export function UsedGearPendingReviewRecordPage({
   const [saving, setSaving] = useState<'save' | 'move' | 'trash' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [acceptStatus, setAcceptStatus] = useState<UsedGearPendingReviewAcceptedStatus | null>(null);
+  const { requestConfirmation, confirmationModal } = useConfirmationDialog();
   const [qualificationNotes, setQualificationNotes] = useState('');
   const [arrivalDate, setArrivalDate] = useState('');
   const [sku, setSku] = useState('');
@@ -161,7 +164,11 @@ export function UsedGearPendingReviewRecordPage({
     [group, record],
   );
   const handoffFieldsReady = arrivalDate.trim().length > 0 && sku.trim().length > 0;
-  const canMoveToTesting = hasPricingPath && !groupNeedsPickupId && handoffFieldsReady;
+  const forwardWarnings = [
+    ...(hasPricingPath ? [] : ['Cost, offer amount, paid amount, or confirmed grand total']),
+    ...(groupNeedsPickupId ? ['Pick Up ID for this grouped intake'] : []),
+    ...(handoffFieldsReady ? [] : ['Arrival Date and SKU (needed before Testing)']),
+  ];
   const sectionItems = useMemo<Array<{ id: PendingReviewSectionKey; key: PendingReviewSectionKey; label: string }>>(() => {
     const items: Array<{ id: PendingReviewSectionKey; key: PendingReviewSectionKey; label: string }> = [];
     if (group) {
@@ -201,14 +208,6 @@ export function UsedGearPendingReviewRecordPage({
         arrivalDate,
         sku,
       });
-      if (acceptStatus !== null) {
-        await acceptPendingReviewRecord(record.id, currentUserName, {
-          acceptedStatus: acceptStatus,
-          qualificationNotes,
-        });
-        navigate({ pathname: '/parking-lot', search: location.search, hash: '#used-gear-parking-lot' });
-        return;
-      }
       setContext((current) => current ? { ...current, record: updatedRecord } : current);
       setQualificationNotes(stringFieldValue(updatedRecord.fields, 'Qualification Notes'));
       setArrivalDate(dateFieldValue(updatedRecord.fields, 'Arrival Date'));
@@ -221,33 +220,34 @@ export function UsedGearPendingReviewRecordPage({
     }
   };
 
-  const handleMoveToTesting = async () => {
-    if (!record || !canMoveToTesting) {
-      return;
-    }
-
+  const saveWithStatus = async (status: UsedGearWorkflowStatus): Promise<boolean> => {
+    if (!record) return false;
     setSaving('move');
     setError(null);
     setSuccessMessage(null);
-
     try {
-      const savedRecord = await savePendingReviewRecordReview(record.id, {
-        qualificationNotes,
-        arrivalDate,
-        sku,
+      const updatedRecord = await moveUsedGearWorkflowRecord(record.id, record.fields, status, {
+        'Qualification Notes': qualificationNotes.trim() || null,
+        ...buildParkingLotArrivalReviewFields({ arrivalDate, sku }),
+        ...buildPendingReviewAcceptFields(record.fields, status, currentUserName, new Date().toISOString()),
       });
-      setContext((current) => current ? { ...current, record: savedRecord } : current);
-      await acceptPendingReviewRecord(record.id, currentUserName, {
-        acceptedStatus: 'Accepted - Arrived, Awaiting SKU',
-        qualificationNotes,
-      });
-      const updatedRecord = await completeProcessingStage(record.id, currentUserName);
-      navigate(resolveUsedGearOperationalPath(updatedRecord.id, updatedRecord.fields));
+      setContext((current) => current ? { ...current, record: updatedRecord } : current);
+      return true;
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Unable to move this parking-lot row into testing.');
+      setError(actionError instanceof Error ? actionError.message : 'Unable to move this Parking Lot row.');
+      return false;
+    } finally {
       setSaving(null);
     }
   };
+
+  const statusMove = useWorkflowStatusMove({
+    recordId: record?.id,
+    currentStatus: record ? getUsedGearWorkflowStatus(record.fields) : null,
+    requestConfirmation,
+    getForwardWarnings: () => forwardWarnings,
+    saveWithStatus,
+  });
 
   const handleUnqualify = async () => {
     if (!record) {
@@ -321,24 +321,8 @@ export function UsedGearPendingReviewRecordPage({
         <div className="grid gap-6">
           <section id="lot-two" className={`${tabSectionSurfaceClass} scroll-mt-28`}>
             <AppSectionTitle title="Review & Qualify" titleClassName="text-lg" className="pt-0" />
-            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Select a parking lot status to accept the item into the workflow, fill in arrival details to move directly to testing, or save your notes without committing.</p>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Save your notes, or pick a Workflow Status to save and move the item. Fill in Arrival Date and SKU before moving it to Testing In Progress.</p>
             <div className="mt-4 grid gap-3">
-              <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Parking Lot Status</span>
-                <select
-                  className={tabFormControlClass}
-                  value={acceptStatus ?? ''}
-                  onChange={(event) => {
-                    const value = event.currentTarget.value;
-                    setAcceptStatus(value ? (value as UsedGearPendingReviewAcceptedStatus) : null);
-                  }}
-                >
-                  <option value="">— No Status Change —</option>
-                  <option value="Accepted - Awaiting Arrival">Accepted – Awaiting Arrival</option>
-                  <option value="Accepted - Arrived, Awaiting SKU">Accepted – Arrived, Awaiting SKU</option>
-                  <option value="Accepted - Arrived, Awaiting Missing Item">Accepted – Arrived, Awaiting Missing Item</option>
-                </select>
-              </label>
               <label className="block">
                 <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Qualification Notes</span>
                 <textarea
@@ -390,16 +374,6 @@ export function UsedGearPendingReviewRecordPage({
                 >
                   {saving === 'save' ? 'Saving...' : 'Save Review'}
                 </button>
-                <button
-                  type="button"
-                  className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-[var(--panel-soft)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--panel-soft)]"
-                  onClick={() => {
-                    void handleMoveToTesting();
-                  }}
-                  disabled={saving !== null || !canMoveToTesting}
-                >
-                  {saving === 'move' ? 'Moving...' : 'Move to Testing'}
-                </button>
                 {(!hasPricingPath || groupNeedsPickupId) ? (
                   <button
                     type="button"
@@ -410,19 +384,12 @@ export function UsedGearPendingReviewRecordPage({
                   </button>
                 ) : null}
               </div>
-              {!canMoveToTesting ? (
-                <div className="flex flex-col gap-2">
-                  {!hasPricingPath ? (
-                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Offer amount, paid amount, or confirmed grand total is required before this row can move to testing.</p>
-                  ) : null}
-                  {groupNeedsPickupId ? (
-                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">This grouped intake still needs a Pick Up ID before it can move to testing.</p>
-                  ) : null}
-                  {!handoffFieldsReady && hasPricingPath && !groupNeedsPickupId ? (
-                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Arrival Date and SKU are required before this row can move to testing.</p>
-                  ) : null}
-                </div>
-              ) : null}
+              <WorkflowStatusSelect
+                value={getUsedGearWorkflowStatus(record.fields)}
+                options={statusMove.options}
+                disabled={saving !== null}
+                onChange={(status) => void statusMove.move(status)}
+              />
             </div>
           </section>
         </div>
@@ -453,6 +420,7 @@ export function UsedGearPendingReviewRecordPage({
 
       </div>
 
+      {confirmationModal}
     </WorkflowRecordPageLayout>
   );
 }

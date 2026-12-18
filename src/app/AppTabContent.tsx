@@ -637,7 +637,6 @@ export function AppTabContent({
         if (deferredRouteState.parkingLotArrivalGroupId) {
           return (
             <UsedGearParkingLotArrivalGroupPage
-              currentUserName={currentUserName}
               groupId={deferredRouteState.parkingLotArrivalGroupId}
               onBackToParkingLot={() => navigateToTab('parking-lot')}
               onOpenTrashReview={() => navigateToTab('trash-review')}

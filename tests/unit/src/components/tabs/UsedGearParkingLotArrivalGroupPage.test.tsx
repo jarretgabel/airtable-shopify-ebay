@@ -2,15 +2,16 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UsedGearParkingLotArrivalGroupPage } from '@/components/tabs/UsedGearParkingLotArrivalGroupPage';
 
-const { completeProcessingStageMock, loadParkingLotArrivalGroupMock, markPendingReviewUnqualifiedMock, saveParkingLotArrivalReviewRecordMock } = vi.hoisted(() => ({
-  completeProcessingStageMock: vi.fn(),
+const { moveUsedGearWorkflowRecordMock, loadParkingLotArrivalGroupMock, markPendingReviewUnqualifiedMock, saveParkingLotArrivalReviewRecordMock } = vi.hoisted(() => ({
+  moveUsedGearWorkflowRecordMock: vi.fn(),
   loadParkingLotArrivalGroupMock: vi.fn(),
   markPendingReviewUnqualifiedMock: vi.fn(),
   saveParkingLotArrivalReviewRecordMock: vi.fn(),
 }));
 
 vi.mock('@/services/usedGearQueue', () => ({
-  completeProcessingStage: completeProcessingStageMock,
+  moveUsedGearWorkflowRecord: moveUsedGearWorkflowRecordMock,
+  buildParkingLotArrivalReviewFields: ({ arrivalDate, sku }: { arrivalDate: string; sku: string }) => ({ 'Arrival Date': arrivalDate, SKU: sku }),
   loadParkingLotArrivalGroup: loadParkingLotArrivalGroupMock,
   markPendingReviewUnqualified: markPendingReviewUnqualifiedMock,
   saveParkingLotArrivalReviewRecord: saveParkingLotArrivalReviewRecordMock,
@@ -27,7 +28,7 @@ vi.mock('@/services/usedGearOperationalRouting', () => ({
 
 describe('UsedGearParkingLotArrivalGroupPage', () => {
   beforeEach(() => {
-    completeProcessingStageMock.mockReset();
+    moveUsedGearWorkflowRecordMock.mockReset();
     loadParkingLotArrivalGroupMock.mockReset();
     markPendingReviewUnqualifiedMock.mockReset();
     saveParkingLotArrivalReviewRecordMock.mockReset();
@@ -78,7 +79,7 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
         'Pick Up ID': 'PICKUP-100',
       },
     }));
-    completeProcessingStageMock.mockResolvedValue({
+    moveUsedGearWorkflowRecordMock.mockResolvedValue({
       id: 'rec-lot-two-1',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -94,7 +95,6 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
 
     render(
       <UsedGearParkingLotArrivalGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="pickup-100"
         onBackToParkingLot={vi.fn()}
         onOpenTrashReview={vi.fn()}
@@ -127,7 +127,6 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
   it('saves grouped Parking Lot handoff fields for the batch', async () => {
     render(
       <UsedGearParkingLotArrivalGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="pickup-100"
         onBackToParkingLot={vi.fn()}
         onOpenTrashReview={vi.fn()}
@@ -158,7 +157,6 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
   it('moves ready items out of Parking Lot in one batch action', async () => {
     render(
       <UsedGearParkingLotArrivalGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="pickup-100"
         onBackToParkingLot={vi.fn()}
         onOpenTrashReview={vi.fn()}
@@ -170,14 +168,16 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move Ready Items to Testing' }));
 
     await waitFor(() => {
-      expect(saveParkingLotArrivalReviewRecordMock).toHaveBeenCalledWith('rec-lot-two-1', {
-        arrivalDate: '2026-05-07',
-        sku: 'LOT2-1',
-      });
-      expect(completeProcessingStageMock).toHaveBeenCalledWith('rec-lot-two-1', 'Taylor Reviewer');
+      expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledWith(
+        'rec-lot-two-1',
+        expect.objectContaining({ 'Workflow Status': 'Accepted - Arrived, Awaiting SKU' }),
+        'Testing In Progress',
+        { 'Arrival Date': '2026-05-07', SKU: 'LOT2-1' },
+      );
     });
 
-    expect(completeProcessingStageMock).not.toHaveBeenCalledWith('rec-lot-two-2', 'Taylor Reviewer');
+    expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledTimes(1);
+    expect(saveParkingLotArrivalReviewRecordMock).not.toHaveBeenCalledWith('rec-lot-two-1', expect.anything());
   });
 
   it('routes the full Parking Lot batch into trash review', async () => {
@@ -185,7 +185,6 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
 
     render(
       <UsedGearParkingLotArrivalGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="pickup-100"
         onBackToParkingLot={vi.fn()}
         onOpenTrashReview={onOpenTrashReview}
