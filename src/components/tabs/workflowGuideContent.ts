@@ -192,7 +192,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       },
       {
         title: 'Sign off or flag a blocker',
-        detail: 'Complete the stage when testing is done, or leave a note that makes the next decision obvious.',
+        detail: 'When testing is done, pick the next stage in Workflow Status, or leave a note that makes the next decision obvious.',
       },
       {
         title: 'Return the item to the workflow path',
@@ -491,7 +491,7 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     ],
     workflows: [
       'Use it when you are doing the actual testing work on one row.',
-      'Finish the testing signoff here so workflow can route the row onward with clean notes.',
+      'Finish the testing notes here, then pick the next stage in Workflow Status to save and move the row onward.',
     ],
   },
   {
@@ -517,7 +517,7 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     ],
     workflows: [
       'Use it when you are doing the actual image work on one row.',
-      'Finish the photography signoff here so the item can move cleanly into Listings review.',
+      'Finish the photography work here, then pick the next stage in Workflow Status to save and move the item into Listings review.',
     ],
   },
   {

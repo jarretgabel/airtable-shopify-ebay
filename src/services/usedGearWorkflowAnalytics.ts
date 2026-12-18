@@ -14,6 +14,7 @@ import type { AirtableRecord } from '@/types/airtable';
 
 const USED_GEAR_WORKFLOW_ANALYTICS_FIELDS = [
   'Workflow Status',
+  'Workflow Status Changed At',
   'Workflow Owner',
   'Trash Status',
   'Accepted At',

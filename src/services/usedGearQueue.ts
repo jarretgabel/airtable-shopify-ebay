@@ -68,6 +68,9 @@ const USED_GEAR_WORKFLOW_RECORD_FIELDS = [
   'Pre-Listing Reviewed At',
   'Workflow Owner',
   'Workflow Owner Assigned At',
+  // Read-only, from the Postgres status history
+  'Workflow Status Changed At',
+  'Workflow Status Changed By',
   // Intake
   'Acquired From',
   'Cost',
