@@ -64,6 +64,11 @@ describe('buildWorkflowStatusMoveConfirmation', () => {
     expect(request.tone).toBe('default');
   });
 
+  it('says only the status changes when the page edits are not part of the move', () => {
+    const request = buildWorkflowStatusMoveConfirmation('Awaiting Pre-Listing Review', 'Photography In Progress', [], false);
+    expect(request.message).toBe('This moves the item from Awaiting Pre-Listing Review to Photography In Progress.');
+  });
+
   it('notes when a status is normally set by marketplaces or sale steps', () => {
     const request = buildWorkflowStatusMoveConfirmation('Approved for Publish', 'Listed, Shopify', []);
     expect(request.bullets).toEqual(['This status is normally set by Shopify, eBay or the sale and shipping steps.']);

@@ -22,18 +22,21 @@ import {
   warningInlineBannerClass,
 } from '@/components/tabs/uiClasses';
 import {
-  completeProcessingStage,
+  buildParkingLotArrivalReviewFields,
   loadUsedGearOperationalRecordContext,
   markPendingReviewUnqualified,
+  moveUsedGearWorkflowRecord,
   saveParkingLotArrivalReviewRecord,
   type UsedGearOperationalRecordContext,
 } from '@/services/usedGearQueue';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
-import { resolveUsedGearOperationalPath } from '@/services/usedGearOperationalRouting';
+import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
+import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
+import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
 import { applyUsedGearWorkflowNoteTemplate } from '@/services/usedGearWorkflowNoteTemplates';
 
 interface UsedGearParkingLotArrivalRecordPageProps {
-  currentUserName: string;
   recordId: string;
   onOpenManualIntake: (recordId: string) => void;
 }
@@ -51,7 +54,6 @@ function dateFieldValue(fields: Record<string, unknown>, fieldName: string): str
 }
 
 export function UsedGearParkingLotArrivalRecordPage({
-  currentUserName,
   recordId,
   onOpenManualIntake,
 }: UsedGearParkingLotArrivalRecordPageProps) {
@@ -59,7 +61,8 @@ export function UsedGearParkingLotArrivalRecordPage({
   const location = useLocation();
   const [context, setContext] = useState<UsedGearOperationalRecordContext | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState<'save' | 'complete' | null>(null);
+  const [saving, setSaving] = useState<'save' | 'move' | null>(null);
+  const { requestConfirmation, confirmationModal } = useConfirmationDialog();
   const [error, setError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [arrivalDate, setArrivalDate] = useState('');
@@ -101,7 +104,10 @@ export function UsedGearParkingLotArrivalRecordPage({
 
   const record = context?.record ?? null;
   const group = context?.group ?? null;
-  const processingBlocked = arrivalDate.trim().length === 0 || sku.trim().length === 0;
+  const processingWarnings = [
+    ...(arrivalDate.trim() ? [] : ['Arrival Date is empty.']),
+    ...(sku.trim() ? [] : ['SKU is empty.']),
+  ];
   const inputClassName = tabFormControlBaseClass;
   const dateButtonClassName = tabFormDateButtonClass;
   const intakeSnapshot = useMemo(() => (record ? buildUsedGearIntakeSnapshot(record) : null), [record]);
@@ -153,24 +159,30 @@ export function UsedGearParkingLotArrivalRecordPage({
     }
   };
 
-  const handleCompleteProcessing = async () => {
-    if (!record || processingBlocked) {
-      return;
-    }
-
-    setSaving('complete');
+  const saveWithStatus = async (status: UsedGearWorkflowStatus): Promise<boolean> => {
+    if (!record) return false;
+    setSaving('move');
     setError(null);
     setSaveMessage(null);
-
     try {
-      await saveParkingLotArrivalReviewRecord(record.id, { arrivalDate, sku });
-      const updatedRecord = await completeProcessingStage(record.id, currentUserName);
-      navigate(resolveUsedGearOperationalPath(updatedRecord.id, updatedRecord.fields));
+      const updatedRecord = await moveUsedGearWorkflowRecord(record.id, record.fields, status, buildParkingLotArrivalReviewFields({ arrivalDate, sku }));
+      setContext((current) => current ? { ...current, record: updatedRecord } : current);
+      return true;
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Unable to move this Parking Lot row into processing.');
+      setError(actionError instanceof Error ? actionError.message : 'Unable to move this Parking Lot row.');
+      return false;
+    } finally {
       setSaving(null);
     }
   };
+
+  const statusMove = useWorkflowStatusMove({
+    recordId: record?.id,
+    currentStatus: record ? getUsedGearWorkflowStatus(record.fields) : null,
+    requestConfirmation,
+    getForwardWarnings: () => processingWarnings,
+    saveWithStatus,
+  });
 
   const handleSendToTrash = async () => {
     if (!record || unqualifiedReason.trim().length === 0) {
@@ -277,7 +289,7 @@ export function UsedGearParkingLotArrivalRecordPage({
                   className={inputClassName}
                   value={sku}
                   onChange={(event) => setSku(event.currentTarget.value)}
-                  placeholder="Required before processing is complete"
+                  placeholder="Needed before Testing"
                 />
               </label>
 
@@ -292,23 +304,14 @@ export function UsedGearParkingLotArrivalRecordPage({
                 >
                   {saving === 'save' ? 'Saving...' : 'Save Review'}
                 </button>
-                <button
-                  type="button"
-                  className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-[var(--panel-soft)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--panel-soft)]"
-                  onClick={() => {
-                    void handleCompleteProcessing();
-                  }}
-                  disabled={saving !== null || processingBlocked}
-                >
-                  {saving === 'complete' ? 'Moving...' : 'Move to Testing'}
-                </button>
               </div>
 
-              {processingBlocked ? (
-                <p className="m-0 text-sm text-[var(--chip-warning-ink)]">
-                  Arrival Date and SKU are required before this row can leave Parking Lot.
-                </p>
-              ) : null}
+              <WorkflowStatusSelect
+                value={getUsedGearWorkflowStatus(record.fields)}
+                options={statusMove.options}
+                disabled={saving !== null}
+                onChange={(status) => void statusMove.move(status)}
+              />
             </div>
           </section>
         </div>
@@ -329,6 +332,7 @@ export function UsedGearParkingLotArrivalRecordPage({
           isSaving={saving === 'save'}
         />
       </div>
+      {confirmationModal}
     </WorkflowRecordPageLayout>
   );
 }

@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render as baseRender, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ListingApprovalSelectedRecordPanel } from '@/components/approval/ListingApprovalSelectedRecordPanel';
@@ -48,6 +50,9 @@ function buildWorkflowSummary(workflowStatus: string): ListingApprovalWorkflowSu
     timeline: [],
   };
 }
+
+// The listing page's Workflow Status control navigates, so it needs a router.
+const render = (ui: ReactElement) => baseRender(ui, { wrapper: MemoryRouter });
 
 describe('ListingApprovalSelectedRecordPanel', () => {
   it('renders the listing view for listing-phase workflow records and suppresses alerts while loading', async () => {
