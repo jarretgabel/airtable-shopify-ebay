@@ -181,6 +181,14 @@ export function AppSidebar({
           >
             <NavIcon page={collapsed ? 'expand' : 'collapse'} className="h-[1.1rem] w-[1.1rem]" />
           </button>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--sidebar-muted)] transition-colors hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-active-ink)] focus-visible:outline-2 focus-visible:outline-[var(--sidebar-icon)] md:hidden"
+          >
+            <NavIcon page="close" className="h-5 w-5" />
+          </button>
         </div>
 
         {onOpenSearch ? (

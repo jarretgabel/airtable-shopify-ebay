@@ -38,6 +38,13 @@ function renderSidebar(props: Partial<Parameters<typeof AppSidebar>[0]> = {}) {
 }
 
 describe('AppSidebar', () => {
+  it('closes the mobile menu from its close button', () => {
+    const onCloseMobile = vi.fn();
+    renderSidebar({ mobileOpen: true, onCloseMobile });
+    fireEvent.click(screen.getByRole('button', { name: 'Close navigation menu' }));
+    expect(onCloseMobile).toHaveBeenCalledTimes(1);
+  });
+
   it('shows main tabs, collapses other groups until opened, and navigates', () => {
     const { jotform } = renderSidebar();
     expect(screen.getByRole('button', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
