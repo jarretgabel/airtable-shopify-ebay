@@ -413,7 +413,7 @@ export function UsedGearPendingReviewRecordPage({
               {!canMoveToTesting ? (
                 <div className="flex flex-col gap-2">
                   {!hasPricingPath ? (
-                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Offer amount, paid amount, or confirmed grand total is required before this row can move to testing.</p>
+                    <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Cost, offer amount, paid amount, or confirmed grand total is required before this row can move to testing.</p>
                   ) : null}
                   {groupNeedsPickupId ? (
                     <p className="m-0 text-sm text-[var(--chip-warning-ink)]">This grouped intake still needs a Pick Up ID before it can move to testing.</p>
