@@ -221,7 +221,8 @@ describe('DashboardTab', () => {
   it('exposes expanded sections for full-access roles', () => {
     render(<DashboardTab viewModel={buildViewModel()} />);
 
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    // Signal Path: the home page header is a time-of-day greeting.
+    expect(screen.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeInTheDocument();
     expect(screen.queryByText('Partial dashboard data')).not.toBeInTheDocument();
     expect(screen.getByText('Section nav')).toBeInTheDocument();
     expect(screen.getByText('Overview section')).toBeInTheDocument();

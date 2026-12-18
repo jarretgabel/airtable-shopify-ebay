@@ -36,7 +36,7 @@ export function SalesTab({ currentUserRole }: { currentUserRole: UserRole }) {
 
   return (
     <AppPageLayout className="[overflow-anchor:none]">
-      <WorkflowPageHeader eyebrow="Business" title="Sales" />
+      <WorkflowPageHeader eyebrow="CRM" title="Revenue" />
       {expectedSections.length > 0 && !allLoaded ? <LoadingSurface message="Loading sales..." /> : (
         <DashboardSectionNav sections={sections} activeSectionId={activeSectionId} onSelectSection={scrollToSection} />
       )}

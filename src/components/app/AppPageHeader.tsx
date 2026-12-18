@@ -23,7 +23,7 @@ export function AppPageHeader({
     <header className={`pb-1 ${className ?? ''}`.trim()}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-3xl">
-          <h2 className="mt-0 text-[1.65rem] font-bold leading-tight tracking-[-0.02em] text-[var(--ink)]">{title}</h2>
+          <h2 className="font-display mt-0 text-[2.35rem] leading-[1.05] text-[var(--ink)]">{title}</h2>
           {description ? <div className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{description}</div> : null}
           {detail ? <div className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{detail}</div> : null}
         </div>

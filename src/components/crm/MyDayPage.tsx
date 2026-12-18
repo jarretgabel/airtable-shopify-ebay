@@ -1,0 +1,157 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { hasFullAccessRole } from '@/auth/roleAccess';
+import { AppPageLayout } from '@/components/app/AppPageLayout';
+import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
+import { getTodayGreeting } from '@/components/dashboard/todayGreeting';
+import { crmAppApi } from '@/services/app-api';
+import type { BuyerRow, CrmDeal, CrmDueFollowUp, CrmInquiry, CrmPickup, CrmTradeIn } from '@/services/app-api/crm';
+import type { UserRole } from '@/stores/auth/authTypes';
+import { CRM_CONTACTS_PATH } from './contactProfile';
+import { bucketFollowUps, CRM_FOLLOW_UPS_PATH, dueLabel, fromDue } from './followUpList';
+import { CRM_INBOX_PATH, isLate, senderLabel, waitingLabel } from './inbox';
+import { CLOSED_STAGES, CRM_PIPELINE_PATH, daysInStage, formatCents, STAGE_LABELS } from './pipeline';
+import { CRM_PICKUPS_PATH, pickupsOn, todayIso } from './pickups';
+import { CRM_REVIEWS_PATH, REVIEW_WINDOW, reviewCandidates } from './reviewRequests';
+import { CRM_TRADE_INS_PATH, TRADE_IN_STAGE_LABELS, tradeInRows } from './tradeIns';
+
+export const CRM_MY_DAY_PATH = '/crm/today';
+
+type Load<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'off' } | { status: 'error' };
+
+const STUCK_DAYS = 7;
+
+/** Signal Path CRM: what needs doing today, in one place. Everyone's for now; "mine" needs owners on records. */
+export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
+  const fullAccess = hasFullAccessRole(currentUserRole);
+  const navigate = useNavigate();
+  const now = useMemo(() => new Date(), []);
+  const [followUps, setFollowUps] = useState<Load<CrmDueFollowUp[]>>({ status: 'loading' });
+  const [inquiries, setInquiries] = useState<Load<CrmInquiry[]>>({ status: 'loading' });
+  const [deals, setDeals] = useState<Load<CrmDeal[]>>({ status: 'loading' });
+  const [buyers, setBuyers] = useState<Load<BuyerRow[]>>({ status: 'loading' });
+  const [pickups, setPickups] = useState<Load<CrmPickup[]>>({ status: 'loading' });
+  const [tradeIns, setTradeIns] = useState<Load<CrmTradeIn[]>>({ status: 'loading' });
+
+  useEffect(() => {
+    if (!fullAccess) return;
+    let cancelled = false;
+    const guard = <T,>(set: (value: Load<T>) => void) => (value: Load<T>) => { if (!cancelled) set(value); };
+    crmAppApi.getCrmDueFollowUps().then((value) => guard(setFollowUps)({ status: 'ready', value })).catch(() => guard(setFollowUps)({ status: 'error' }));
+    crmAppApi.listCrmInquiries().then((r) => guard(setInquiries)(r.ready ? { status: 'ready', value: r.inquiries } : { status: 'off' })).catch(() => guard(setInquiries)({ status: 'error' }));
+    crmAppApi.listCrmDeals().then((r) => guard(setDeals)(r.ready ? { status: 'ready', value: r.deals } : { status: 'off' })).catch(() => guard(setDeals)({ status: 'error' }));
+    const from = new Date(now.getTime() - (REVIEW_WINDOW.maxDays + 1) * 86_400_000).toISOString().slice(0, 10);
+    crmAppApi.getBuyers({ from }).then((r) => guard(setBuyers)({ status: 'ready', value: r.buyers })).catch(() => guard(setBuyers)({ status: 'error' }));
+    crmAppApi.listCrmPickups().then((r) => guard(setPickups)(r.ready ? { status: 'ready', value: r.rows } : { status: 'off' })).catch(() => guard(setPickups)({ status: 'error' }));
+    crmAppApi.listCrmTradeIns().then((r) => guard(setTradeIns)(r.ready ? { status: 'ready', value: r.rows } : { status: 'off' })).catch(() => guard(setTradeIns)({ status: 'error' }));
+    return () => { cancelled = true; };
+  }, [fullAccess, now]);
+
+  const due = useMemo(() => (followUps.status === 'ready' ? bucketFollowUps(fromDue(followUps.value), now) : null), [followUps, now]);
+  const dueRows = due ? [...due.overdue, ...due.today] : [];
+  const openQuestions = useMemo(() => (inquiries.status === 'ready' ? inquiries.value.filter((q) => q.status === 'open').sort((a, b) => a.receivedAt.localeCompare(b.receivedAt)) : []), [inquiries]);
+  const stuck = useMemo(() => (deals.status === 'ready' ? deals.value.filter((d) => !CLOSED_STAGES.has(d.stage) && daysInStage(d, now) >= STUCK_DAYS).sort((a, b) => daysInStage(b, now) - daysInStage(a, now)) : []), [deals, now]);
+  const reviews = useMemo(() => (buyers.status === 'ready' ? reviewCandidates(buyers.value, now) : []), [buyers, now]);
+  const pickupsToday = useMemo(() => (pickups.status === 'ready' ? pickupsOn(pickups.value, todayIso(now)).sort((a, b) => (a.window ?? '\uffff').localeCompare(b.window ?? '\uffff')) : []), [pickups, now]);
+  const lateTradeIns = useMemo(() => (tradeIns.status === 'ready' ? tradeInRows(tradeIns.value, now).filter((row) => row.late).sort((a, b) => b.days - a.days) : []), [tradeIns, now]);
+
+  if (!fullAccess) {
+    return (
+      <AppPageLayout>
+        <WorkflowPageHeader eyebrow="CRM" title="My day" />
+        <p className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-10 text-center text-sm text-[var(--muted)]">My day is limited to admin, owner and developer accounts.</p>
+      </AppPageLayout>
+    );
+  }
+
+  const total = dueRows.length + openQuestions.length + stuck.length + reviews.length + pickupsToday.length + lateTradeIns.length;
+  const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const allLoaded = [followUps, inquiries, deals, buyers, pickups, tradeIns].every((load) => load.status !== 'loading');
+
+  return (
+    <AppPageLayout>
+      <WorkflowPageHeader eyebrow="My day" title={getTodayGreeting(currentUserName, now)} detail={`${dateLine}${allLoaded ? ` · ${total === 0 ? 'nothing waiting' : `${total} thing${total === 1 ? '' : 's'} to do`}` : ''}`} />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Follow-ups due" count={dueRows.length} load={followUps.status} action={{ label: 'All follow-ups', onClick: () => navigate(CRM_FOLLOW_UPS_PATH) }} empty="Nothing due today.">
+          {dueRows.slice(0, 6).map((row) => (
+            <Row key={row.id} onClick={() => navigate(`${CRM_CONTACTS_PATH}/${encodeURIComponent(row.contactId)}`)} title={row.email} sub={row.note ?? 'No note'} right={dueLabel(row.dueAt, now)} warn={due?.overdue.includes(row)} />
+          ))}
+        </Card>
+
+        <Card title="Questions waiting" count={openQuestions.length} load={inquiries.status} action={{ label: 'Inbox', onClick: () => navigate(CRM_INBOX_PATH) }} empty="No open questions." off="Not connected yet: questions show up once eBay, Shopify and email feed the Inbox.">
+          {openQuestions.slice(0, 6).map((q) => (
+            <Row key={q.id} onClick={() => navigate(CRM_INBOX_PATH)} title={senderLabel(q)} sub={q.subject ?? q.message ?? 'No subject'} right={waitingLabel(q.receivedAt, now)} warn={isLate(q, now)} />
+          ))}
+        </Card>
+
+        <Card title={`Deals stuck ${STUCK_DAYS}+ days`} count={stuck.length} load={deals.status} action={{ label: 'Pipeline', onClick: () => navigate(CRM_PIPELINE_PATH) }} empty="No deals stuck." off="Not set up yet: the pipeline needs a deals table.">
+          {stuck.slice(0, 6).map((d) => (
+            <Row key={d.id} onClick={() => navigate(CRM_PIPELINE_PATH)} title={d.title} sub={`${STAGE_LABELS[d.stage]}${d.nextStep ? ` · Next: ${d.nextStep}` : ''}`} right={`${daysInStage(d, now)} days${d.valueCents ? ` · ${formatCents(d.valueCents)}` : ''}`} warn />
+          ))}
+        </Card>
+
+        <Card title="Pickups today" count={pickupsToday.length} load={pickups.status} action={{ label: 'Pickups', onClick: () => navigate(CRM_PICKUPS_PATH) }} empty="No pickups today." off="Not set up yet: pickups need a table.">
+          {pickupsToday.slice(0, 6).map((p) => (
+            <Row key={p.id} onClick={() => navigate(CRM_PICKUPS_PATH)} title={p.contactName ?? 'Unknown seller'} sub={`${p.items} · ${p.address}`} right={p.window ?? 'Any time'} />
+          ))}
+        </Card>
+
+        <Card title="Trade-ins waiting too long" count={lateTradeIns.length} load={tradeIns.status} action={{ label: 'Trade-ins', onClick: () => navigate(CRM_TRADE_INS_PATH) }} empty="No trade-ins waiting." off="Not set up yet: trade-ins need a table.">
+          {lateTradeIns.slice(0, 6).map((t) => (
+            <Row key={t.id} onClick={() => navigate(CRM_TRADE_INS_PATH)} title={t.tradingIn} sub={`${TRADE_IN_STAGE_LABELS[t.stage]}${t.contactName ? ` · ${t.contactName}` : ''}`} right={`${t.days} days`} warn />
+          ))}
+        </Card>
+
+        <Card title="Ask for a review" count={reviews.length} load={buyers.status} action={{ label: 'Review requests', onClick: () => navigate(CRM_REVIEWS_PATH) }} empty="No recent buyers to ask.">
+          {reviews.slice(0, 6).map((c) => (
+            <Row key={c.key} onClick={() => navigate(CRM_REVIEWS_PATH)} title={c.name ?? c.email} sub={c.item ?? 'Item not named'} right={`${c.daysAgo} days ago`} />
+          ))}
+        </Card>
+      </div>
+
+      <p className="m-0 text-xs text-[var(--muted)]">Shows everyone's work for now. Once deals, follow-ups and questions have an owner (Jarret), this shows only yours.</p>
+    </AppPageLayout>
+  );
+}
+
+function Card({ title, count, load, action, empty, off, children }: {
+  title: string;
+  count: number;
+  load: Load<unknown>['status'];
+  action: { label: string; onClick: () => void };
+  empty: string;
+  off?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex min-w-0 flex-col rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
+        <h3 data-own-color className="m-0 flex items-center gap-2 text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[var(--heading-ink)]">
+          {title}
+          {load === 'ready' ? <span className={`rounded-full px-1.5 text-[0.7rem] tracking-normal ${count ? 'bg-[var(--accent-soft-bg)] text-[var(--accent)]' : 'text-[var(--muted)]'}`}>{count}</span> : null}
+        </h3>
+        <button type="button" onClick={action.onClick} className="text-xs font-semibold text-[var(--accent)] hover:underline">{action.label} →</button>
+      </div>
+      {load === 'loading' ? <p className="m-0 px-4 py-6 text-center text-sm text-[var(--muted)]">Loading…</p>
+        : load === 'error' ? <p className="m-0 px-4 py-6 text-center text-sm text-[var(--muted)]">Couldn't load. Try again in a moment.</p>
+          : load === 'off' ? <p className="m-0 px-4 py-6 text-center text-sm text-[var(--muted)]">{off}</p>
+            : count === 0 ? <p className="m-0 px-4 py-6 text-center text-sm text-[var(--muted)]">{empty}</p>
+              : <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">{children}</ul>}
+    </section>
+  );
+}
+
+function Row({ title, sub, right, warn, onClick }: { title: string; sub: string; right: string; warn?: boolean; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[var(--panel-soft)]">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-[var(--ink)]">{title}</span>
+          <span className="block truncate text-xs text-[var(--muted)]">{sub}</span>
+        </span>
+        <span className={`shrink-0 text-xs ${warn ? 'font-semibold text-[var(--chip-warning-ink)]' : 'text-[var(--muted)]'}`}>{right}</span>
+      </button>
+    </li>
+  );
+}

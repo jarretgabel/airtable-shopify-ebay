@@ -12,6 +12,9 @@ import {
 } from '@/components/dashboard/dashboardTabHelpers';
 import type { DashboardTabViewModel } from '@/app/appTabViewModels';
 import { useDashboardSectionTracking } from '@/components/dashboard/useDashboardSectionTracking';
+import { TodayFlowStrip } from '@/components/dashboard/TodayFlowStrip';
+import { getTodayGreeting } from '@/components/dashboard/todayGreeting';
+import { TodayFollowUpsCard } from '@/components/dashboard/TodayFollowUpsCard';
 
 interface DashboardTabProps {
   viewModel: DashboardTabViewModel;
@@ -56,10 +59,22 @@ export function DashboardTab({ viewModel }: DashboardTabProps) {
     [showActionsSection, showInsightsSection],
   );
   const { activeSectionId, scrollToSection } = useDashboardSectionTracking(sections);
+  // Signal Path "Today" header: the pipeline at a glance for operations roles (same rule as the stage breakdown).
+  const analytics = workflow.workflowAnalytics;
+  const canSeePipeline = ['admin', 'owner', 'developer'].includes(workflow.currentUserRole);
+  const showTodayStrip = canSeePipeline && !analytics.error && !analytics.loading
+    && Object.values(analytics.statusCounts).some((count) => count > 0);
+  const todayDetail = showTodayStrip
+    ? `${analytics.pendingReviewCount.toLocaleString()} waiting for review${analytics.age.progressAlertCount > 0 ? ` · ${analytics.age.progressAlertCount.toLocaleString()} aging` : ''}`
+    : undefined;
 
   return (
     <AppPageLayout className="[overflow-anchor:none]">
-      <WorkflowPageHeader eyebrow="Overview" title="Dashboard" />
+      <WorkflowPageHeader eyebrow="Today" title={getTodayGreeting(workflow.currentUserName)} detail={todayDetail} />
+      {showTodayStrip ? (
+        <TodayFlowStrip counts={workflow.workflowAnalytics.statusCounts} accessiblePages={workflow.accessiblePages} onSelectTab={actions.onSelectTab} />
+      ) : null}
+      {workflow.accessiblePages.includes('people') ? <TodayFollowUpsCard currentUserRole={workflow.currentUserRole} /> : null}
       <DashboardSectionNav sections={sections} activeSectionId={activeSectionId} onSelectSection={scrollToSection} />
       {showPartialDataNotice && <DashboardPartialDataNotice degradedSources={degradedSources} />}
       {showOverviewSection ? (

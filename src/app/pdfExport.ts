@@ -69,7 +69,7 @@ export async function exportPdf(
 
       await appendElementToPdf(pdf, shellElement, firstScreen, {
         title: exportLabel,
-        subtitle: 'Listing Control Center export',
+        subtitle: 'Signal Path export',
         exportedAt,
       });
       firstScreen = false;

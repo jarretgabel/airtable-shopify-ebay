@@ -16,7 +16,7 @@ export const USER_PAGE_ACCESS_GROUPS: UserPageAccessGroup[] = [
   },
   {
     key: 'business',
-    title: 'Sales, SEO and People',
+    title: 'Revenue, SEO and People',
     description: 'Cost and earnings, buyers, sellers and customers (admin, owner and developer), the SEO & AI dashboards and assistant usage (owner and developer only).',
     pages: ['sales', 'seo', 'seo-stereobuyers', 'assistant-insights', 'people'],
   },
