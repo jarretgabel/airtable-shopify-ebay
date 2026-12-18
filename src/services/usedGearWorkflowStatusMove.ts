@@ -6,7 +6,7 @@ import {
   type UsedGearWorkflowStatus,
 } from '@/services/usedGearWorkflow';
 
-/** Normally set by marketplace webhooks and sale/shipping actions; only admin/owner may pick them by hand. */
+/** Normally set by marketplace webhooks and sale/shipping actions; only full-access roles (admin, owner, developer) may pick them by hand. */
 const RESTRICTED_STATUSES: ReadonlySet<string> = new Set<UsedGearWorkflowStatus>([
   'Listed, Shopify',
   'Listed, eBay',
