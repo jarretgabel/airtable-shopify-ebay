@@ -202,7 +202,10 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
       return false;
     }
 
-    const validationError = validatePhotosForm(formValues, stageContext, inclusionConfirmations, 'save', imagesProcessing);
+    // A status move only warns about unfinished Photos work (see getForwardWarnings); it never blocks, as on Testing.
+    const validationError = nextStatus
+      ? (imagesProcessing ? 'Wait for image processing to finish before saving Photos.' : null)
+      : validatePhotosForm(formValues, stageContext, inclusionConfirmations, 'save', imagesProcessing);
     if (validationError) {
       setSubmitError(validationError);
       return false;

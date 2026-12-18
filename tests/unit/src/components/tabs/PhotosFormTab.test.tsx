@@ -82,6 +82,43 @@ function renderTab(ui: ReactElement) {
   return render(<MemoryRouter initialEntries={['/photography/rec-photo']}>{ui}</MemoryRouter>);
 }
 
+function buildNoImageLoad() {
+  return {
+    source: 'used-gear-workflow',
+    customerReference: {
+      cosmeticNotes: 'Seller noted cabinet scratches.',
+      functionalNotes: '',
+      inclusionNotes: 'Manual and power cable included.',
+    },
+    stageContext: {
+      inventoryNotes: 'Capture the serial plate and top cover.',
+      testingNotes: 'Passed tuner test.',
+      testingCosmeticNotes: 'Light wear on the top cover edges.',
+      existingAttachments: [],
+      intakeReferenceAttachments: [],
+      testingReferenceAttachments: [],
+      imageMetadata: [],
+    },
+    values: {
+      cost: '1200',
+      sku: 'SKU-400',
+      make: 'Sansui',
+      model: '9090DB',
+      componentType: 'Receiver',
+      originalBox: 'No',
+      manual: 'Included',
+      remote: 'No',
+      powerCable: 'Included',
+      additionalItems: 'Rack handles',
+      audiogonRating: '7/10',
+      cosmeticConditionNotes: 'Front panel is strong.',
+      imageFiles: [],
+      photoDate: '2026-05-07',
+      status: "Photo'd",
+    },
+  };
+}
+
 describe('PhotosFormTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -302,40 +339,7 @@ describe('PhotosFormTab', () => {
   });
 
   it('blocks save when no images exist on the record or in the upload editor', async () => {
-    loadPhotosFormValuesMock.mockResolvedValueOnce({
-      source: 'used-gear-workflow',
-      customerReference: {
-        cosmeticNotes: 'Seller noted cabinet scratches.',
-        functionalNotes: '',
-        inclusionNotes: 'Manual and power cable included.',
-      },
-      stageContext: {
-        inventoryNotes: 'Capture the serial plate and top cover.',
-        testingNotes: 'Passed tuner test.',
-        testingCosmeticNotes: 'Light wear on the top cover edges.',
-        existingAttachments: [],
-        intakeReferenceAttachments: [],
-        testingReferenceAttachments: [],
-        imageMetadata: [],
-      },
-      values: {
-        cost: '1200',
-        sku: 'SKU-400',
-        make: 'Sansui',
-        model: '9090DB',
-        componentType: 'Receiver',
-        originalBox: 'No',
-        manual: 'Included',
-        remote: 'No',
-        powerCable: 'Included',
-        additionalItems: 'Rack handles',
-        audiogonRating: '7/10',
-        cosmeticConditionNotes: 'Front panel is strong.',
-        imageFiles: [],
-        photoDate: '2026-05-07',
-        status: "Photo'd",
-      },
-    });
+    loadPhotosFormValuesMock.mockResolvedValueOnce(buildNoImageLoad());
 
     renderTab(<PhotosFormTab recordId="rec-photo" />);
 
@@ -345,6 +349,24 @@ describe('PhotosFormTab', () => {
 
     expect(await screen.findByText('Upload at least one image before submitting the Photos form.')).toBeInTheDocument();
     expect(submitPhotosFormMock).not.toHaveBeenCalled();
+  });
+
+  it('moves an item without photos back to Testing instead of blocking on the image rule', async () => {
+    loadPhotosFormValuesMock.mockResolvedValueOnce({ ...buildNoImageLoad(), workflowStatus: 'Photography In Progress' });
+
+    renderTab(<PhotosFormTab recordId="rec-photo" />);
+
+    await screen.findByRole('heading', { name: 'SKU-400' });
+
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
+
+    await waitFor(() => expect(submitPhotosFormMock).toHaveBeenCalledWith(
+      expect.anything(),
+      'rec-photo',
+      expect.objectContaining({ workflowStatus: 'Testing In Progress' }),
+    ));
+    expect(screen.queryByText('Upload at least one image before submitting the Photos form.')).not.toBeInTheDocument();
   });
 
   it('shows processing progress and disables submission while photo images are still being prepared', async () => {
