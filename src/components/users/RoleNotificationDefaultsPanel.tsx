@@ -20,7 +20,7 @@ interface RoleNotificationDefaultsPanelProps {
 const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   admin: 'Default workflow alert subscriptions for admin users.',
   owner: 'Default workflow alerts for owners with full application and business-metrics access.',
-  developer: 'Developer accounts can access dashboard and JotForm source-feed surfaces, but workflow alert defaults still do not apply.',
+  developer: 'Developer accounts can access dashboard and Raw Form Feed surfaces, but workflow alert defaults still do not apply.',
   tester: 'Default workflow alerts for testing-focused users.',
   photographer: 'Default workflow alerts for photography-focused users.',
 };
