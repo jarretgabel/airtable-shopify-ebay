@@ -3,11 +3,13 @@ import type { Queryable } from './sellersSummary.js';
 export const ISSUE_KINDS = ['bug', 'feature', 'question'] as const;
 export const ISSUE_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export const ISSUE_STATUSES = ['open', 'in_progress', 'blocked', 'resolved', 'closed', 'wont_fix'] as const;
+export const ISSUE_SITES = ['rav', 'stereo_buyers', 'signal_path'] as const;
 export const OPEN_STATUSES: readonly IssueStatus[] = ['open', 'in_progress', 'blocked'];
 
 export type IssueKind = (typeof ISSUE_KINDS)[number];
 export type IssuePriority = (typeof ISSUE_PRIORITIES)[number];
 export type IssueStatus = (typeof ISSUE_STATUSES)[number];
+export type IssueSite = (typeof ISSUE_SITES)[number];
 
 export interface IssueActor {
   name: string;
@@ -21,6 +23,7 @@ export interface Issue {
   description: string;
   priority: IssuePriority;
   status: IssueStatus;
+  site: IssueSite;
   area: string | null;
   pageUrl: string | null;
   source: 'app' | 'assistant';
@@ -42,6 +45,7 @@ export interface IssueDetail extends Issue { comments: IssueComment[]; events: I
 export interface IssueFilters {
   status?: IssueStatus | 'open_all' | null;
   kind?: IssueKind | null;
+  site?: IssueSite | null;
   assignedTo?: string | null;
   submittedBy?: string | null;
   search?: string | null;
@@ -69,6 +73,7 @@ export function mapIssue(row: Record<string, unknown>): Issue {
     description: String(row.description ?? ''),
     priority: row.priority as IssuePriority,
     status: row.status as IssueStatus,
+    site: row.site as IssueSite,
     area: (row.area as string | null) ?? null,
     pageUrl: (row.page_url as string | null) ?? null,
     source: row.source === 'assistant' ? 'assistant' : 'app',
@@ -85,13 +90,13 @@ export function mapIssue(row: Record<string, unknown>): Issue {
 
 export async function createIssue(
   db: Queryable,
-  input: { kind: IssueKind; title: string; description: string; priority: IssuePriority; area?: string | null; pageUrl?: string | null; source?: 'app' | 'assistant' },
+  input: { kind: IssueKind; title: string; description: string; priority: IssuePriority; site: IssueSite; area?: string | null; pageUrl?: string | null; source?: 'app' | 'assistant' },
   by: IssueActor,
 ): Promise<Issue> {
   const result = await db.query(
-    `INSERT INTO issues (kind, title, description, priority, area, page_url, source, submitted_by_name, submitted_by_email)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-    [input.kind, input.title, input.description, input.priority, input.area || null, input.pageUrl || null, input.source ?? 'app', by.name, by.email],
+    `INSERT INTO issues (kind, title, description, priority, site, area, page_url, source, submitted_by_name, submitted_by_email)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+    [input.kind, input.title, input.description, input.priority, input.site, input.area || null, input.pageUrl || null, input.source ?? 'app', by.name, by.email],
   );
   const issue = mapIssue(result.rows[0]);
   await addEvent(db, issue.id, by, 'created', null, issue.status);
@@ -109,6 +114,7 @@ export async function listIssues(db: Queryable, filters: IssueFilters = {}): Pro
   if (filters.status === 'open_all') add('status = ANY(?)', [...OPEN_STATUSES]);
   else if (filters.status) add('status = ?', filters.status);
   if (filters.kind) add('kind = ?', filters.kind);
+  if (filters.site) add('site = ?', filters.site);
   if (filters.assignedTo) add('lower(assigned_to_email) = lower(?)', filters.assignedTo);
   if (filters.submittedBy) add('lower(submitted_by_email) = lower(?)', filters.submittedBy);
   const search = filters.search?.trim().replace(/^#/, '');
@@ -144,6 +150,7 @@ export async function getIssue(db: Queryable, id: number): Promise<IssueDetail |
 export interface IssueUpdate {
   status?: IssueStatus;
   priority?: IssuePriority;
+  site?: IssueSite;
   /** null unassigns; undefined leaves the assignee alone. */
   assignedTo?: IssueActor | null;
   resolutionNote?: string | null;
@@ -172,6 +179,10 @@ export async function updateIssue(db: Queryable, id: number, update: IssueUpdate
   if (update.priority && update.priority !== before.priority) {
     set('priority', update.priority);
     events.push(['priority', before.priority, update.priority]);
+  }
+  if (update.site && update.site !== before.site) {
+    set('site', update.site);
+    events.push(['site', before.site, update.site]);
   }
   if (update.assignedTo !== undefined && update.assignedTo?.email.toLowerCase() !== before.assignedTo?.email.toLowerCase()) {
     set('assigned_to_name', update.assignedTo?.name ?? null);

@@ -1,0 +1,59 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Issue, IssueListResponse } from '@/services/app-api/issues';
+
+const api = vi.hoisted(() => ({
+  listIssues: vi.fn(),
+  createIssue: vi.fn(),
+  getIssue: vi.fn(),
+  updateIssue: vi.fn(),
+  addIssueComment: vi.fn(),
+  addIssueImage: vi.fn(),
+}));
+vi.mock('@/services/app-api', () => ({ issuesAppApi: api }));
+
+import { IssuesTab } from '@/components/IssuesTab';
+
+const me = { name: 'Dev', email: 'dev@x.com' };
+const issue: Issue = {
+  id: 5, kind: 'bug', title: 'Grid breaks', description: '', priority: 'normal', status: 'open', site: 'stereo_buyers', area: null, pageUrl: null,
+  source: 'app', submittedBy: me, assignedTo: null, resolvedBy: null, resolvedAt: null, resolutionNote: null,
+  createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', imageCount: 0,
+};
+const listResponse: IssueListResponse = {
+  issues: [issue], people: [], me,
+  summary: { open: 1, inProgress: 0, blocked: 0, resolvedLast7Days: 0, total: 1, openByAssignee: [] },
+};
+
+describe('IssuesTab site field', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.listIssues.mockResolvedValue(listResponse);
+    api.createIssue.mockResolvedValue({ issue: { ...issue, id: 6 } });
+  });
+
+  it('shows the site in the list and filters by it', async () => {
+    render(<IssuesTab />);
+    const row = (await screen.findByRole('button', { name: 'Grid breaks' })).closest('tr') as HTMLElement;
+    expect(within(row).getByText('Stereo Buyers')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Site' }), { target: { value: 'rav' } });
+    await waitFor(() => expect(api.listIssues).toHaveBeenLastCalledWith(expect.objectContaining({ site: 'rav' })));
+  });
+
+  it('requires a site before a new issue can be submitted, then sends it', async () => {
+    render(<IssuesTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New issue' }));
+    const form = screen.getByRole('button', { name: 'Submit' }).closest('form') as HTMLElement;
+    const siteSelect = within(form).getByRole('combobox', { name: 'Site' }) as HTMLSelectElement;
+
+    fireEvent.change(within(form).getByRole('textbox', { name: 'Title' }), { target: { value: 'Add sameAs links' } });
+    expect(siteSelect.value).toBe('');
+    expect(siteSelect).toBeRequired();
+    expect(within(form).getByRole('button', { name: 'Submit' })).toBeDisabled();
+
+    fireEvent.change(siteSelect, { target: { value: 'stereo_buyers' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Submit' }));
+    await waitFor(() => expect(api.createIssue).toHaveBeenCalledWith(expect.objectContaining({ title: 'Add sameAs links', site: 'stereo_buyers' })));
+  });
+});
