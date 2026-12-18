@@ -25,6 +25,7 @@ const PATHS = {
   collapse: 'M15 6l-6 6 6 6M20 4v16',
   expand: 'M9 6l6 6-6 6M4 4v16',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  megaphone: 'M3 10v4h3l8 5V5l-8 5zM17.5 9a4 4 0 0 1 0 6M20 6.5a7.5 7.5 0 0 1 0 11',
   dot: 'M12 12h.01',
 } as const;
 
@@ -63,14 +64,17 @@ const PAGE_ICONS: Record<string, IconName> = {
   settings: 'gear',
   users: 'people',
   'group-business': 'chart',
+  'group-crm': 'people',
   'group-intake': 'form',
   'group-processing': 'flask',
   'group-selling': 'tag',
   'group-utilities': 'gear',
+  'group-marketing': 'megaphone',
   export: 'download',
   collapse: 'collapse',
   expand: 'expand',
   menu: 'menu',
+  search: 'search',
 };
 
 export function NavIcon({ page, className }: { page: string; className?: string }): ReactNode {

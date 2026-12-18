@@ -51,6 +51,11 @@ describe('app-api http csrf handling', () => {
     }));
   });
 
+  it('treats the CDN index.html fallback as a missing API route (404)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
+    await expect(getJson('/api/dashboard/crm/vendors')).rejects.toMatchObject({ name: 'AppApiHttpError', statusCode: 404, code: 'APP_API_ROUTE_NOT_FOUND' });
+  });
+
   it('clears the cached csrf token when requested', async () => {
     fetchMock
       .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'u-1', mustChangePassword: false, csrfToken: 'csrf-123' }), {

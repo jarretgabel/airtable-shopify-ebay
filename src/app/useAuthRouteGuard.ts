@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isCrmPath, isMarketingPath } from './sectionPaths';
 import { Tab, TAB_PATHS, isTab } from './appNavigation';
 
 interface UseAuthRouteGuardInput {
@@ -104,6 +105,8 @@ export function useAuthRouteGuard({
       normalizedPath === '/workflow-guide/edit' ||
       normalizedPath === '/workflow-guide' ||
       normalizedPath === '/account/users' ||
+      isCrmPath(normalizedPath) ||
+      isMarketingPath(normalizedPath) ||
       isUserDetailPath;
     if (!isKnownTabPath && !isKnownSubPath) {
       navigate(TAB_PATHS[firstAccessibleTab], { replace: true });
@@ -159,6 +162,10 @@ export function useAuthRouteGuard({
                     ? 'workflow-guide'
                   : normalizedPath === '/account/users' || isUserDetailPath
                 ? 'users'
+                : isCrmPath(normalizedPath)
+                  ? 'people'
+                : isMarketingPath(normalizedPath)
+                  ? 'seo'
                 : isKnownTabPath
                   ? (normalizedPath.slice(1) as Tab)
                   : null;

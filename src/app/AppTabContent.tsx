@@ -18,8 +18,9 @@ const DashboardTab = lazy(async () => ({ default: (await import('@/components/Da
 const IssuesTab = lazy(async () => ({ default: (await import('@/components/IssuesTab')).IssuesTab }));
 const AssistantInsightsTab = lazy(async () => ({ default: (await import('@/components/AssistantInsightsTab')).AssistantInsightsTab }));
 const SeoTab = lazy(async () => ({ default: (await import('@/components/SeoTab')).SeoTab }));
+const MarketingPage = lazy(async () => ({ default: (await import('@/components/marketing/MarketingPage')).MarketingPage }));
 const SalesTab = lazy(async () => ({ default: (await import('@/components/SalesTab')).SalesTab }));
-const PeopleTab = lazy(async () => ({ default: (await import('@/components/PeopleTab')).PeopleTab }));
+const CrmPage = lazy(async () => ({ default: (await import('@/components/crm/CrmPage')).CrmPage }));
 const ImageLab = lazy(async () => ({ default: (await import('@/components/ImageLab')).ImageLab }));
 const WorkflowGuideTab = lazy(async () => ({ default: (await import('@/components/tabs/WorkflowGuideTab')).WorkflowGuideTab }));
 const WorkflowGuideEditorTab = lazy(async () => ({ default: (await import('@/components/tabs/WorkflowGuideEditorTab')).WorkflowGuideEditorTab }));
@@ -366,7 +367,7 @@ export function AppTabContent({
       case 'sales':
         return <SalesTab currentUserRole={currentUserRole} />;
       case 'seo':
-        return <SeoTab site="resolutionav" />;
+        return <MarketingPage />;
       case 'seo-stereobuyers':
         return <SeoTab site="stereobuyers" />;
       case 'assistant-insights':
@@ -374,7 +375,7 @@ export function AppTabContent({
       case 'issues':
         return <IssuesTab />;
       case 'people':
-        return <PeopleTab currentUserRole={currentUserRole} />;
+        return <CrmPage currentUserRole={currentUserRole} currentUserName={currentUserName} />;
       case 'dashboard': {
         const dashboardViewModel = buildDashboardTabViewModel({
           atLoading,

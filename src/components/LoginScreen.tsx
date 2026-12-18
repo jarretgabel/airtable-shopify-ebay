@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { SignalPathLockup } from '@/components/app/SignalPathLogo';
 
 interface LoginScreenProps {
   onLoggedIn: () => void;
@@ -50,14 +51,14 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
   }
 
   const labelClassName = 'text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]';
-  const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30';
+  const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft-bg)]';
   const revealButtonClassName = 'shrink-0 rounded-lg border border-[var(--line)] bg-white/5 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-white/10';
 
   return (
     <main className="min-h-screen px-5 py-8 text-[var(--ink)]">
-      <section className="mx-auto w-full max-w-xl rounded-[1.4rem] border border-[var(--line)] bg-[var(--panel)] p-6 shadow-[0_24px_48px_rgba(6,13,23,0.45)] backdrop-blur">
-        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--chip-info-ink)]">Listing Control Center</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[var(--ink)]">Sign in</h1>
+      <section className="mx-auto w-full max-w-xl rounded-[1.4rem] border border-[var(--line)] bg-[var(--panel)] p-6 shadow-[0_30px_60px_rgba(0,0,0,0.45)] backdrop-blur">
+        <SignalPathLockup size="lg" tone="page" />
+        <h1 className="font-display mt-7 text-[2.6rem] leading-none text-[var(--ink)]">Sign in</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">Access is permission-based per user account.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-2.5">

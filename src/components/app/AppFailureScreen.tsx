@@ -24,7 +24,7 @@ export function AppFailureScreen({
   return (
     <main className="min-h-screen px-5 py-8 text-[var(--ink)]">
       <section className="mx-auto w-full max-w-xl rounded-[1.4rem] border border-rose-400/30 bg-[var(--panel)] p-6 shadow-[0_24px_48px_rgba(6,13,23,0.45)] backdrop-blur">
-        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--chip-danger-ink)]">Listing Control Center</p>
+        <p className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--chip-danger-ink)]">Signal Path</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)]">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{message}</p>
 

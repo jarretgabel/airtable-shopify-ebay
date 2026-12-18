@@ -1,0 +1,197 @@
+import { getConfiguredRecords } from './airtable';
+import { AppApiHttpError } from './errors';
+import { getJson } from './http';
+import type { CrmContactRow } from './dashboard';
+
+/** Signal Path CRM calls. Step 1 is read-only: it only uses the GET routes Jarret built under /api/dashboard/crm. */
+export async function listCrmContacts(search = '', limit = 200): Promise<CrmContactRow[]> {
+  return (await getJson<{ contacts: CrmContactRow[] }>('/api/dashboard/crm/contacts', { search: search || undefined, limit })).contacts;
+}
+
+export { getBuyers, getCrmContact, getCrmDueFollowUps, getSellersSummary } from './dashboard';
+export type { BuyerRow, CrmContactDetail, CrmContactRow, CrmDueFollowUp } from './dashboard';
+
+export type VendorKind = 'distributor' | 'brand' | 'service';
+
+/** One vendor row as the page expects it from GET /api/dashboard/crm/vendors (not built yet). */
+export interface CrmVendor {
+  id: string;
+  name: string;
+  kind: VendorKind;
+  website: string | null;
+  accountNumber: string | null;
+  terms: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  brands: string[];
+  notes: string | null;
+  updatedAt: string | null;
+}
+
+/**
+ * Vendors. There is no vendors table yet (plan migration 0026, Jarret's call): this route doesn't exist and answers 404,
+ * which the page shows as "not set up yet". `ready` is false until the route answers.
+ */
+export async function listCrmVendors(): Promise<{ ready: boolean; vendors: CrmVendor[] }> {
+  try {
+    return { ready: true, vendors: (await getJson<{ vendors: CrmVendor[] }>('/api/dashboard/crm/vendors')).vendors };
+  } catch (error) {
+    if (error instanceof AppApiHttpError && error.statusCode === 404) return { ready: false, vendors: [] };
+    throw error;
+  }
+}
+
+/** The 646-name brand list from the Shopify vendors table in Airtable, for the brand picker. */
+export async function listBrandNames(): Promise<string[]> {
+  const records = await getConfiguredRecords('shopify-vendors', { fields: ['Name'], maxRecords: 1000 });
+  const names = records.map((record) => String(record.fields?.Name ?? '').trim()).filter(Boolean);
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+}
+
+/** Pipeline tracks: buying gear in (StereoBuyers) and selling to customers (retail). */
+export type DealTrack = 'buy' | 'sell';
+export type DealStage =
+  | 'lead' | 'quote-sent' | 'offer-accepted' | 'received' | 'paid'
+  | 'new' | 'contacted' | 'quoted' | 'won' | 'lost';
+
+/** One deal as the Pipeline page expects it from GET /api/dashboard/crm/deals (not built yet; plan migration 0027). */
+export interface CrmDeal {
+  id: string;
+  track: DealTrack;
+  stage: DealStage;
+  title: string;
+  contactId: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  valueCents: number | null;
+  owner: string | null;
+  nextStep: string | null;
+  expectedOn: string | null;
+  inquiryId: string | null;
+  notes: string | null;
+  stageChangedAt: string | null;
+  createdAt: string;
+}
+
+/** Deals. No deals table yet: the route answers 404, which the page shows as "not set up yet". */
+export async function listCrmDeals(): Promise<{ ready: boolean; deals: CrmDeal[] }> {
+  try {
+    return { ready: true, deals: (await getJson<{ deals: CrmDeal[] }>('/api/dashboard/crm/deals')).deals };
+  } catch (error) {
+    if (error instanceof AppApiHttpError && error.statusCode === 404) return { ready: false, deals: [] };
+    throw error;
+  }
+}
+
+export type InquiryChannel = 'ebay' | 'shopify' | 'email' | 'phone' | 'web' | 'other';
+export type InquiryStatus = 'open' | 'answered' | 'closed';
+
+/**
+ * One inquiry as the Inbox expects it from GET /api/dashboard/crm/inquiries (not built yet).
+ * The `inquiries` table exists (migration 0004) but nothing writes to it, and it has no sender columns:
+ * fromName / fromEmail / fromPhone and dealId are proposed additions for an unknown sender.
+ */
+export interface CrmInquiry {
+  id: string;
+  channel: InquiryChannel;
+  status: InquiryStatus;
+  subject: string | null;
+  message: string | null;
+  contactId: string | null;
+  contactName: string | null;
+  fromName: string | null;
+  fromEmail: string | null;
+  fromPhone: string | null;
+  itemLabel: string | null;
+  dealId: string | null;
+  receivedAt: string;
+  resolvedAt: string | null;
+}
+
+/** Inquiries. No read route yet: it answers 404, which the Inbox shows as "not set up yet". */
+export async function listCrmInquiries(): Promise<{ ready: boolean; inquiries: CrmInquiry[] }> {
+  try {
+    return { ready: true, inquiries: (await getJson<{ inquiries: CrmInquiry[] }>('/api/dashboard/crm/inquiries')).inquiries };
+  } catch (error) {
+    if (error instanceof AppApiHttpError && error.statusCode === 404) return { ready: false, inquiries: [] };
+    throw error;
+  }
+}
+
+async function listOr404<T>(path: string, key: string): Promise<{ ready: boolean; rows: T[] }> {
+  try {
+    return { ready: true, rows: (await getJson<Record<string, T[]>>(path))[key] ?? [] };
+  } catch (error) {
+    if (error instanceof AppApiHttpError && error.statusCode === 404) return { ready: false, rows: [] };
+    throw error;
+  }
+}
+
+export type WantStatus = 'open' | 'told' | 'closed';
+
+/** One customer want ("tell me when a McIntosh MC275 comes in"), from GET /api/dashboard/crm/wants (not built yet). */
+export interface CrmWant {
+  id: string;
+  contactId: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  brand: string;
+  model: string | null;
+  category: string | null;
+  maxPriceCents: number | null;
+  notes: string | null;
+  status: WantStatus;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export function listCrmWants(): Promise<{ ready: boolean; rows: CrmWant[] }> {
+  return listOr404<CrmWant>('/api/dashboard/crm/wants', 'wants');
+}
+
+export type PickupStatus = 'requested' | 'scheduled' | 'done' | 'cancelled';
+
+/** One gear pickup at a seller's place, from GET /api/dashboard/crm/pickups (not built yet). */
+export interface CrmPickup {
+  id: string;
+  contactId: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  address: string;
+  /** YYYY-MM-DD, null until a day is agreed. */
+  day: string | null;
+  window: string | null;
+  items: string;
+  crew: string | null;
+  status: PickupStatus;
+  notes: string | null;
+  createdAt: string;
+}
+
+export function listCrmPickups(): Promise<{ ready: boolean; rows: CrmPickup[] }> {
+  return listOr404<CrmPickup>('/api/dashboard/crm/pickups', 'pickups');
+}
+
+export type TradeInStage = 'requested' | 'evaluating' | 'offered' | 'accepted' | 'declined';
+
+/** One trade-in: gear a customer brings in toward something RAV sells, from GET /api/dashboard/crm/trade-ins (not built yet). */
+export interface CrmTradeIn {
+  id: string;
+  contactId: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  tradingIn: string;
+  toward: string | null;
+  offerCents: number | null;
+  stage: TradeInStage;
+  owner: string | null;
+  notes: string | null;
+  createdAt: string;
+  stageChangedAt: string | null;
+}
+
+export function listCrmTradeIns(): Promise<{ ready: boolean; rows: CrmTradeIn[] }> {
+  return listOr404<CrmTradeIn>('/api/dashboard/crm/trade-ins', 'tradeIns');
+}

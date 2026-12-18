@@ -1,8 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InventoryDirectoryListSection } from '@/components/tabs/airtable/InventoryDirectoryListSection';
 
 describe('InventoryDirectoryListSection', () => {
+  // These checks cover the table view; Signal Path shows photo cards by default.
+  beforeEach(() => {
+    window.localStorage.setItem('signalPath.hubViewMode', 'table');
+  });
+
   it('renders record directory statuses as chips in their own column', () => {
     render(
       <InventoryDirectoryListSection
@@ -167,5 +172,46 @@ describe('InventoryDirectoryListSection', () => {
 
     expect(screen.getByText('Stored Workflow Title')).toBeInTheDocument();
     expect(screen.queryByText('Thorens · TD 124')).not.toBeInTheDocument();
+  });
+
+  it('shows photo cards by default and opens the side panel with the row actions', () => {
+    window.localStorage.removeItem('signalPath.hubViewMode');
+    const onSelectRecord = vi.fn();
+    const onOpenNextStep = vi.fn();
+
+    render(
+      <InventoryDirectoryListSection
+        records={[
+          {
+            id: 'rec-card-1',
+            createdTime: '2026-05-07T00:00:00.000Z',
+            fields: { SKU: 'CARD-1', Make: 'Krell', Model: 'S-300i', Status: 'Testing In Progress', 'Workflow Source': 'JotForm', 'Arrival Date': '2026-05-06' },
+          },
+        ]}
+        totalCount={1}
+        searchTerm=""
+        statusFilter="all"
+        sortMode="intake-newest"
+        statusOptions={['Testing In Progress']}
+        onSearchTermChange={vi.fn()}
+        onStatusFilterChange={vi.fn()}
+        onSortModeChange={vi.fn()}
+        onSelectRecord={onSelectRecord}
+        getNextStepLabel={() => 'Open Testing'}
+        onOpenNextStep={onOpenNextStep}
+      />,
+    );
+
+    expect(screen.queryByRole('columnheader', { name: /Status/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Krell/ }));
+
+    const panel = screen.getByRole('dialog');
+    expect(panel).toHaveTextContent('CARD-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Open Testing' }));
+    expect(onOpenNextStep).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+    expect(screen.getAllByRole('columnheader', { name: /Status/i }).length).toBeGreaterThan(0);
   });
 });

@@ -11,21 +11,46 @@ const toneLabelMap: Record<NotificationTone, string> = {
   error: 'Error',
 };
 
-const toneClassMap: Record<NotificationTone, string> = {
-  info: 'bg-[var(--chip-info-bg)] text-[var(--chip-info-ink)] border-[var(--chip-info-border)]',
-  success: 'bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)] border-[var(--chip-success-border)]',
-  warning: 'bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)] border-[var(--chip-warning-border)]',
-  error: 'bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)] border-[var(--chip-danger-border)]',
+
+
+function formatTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function dayLabel(timestamp: number, now = new Date()): string {
+  const day = new Date(timestamp);
+  const startOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const diffDays = Math.round((startOf(now) - startOf(day)) / 86_400_000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return day.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+}
+
+/** Signal Path: each tone gets a small icon tile instead of a loud chip. */
+const toneIconClassMap: Record<NotificationTone, string> = {
+  info: 'bg-[var(--accent-soft-bg)] text-[var(--accent)]',
+  success: 'bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]',
+  warning: 'bg-[var(--chip-warning-bg)] text-[var(--chip-warning-ink)]',
+  error: 'bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]',
 };
 
-function formatTimestamp(timestamp: number): string {
-  return new Date(timestamp).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+const toneIconPath: Record<NotificationTone, string> = {
+  info: 'M12 8h.01M11 12h1v5h1',
+  success: 'M5 12.5l4.5 4.5L19 7.5',
+  warning: 'M12 9v4M12 17h.01M10.3 4.3 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z',
+  error: 'M12 8v5M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+};
+
+function ToneIcon({ tone }: { tone: NotificationTone }) {
+  return (
+    <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${toneIconClassMap[tone]}`} title={toneLabelMap[tone]}>
+      <svg viewBox="0 0 24 24" className="h-[1.05rem] w-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {tone === 'info' ? <circle cx="12" cy="12" r="9" /> : null}
+        <path d={toneIconPath[tone]} />
+      </svg>
+      <span className="sr-only">{toneLabelMap[tone]}</span>
+    </span>
+  );
 }
 
 type NotificationStatusFilter = 'all' | 'unread' | 'seen';
@@ -47,7 +72,7 @@ function ResetIcon() {
   );
 }
 
-const compactIconButtonClassName = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] shadow-[0_4px_14px_rgba(17,32,49,0.04)] transition hover:-translate-y-0.5 hover:border-sky-300 hover:bg-[var(--line)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50';
+const compactIconButtonClassName = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] shadow-[0_4px_14px_rgba(17,32,49,0.04)] transition hover:-translate-y-0.5 hover:border-[var(--accent)] hover:bg-[var(--line)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50';
 
 export function NotificationsTab() {
   const notifications = useNotificationStore((state) => state.notifications);
@@ -99,6 +124,15 @@ export function NotificationsTab() {
       });
   }, [notifications, search, sortBy, statusFilter, toneFilter]);
 
+  const groupedNotifications = useMemo(() => {
+    const groups = new Map<string, typeof filteredNotifications>();
+    for (const notification of filteredNotifications) {
+      const label = dayLabel(notification.createdAt);
+      groups.set(label, [...(groups.get(label) ?? []), notification]);
+    }
+    return [...groups.entries()];
+  }, [filteredNotifications]);
+
   function resetControls(): void {
     setSearch('');
     setToneFilter('all');
@@ -117,21 +151,24 @@ export function NotificationsTab() {
               type="button"
               onClick={markAllSeen}
               disabled={unreadCount === 0}
-              className="rounded-lg border border-[var(--line)] px-3 py-2 text-[0.76rem] font-bold uppercase tracking-[0.06em] text-[var(--muted)] transition hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3.5 py-2 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Mark All Seen
+              Mark all seen
             </button>
             <button
               type="button"
               onClick={clear}
               disabled={notifications.length === 0}
-              className="rounded-lg border border-[var(--line)] px-3 py-2 text-[0.76rem] font-bold uppercase tracking-[0.06em] text-[var(--muted)] transition hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg px-3.5 py-2 text-sm font-semibold text-[var(--muted)] transition hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Clear all notifications
+              Clear all
             </button>
           </>
         )}
       />
+      <p className="-mt-2 mb-5 text-sm text-[var(--muted)]">
+        <strong className="text-[var(--ink)]">{unreadCount}</strong> unread · {notifications.length} total
+      </p>
 
       <section>
         <QueueSearchToolbar
@@ -189,72 +226,71 @@ export function NotificationsTab() {
         />
 
         {filteredNotifications.length === 0 ? (
-          <p className="mt-4 rounded-lg border border-[var(--line)] px-4 py-3 text-[0.86rem] text-[var(--muted)]">
+          <p className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-10 text-center text-[0.9rem] text-[var(--muted)]">
             {notifications.length === 0 ? 'No active notifications right now.' : 'No notifications match your current search and filters.'}
           </p>
         ) : (
-          <div className="mt-4 space-y-3">
-            {filteredNotifications.map((notification) => (
-              <article
-                key={notification.id}
-                className={[
-                  'rounded-xl border bg-[var(--panel-soft)] px-4 py-3 transition-colors',
-                  notification.seen
-                    ? 'border-[var(--line)]'
-                    : 'border-rose-400/35 bg-[linear-gradient(90deg,rgba(244,63,94,0.08),rgba(9,16,26,0.55)_16%)]',
-                ].join(' ')}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] ${toneClassMap[notification.tone]}`}>
-                        {toneLabelMap[notification.tone]}
-                      </span>
-                      <span className="text-[0.72rem] text-[var(--muted)]">{formatTimestamp(notification.createdAt)}</span>
-                      {notification.key && <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[0.66rem] font-bold text-slate-300">{notification.key}</span>}
-                    </div>
-                    <h4 className="mt-2 flex items-center gap-2 text-[0.95rem] font-bold text-[var(--ink)]">
-                      {!notification.seen ? <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-400 shadow-[0_0_0_4px_rgba(251,113,133,0.14)]" aria-hidden="true" /> : null}
-                      <span>{notification.title}</span>
-                    </h4>
-                    <p className="mt-1 text-[0.85rem] leading-relaxed text-[var(--muted)]">{notification.message}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {!notification.seen && (
-                      <button
-                        type="button"
-                        onClick={() => markSeen(notification.id)}
-                        className="rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.05em] text-[var(--chip-info-ink)] transition hover:bg-cyan-500/20"
-                      >
-                        Mark Seen
-                      </button>
-                    )}
-                    {notification.actionLabel && notification.onAction && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          markSeen(notification.id);
-                          notification.onAction?.();
-                          dismiss(notification.id);
-                        }}
-                        className="rounded-md border border-[var(--line)] px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.05em] text-[var(--ink)] transition hover:bg-white/5"
-                      >
-                        {notification.actionLabel}
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => dismiss(notification.id)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--line)] text-sm text-[var(--muted)] transition hover:text-[var(--ink)]"
-                      aria-label="Dismiss notification"
+          <div className="mt-5 space-y-6">
+            {groupedNotifications.map(([label, items]) => (
+              <div key={label}>
+                <h3 className="mb-2 text-[0.72rem] font-bold uppercase tracking-[0.16em]">{label}</h3>
+                <ul className="m-0 list-none divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-0">
+                  {items.map((notification) => (
+                    <li
+                      key={notification.id}
+                      className={`group relative flex gap-4 px-5 py-4 transition-colors hover:bg-[var(--panel-soft)] ${notification.seen ? '' : 'bg-[linear-gradient(90deg,rgba(200,148,100,0.07),transparent_40%)]'}`}
                     >
-                      ×
-                    </button>
-                  </div>
-                </div>
-              </article>
+                      {!notification.seen ? <span className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-[var(--accent)]" aria-hidden="true" /> : null}
+                      <ToneIcon tone={notification.tone} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <h4 data-own-color className={`m-0 text-[0.95rem] ${notification.seen ? 'font-medium text-[var(--muted)]' : 'font-bold text-[var(--ink)]'}`}>
+                            {notification.title}
+                            {!notification.seen ? <span className="sr-only"> (unread)</span> : null}
+                          </h4>
+                          <span className="text-[0.75rem] text-[var(--muted)]">{formatTime(notification.createdAt)}</span>
+                          {notification.key ? <span className="truncate font-mono text-[0.68rem] text-[var(--muted)] opacity-60" title="Notification key">{notification.key}</span> : null}
+                        </div>
+                        <p className="m-0 mt-1 text-[0.86rem] leading-relaxed text-[var(--muted)]">{notification.message}</p>
+                        {notification.actionLabel && notification.onAction ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              markSeen(notification.id);
+                              notification.onAction?.();
+                              dismiss(notification.id);
+                            }}
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-[0.8rem] font-semibold text-[var(--accent-ink)] transition hover:brightness-110"
+                          >
+                            {notification.actionLabel}
+                            <span aria-hidden="true">→</span>
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 items-start gap-1">
+                      {!notification.seen ? (
+                        <button
+                          type="button"
+                          onClick={() => markSeen(notification.id)}
+                          className="h-8 rounded-lg px-2.5 text-[0.78rem] font-semibold text-[var(--muted)] transition hover:bg-[var(--line)] hover:text-[var(--ink)]"
+                        >
+                          Mark seen
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => dismiss(notification.id)}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[var(--muted)] opacity-60 transition hover:bg-[var(--line)] hover:text-[var(--ink)] hover:opacity-100 group-hover:opacity-100"
+                        aria-label="Dismiss notification"
+                        title="Dismiss"
+                      >
+                        ×
+                      </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
         )}
