@@ -20,6 +20,9 @@ import type { AirtableRecord } from '@/types/airtable';
 import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
 import { getWorkflowSourceLabel } from '@/components/tabs/airtable/workflowSourceLabel';
 import { ParkingLotBatchToggle, ParkingLotCollapsedBatch } from '@/components/tabs/airtable/ParkingLotBatchRow';
+import { ParkingLotBulkTrashDialog, ParkingLotSelectionBar, SelectCheckbox } from '@/components/tabs/airtable/ParkingLotBulkTrash';
+import { useParkingLotBulkTrash } from '@/hooks/useParkingLotBulkTrash';
+import { useRecordSelection } from '@/hooks/useRecordSelection';
 
 export interface UsedGearParkingLotSectionProps {
   currentUserName: string;
@@ -206,6 +209,22 @@ export function UsedGearParkingLotSection({
   const totalGroupPages = Math.ceil(matrixGroups.length / 30);
   const pagedGroups = matrixGroups.slice((page - 1) * 30, page * 30);
   const pagedGroupRecordCount = pagedGroups.reduce((sum, g) => sum + g.items.length, 0);
+  const pagedRecordIds = pagedGroups.flatMap((group) => group.items.map((record) => record.id));
+
+  const selection = useRecordSelection();
+  // Only rows the current search and filter show can be acted on, so hidden rows are never trashed by mistake.
+  const visibleSelectedIds = useMemo(
+    () => new Set(filteredRecords.map((record) => record.id).filter((id) => selection.selectedIds.has(id))),
+    [filteredRecords, selection.selectedIds],
+  );
+  const bulkTrash = useParkingLotBulkTrash({
+    selectedIds: visibleSelectedIds,
+    onTrashed: (trashedIds) => {
+      const trashed = new Set(trashedIds);
+      setRecords((current) => current.filter((record) => !trashed.has(record.id)));
+      selection.remove(trashedIds);
+    },
+  });
   const refreshQueue = async () => {
     setRefreshing(true);
     setError(null);
@@ -278,6 +297,17 @@ export function UsedGearParkingLotSection({
         ) : null}
       </div>
 
+      {bulkTrash.notice ? (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] px-4 py-3 text-sm text-[var(--chip-success-ink)]">
+          <span>{bulkTrash.notice}</span>
+          <button type="button" onClick={bulkTrash.dismissNotice} className="text-xs font-semibold underline-offset-2 hover:underline">Dismiss</button>
+        </div>
+      ) : null}
+
+      {visibleSelectedIds.size > 0 ? (
+        <ParkingLotSelectionBar count={visibleSelectedIds.size} onSendToTrash={bulkTrash.open} onClear={selection.clear} />
+      ) : null}
+
       {error ? (
         <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
           {error}
@@ -303,6 +333,18 @@ export function UsedGearParkingLotSection({
               : 'newest';
 
           const columns: IntakeItemsMatrixColumn<AirtableRecord>[] = [
+            {
+              key: 'select',
+              label: <SelectCheckbox label="Select all items on this page" state={selection.stateOf(pagedRecordIds)} onToggle={() => selection.toggleMany(pagedRecordIds)} />,
+              width: '2.75rem',
+              renderCell: (record) => (
+                <SelectCheckbox
+                  label={`Select ${getParkingLotItemTitle(record) || displayInventoryValue(record.fields.SKU) || 'item'}`}
+                  state={selection.isSelected(record.id) ? 'all' : 'none'}
+                  onToggle={() => selection.toggle(record.id)}
+                />
+              ),
+            },
             {
               key: 'sku',
               label: 'SKU',
@@ -417,7 +459,19 @@ export function UsedGearParkingLotSection({
                 );
               }}
               renderCollapsedGroup={(group) => (group.items.length > 1 && !expandedGroupIds.has(group.id)
-                ? <ParkingLotCollapsedBatch records={group.items} onExpand={() => toggleGroupExpanded(group.id)} />
+                ? (
+                  <ParkingLotCollapsedBatch
+                    records={group.items}
+                    onExpand={() => toggleGroupExpanded(group.id)}
+                    selectControl={(
+                      <SelectCheckbox
+                        label={`Select all ${group.items.length} items in pickup set ${group.label}`}
+                        state={selection.stateOf(group.items.map((record) => record.id))}
+                        onToggle={() => selection.toggleMany(group.items.map((record) => record.id))}
+                      />
+                    )}
+                  />
+                )
                 : null)}
               groupActionColumnLabel="Batch"
               renderGroupActionCell={(group) => {
@@ -473,6 +527,15 @@ export function UsedGearParkingLotSection({
           </div>
         ) : null}
       </div>
+      {bulkTrash.dialogOpen ? (
+        <ParkingLotBulkTrashDialog
+          count={visibleSelectedIds.size}
+          saving={bulkTrash.saving}
+          error={bulkTrash.error}
+          onConfirm={(reason) => { void bulkTrash.confirm(reason); }}
+          onCancel={bulkTrash.close}
+        />
+      ) : null}
     </AppPageSectionSurface>
   );
 }
