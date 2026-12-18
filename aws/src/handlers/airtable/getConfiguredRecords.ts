@@ -21,6 +21,7 @@ import type { ListingReadOptions } from '../../store/listingStore.js';
 import { resolveDataBackend } from '../../store/backend.js';
 import { getOrLoadConfiguredRecordsCache } from '../../providers/airtable/configuredRecordsCache.js';
 import { parseIncludedItemKeys, type IncludedItemKey } from '../../shared/includedItems.js';
+import { redactUserRecords } from './redactUserRecords.js';
 
 const LISTINGS_READINESS_MAX_RECORDS = 1000;
 
@@ -282,7 +283,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       }
       const page = await store.getRecordsPage(source, { fields, subset, maxRecords, searchQuery, searchFields, includes, offset, sort, filters });
       logInfo('Fetched Airtable configured records page', { source, count: page.records.length, total: page.total });
-      return jsonOk(page.records, { origin, acceptEncoding, etag: { ifNoneMatch }, extraHeaders: { 'x-total-count': String(page.total) } });
+      return jsonOk(redactUserRecords(source, page.records), { origin, acceptEncoding, etag: { ifNoneMatch }, extraHeaders: { 'x-total-count': String(page.total) } });
     }
 
     const records = shouldCacheCombinedSubset
@@ -312,7 +313,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
         includes,
       });
     logInfo('Fetched Airtable configured records', { source, count: records.length });
-    return jsonOk(records, {
+    return jsonOk(redactUserRecords(source, records), {
       origin,
       acceptEncoding: event.headers['accept-encoding'] ?? event.headers['Accept-Encoding'] ?? '',
       etag: { ifNoneMatch: event.headers['if-none-match'] ?? event.headers['If-None-Match'] },

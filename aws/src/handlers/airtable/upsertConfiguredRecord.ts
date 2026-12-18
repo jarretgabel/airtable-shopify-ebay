@@ -10,6 +10,7 @@ import {
   type AirtableConfiguredWriteSource,
 } from '../../store/index.js';
 import { inspectConfiguredWorkflowImageMetadata, validateConfiguredWorkflowImageMetadata } from '../../providers/airtable/workflowImageMetadataValidation.js';
+import { redactUserRecord } from './redactUserRecords.js';
 
 interface AirtableWriteBody {
   fields?: Record<string, unknown>;
@@ -209,7 +210,7 @@ export function createCreateHandler(dependencies: UpsertConfiguredRecordDependen
         typecast: body.typecast === true,
       });
       logInfo('Created Airtable configured record', { source, recordId: record.id });
-      return jsonOk(record, { origin });
+      return jsonOk(redactUserRecord(source, record), { origin });
     } catch (error) {
       logError('Failed to create Airtable configured record', error, { source: event.pathParameters?.source || '' });
       return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_CREATE_RECORD_FAILED'), { origin });
@@ -266,7 +267,7 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
         typecast: body.typecast === true,
       });
       logInfo('Updated Airtable configured record', { source, recordId: record.id });
-      return jsonOk(record, { origin });
+      return jsonOk(redactUserRecord(source, record), { origin });
     } catch (error) {
       logError('Failed to update Airtable configured record', error, {
         source: event.pathParameters?.source || '',

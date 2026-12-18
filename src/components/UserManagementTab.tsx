@@ -196,7 +196,8 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
     const deletingMainAdmin = selectedUser.id === 'u-admin';
     const deletingOwner = selectedUser.role === 'owner';
     const canDeleteSelectedUser = !deletingSelf && !deletingMainAdmin && !deletingOwner;
-    const canSendPasswordReset = selectedUser.role !== 'owner';
+    const viewerIsOwner = users.find((user) => user.id === currentUserId)?.role === 'owner';
+    const canSendPasswordReset = selectedUser.role !== 'owner' || viewerIsOwner;
     const deleteDisabledReason = deletingSelf
       ? 'You cannot delete your own account.'
       : deletingMainAdmin
@@ -204,7 +205,7 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
         : deletingOwner
           ? 'Owner accounts cannot be deleted from User Management.'
         : undefined;
-    const passwordResetDisabledReason = selectedUser.role === 'owner'
+    const passwordResetDisabledReason = !canSendPasswordReset
       ? 'Owner password changes must be handled by the owner through Account Settings.'
       : undefined;
 
@@ -213,6 +214,7 @@ export function UserManagementTab({ viewModel }: UserManagementTabProps) {
         <AppPageLayout>
           <UserDetailPanel
           selectedUser={selectedUser}
+          viewerIsOwner={viewerIsOwner}
           canDeleteSelectedUser={canDeleteSelectedUser}
           deleteDisabledReason={deleteDisabledReason}
           canSendPasswordReset={canSendPasswordReset}
