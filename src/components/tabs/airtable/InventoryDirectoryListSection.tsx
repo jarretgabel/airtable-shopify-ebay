@@ -10,6 +10,7 @@ import {
   getInventoryDirectoryItemLabel,
   getInventoryDirectorySku,
   getInventoryDirectoryStatus,
+  getInventoryDirectoryStorageLocation,
 } from '@/services/inventoryDirectory';
 import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
 
@@ -92,7 +93,7 @@ export function InventoryDirectoryListSection({
   selectRecordLabel = 'Open Workflow Snapshot',
   selectRecordIcon = 'open',
   searchAriaLabel = 'Search inventory',
-  searchPlaceholder = 'Search by SKU, make, model, source, or status',
+  searchPlaceholder = 'Search by SKU, make, model, source, storage location, or status',
   refreshLabel = 'Refresh Workflow Hub directory',
   refreshLoadingLabel = 'Refreshing Workflow Hub directory',
   resultLabel = 'workflow rows',
@@ -151,6 +152,17 @@ export function InventoryDirectoryListSection({
             </span>
           </div>
         );
+      },
+    },
+    {
+      key: 'storage',
+      label: 'Storage',
+      width: '9rem',
+      renderCell: (record) => {
+        const storageLocation = getInventoryDirectoryStorageLocation(record.fields);
+        return storageLocation
+          ? <div className="min-w-0 truncate text-xs text-[var(--ink)]" title={storageLocation}>{storageLocation}</div>
+          : <span className="text-xs text-[var(--muted)]">—</span>;
       },
     },
     {

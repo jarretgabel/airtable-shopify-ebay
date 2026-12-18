@@ -18,6 +18,7 @@ describe('InventoryDirectoryListSection', () => {
               Status: 'Testing In Progress',
               'Workflow Source': 'JotForm',
               'Arrival Date': '2026-05-06',
+              'Storage Location': 'Bin 6',
             },
           },
         ]}
@@ -41,6 +42,8 @@ describe('InventoryDirectoryListSection', () => {
     expect(screen.getAllByText('Testing In Progress').length).toBeGreaterThan(0);
     expect(screen.getByText('Quote Request')).toBeInTheDocument();
     expect(screen.getByText('May 6, 2026')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader', { name: /Storage/i }).length).toBeGreaterThan(0);
+    expect(screen.getByText('Bin 6')).toBeInTheDocument();
     expect(screen.queryByText('Amplifier')).not.toBeInTheDocument();
   });
 
