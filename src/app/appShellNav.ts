@@ -1,7 +1,8 @@
 import { Tab, BUSINESS_TAB_SET, INTAKE_TAB_SET, INVENTORY_PROCESSING_TAB_SET, LISTINGS_TAB_SET, POST_PUBLISH_TAB_SET, UTILITY_TAB_SET, navLabel } from './appNavigation';
 
 const FORM_ONLY_TAB_SET = new Set<Tab>(['testing', 'photos']);
-const HIDDEN_TAB_SET = new Set<Tab>(['workflow-guide-editor', 'jotform-audit', 'market']);
+// Manual Intake, Create Intake Item and JotForm live inside the Parking Lot page now; their record routes still work.
+const HIDDEN_TAB_SET = new Set<Tab>(['workflow-guide-editor', 'jotform-audit', 'market', 'manual-intake', 'create-intake-item', 'jotform']);
 
 interface NavTab {
   key: Tab;

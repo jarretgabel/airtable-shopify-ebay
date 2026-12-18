@@ -11,8 +11,6 @@ interface AppNavigationHandlers {
   navigateToTab: (tab: Tab, replace?: boolean) => void;
   navigateToPath: (path: string, replace?: boolean) => void;
   navigateToInventorySection: (sectionId: string, replace?: boolean) => void;
-  navigateToParkingLotPendingReviewGroup: (groupId: string, replace?: boolean) => void;
-  navigateToManualIntake: (replace?: boolean) => void;
   navigateToCreateIntakeItem: (replace?: boolean) => void;
   navigateToManualIntakeForm: (recordId?: string | null, replace?: boolean) => void;
   navigateToTestingForm: (recordId?: string | null, replace?: boolean) => void;
@@ -77,18 +75,8 @@ export function useAppNavigationHandlers(navigate: NavigateFunction, logout: () 
     scrollToPageTop();
   }, [navigate]);
 
-  const navigateToManualIntake = useCallback((replace = false): void => {
-    navigate(TAB_PATHS['manual-intake'], { replace });
-    scrollToPageTop();
-  }, [navigate]);
-
   const navigateToCreateIntakeItem = useCallback((replace = false): void => {
     navigate(TAB_PATHS['create-intake-item'], { replace });
-    scrollToPageTop();
-  }, [navigate]);
-
-  const navigateToParkingLotPendingReviewGroup = useCallback((groupId: string, replace = false): void => {
-    navigate(`/parking-lot/group/${encodeURIComponent(groupId)}`, { replace });
     scrollToPageTop();
   }, [navigate]);
 
@@ -244,8 +232,6 @@ export function useAppNavigationHandlers(navigate: NavigateFunction, logout: () 
     navigateToTab,
     navigateToPath,
     navigateToInventorySection,
-    navigateToParkingLotPendingReviewGroup,
-    navigateToManualIntake,
     navigateToCreateIntakeItem,
     navigateToManualIntakeForm,
     navigateToTestingForm,

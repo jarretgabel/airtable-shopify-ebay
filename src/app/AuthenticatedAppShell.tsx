@@ -95,8 +95,6 @@ export function AuthenticatedAppShell({
     navigateToTab,
     navigateToPath,
     navigateToInventorySection,
-    navigateToParkingLotPendingReviewGroup,
-    navigateToManualIntake,
     navigateToCreateIntakeItem,
     navigateToManualIntakeForm,
     navigateToTestingForm,
@@ -323,7 +321,6 @@ export function AuthenticatedAppShell({
             navigateToInventoryWorkflowView={navigateToInventoryWorkflowView}
             navigateToInventoryPostPublishBucket={navigateToInventoryPostPublishBucket}
             navigateToPath={navigateToPath}
-            navigateToManualIntake={navigateToManualIntake}
             navigateToCreateIntakeItem={navigateToCreateIntakeItem}
             navigateToManualIntakeForm={navigateToManualIntakeForm}
             navigateToTestingForm={navigateToTestingForm}
@@ -340,7 +337,6 @@ export function AuthenticatedAppShell({
             navigateToUserRecord={navigateToUserRecord}
             navigateToUsersList={navigateToUsersList}
             navigateToTab={navigateToTab}
-            navigateToParkingLotPendingReviewGroup={navigateToParkingLotPendingReviewGroup}
             runtimeFeatures={runtimeFeatures}
             metrics={metrics}
             accessiblePages={accessiblePages as Tab[]}
