@@ -17,7 +17,7 @@ import { getFinanceSummary } from '../../../db/finance.js';
 import { getBuyersSummary } from '../../../db/buyers.js';
 import { getReportsSummary } from '../../../db/reports.js';
 import { getSeoSummary, queryPagesForAssistant } from '../../../db/seo.js';
-import { ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_STATUSES, createIssue, getIssue, listIssues, type IssueKind, type IssuePriority, type IssueStatus } from '../../../db/issues.js';
+import { ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_SITES, ISSUE_STATUSES, createIssue, getIssue, listIssues, type IssueKind, type IssuePriority, type IssueStatus } from '../../../db/issues.js';
 import { SEO_SITE_IDS, SEO_SITES } from '../../../seo/sites.js';
 import { getConfiguredRecord, getConfiguredRecords } from '../../../store/index.js';
 import type { AirtableRecord } from '../../airtable/client.js';
@@ -144,6 +144,7 @@ const ISSUE_TOOLS = [
         query: { type: 'string', description: 'Words in the title or description, or an issue number' },
         status: { type: 'string', enum: ['open_all', ...ISSUE_STATUSES], description: 'open_all means open, in progress or blocked' },
         kind: { type: 'string', enum: [...ISSUE_KINDS] },
+        site: { type: 'string', enum: [...ISSUE_SITES], description: 'rav, stereo_buyers or signal_path (this listing tool)' },
         mine: { type: 'boolean', description: 'Only issues the user submitted' },
         limit: { type: 'integer', minimum: 1, maximum: 25 },
       },
@@ -164,9 +165,10 @@ const ISSUE_TOOLS = [
         title: { type: 'string', description: 'Short summary, under 200 characters' },
         description: { type: 'string', description: 'What happened or what is needed; steps to reproduce for bugs' },
         priority: { type: 'string', enum: [...ISSUE_PRIORITIES], description: 'Defaults to normal' },
+        site: { type: 'string', enum: [...ISSUE_SITES], description: 'Which site it is for: rav = Resolution AV store, stereo_buyers = Stereo Buyers, signal_path = Signal Path (this listing tool). Ask the user if unclear.' },
         area: { type: 'string', description: 'App page or feature it relates to' },
       },
-      required: ['kind', 'title'],
+      required: ['kind', 'title', 'site'],
     },
   },
 ] as const;
@@ -633,6 +635,7 @@ async function runIssueTool(scope: AssistantScope, name: string, input: Record<s
     const issues = await listIssues(pool, {
       status: status as IssueStatus | 'open_all' | null,
       kind,
+      site: ISSUE_SITES.find((value) => value === input.site) ?? null,
       search: typeof input.query === 'string' ? input.query.slice(0, 100) : null,
       submittedBy: input.mine === true ? scope.actor?.email ?? null : null,
       limit: Math.min(Math.max(Number(input.limit) || 10, 1), MAX_RESULTS),
@@ -640,7 +643,7 @@ async function runIssueTool(scope: AssistantScope, name: string, input: Record<s
     return {
       link: '/issues',
       issues: issues.map((issue) => ({
-        id: issue.id, kind: issue.kind, title: issue.title, status: issue.status, priority: issue.priority,
+        id: issue.id, kind: issue.kind, site: issue.site, title: issue.title, status: issue.status, priority: issue.priority,
         submittedBy: issue.submittedBy.name, assignedTo: issue.assignedTo?.name ?? null, resolvedBy: issue.resolvedBy?.name ?? null, createdAt: issue.createdAt,
       })),
     };
@@ -654,11 +657,14 @@ async function runIssueTool(scope: AssistantScope, name: string, input: Record<s
   if (!scope.actor) return { error: 'Could not tell who you are, so the issue was not filed.' };
   const title = typeof input.title === 'string' ? input.title.trim().slice(0, 200) : '';
   if (!title) return { error: 'A title is required.' };
+  const site = ISSUE_SITES.find((value) => value === input.site);
+  if (!site) return { error: 'Which site is this for: RAV, Stereo Buyers or Signal Path? Ask the user, then try again.' };
   const issue = await createIssue(pool, {
     kind: (ISSUE_KINDS.find((value) => value === input.kind) ?? 'bug') as IssueKind,
     title,
     description: typeof input.description === 'string' ? input.description.trim().slice(0, 5000) : '',
     priority: (ISSUE_PRIORITIES.find((value) => value === input.priority) ?? 'normal') as IssuePriority,
+    site,
     area: typeof input.area === 'string' ? input.area.trim().slice(0, 100) || null : null,
     source: 'assistant',
   }, scope.actor);

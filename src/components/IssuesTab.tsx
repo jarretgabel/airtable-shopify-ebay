@@ -7,13 +7,14 @@ import { tabFormControlBaseClass } from '@/components/tabs/uiClasses';
 import { PAGE_DEFINITIONS } from '@/auth/pages';
 import { issuesAppApi } from '@/services/app-api';
 import {
-  ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_STATUSES,
-  type Issue, type IssueDetail, type IssueKind, type IssueListResponse, type IssuePerson, type IssuePriority, type IssueStatus,
+  ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_SITES, ISSUE_STATUSES,
+  type Issue, type IssueDetail, type IssueKind, type IssueListResponse, type IssuePerson, type IssuePriority, type IssueSite, type IssueStatus,
 } from '@/services/app-api/issues';
 
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 const STATUS_LABELS: Record<IssueStatus, string> = { open: 'Open', in_progress: 'In progress', blocked: 'Blocked', resolved: 'Resolved', closed: 'Closed', wont_fix: "Won't fix" };
 const KIND_LABELS: Record<IssueKind, string> = { bug: 'Bug', feature: 'Feature request', question: 'Question' };
+const SITE_LABELS: Record<IssueSite, string> = { rav: 'RAV', stereo_buyers: 'Stereo Buyers', signal_path: 'Signal Path' };
 const PRIORITY_TONE: Record<IssuePriority, string> = { low: 'text-[var(--muted)]', normal: 'text-[var(--ink)]', high: 'text-[var(--chip-warning-ink)]', urgent: 'text-[var(--chip-danger-ink)]' };
 const STATUS_TONE: Record<IssueStatus, string> = { open: 'text-[var(--chip-info-ink)]', in_progress: 'text-[var(--chip-warning-ink)]', blocked: 'text-[var(--chip-danger-ink)]', resolved: 'text-[var(--chip-success-ink)]', closed: 'text-[var(--muted)]', wont_fix: 'text-[var(--muted)]' };
 const AREA_OPTIONS = Object.values(PAGE_DEFINITIONS).map((page) => page.label);
@@ -67,12 +68,14 @@ function ImagePicker({ files, onChange, disabled }: { files: File[]; onChange: (
 }
 
 const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const eventLabel = (value: string) => STATUS_LABELS[value as IssueStatus] ?? SITE_LABELS[value as IssueSite] ?? value;
 
 function NewIssueForm({ onCreated }: { onCreated: () => void }) {
   const [kind, setKind] = useState<IssueKind>('bug');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<IssuePriority>('normal');
+  const [site, setSite] = useState<IssueSite | ''>('');
   const [area, setArea] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
@@ -80,10 +83,11 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!site) { setError('Choose which site this issue is for.'); return; }
     setSaving(true);
     setError(null);
     try {
-      const { issue } = await issuesAppApi.createIssue({ kind, title, description, priority, area });
+      const { issue } = await issuesAppApi.createIssue({ kind, title, description, priority, site, area });
       try {
         for (const file of images) await issuesAppApi.addIssueImage(issue.id, { filename: file.name, data: await fileToBase64(file) });
       } catch (reason) {
@@ -93,6 +97,7 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
       setTitle('');
       setDescription('');
       setArea('');
+      setSite('');
       setPriority('normal');
       onCreated();
     } catch (reason) {
@@ -104,7 +109,13 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
 
   return (
     <form className="grid gap-3" onSubmit={(event) => { void submit(event); }}>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
+        <label className={labelClass}>Site
+          <select className={tabFormControlBaseClass} required value={site} onChange={(event) => setSite(event.target.value as IssueSite | '')}>
+            <option value="" disabled>Choose a site</option>
+            {ISSUE_SITES.map((value) => <option key={value} value={value}>{SITE_LABELS[value]}</option>)}
+          </select>
+        </label>
         <label className={labelClass}>Type
           <select className={tabFormControlBaseClass} value={kind} onChange={(event) => setKind(event.target.value as IssueKind)}>
             {ISSUE_KINDS.map((value) => <option key={value} value={value}>{KIND_LABELS[value]}</option>)}
@@ -128,7 +139,7 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
       </label>
       <ImagePicker files={images} onChange={setImages} disabled={saving} />
       {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
-      <div><button type="submit" className={buttonClass} disabled={saving || !title.trim()}>{saving ? 'Submitting…' : 'Submit'}</button></div>
+      <div><button type="submit" className={buttonClass} disabled={saving || !title.trim() || !site}>{saving ? 'Submitting…' : 'Submit'}</button></div>
     </form>
   );
 }
@@ -179,7 +190,7 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
         {detail.area ? ` · ${detail.area}` : ''}
         {detail.resolvedBy && detail.resolvedAt ? ` · ${STATUS_LABELS[detail.status]} by ${detail.resolvedBy.name} on ${dateTime.format(new Date(detail.resolvedAt))}` : ''}
       </p>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <label className={labelClass}>Status
           <select className={tabFormControlBaseClass} value={detail.status} disabled={busy} onChange={(event) => { void run(() => issuesAppApi.updateIssue(id, { status: event.target.value as IssueStatus })); }}>
             {ISSUE_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}
@@ -203,6 +214,11 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
         <label className={labelClass}>Priority
           <select className={tabFormControlBaseClass} value={detail.priority} disabled={busy} onChange={(event) => { void run(() => issuesAppApi.updateIssue(id, { priority: event.target.value as IssuePriority })); }}>
             {ISSUE_PRIORITIES.map((value) => <option key={value} value={value}>{cap(value)}</option>)}
+          </select>
+        </label>
+        <label className={labelClass}>Site
+          <select className={tabFormControlBaseClass} value={detail.site} disabled={busy} onChange={(event) => { void run(() => issuesAppApi.updateIssue(id, { site: event.target.value as IssueSite })); }}>
+            {ISSUE_SITES.map((value) => <option key={value} value={value}>{SITE_LABELS[value]}</option>)}
           </select>
         </label>
       </div>
@@ -248,7 +264,7 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
           {detail.events.map((event) => (
             <li key={event.id}>
               {dateTime.format(new Date(event.createdAt))}: {event.actor.name}{' '}
-              {event.action === 'created' ? 'created the issue' : event.action === 'resolution note' ? 'updated the resolution note' : `changed ${event.action}${event.from || event.to ? ` from ${event.from ? (STATUS_LABELS[event.from as IssueStatus] ?? event.from) : 'none'} to ${event.to ? (STATUS_LABELS[event.to as IssueStatus] ?? event.to) : 'none'}` : ''}`}
+              {event.action === 'created' ? 'created the issue' : event.action === 'resolution note' ? 'updated the resolution note' : `changed ${event.action}${event.from || event.to ? ` from ${event.from ? eventLabel(event.from) : 'none'} to ${event.to ? eventLabel(event.to) : 'none'}` : ''}`}
             </li>
           ))}
         </ul>
@@ -263,6 +279,7 @@ export function IssuesTab() {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('open_all');
   const [kind, setKind] = useState('');
+  const [site, setSite] = useState('');
   const [scope, setScope] = useState<'all' | 'assigned' | 'submitted'>('all');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -279,6 +296,7 @@ export function IssuesTab() {
       setData(await issuesAppApi.listIssues({
         status: status === 'all' ? '' : status,
         kind,
+        site,
         q: query,
         assignee: scope === 'assigned' ? 'me' : '',
         submitter: scope === 'submitted' ? 'me' : '',
@@ -287,7 +305,7 @@ export function IssuesTab() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not load issues.');
     }
-  }, [status, kind, query, scope]);
+  }, [status, kind, site, query, scope]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -331,6 +349,10 @@ export function IssuesTab() {
                 <option value="">All types</option>
                 {ISSUE_KINDS.map((value) => <option key={value} value={value}>{KIND_LABELS[value]}</option>)}
               </select>
+              <select className={`${tabFormControlBaseClass} !w-auto`} aria-label="Site" value={site} onChange={(event) => setSite(event.target.value)}>
+                <option value="">All sites</option>
+                {ISSUE_SITES.map((value) => <option key={value} value={value}>{SITE_LABELS[value]}</option>)}
+              </select>
               <select className={`${tabFormControlBaseClass} !w-auto`} aria-label="Who" value={scope} onChange={(event) => setScope(event.target.value as typeof scope)}>
                 <option value="all">Everyone</option>
                 <option value="assigned">Assigned to me</option>
@@ -341,7 +363,7 @@ export function IssuesTab() {
               <table className="w-full text-left text-[0.82rem]">
                 <thead>
                   <tr className="text-[0.68rem] uppercase tracking-[0.08em] text-[var(--muted)]">
-                    <th className="py-1 pr-3">#</th><th className="py-1 pr-3">Title</th><th className="py-1 pr-3">Status</th><th className="py-1 pr-3">Priority</th>
+                    <th className="py-1 pr-3">#</th><th className="py-1 pr-3">Title</th><th className="py-1 pr-3">Site</th><th className="py-1 pr-3">Status</th><th className="py-1 pr-3">Priority</th>
                     <th className="py-1 pr-3">Submitted by</th><th className="py-1 pr-3">Assigned to</th><th className="py-1 pr-3">Resolved by</th><th className="py-1 pr-3">Updated</th>
                   </tr>
                 </thead>
@@ -354,6 +376,7 @@ export function IssuesTab() {
                           <button type="button" className="text-left underline-offset-2 hover:underline" aria-expanded={openId === issue.id} onClick={(event) => { event.stopPropagation(); setOpenId(openId === issue.id ? null : issue.id); }}>{issue.title}</button>{issue.imageCount > 0 ? <span className="ml-2 text-[0.72rem] text-[var(--muted)]" title="Screenshots attached">📎 {issue.imageCount}</span> : null}
                           <span className="ml-2 text-[0.7rem] uppercase text-[var(--muted)]">{KIND_LABELS[issue.kind]}</span>
                         </td>
+                        <td className="py-1.5 pr-3 whitespace-nowrap">{SITE_LABELS[issue.site] ?? issue.site}</td>
                         <td className={`py-1.5 pr-3 font-semibold ${STATUS_TONE[issue.status]}`}>{STATUS_LABELS[issue.status]}</td>
                         <td className={`py-1.5 pr-3 ${PRIORITY_TONE[issue.priority]}`}>{cap(issue.priority)}</td>
                         <td className="py-1.5 pr-3">{issue.submittedBy.name}</td>
@@ -362,11 +385,11 @@ export function IssuesTab() {
                         <td className="py-1.5 pr-3">{dateTime.format(new Date(issue.updatedAt))}</td>
                       </tr>
                       {openId === issue.id ? (
-                        <tr className="bg-white/5"><td colSpan={8} className="p-4"><IssueDetailPanel id={issue.id} me={data.me} people={data.people} onChanged={() => { void load(); }} /></td></tr>
+                        <tr className="bg-white/5"><td colSpan={9} className="p-4"><IssueDetailPanel id={issue.id} me={data.me} people={data.people} onChanged={() => { void load(); }} /></td></tr>
                       ) : null}
                     </Fragment>
                   ))}
-                  {rows.length === 0 ? <tr className="border-t border-[var(--line)]"><td colSpan={8} className="py-4 text-center text-[var(--muted)]">No issues match.</td></tr> : null}
+                  {rows.length === 0 ? <tr className="border-t border-[var(--line)]"><td colSpan={9} className="py-4 text-center text-[var(--muted)]">No issues match.</td></tr> : null}
                 </tbody>
               </table>
             </div>
