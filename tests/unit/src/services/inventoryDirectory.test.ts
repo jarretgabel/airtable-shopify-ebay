@@ -5,7 +5,7 @@ import {
   getConfiguredRecord,
   getConfiguredRecords,
 } from '@/services/app-api/airtable';
-import { loadInventoryDirectory, loadInventoryRecord } from '@/services/inventoryDirectory';
+import { getInventoryDirectoryStorageLocation, loadInventoryDirectory, loadInventoryRecord } from '@/services/inventoryDirectory';
 
 vi.mock('@/services/app-api/airtable', () => ({
   getConfiguredFieldMetadata: vi.fn(),
@@ -71,5 +71,11 @@ describe('inventoryDirectory', () => {
 
     expect(record.fields['Workflow Intake Decision']).toBe('Accepted');
     expect(record.fields['Workflow Next Team']).toBe('Photography');
+  });
+});
+describe('getInventoryDirectoryStorageLocation', () => {
+  it('reads the trimmed Storage Location and is empty when unset', () => {
+    expect(getInventoryDirectoryStorageLocation({ 'Storage Location': '  Bin 6 ' })).toBe('Bin 6');
+    expect(getInventoryDirectoryStorageLocation({ 'Seller Location': 'Brooklyn, NY' })).toBe('');
   });
 });

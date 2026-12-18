@@ -14,6 +14,7 @@ import {
   getInventoryDirectoryItemLabel,
   getInventoryDirectorySku,
   getInventoryDirectoryStatus,
+  getInventoryDirectoryStorageLocation,
 } from '@/services/inventoryDirectory';
 import { getUsedGearOperationalPage, resolveUsedGearOperationalPath } from '@/services/usedGearOperationalRouting';
 import { usePageAccess } from '@/hooks/usePageAccess';
@@ -255,6 +256,7 @@ export function AirtableTab({
         getInventoryDirectoryItemLabel(record.fields),
         record.fields['Component Type'],
         record.fields['Workflow Source'],
+        getInventoryDirectoryStorageLocation(record.fields),
         status,
       ]
         .flatMap((value) => Array.isArray(value) ? value : [value])

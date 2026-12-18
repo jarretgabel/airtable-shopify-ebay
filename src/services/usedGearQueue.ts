@@ -51,6 +51,8 @@ const USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS = [
   'Accepted By',
   'Accepted At',
   'Trash Status',
+  // Postgres only, internal (#34): where the item physically sits.
+  'Storage Location',
 ] as const;
 
 const USED_GEAR_TRASH_QUEUE_FIELDS = [

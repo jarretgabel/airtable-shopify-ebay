@@ -20,10 +20,13 @@ const INVENTORY_DIRECTORY_MAKE_FIELDS = ['Make'] as const;
 const INVENTORY_DIRECTORY_MODEL_FIELDS = ['Model'] as const;
 const INVENTORY_DIRECTORY_TITLE_FIELDS = ['Item Title'] as const;
 const INVENTORY_DIRECTORY_STATUS_FIELDS = ['Workflow Status', 'Status'] as const;
+// Internal only (#34): where the item physically sits. Never sent to Shopify or eBay.
+const INVENTORY_DIRECTORY_STORAGE_LOCATION_FIELDS = ['Storage Location'] as const;
 
 const PRIORITY_FIELD_ORDER = [
   'SKU',
   'Status',
+  'Storage Location',
   'Make',
   'Model',
   'Component Type',
@@ -242,6 +245,10 @@ export function getInventoryDirectoryTitle(fields: Record<string, unknown>): str
 
 export function getInventoryDirectoryStatus(fields: Record<string, unknown>): string {
   return getFirstInventoryDirectoryValue(fields, INVENTORY_DIRECTORY_STATUS_FIELDS);
+}
+
+export function getInventoryDirectoryStorageLocation(fields: Record<string, unknown>): string {
+  return getFirstInventoryDirectoryValue(fields, INVENTORY_DIRECTORY_STORAGE_LOCATION_FIELDS);
 }
 
 export function getInventoryDirectoryItemLabel(fields: Record<string, unknown>): string {
