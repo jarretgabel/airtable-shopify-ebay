@@ -314,10 +314,9 @@ async function loadListingRecords(
 
 const STATUS_LABELS: Record<string, string> = {
   'Awaiting Pre-Listing Review': 'Ready to List',
-  'Approved for Publish': 'Ready to List',
 };
 
-/** The app shows these stored statuses as "Ready to List"; the assistant should use the same name. */
+/** The app shows this stored status as "Ready to List"; the assistant should use the same name. */
 export function displayStatus(status: unknown): string {
   const text = String(status ?? '');
   return STATUS_LABELS[text] ?? text;

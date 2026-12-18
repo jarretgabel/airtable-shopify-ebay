@@ -253,7 +253,6 @@ function buildProps(overrides: Partial<AppTabContentProps> = {}): AppTabContentP
         'Testing In Progress': 0,
         'Photography In Progress': 0,
         'Awaiting Pre-Listing Review': 0,
-        'Approved for Publish': 0,
         'Listed, Shopify': 0,
         'Listed, eBay': 0,
         'Stale Listing, Shopify': 0,

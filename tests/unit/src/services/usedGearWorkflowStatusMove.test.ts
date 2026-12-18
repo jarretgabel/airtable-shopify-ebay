@@ -71,7 +71,7 @@ describe('buildWorkflowStatusMoveConfirmation', () => {
   });
 
   it('notes when a status is normally set by marketplaces or sale steps', () => {
-    const request = buildWorkflowStatusMoveConfirmation('Approved for Publish', 'Listed, Shopify', []);
+    const request = buildWorkflowStatusMoveConfirmation('Awaiting Pre-Listing Review', 'Listed, Shopify', []);
     expect(request.bullets).toEqual(['This status is normally set by Shopify, eBay or the sale and shipping steps.']);
   });
 });

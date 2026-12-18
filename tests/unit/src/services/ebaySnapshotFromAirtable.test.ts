@@ -8,7 +8,7 @@ describe('buildEbaySnapshotFromAirtable', () => {
         createdTime: '2026-05-08T00:00:00.000Z',
         fields: {
           SKU: 'EBAY-SHEET-1',
-          'Workflow Status': 'Approved for Publish',
+          'Workflow Status': 'Awaiting Pre-Listing Review',
           'eBay Inventory SKU': 'EBAY-SHEET-1',
           'eBay Inventory Product Title': 'Sheet-backed eBay Listing',
           'eBay Inventory Product Description': '<p>Sheet snapshot HTML</p>',

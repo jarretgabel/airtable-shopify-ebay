@@ -8,7 +8,6 @@ export const USED_GEAR_WORKFLOW_STATUSES = [
   'Testing In Progress',
   'Photography In Progress',
   'Awaiting Pre-Listing Review',
-  'Approved for Publish',
   'Listed, Shopify',
   'Listed, eBay',
   'Stale Listing, Shopify',

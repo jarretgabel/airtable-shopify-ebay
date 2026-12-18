@@ -472,7 +472,7 @@ describe('combined approval sections', () => {
     const props = buildSharedProps();
     props.originalFieldValues = {
       ...props.originalFieldValues,
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Make: 'Marantz',
       Model: '2270',
       'Component Type': 'Stereo Receiver',

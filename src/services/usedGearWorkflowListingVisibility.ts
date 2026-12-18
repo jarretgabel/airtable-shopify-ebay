@@ -5,7 +5,6 @@ import { extractReadableValue } from '@/utils/valueDisplay';
 
 export const USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES = new Set<UsedGearWorkflowStatus>([
   'Awaiting Pre-Listing Review',
-  'Approved for Publish',
   'Listed, Shopify',
   'Listed, eBay',
   'Stale Listing, Shopify',

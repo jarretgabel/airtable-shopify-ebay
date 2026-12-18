@@ -15,7 +15,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Make: 'McIntosh',
     }, values, { ...kinds });
 
@@ -40,7 +40,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Make: 'McIntosh',
       Model: 'MA6900',
       'Component Type': 'Integrated Amplifier',
@@ -79,7 +79,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Make: 'Sansui',
       Model: 'AU-919',
       'Inventory Notes': 'Should not replace existing description.',
@@ -101,7 +101,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'Internal Functional Notes': 'All inputs tested and working.',
       'Internal Inclusion Notes': 'Remote and power cable included.',
       'Internal Cosmetic Notes': 'Light wear on top cover.',
@@ -127,7 +127,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Make: 'Marantz',
       Model: '2270',
       'Component Type': 'Stereo Receiver',
@@ -158,7 +158,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Make: 'Marantz',
       Model: '2270',
       'Component Type': 'Stereo Receiver',
@@ -208,7 +208,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'Shopify REST Title': 'Accuphase E-405',
       'eBay Inventory Product Description': 'Integrated amplifier with strong phono stage and recent bench verification.',
       'eBay Body Key Features JSON': JSON.stringify([
@@ -244,7 +244,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Images: [
         { id: 'att-1', url: '/api/media/used-gear-workflow/workflow-a.jpg', filename: 'workflow-a.jpg' },
         { id: 'att-2', url: '/api/media/used-gear-workflow/workflow-b.jpg', filename: 'workflow-b.jpg' },
@@ -272,7 +272,7 @@ describe('applyWorkflowListingPrefills', () => {
     } as const;
 
     applyWorkflowListingPrefills({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       Images: [
         { id: 'att-1', url: '/api/media/used-gear-workflow/workflow-a.jpg', filename: 'workflow-a.jpg' },
         { id: 'att-2', url: '/api/media/used-gear-workflow/workflow-b.jpg', filename: 'workflow-b.jpg' },

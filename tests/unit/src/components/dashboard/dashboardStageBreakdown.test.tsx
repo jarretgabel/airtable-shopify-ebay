@@ -10,7 +10,7 @@ function counts(overrides: Record<string, number>) {
 
 describe('DashboardStageBreakdown', () => {
   it('groups statuses into stages and excludes trash', () => {
-    const rows = getStageRows(counts({ Unqualified: 9, 'Accepted - Arrived, Awaiting SKU': 2, 'Accepted - Arrived, Awaiting Missing Item': 1, 'Awaiting Pre-Listing Review': 3, 'Approved for Publish': 1 }));
+    const rows = getStageRows(counts({ Unqualified: 9, 'Accepted - Arrived, Awaiting SKU': 2, 'Accepted - Arrived, Awaiting Missing Item': 1, 'Awaiting Pre-Listing Review': 4 }));
     expect(rows.find((row) => row.label === 'Awaiting SKU / missing item')?.count).toBe(3);
     expect(rows.find((row) => row.label === 'Ready to list')?.count).toBe(4);
     expect(rows.reduce((total, row) => total + row.count, 0)).toBe(7);

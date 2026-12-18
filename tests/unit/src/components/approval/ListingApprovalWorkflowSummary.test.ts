@@ -22,7 +22,7 @@ describe('getListingApprovalActiveTimelineEntry', () => {
       },
     });
 
-    expect(getListingApprovalActiveTimelineEntry(timeline, 'Approved for Publish')).toMatchObject({
+    expect(getListingApprovalActiveTimelineEntry(timeline, 'Awaiting Pre-Listing Review')).toMatchObject({
       id: 'ready-to-list',
       label: 'Ready to List',
       status: 'completed',

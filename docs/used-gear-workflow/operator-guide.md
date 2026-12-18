@@ -222,7 +222,6 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - workflow summary, actions, blocker state, and payload visibility
 - Use it for:
   - `Awaiting Pre-Listing Review`
-  - `Approved for Publish`
   - final pricing and note review before publish
   - listing-phase audit and read-only post-sale context once the item reaches Listings ownership
 

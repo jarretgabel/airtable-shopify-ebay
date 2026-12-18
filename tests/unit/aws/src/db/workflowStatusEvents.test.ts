@@ -31,7 +31,7 @@ test('a forward move out of a stage stamps that stage complete', () => {
   assert.deepEqual(buildStageCompletePatch('Accepted - Arrived, Awaiting SKU', 'Testing In Progress', sam, {}, AT), {
     'Processing Signed At': AT, 'Processing Signed By': 'Sam',
   });
-  assert.deepEqual(buildStageCompletePatch('Awaiting Pre-Listing Review', 'Approved for Publish', sam, {}, AT), {
+  assert.deepEqual(buildStageCompletePatch('Awaiting Pre-Listing Review', 'Listed, Shopify', sam, {}, AT), {
     'Pre-Listing Reviewed At': AT, 'Pre-Listing Reviewed By': 'Sam',
   });
 });
@@ -42,7 +42,7 @@ test('backward, sideways, off-path and system moves stamp nothing', () => {
   assert.deepEqual(buildStageCompletePatch('Testing In Progress', 'Unqualified', sam, {}, AT), {});
   assert.deepEqual(buildStageCompletePatch('Testing In Progress', null, sam, {}, AT), {});
   assert.deepEqual(buildStageCompletePatch('Testing In Progress', 'Photography In Progress', undefined, {}, AT), {});
-  assert.deepEqual(buildStageCompletePatch('Approved for Publish', 'Listed, Shopify', sam, {}, AT), {});
+  assert.deepEqual(buildStageCompletePatch('Awaiting Pre-Listing Review', 'Listed, Shopify', undefined, {}, AT), {});
 });
 
 test('fields the caller already set are kept', () => {

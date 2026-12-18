@@ -64,7 +64,7 @@ export function ListingApprovalRecordActions({
   const showCombinedPublishButtons = isCombinedApproval;
   const hasMissingRequiredPublishFields = hasMissingShopifyRequiredFields || hasMissingEbayRequiredFields;
   const isPostPublishLocked = workflowStatus === 'Sold - Ready to Ship' || workflowStatus === 'Shipped';
-  const shouldForcePublishLabels = workflowStatus === 'Approved for Publish' || workflowStatus === 'Awaiting Pre-Listing Review';
+  const shouldForcePublishLabels = workflowStatus === 'Awaiting Pre-Listing Review';
   const hasExistingShopifyForActionLabel = hasExistingShopifyRestProductId && !shouldForcePublishLabels;
   const hasExistingEbayForActionLabel = hasExistingEbayOfferId && !shouldForcePublishLabels;
   const showEbayStockWarning = hasExistingEbayOfferId && !isPostPublishLocked

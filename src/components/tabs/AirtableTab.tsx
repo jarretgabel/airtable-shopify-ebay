@@ -31,7 +31,6 @@ const INVENTORY_DIRECTORY_INCLUDES_PARAM = 'inventoryDirectoryIncludes';
 type InventoryDirectorySortMode = 'intake-newest' | 'intake-oldest' | 'sku-asc' | 'sku-desc';
 
 const WORKFLOW_HUB_INTAKE_EDIT_BLOCKED_STATUSES = new Set([
-  'Approved for Publish',
   'Listed, Shopify',
   'Listed, eBay',
   'Stale Listing, Shopify',

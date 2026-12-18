@@ -5,7 +5,7 @@ import { ListingApprovalRecordActions } from '@/components/approval/ListingAppro
 const baseProps = {
   approvalChannel: 'combined' as const,
   isCombinedApproval: true,
-  workflowStatus: 'Approved for Publish',
+  workflowStatus: 'Awaiting Pre-Listing Review',
   saving: false,
   approving: false,
   pushingTarget: null,
@@ -94,7 +94,7 @@ describe('ListingApprovalRecordActions', () => {
     render(
       <ListingApprovalRecordActions
         {...baseProps}
-        workflowStatus="Approved for Publish"
+        workflowStatus="Awaiting Pre-Listing Review"
       />,
     );
 
@@ -148,7 +148,7 @@ describe('ListingApprovalRecordActions', () => {
     render(
       <ListingApprovalRecordActions
         {...baseProps}
-        workflowStatus="Approved for Publish"
+        workflowStatus="Awaiting Pre-Listing Review"
         hasExistingShopifyRestProductId
         hasExistingEbayOfferId
       />,

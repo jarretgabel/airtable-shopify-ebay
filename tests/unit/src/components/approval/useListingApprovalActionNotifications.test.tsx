@@ -65,7 +65,7 @@ const record: AirtableRecord = {
   createdTime: '2026-04-29T00:00:00.000Z',
   fields: {
     Name: 'McIntosh MA6900',
-    'Workflow Status': 'Approved for Publish',
+    'Workflow Status': 'Awaiting Pre-Listing Review',
     'Shopify REST Product ID': '44',
   },
 };
@@ -177,7 +177,7 @@ describe('approval action notifications', () => {
       mergedDraftSourceFields: { Name: 'McIntosh MA6900' },
       ebayGeneratedBodyHtml: '<p>Generated eBay description</p>',
       workflowPublishSummary: {
-        workflowStatus: 'Approved for Publish',
+        workflowStatus: 'Awaiting Pre-Listing Review',
         readiness: {
           title: 'McIntosh MA6900',
           titleFieldName: 'Name',
@@ -201,7 +201,7 @@ describe('approval action notifications', () => {
     expect(requestConfirmation).toHaveBeenCalledTimes(1);
     expect(requestConfirmation).toHaveBeenCalledWith(expect.objectContaining({
       bullets: expect.arrayContaining([
-        'Workflow status: Approved for Publish',
+        'Workflow status: Awaiting Pre-Listing Review',
         'Resolved title: McIntosh MA6900',
         'Resolved price: 3499.99',
       ]),
@@ -415,7 +415,7 @@ describe('approval action notifications', () => {
       },
       ebayGeneratedBodyHtml: '<p>Generated eBay description</p>',
       workflowPublishSummary: {
-        workflowStatus: 'Approved for Publish',
+        workflowStatus: 'Awaiting Pre-Listing Review',
         readiness: {
           title: 'McIntosh MA6900',
           titleFieldName: 'Name',
@@ -439,7 +439,7 @@ describe('approval action notifications', () => {
     expect(requestConfirmation).toHaveBeenCalledTimes(1);
     expect(requestConfirmation).toHaveBeenCalledWith(expect.objectContaining({
       bullets: expect.arrayContaining([
-        'Workflow status: Approved for Publish',
+        'Workflow status: Awaiting Pre-Listing Review',
         'Resolved title: McIntosh MA6900',
         'Resolved price: 3499.99',
       ]),

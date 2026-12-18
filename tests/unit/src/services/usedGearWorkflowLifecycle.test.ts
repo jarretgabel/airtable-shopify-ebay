@@ -205,7 +205,7 @@ describe('usedGearWorkflowLifecycle', () => {
   it('resolves publish writeback status for the combined publish path', () => {
     expect(resolveWorkflowStatusAfterPublish({
       requestedTarget: 'both',
-      currentStatus: 'Approved for Publish',
+      currentStatus: 'Awaiting Pre-Listing Review',
       publishedToShopify: true,
       publishedToEbay: true,
     })).toBe('Listed, Shopify');

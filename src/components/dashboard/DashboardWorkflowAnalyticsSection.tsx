@@ -25,15 +25,12 @@ const STATUS_ROWS: Array<{ label: string; status: UsedGearWorkflowStatus }> = [
   { label: 'Accepted - Arrived, Awaiting Missing Item', status: 'Accepted - Arrived, Awaiting Missing Item' },
   { label: 'Testing In Progress', status: 'Testing In Progress' },
   { label: 'Photography In Progress', status: 'Photography In Progress' },
-  // Includes legacy Approved for Publish rows.
   { label: 'Awaiting Pre-Listing Review', status: 'Awaiting Pre-Listing Review' },
 ];
 
-// "Approved for Publish" is a legacy status that now means the same as "Awaiting Pre-Listing Review".
 function getStatusRowValue(snapshot: UsedGearWorkflowAnalyticsSnapshot, status: UsedGearWorkflowStatus): number {
   if (status === 'Unqualified') return snapshot.trashCount;
-  const count = snapshot.statusCounts[status] ?? 0;
-  return status === 'Awaiting Pre-Listing Review' ? count + (snapshot.statusCounts['Approved for Publish'] ?? 0) : count;
+  return snapshot.statusCounts[status] ?? 0;
 }
 
 interface DashboardWorkflowAnalyticsSectionProps {

@@ -93,7 +93,6 @@ function getPreferredTimelineEntryId(workflowStatus: string): UsedGearWorkflowTi
     case 'Photography In Progress':
       return 'photography';
     case 'Awaiting Pre-Listing Review':
-    case 'Approved for Publish':
       return 'ready-to-list';
     case 'Listed, Shopify':
     case 'Listed, eBay':
@@ -142,7 +141,7 @@ function getStatusBadgeClassName(status: string): string {
     return 'border-emerald-400/35 bg-emerald-500/15 text-[var(--chip-success-ink)]';
   }
 
-  if (status === 'Sold - Ready to Ship' || status === 'Approved for Publish') {
+  if (status === 'Sold - Ready to Ship') {
     return 'border-sky-400/35 bg-sky-500/15 text-[var(--chip-info-ink)]';
   }
 
@@ -245,15 +244,6 @@ function getWorkflowStatusPresentation(status: string): WorkflowStatusPresentati
         statusLabel: 'Ready to List',
         statusDescription: 'Operational signoffs are complete. Fill in the required listing fields, then publish to Shopify, eBay, or both.',
         nextTeamLabel: 'Complete and publish listing',
-        marketplaceLabels: ['Shopify', 'eBay'],
-      };
-    case 'Approved for Publish':
-      return {
-        badgeClassName: getStatusBadgeClassName(status),
-        progressClassName: 'bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-300',
-        statusLabel: 'Ready to List',
-        statusDescription: 'Fill in the required listing fields, then publish to Shopify, eBay, or both.',
-        nextTeamLabel: 'Publish listing',
         marketplaceLabels: ['Shopify', 'eBay'],
       };
     case 'Listed, Shopify':

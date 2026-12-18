@@ -317,7 +317,7 @@ test('getConfiguredRecords applies ready-for-publishing subset filter for approv
       fields: options?.fields,
       filterByFormula: options?.filterByFormula,
     });
-    return [buildRecord({ 'Workflow Status': 'Approved for Publish', Title: 'Amp' })];
+    return [buildRecord({ 'Workflow Status': 'Awaiting Pre-Listing Review', Title: 'Amp' })];
   };
 
   try {
@@ -329,7 +329,7 @@ test('getConfiguredRecords applies ready-for-publishing subset filter for approv
     assert.equal(records.length, 1);
     assert.deepEqual(calls, [{
       fields: ['Workflow Status', 'Title'],
-      filterByFormula: "OR({Workflow Status}='Awaiting Pre-Listing Review', {Workflow Status}='Approved for Publish')",
+      filterByFormula: "{Workflow Status}='Awaiting Pre-Listing Review'",
     }]);
   } finally {
     airtableSourceDependencies.getRecords = original;

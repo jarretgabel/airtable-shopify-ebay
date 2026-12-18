@@ -166,7 +166,6 @@ const ACCEPTED_ARRIVED_AWAITING_MISSING_ITEM_STATUS = 'Accepted - Arrived, Await
 const TESTING_IN_PROGRESS_STATUS = 'Testing In Progress';
 const PHOTOGRAPHY_IN_PROGRESS_STATUS = 'Photography In Progress';
 const AWAITING_PRE_LISTING_REVIEW_STATUS = 'Awaiting Pre-Listing Review';
-const APPROVED_FOR_PUBLISH_STATUS = 'Approved for Publish';
 const LISTED_SHOPIFY_STATUS = 'Listed, Shopify';
 const LISTED_EBAY_STATUS = 'Listed, eBay';
 const STALE_LISTING_SHOPIFY_STATUS = 'Stale Listing, Shopify';
@@ -907,7 +906,6 @@ export async function loadUsedGearWorkflowNotificationSummary(
   const sortedRecords = [...records].sort((left, right) => left.createdTime.localeCompare(right.createdTime));
   const summary = createEmptyUsedGearWorkflowNotificationSummary();
   const inventoryActionableRecordIds = new Set<string>();
-  const approvedForPublishRecordIds = new Set<string>();
 
   sortedRecords.forEach((record) => {
     if (!shouldIncludeWorkflowNotificationRecord(record, options)) {
@@ -958,24 +956,9 @@ export async function loadUsedGearWorkflowNotificationSummary(
       };
       return;
     }
-
-    if (status === APPROVED_FOR_PUBLISH_STATUS) {
-      summary.counts.approvedForPublish += 1;
-      approvedForPublishRecordIds.add(record.id);
-      summary.targets.approvedForPublish ??= {
-        destinationTab: 'listings',
-        recordId: record.id,
-        sectionId: null,
-        groupId: null,
-        path: null,
-      };
-    }
-
-    return;
   });
 
   summary.workflowQueueBadgeCount = inventoryActionableRecordIds.size;
-  summary.listingsBadgeCount = approvedForPublishRecordIds.size;
   return summary;
 }
 
@@ -1330,8 +1313,6 @@ export function getUsedGearWorkflowPrimaryAction(record: AirtableRecord): string
       return 'Photography';
     case AWAITING_PRE_LISTING_REVIEW_STATUS:
       return 'Listing Review';
-    case APPROVED_FOR_PUBLISH_STATUS:
-      return 'Approved for Publish';
     case LISTED_SHOPIFY_STATUS:
     case LISTED_EBAY_STATUS:
     case STALE_LISTING_SHOPIFY_STATUS:

@@ -166,7 +166,7 @@ describe('buildListingApprovalTabPanels', () => {
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
         Name: 'McIntosh MA6900',
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Pre-Listing Reviewed By': 'Taylor Reviewer',
       },
     };
@@ -182,7 +182,7 @@ describe('buildListingApprovalTabPanels', () => {
       eyebrowLabel: 'Combined Listing Editor',
       workflowDetails: expect.anything(),
       workflowSummary: expect.objectContaining({
-        workflowStatus: 'Approved for Publish',
+        workflowStatus: 'Awaiting Pre-Listing Review',
         workflowNextTeam: 'Listing',
         resolvedPrice: '3499.99',
         preListingReviewedBy: 'Taylor Reviewer',
@@ -190,7 +190,7 @@ describe('buildListingApprovalTabPanels', () => {
       }),
     }));
     expect(result.selectedRecordPanelProps?.workflowSummary).toMatchObject({
-      workflowStatus: 'Approved for Publish',
+      workflowStatus: 'Awaiting Pre-Listing Review',
       workflowNextTeam: 'Listing',
       resolvedPrice: '3499.99',
       preListingReviewedBy: 'Taylor Reviewer',
@@ -198,7 +198,7 @@ describe('buildListingApprovalTabPanels', () => {
     expect(result.selectedRecordPanelProps?.workflowSummary?.timeline).toEqual(expect.any(Array));
     expect(result.selectedRecordPanelProps?.workflowDetails).not.toBeNull();
     expect(buildListingApprovalSelectedRecordStatusPropsMock).toHaveBeenCalledWith(expect.objectContaining({
-      workflowStatus: 'Approved for Publish',
+      workflowStatus: 'Awaiting Pre-Listing Review',
       workflowReadinessMissingRequirements: [],
     }));
   });
@@ -257,15 +257,15 @@ describe('buildListingApprovalTabPanels', () => {
     const result = buildListingApprovalTabPanels({
       ...createBaseParams(selectedRecord),
       formValues: {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Listed At': '',
         'eBay Offer ID': '',
         'eBay Listing ID': '',
       },
     });
-    expect(result.selectedRecordPanelProps?.workflowSummary?.workflowStatus).toBe('Approved for Publish');
+    expect(result.selectedRecordPanelProps?.workflowSummary?.workflowStatus).toBe('Awaiting Pre-Listing Review');
     expect(buildListingApprovalSelectedRecordStatusPropsMock).toHaveBeenCalledWith(expect.objectContaining({
-      workflowStatus: 'Approved for Publish',
+      workflowStatus: 'Awaiting Pre-Listing Review',
       ebayAdminListingUrl: null,
       ebayServiceListingUrl: null,
     }));
@@ -320,7 +320,7 @@ describe('buildListingApprovalTabPanels', () => {
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
         Name: 'Bel Canto Pre 1',
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
       },
     };
 

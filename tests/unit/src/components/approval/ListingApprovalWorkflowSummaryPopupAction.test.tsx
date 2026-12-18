@@ -4,7 +4,7 @@ import { ListingApprovalWorkflowSummary, type ListingApprovalWorkflowSummaryData
 
 function buildSummary(): ListingApprovalWorkflowSummaryData {
   return {
-    workflowStatus: 'Approved for Publish',
+    workflowStatus: 'Awaiting Pre-Listing Review',
     workflowNextTeam: 'Listing',
     resolvedPrice: '2499.00',
     preListingReviewedBy: 'Lana Listing',

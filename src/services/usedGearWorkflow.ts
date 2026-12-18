@@ -119,7 +119,6 @@ export function deriveUsedGearNextTeams(
     case 'Photography In Progress':
       return ['Photography'];
     case 'Awaiting Pre-Listing Review':
-    case 'Approved for Publish':
     case 'Stale Listing, Shopify':
     case 'Stale Listing, eBay':
       return ['Listing'];

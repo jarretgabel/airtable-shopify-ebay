@@ -49,11 +49,11 @@ test('mergeItemSummaries reports a record present in both tables once', async ()
   const { mergeItemSummaries } = await import('../../../../../../aws/src/providers/ai/assistant/tools.js');
   const merged = mergeItemSummaries(
     [{ id: 'rec1', link: '/workflow-hub/rec1', 'Workflow Status': 'Testing In Progress' }],
-    [{ id: 'rec1', link: '/listings/rec1', 'Workflow Status': 'Approved for Publish', publishReadiness: { state: 'ready to publish' } }, { id: 'rec2', link: '/listings/rec2' }],
+    [{ id: 'rec1', link: '/listings/rec1', 'Workflow Status': 'Awaiting Pre-Listing Review', publishReadiness: { state: 'ready to publish' } }, { id: 'rec2', link: '/listings/rec2' }],
   );
   assert.equal(merged.length, 2);
   assert.equal(merged[0].listingLink, '/listings/rec1');
-  assert.equal(merged[0].listingStatus, 'Approved for Publish');
+  assert.equal(merged[0].listingStatus, 'Awaiting Pre-Listing Review');
   assert.deepEqual(merged[0].publishReadiness, { state: 'ready to publish' });
   assert.equal(merged[1].id, 'rec2');
 });
@@ -61,13 +61,12 @@ test('mergeItemSummaries reports a record present in both tables once', async ()
 test('displayStatus shows the merged Ready to List label', async () => {
   const { displayStatus } = await import('../../../../../../aws/src/providers/ai/assistant/tools.js');
   assert.equal(displayStatus('Awaiting Pre-Listing Review'), 'Ready to List');
-  assert.equal(displayStatus('Approved for Publish'), 'Ready to List');
   assert.equal(displayStatus('Testing In Progress'), 'Testing In Progress');
 });
 
 test('expandStatusFilter covers every stored Ready to List status', async () => {
   const { expandStatusFilter } = await import('../../../../../../aws/src/providers/ai/assistant/tools.js');
-  assert.deepEqual(expandStatusFilter('Ready to List').sort(), ['Approved for Publish', 'Awaiting Pre-Listing Review']);
+  assert.deepEqual(expandStatusFilter('Ready to List'), ['Awaiting Pre-Listing Review']);
   assert.deepEqual(expandStatusFilter('Testing In Progress'), ['Testing In Progress']);
   assert.deepEqual(expandStatusFilter(''), []);
 });
