@@ -27,6 +27,7 @@ export function ContactPanel({ entry, onClose, onOpenItem }: ContactPanelProps) 
   const [loading, setLoading] = useState(Boolean(entry.contactId));
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'view' | 'edit' | 'log'>('view');
+  const [reloadKey, setReloadKey] = useState(0);
   const navigate = useNavigate();
   const fullProfile = profilePath(entry);
 
@@ -42,7 +43,7 @@ export function ContactPanel({ entry, onClose, onOpenItem }: ContactPanelProps) 
       .catch(() => { if (!cancelled) setError('Could not load this contact. Try again in a moment.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [entry.contactId]);
+  }, [entry.contactId, reloadKey]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
@@ -88,7 +89,7 @@ export function ContactPanel({ entry, onClose, onOpenItem }: ContactPanelProps) 
           </div>
         </div>
 
-        {mode === 'edit' ? <ContactProfileForm initial={profileDraft} onCancel={() => setMode('view')} /> : mode === 'log' ? <LogActivityForm onCancel={() => setMode('view')} /> : (
+        {mode === 'edit' ? <ContactProfileForm initial={profileDraft} onCancel={() => setMode('view')} /> : mode === 'log' ? <LogActivityForm contactId={entry.contactId ?? null} onCancel={() => setMode('view')} onSaved={() => { setMode('view'); setReloadKey((value) => value + 1); }} /> : (
         <>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           <dl className="m-0 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 text-sm">

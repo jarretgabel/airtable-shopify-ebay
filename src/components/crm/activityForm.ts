@@ -1,9 +1,9 @@
-import type { InteractionKind } from '@/services/app-api/dashboard';
+import { addCrmFollowUp, addCrmInteraction, type InteractionKind } from '@/services/app-api/dashboard';
 
 /**
  * Signal Path CRM: "Log activity" (a call, email, text, visit or note, plus an optional follow-up).
  * Matches Jarret's routes: POST .../interactions { kind, summary } and POST .../follow-ups { dueAt, note },
- * text required and at most 2,000 characters. Saving is off in the local preview (it would write to the shared database).
+ * text required and at most 2,000 characters.
  */
 export const ACTIVITY_KINDS: Array<{ kind: InteractionKind; label: string }> = [
   { kind: 'call', label: 'Call' },
@@ -58,4 +58,21 @@ export function activityRequests(draft: ActivityDraft): { interaction: { kind: I
     interaction: { kind: draft.kind, summary: draft.summary.trim() },
     followUp: draft.followUp ? { dueAt: new Date(year, month - 1, day, 9).toISOString(), note: draft.followUpNote.trim() } : null,
   };
+}
+
+/**
+ * Saves the activity, then the follow-up if one was set. `interactionSaved` skips the activity on a retry,
+ * so a failed follow-up never logs the same call twice. Returns which steps are now saved.
+ */
+export async function saveActivity(contactId: string, draft: ActivityDraft, interactionSaved = false): Promise<{ interactionSaved: boolean }> {
+  const { interaction, followUp } = activityRequests(draft);
+  if (!interactionSaved) await addCrmInteraction(contactId, interaction.kind, interaction.summary);
+  if (followUp) {
+    try {
+      await addCrmFollowUp(contactId, followUp.dueAt, followUp.note);
+    } catch (error) {
+      throw Object.assign(error instanceof Error ? error : new Error('Could not save the follow-up.'), { interactionSaved: true });
+    }
+  }
+  return { interactionSaved: true };
 }

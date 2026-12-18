@@ -1,9 +1,9 @@
 import { useId, useMemo, useState } from 'react';
 import type { InteractionKind } from '@/services/app-api/dashboard';
 import { CrmDrawer } from './CrmDrawer';
-import { ACTIVITY_KINDS, ACTIVITY_TEXT_LIMIT, newActivityDraft, validateActivity, type ActivityDraft } from './activityForm';
+import { ACTIVITY_KINDS, ACTIVITY_TEXT_LIMIT, newActivityDraft, saveActivity, validateActivity, type ActivityDraft } from './activityForm';
 
-const SAVE_OFF_NOTE = 'Saving is off in this preview so nothing is written to the shared database.';
+const NO_CONTACT_NOTE = 'This person has only bought online, so there is no CRM contact to log against yet.';
 
 const PLACEHOLDERS: Record<InteractionKind, string> = {
   call: 'e.g. Called about the McIntosh pair. Wants an offer by Friday.',
@@ -16,20 +16,49 @@ const PLACEHOLDERS: Record<InteractionKind, string> = {
 
 const fieldClass = 'w-full rounded-lg border bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]';
 
-/** Log a call, email, text, visit or note against a contact, with an optional follow-up. Save is off in this preview. */
-export function LogActivityForm({ initialKind = 'call', onCancel }: { initialKind?: InteractionKind; onCancel: () => void }) {
+interface LogActivityFormProps {
+  /** The CRM contact to log against; null for someone known only from online orders (Save stays off). */
+  contactId: string | null;
+  initialKind?: InteractionKind;
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+/** Log a call, email, text, visit or note against a contact, with an optional follow-up. */
+export function LogActivityForm({ contactId, initialKind = 'call', onCancel, onSaved }: LogActivityFormProps) {
   const id = useId();
   const [draft, setDraft] = useState<ActivityDraft>(() => newActivityDraft(initialKind));
   const [touched, setTouched] = useState<Partial<Record<keyof ActivityDraft, boolean>>>({});
   const errors = useMemo(() => validateActivity(draft), [draft]);
   const problems = Object.keys(errors).length;
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [interactionSaved, setInteractionSaved] = useState(false);
+
+  const submit = async () => {
+    setTouched({ summary: true, followUpDate: true, followUpNote: true });
+    if (!contactId || problems > 0 || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await saveActivity(contactId, draft, interactionSaved);
+      onSaved();
+    } catch (error) {
+      const saved = Boolean((error as { interactionSaved?: boolean }).interactionSaved) || interactionSaved;
+      setInteractionSaved(saved);
+      const reason = error instanceof Error ? error.message : 'unknown error';
+      setSaveError(saved ? `The activity was saved, but the follow-up was not (${reason}). Save again to retry the follow-up.` : `Could not save (${reason}).`);
+    } finally {
+      setSaving(false);
+    }
+  };
   const set = <K extends keyof ActivityDraft>(key: K, value: ActivityDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
   const touch = (key: keyof ActivityDraft) => setTouched((current) => ({ ...current, [key]: true }));
   const shown = (key: 'summary' | 'followUpDate' | 'followUpNote') => (touched[key] ? errors[key] : undefined);
   const border = (key: 'summary' | 'followUpDate' | 'followUpNote') => (shown(key) ? 'border-[var(--chip-danger-border)]' : 'border-[var(--line)]');
 
   return (
-    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => event.preventDefault()} noValidate aria-label="Log activity">
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate aria-label="Log activity">
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
         <fieldset className="m-0 border-0 p-0">
           <legend data-own-color className="mb-3 p-0 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--heading-ink)]">What kind</legend>
@@ -114,12 +143,13 @@ export function LogActivityForm({ initialKind = 'call', onCancel }: { initialKin
       <div className="border-t border-[var(--line)] px-6 py-4">
         <p id={`${id}-save-note`} className="m-0 mb-3 flex items-center gap-2 text-xs text-[var(--muted)]">
           <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${problems === 0 ? 'bg-[var(--chip-success-ink)]' : 'bg-[var(--chip-warning-ink)]'}`} aria-hidden="true" />
-          <span>{problems === 0 ? 'Ready to save.' : `${problems} thing${problems === 1 ? '' : 's'} to finish.`} {SAVE_OFF_NOTE}</span>
+          <span>{!contactId ? NO_CONTACT_NOTE : problems === 0 ? 'Ready to save.' : `${problems} thing${problems === 1 ? '' : 's'} to finish.`}</span>
         </p>
+        {saveError ? <p role="alert" className="m-0 mb-3 text-xs text-[var(--chip-danger-ink)]">{saveError}</p> : null}
         <div className="flex gap-2">
           <button type="button" onClick={onCancel} className="inline-flex flex-1 items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Cancel</button>
-          <button type="submit" disabled aria-describedby={`${id}-save-note`} className="inline-flex flex-1 cursor-not-allowed items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] opacity-45">
-            Save {ACTIVITY_KINDS.find((item) => item.kind === draft.kind)?.label.toLowerCase() ?? 'activity'}
+          <button type="submit" disabled={!contactId || saving} aria-describedby={`${id}-save-note`} className="inline-flex flex-1 items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-45">
+            {saving ? 'Saving…' : interactionSaved ? 'Save follow-up' : `Save ${ACTIVITY_KINDS.find((item) => item.kind === draft.kind)?.label.toLowerCase() ?? 'activity'}`}
           </button>
         </div>
       </div>
@@ -128,10 +158,10 @@ export function LogActivityForm({ initialKind = 'call', onCancel }: { initialKin
 }
 
 /** The Log activity form in the right-hand panel, for a profile page. */
-export function LogActivityDrawer({ name, initialKind, onClose }: { name: string; initialKind?: InteractionKind; onClose: () => void }) {
+export function LogActivityDrawer({ name, contactId, initialKind, onClose, onSaved }: { name: string; contactId: string | null; initialKind?: InteractionKind; onClose: () => void; onSaved: () => void }) {
   return (
     <CrmDrawer title="Log activity" subtitle={name} onClose={onClose}>
-      <LogActivityForm initialKind={initialKind} onCancel={onClose} />
+      <LogActivityForm contactId={contactId} initialKind={initialKind} onCancel={onClose} onSaved={onSaved} />
     </CrmDrawer>
   );
 }

@@ -58,7 +58,7 @@ function Card({ title, aside, children }: { title: string; aside?: ReactNode; ch
   );
 }
 
-/** Signal Path CRM: one person on one page: who they are, everything they sold us or bought, and every note and follow-up. Read-only. */
+/** Signal Path CRM: one person on one page: who they are, everything they sold us or bought, and every note and follow-up. Log activity saves; editing the profile is not built yet. */
 export function ContactProfilePage({ currentUserRole, profileRef }: { currentUserRole: UserRole; profileRef: ProfileRef }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const navigate = useNavigate();
@@ -278,7 +278,7 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
         </div>
       </div>
 
-      {logging ? <LogActivityDrawer name={name} onClose={closeLog} /> : null}
+      {logging ? <LogActivityDrawer name={name} contactId={detail?.contact.id ?? null} onClose={closeLog} onSaved={() => { setLogging(false); setAttempt((value) => value + 1); }} /> : null}
       {editing ? <ProfileDrawer title={name} subtitle="Editing profile" initial={profile} onClose={closeEdit} /> : null}
     </AppPageLayout>
   );
