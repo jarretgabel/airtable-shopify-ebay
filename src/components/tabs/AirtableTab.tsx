@@ -15,7 +15,8 @@ import {
   getInventoryDirectorySku,
   getInventoryDirectoryStatus,
 } from '@/services/inventoryDirectory';
-import { resolveUsedGearOperationalPath } from '@/services/usedGearOperationalRouting';
+import { getUsedGearOperationalPage, resolveUsedGearOperationalPath } from '@/services/usedGearOperationalRouting';
+import { usePageAccess } from '@/hooks/usePageAccess';
 import { loadWorkflowHubDirectory } from '@/services/usedGearQueue';
 import type { UserRole } from '@/stores/auth/authTypes';
 import type { AirtableRecord } from '@/types/airtable';
@@ -79,6 +80,7 @@ export function AirtableTab({
 }: AirtableTabProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const canAccessPage = usePageAccess();
   const [records, setRecords] = useState<AirtableRecord[]>([]);
   const [directoryError, setDirectoryError] = useState<string | null>(viewModel.error?.message ?? null);
   const [directoryLoading, setDirectoryLoading] = useState(true);
@@ -299,12 +301,17 @@ export function AirtableTab({
   };
 
   const getWorkflowHubIntakeEditLabel = (record: AirtableRecord): string | null => {
+    if (!canAccessPage('manual-intake')) return null;
     const status = getInventoryDirectoryStatus(record.fields ?? {});
     return WORKFLOW_HUB_INTAKE_EDIT_BLOCKED_STATUSES.has(status) ? null : 'Edit Intake';
   };
 
-  const getWorkflowHubNextStepLabel = (record: AirtableRecord): string => {
+  // No button for a stage page the user cannot open (testers and photographers only have their own).
+  const getWorkflowHubNextStepLabel = (record: AirtableRecord): string | null => {
     const nextPath = resolveUsedGearOperationalPath(record.id, record.fields);
+    if (!canAccessPage(getUsedGearOperationalPage(nextPath))) {
+      return null;
+    }
 
     if (nextPath.startsWith('/parking-lot/arrival/')) {
       return 'Open Parking Lot';

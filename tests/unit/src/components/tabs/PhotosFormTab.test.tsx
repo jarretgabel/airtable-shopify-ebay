@@ -230,8 +230,9 @@ describe('PhotosFormTab', () => {
     expect(screen.getByText('Photos should cover all sides of the unit with close ups of any cosmetic issues. Photograph additional items also.')).toBeInTheDocument();
     expect(screen.getAllByText('Additional Items').length).toBeGreaterThan(0);
     expect(screen.getByText('Rack handles')).toBeInTheDocument();
-    expect(screen.getByText('Cost')).toBeInTheDocument();
-    expect(screen.getByText('1200')).toBeInTheDocument();
+    // Cost is finance-only; without a finance role signed in it stays off the Photography snapshot.
+    expect(screen.queryByText('Cost')).not.toBeInTheDocument();
+    expect(screen.queryByText('1200')).not.toBeInTheDocument();
     expect(screen.getByText('Inventory Notes')).toBeInTheDocument();
     expect(screen.getByText('Capture the serial plate and top cover.')).toBeInTheDocument();
     expect(screen.getByText('Testing Cosmetic Notes')).toBeInTheDocument();

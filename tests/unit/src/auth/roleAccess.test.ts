@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppPage } from '@/auth/pages';
 import { ASSIGNABLE_PAGES } from '@/auth/pages';
-import { getRoleDefaultPages, normalizeRolePages } from '@/auth/roleAccess';
+import { canViewItemField, getRoleDefaultPages, normalizeRolePages } from '@/auth/roleAccess';
 import { USER_ROLE_OPTIONS } from '@/stores/auth/authTypes';
 
 // Pages the retired processor role could open. Admin must keep every one of them.
@@ -61,8 +61,27 @@ describe('roleAccess', () => {
   it('does not expand limited-role pages beyond the provided bundle', () => {
     const pages = normalizeRolePages(['dashboard', 'photos'], 'photographer');
 
-    expect(pages).toEqual(expect.arrayContaining(['dashboard', 'photos', 'workflow-guide', 'issues']));
+    expect(pages).toEqual(expect.arrayContaining(['dashboard', 'photos', 'workflow-guide', 'issues', 'inventory']));
     expect(pages).not.toContain('photography-queue');
     expect(pages).not.toContain('imagelab');
+  });
+
+  it('gives every role Workflow Hub, even from a stored bundle that predates it', () => {
+    for (const option of USER_ROLE_OPTIONS) {
+      expect(getRoleDefaultPages(option.value)).toContain('inventory');
+      expect(normalizeRolePages(['dashboard'], option.value)).toContain('inventory');
+    }
+  });
+
+  it('hides Cost and seller contact from testers and photographers only', () => {
+    for (const field of ['Cost', 'Purchase Price', 'Acquired From', 'Seller Email', 'Seller Phone', 'Seller Zip Code', 'Seller Location']) {
+      expect(canViewItemField('tester', field)).toBe(false);
+      expect(canViewItemField('photographer', field)).toBe(false);
+      for (const role of ['admin', 'owner', 'developer'] as const) {
+        expect(canViewItemField(role, field)).toBe(true);
+      }
+    }
+    expect(canViewItemField('tester', 'SKU')).toBe(true);
+    expect(canViewItemField('photographer', 'Make')).toBe(true);
   });
 });

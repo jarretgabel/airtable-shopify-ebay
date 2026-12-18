@@ -21,8 +21,8 @@ test('developers keep the full page bundle', () => {
 });
 
 test('non-tester roles get Image Lab according to their role bundle', () => {
-  assert.deepEqual(normalizeAllowedPages([...APP_PAGES], 'photographer'), ['dashboard', 'issues', 'workflow-guide', 'photography-queue', 'photos', 'imagelab']);
-  assert.deepEqual(normalizeAllowedPages([...APP_PAGES], 'tester'), ['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing']);
+  assert.deepEqual(normalizeAllowedPages([...APP_PAGES], 'photographer'), ['dashboard', 'issues', 'workflow-guide', 'inventory', 'photography-queue', 'photos', 'imagelab']);
+  assert.deepEqual(normalizeAllowedPages([...APP_PAGES], 'tester'), ['dashboard', 'issues', 'workflow-guide', 'inventory', 'testing-queue', 'testing']);
 });
 
 test('admins keep every page the retired processor role had, even from a stale stored bundle', () => {
@@ -41,4 +41,10 @@ test('limited-role normalization does not expand beyond the provided bundle', ()
   assert.equal(pages.includes('photos'), true);
   assert.equal(pages.includes('photography-queue'), false);
   assert.equal(pages.includes('imagelab'), false);
+});
+
+test('every role gets Workflow Hub, even from a stored bundle that predates it', () => {
+  for (const role of ['admin', 'owner', 'developer', 'tester', 'photographer'] as const) {
+    assert.equal(normalizeAllowedPages(['dashboard'], role).includes('inventory'), true, role);
+  }
 });

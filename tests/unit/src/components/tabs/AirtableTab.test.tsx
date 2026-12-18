@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AirtableTab } from '@/components/tabs/AirtableTab';
+import { getRoleDefaultPages } from '@/auth/roleAccess';
+import { useAuthStore } from '@/stores/auth/authStore';
+import type { AppUser, UserRole } from '@/stores/auth/authTypes';
 
 const { loadWorkflowHubDirectoryMock, inventoryDirectoryListSectionMock } = vi.hoisted(() => ({
   loadWorkflowHubDirectoryMock: vi.fn(),
@@ -82,8 +85,14 @@ function LocationState() {
   return <div data-testid="location-state">{`${location.pathname}${location.search}${location.hash}`}</div>;
 }
 
+function signInAs(role: UserRole) {
+  const user = { id: `u-${role}`, name: role, email: `${role}@example.com`, role, allowedPages: getRoleDefaultPages(role) } as unknown as AppUser;
+  useAuthStore.setState({ users: [user], currentUserId: user.id });
+}
+
 describe('AirtableTab', () => {
   beforeEach(() => {
+    signInAs('admin');
     loadWorkflowHubDirectoryMock.mockReset();
     inventoryDirectoryListSectionMock.mockReset();
     window.localStorage.clear();
@@ -383,5 +392,50 @@ describe('AirtableTab', () => {
 
     expect(await screen.findByText('Workflow Hub directory is currently unavailable.')).toBeInTheDocument();
     expect(screen.getByTestId('location-state')).toHaveTextContent('/workflow-hub');
+  });
+
+  it.each([
+    ['tester', 'Testing In Progress', 'Open Testing', 'Photography In Progress'],
+    ['photographer', 'Photography In Progress', 'Open Photography', 'Testing In Progress'],
+  ] as const)('shows a %s only the stage buttons for pages they can open', async (role, ownStatus, ownLabel, otherStatus) => {
+    signInAs(role);
+    render(
+      <MemoryRouter initialEntries={['/workflow-hub']}>
+        <AirtableTab
+          viewModel={{
+            loading: false,
+            error: null,
+            listings: [],
+            displayValue: (value) => String(value ?? ''),
+            hasValue: (value) => value !== null && value !== undefined && value !== '',
+            recordTitle: () => 'Inventory Record',
+          }}
+          currentUserRole={role}
+          currentUserName="Taylor Reviewer"
+          onAddNewRecord={vi.fn()}
+          onOpenManualIntake={vi.fn()}
+          onOpenTestingForm={vi.fn()}
+          onOpenPhotosForm={vi.fn()}
+          onOpenOperationalRecord={vi.fn()}
+          onOpenListingsRecord={vi.fn()}
+          onSelectRecord={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(inventoryDirectoryListSectionMock).toHaveBeenCalled();
+    });
+
+    const props = inventoryDirectoryListSectionMock.mock.lastCall?.[0] as {
+      getNextStepLabel: (record: { id: string; fields: Record<string, unknown> }) => string | null;
+      getSecondaryActionLabel: (record: { id: string; fields: Record<string, unknown> }) => string | null;
+    };
+
+    expect(props.getNextStepLabel({ id: 'rec-own', fields: { 'Workflow Status': ownStatus } })).toBe(ownLabel);
+    expect(props.getNextStepLabel({ id: 'rec-other', fields: { 'Workflow Status': otherStatus } })).toBeNull();
+    expect(props.getNextStepLabel({ id: 'rec-pending', fields: { 'Workflow Status': 'Pending Review' } })).toBeNull();
+    expect(props.getNextStepLabel({ id: 'rec-listed', fields: { 'Workflow Status': 'Listed, Shopify' } })).toBeNull();
+    expect(props.getSecondaryActionLabel({ id: 'rec-own', fields: { 'Workflow Status': ownStatus } })).toBeNull();
   });
 });

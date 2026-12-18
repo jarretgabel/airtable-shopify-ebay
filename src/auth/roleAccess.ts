@@ -1,8 +1,8 @@
 import type { AppPage } from '@/auth/pages';
 import type { UserRole } from '@/stores/auth/authTypes';
 
-const TESTER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'testing-queue', 'testing'];
-const PHOTOGRAPHER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'photography-queue', 'photos', 'imagelab'];
+const TESTER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'inventory', 'testing-queue', 'testing'];
+const PHOTOGRAPHER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'inventory', 'photography-queue', 'photos', 'imagelab'];
 const DEVELOPER_PAGES: AppPage[] = [
   'dashboard',
   'sales',
@@ -44,6 +44,21 @@ export function hasFullAccessRole(role: UserRole): boolean {
 // Cost and earnings: admin, owner and developer only.
 export function canViewFinance(role: UserRole): boolean {
   return role === 'admin' || role === 'owner' || role === 'developer';
+}
+
+// Item fields only finance roles see: what we paid and who we bought it from.
+export const FINANCE_ONLY_ITEM_FIELDS: readonly string[] = [
+  'Cost',
+  'Purchase Price',
+  'Acquired From',
+  'Seller Email',
+  'Seller Phone',
+  'Seller Zip Code',
+  'Seller Location',
+];
+
+export function canViewItemField(role: UserRole, fieldName: string): boolean {
+  return canViewFinance(role) || !FINANCE_ONLY_ITEM_FIELDS.includes(fieldName);
 }
 
 export function isDeveloperRole(role: UserRole): boolean {
@@ -159,6 +174,11 @@ export function normalizeRolePages(pages: AppPage[], role: UserRole): AppPage[] 
   // Every user can file and follow issues, including those whose stored bundles predate it.
   if (allowedSet.has('issues')) {
     nextPages.add('issues');
+  }
+
+  // Every user can open Workflow Hub, including those whose stored bundles predate it.
+  if (allowedSet.has('inventory')) {
+    nextPages.add('inventory');
   }
 
   if (nextPages.has('manual-intake') && allowedSet.has('create-intake-item')) {

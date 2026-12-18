@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SELLER_AUDIOGON_RATING_LABEL } from '@contracts/audiogonRating';
 import { IntakeSnapshotSection, type IntakeSnapshotCard, type IntakeSnapshotField } from '@/components/tabs/IntakeSnapshotSection';
+import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 
 export interface WorkflowFormSnapshotValues {
   cost?: string;
@@ -57,9 +58,10 @@ export function WorkflowFormSnapshotSection({
   title,
   children,
 }: WorkflowFormSnapshotSectionProps) {
+  const canViewField = useItemFieldVisibility();
   const omittedFieldSet = new Set(omittedFieldKeys);
   const fields: IntakeSnapshotField[] = BASE_SNAPSHOT_FIELDS
-    .filter((field) => !omittedFieldSet.has(field.key))
+    .filter((field) => !omittedFieldSet.has(field.key) && canViewField(field.label))
     .map((field) => ({
       label: field.label,
       value: values[field.key] ?? '',
