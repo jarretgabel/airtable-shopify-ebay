@@ -12,6 +12,7 @@ import {
   groupUsedGearWorkflowRecords,
   loadTrashQueue,
 } from '@/services/usedGearQueue';
+import { isTrashPastHideWindow, TRASH_HIDE_AFTER_DAYS } from '@/services/usedGearTrashAge';
 import type { AirtableRecord } from '@/types/airtable';
 
 interface UsedGearTrashSectionProps {
@@ -102,6 +103,7 @@ export function UsedGearTrashSection({
   const [error, setError] = useState<string | null>(null);
   const [uncontrolledSearchTerm, setUncontrolledSearchTerm] = useState('');
   const [uncontrolledSortMode, setUncontrolledSortMode] = useState<UsedGearTrashSortMode>('newest');
+  const [showOlder, setShowOlder] = useState(false);
   const searchTerm = typeof controlledSearchTerm === 'string' ? controlledSearchTerm : uncontrolledSearchTerm;
   const sortMode = controlledSortMode ?? uncontrolledSortMode;
 
@@ -135,14 +137,21 @@ export function UsedGearTrashSection({
     };
   }, []);
 
+  // Items in Trash past the hide window stay in the database; they are only left out of this view until asked for.
+  const olderCount = useMemo(() => records.filter((record) => isTrashPastHideWindow(record)).length, [records]);
+  const visibleRecords = useMemo(
+    () => (showOlder ? records : records.filter((record) => !isTrashPastHideWindow(record))),
+    [records, showOlder],
+  );
+
   const filteredRecords = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
     if (!normalizedSearch) {
-      return records;
+      return visibleRecords;
     }
 
-    return records.filter((record) => recordSearchText(record).includes(normalizedSearch));
-  }, [records, searchTerm]);
+    return visibleRecords.filter((record) => recordSearchText(record).includes(normalizedSearch));
+  }, [visibleRecords, searchTerm]);
 
   const groupedRecords = useMemo(() => {
     const groups = groupUsedGearWorkflowRecords(filteredRecords);
@@ -231,7 +240,25 @@ export function UsedGearTrashSection({
         </div>
       ) : null}
 
-      {!loading && records.length === 0 ? (
+      {!loading && olderCount > 0 ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--muted)]">
+          <span>
+            {showOlder
+              ? `Showing ${olderCount} ${olderCount === 1 ? 'item' : 'items'} in Trash more than ${TRASH_HIDE_AFTER_DAYS} days.`
+              : `${olderCount} ${olderCount === 1 ? 'item' : 'items'} in Trash more than ${TRASH_HIDE_AFTER_DAYS} days ${olderCount === 1 ? 'is' : 'are'} hidden. Nothing is deleted.`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowOlder((current) => !current)}
+            className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1 text-sm text-[var(--ink)] transition hover:border-[var(--accent)]/45 hover:bg-[var(--line)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            aria-pressed={showOlder}
+          >
+            {showOlder ? 'Hide older items' : 'Show older items'}
+          </button>
+        </div>
+      ) : null}
+
+      {!loading && visibleRecords.length === 0 && olderCount === 0 ? (
         <EmptySurface title="Trash queue is clear" message="No used-gear operational rows are currently sitting in active trash.">
           <p className="mt-3 text-sm text-[var(--muted)]">
             Next route: return to pending review when an intake needs re-qualification, or leave this queue alone when there is nothing to restore or delete.

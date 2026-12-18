@@ -219,8 +219,9 @@ describe('PhotosFormTab', () => {
     expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();
     expect(screen.queryByText('Status')).not.toBeInTheDocument();
     expect(screen.queryByText("Photo'd")).not.toBeInTheDocument();
-    expect(screen.getAllByText('Audiogon Rating').length).toBeGreaterThan(0);
-    expect(screen.getByText('7/10')).toBeInTheDocument();
+    // Audiogon Rating belongs to Testing: neither ours nor the seller's shows on Photography.
+    expect(screen.queryByText(/Audiogon Rating/)).not.toBeInTheDocument();
+    expect(screen.queryByText('7/10')).not.toBeInTheDocument();
     expect(screen.getAllByText('Original Box').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Manual').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Remote').length).toBeGreaterThan(0);

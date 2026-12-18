@@ -1,3 +1,4 @@
+import { AUDIOGON_RATING_MISSING_WARNING, hasAudiogonRatingValue } from '@contracts/audiogonRating';
 import type { TestingFormValues } from '@/components/tabs/testing/testingFormSchema';
 
 export function validateTestingForm(values: TestingFormValues): string | null {
@@ -9,5 +10,6 @@ export function validateTestingForm(values: TestingFormValues): string | null {
   if (!values.testingTimeMinutes.trim()) return 'Testing Time is required.';
   if (!values.serviceTimeMinutes.trim()) return 'Service Time is required.';
   if (!values.testingDate.trim()) return 'Testing Date is required.';
+  if (!hasAudiogonRatingValue(values.audiogonRating)) return AUDIOGON_RATING_MISSING_WARNING;
   return null;
 }

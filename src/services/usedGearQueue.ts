@@ -55,6 +55,8 @@ const USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS = [
 
 const USED_GEAR_TRASH_QUEUE_FIELDS = [
   ...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS,
+  // Read-only, from the Postgres status history: when the item went to Trash.
+  'Workflow Status Changed At',
 ] as const;
 
 const USED_GEAR_WORKFLOW_RECORD_FIELDS = [

@@ -35,17 +35,9 @@ const record = (rating: unknown): AirtableRecord => ({
 });
 const stages = [
   {
-    name: 'Testing', load: loadTestingFormValues, options: loadTestingFormOptionSets, writesRating: true,
+    name: 'Testing', load: loadTestingFormValues, options: loadTestingFormOptionSets,
     save: (rating: string) => submitTestingForm(
       { ...createTestingFormDefaults(), sku: '11750', audiogonRating: rating },
-      'rec-rating', { recordSource: 'used-gear-workflow' },
-    ),
-  },
-  {
-    // Photography shows the rating read-only; only Testing may change it.
-    name: 'Photography', load: loadPhotosFormValues, options: loadPhotosFormOptionSets, writesRating: false,
-    save: (rating: string) => submitPhotosForm(
-      { ...createPhotosFormDefaults(), sku: '11750', audiogonRating: rating },
       'rec-rating', { recordSource: 'used-gear-workflow' },
     ),
   },
@@ -66,19 +58,13 @@ describe.each(stages)('$name Audiogon rating compatibility', (stage) => {
     expect(options).toHaveProperty('Audiogon Rating', labels);
   });
 
-  it.runIf(stage.writesRating)('saves a new grade as one complete multi-select choice, including its comma', async () => {
+  it('saves a new grade as one complete multi-select choice, including its comma', async () => {
     vi.mocked(getConfiguredRecord).mockResolvedValue(record(['7/10']));
     await stage.save(labels[2]);
     expect(updateConfiguredRecord).toHaveBeenCalledWith(
       'used-gear-workflow', 'rec-rating',
       expect.objectContaining({ 'Audiogon Rating': [labels[2]] }), { typecast: true },
     );
-  });
-
-  it.skipIf(stage.writesRating)('never writes a changed grade', async () => {
-    vi.mocked(getConfiguredRecord).mockResolvedValue(record(['7/10']));
-    await stage.save(labels[2]);
-    expect(vi.mocked(updateConfiguredRecord).mock.calls[0][2]).not.toHaveProperty('Audiogon Rating');
   });
 
   it.each([
@@ -98,15 +84,29 @@ describe.each(stages)('$name Audiogon rating compatibility', (stage) => {
 
   it('does not overwrite a newer server rating when an unchanged loaded baseline is provided', async () => {
     vi.mocked(getConfiguredRecord).mockResolvedValue(record([labels[0]]));
-    const values = {
-      ...createTestingFormDefaults(), ...createPhotosFormDefaults(),
-      sku: '11750', audiogonRating: '8/10',
-    };
-    if (stage.name === 'Testing') {
-      await submitTestingForm(values, 'rec-rating', { recordSource: 'used-gear-workflow', originalAudiogonRating: '8/10' });
-    } else {
-      await submitPhotosForm(values, 'rec-rating', { recordSource: 'used-gear-workflow' });
-    }
+    await submitTestingForm(
+      { ...createTestingFormDefaults(), sku: '11750', audiogonRating: '8/10' },
+      'rec-rating', { recordSource: 'used-gear-workflow', originalAudiogonRating: '8/10' },
+    );
+    expect(vi.mocked(updateConfiguredRecord).mock.calls[0][2]).not.toHaveProperty('Audiogon Rating');
+  });
+});
+
+describe('Photography and the Audiogon rating', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(record(undefined));
+  });
+
+  it('neither offers, loads nor writes the rating', async () => {
+    vi.mocked(getConfiguredFieldMetadata).mockResolvedValue([{
+      id: 'fld-rating', name: 'Audiogon Rating', type: 'multipleSelects', options: { choices: labels.map((name) => ({ name })) },
+    }]);
+    vi.mocked(getConfiguredRecord).mockResolvedValue(record(['7/10']));
+    expect(await loadPhotosFormOptionSets()).not.toHaveProperty('Audiogon Rating');
+    const loaded = await loadPhotosFormValues('rec-rating');
+    expect(loaded.values).not.toHaveProperty('audiogonRating');
+    await submitPhotosForm({ ...createPhotosFormDefaults(), sku: '11750' }, 'rec-rating', { recordSource: 'used-gear-workflow' });
     expect(vi.mocked(updateConfiguredRecord).mock.calls[0][2]).not.toHaveProperty('Audiogon Rating');
   });
 });
