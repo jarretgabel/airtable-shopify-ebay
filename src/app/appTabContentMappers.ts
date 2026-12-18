@@ -260,7 +260,7 @@ export function buildDashboardTabViewModel(input: AppTabInput): DashboardTabView
       sources: [
         { key: 'airtable', label: 'Inventory', error: input.atError?.message ?? null, hasData: input.nonEmptyListings.length > 0 },
         { key: 'shopify', label: 'Shopify', error: input.spError?.message ?? null, hasData: input.products.length > 0 },
-        { key: 'jotform', label: 'JotForm', error: input.runtimeFeatures.jotform.message ?? input.jfError?.message ?? null, hasData: input.jfSubmissions.length > 0 },
+        { key: 'jotform', label: 'Quote Requests', error: input.runtimeFeatures.jotform.message ?? input.jfError?.message ?? null, hasData: input.jfSubmissions.length > 0 },
         { key: 'listings-ebay', label: 'eBay Listings Review', error: input.runtimeFeatures.approvalEbay.message ?? input.approvalError, hasData: input.approvalTotal > 0 },
         { key: 'listings-shopify', label: 'Shopify Listings Review', error: input.runtimeFeatures.approvalShopify.message ?? input.shopifyApprovalError, hasData: input.shopifyApprovalTotal > 0 },
         { key: 'ebay', label: 'eBay', error: input.runtimeFeatures.ebay.message ?? input.ebayError, hasData: input.ebayTotal > 0 },

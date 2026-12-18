@@ -155,7 +155,7 @@ export const manualIntakeFormIntro: {
     {
       type: 'labelBody',
       label: 'SB Quote Request Form:',
-      body: 'Filled and submitted by potential clients. If a deal is accepted, submitted details are routed into inventory with a "Waiting for Item" status and can be found in the "JotForm" and "Parking Lot" intake workflow views.',
+      body: 'Filled and submitted by potential clients. If a deal is accepted, submitted details are routed into inventory with a "Waiting for Item" status and can be found in Parking Lot (source: Quote Request).',
     },
     {
       type: 'labelBody',

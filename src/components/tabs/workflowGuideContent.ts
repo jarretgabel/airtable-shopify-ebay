@@ -255,14 +255,14 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
     quickStartSummary: 'This guide is your plain-language map while you work in source feeds, account tooling, and local validation.',
     quickStartItems: [
       'Use this page first when you need the operational context behind a route, field, or workflow label.',
-      'Use JotForm, HiFi Shark, and workflow-related pages to trace where data enters the system and where it surfaces.',
+      'Use Raw Form Feed, HiFi Shark, and workflow-related pages to trace where data enters the system and where it surfaces.',
       'Keep settings and notifications in view when you are testing role-specific behavior or account flows.',
     ],
     flowSummary: 'You mostly need the seams between tools, not every day-to-day operational step, so this version focuses on handoff boundaries.',
     flowSteps: [
       {
         title: 'Intake begins outside the main workflow pages',
-        detail: 'JotForm and intake tooling create the front-door data that later becomes inventory and operational records.',
+        detail: 'Quote requests and intake tooling create the front-door data that later becomes inventory and operational records.',
       },
       {
         title: 'Workflow pages carry the operational state',

@@ -52,8 +52,8 @@ export const PAGE_DEFINITIONS: Record<AppPage, PageDefinition> = {
   'workflow-guide-editor': { label: 'User Guide Admin', path: '/workflow-guide/edit', adminOnly: true },
   'manual-intake': { label: 'Manual Intake', path: '/manual-intake' },
   'create-intake-item': { label: 'Create Intake Item', path: '/create-intake-item' },
-  jotform: { label: 'JotForm', path: '/jotform' },
-  'jotform-audit': { label: 'JotForm Audit', path: '/jotform-audit' },
+  jotform: { label: 'Quote Requests', path: '/jotform' },
+  'jotform-audit': { label: 'Raw Form Feed', path: '/jotform-audit' },
   // Developer-only test form for the intake submission API.
   'intake-api-test': { label: 'Intake API Test', path: '/intake-api-test' },
   inventory: { label: 'Workflow Hub', path: '/workflow-hub' },

@@ -91,9 +91,9 @@ function getTabLoadingLabel(tab: AppTabContentProps['activeTab']): string {
     case 'parking-lot':
       return 'Parking Lot';
     case 'jotform':
-      return 'JotForm';
+      return 'Quote Requests';
     case 'jotform-audit':
-      return 'JotForm Audit';
+      return 'Raw Form Feed';
     case 'intake-api-test':
       return 'intake API test';
     case 'trash-review':
@@ -674,7 +674,7 @@ export function AppTabContent({
         return <ParkingLotTab currentUserName={currentUserName} />;
       case 'jotform-audit':
         if (!runtimeFeatures.jotform.available && runtimeFeatures.jotform.message) {
-          return <FeatureUnavailableTab title="JotForm Audit unavailable" message={runtimeFeatures.jotform.message} />;
+          return <FeatureUnavailableTab title="Raw Form Feed unavailable" message={runtimeFeatures.jotform.message} />;
         }
         return <JotformTab viewModel={buildJotformTabViewModel({
           jfSubmissions,

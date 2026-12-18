@@ -394,7 +394,7 @@ export function WorkflowSnapshotPage({
               >
                 <WorkflowReferenceImagesPanel
                   title="Intake Images"
-                  description="Images submitted at intake via JotForm."
+                  description="Images submitted with the quote request."
                   images={stageImages.intakeImages}
                   recordSource="used-gear-workflow"
                   recordId={record.id}
