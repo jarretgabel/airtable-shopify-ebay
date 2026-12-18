@@ -12,12 +12,14 @@ import {
   getParkingLotEffectiveStatus,
   getParkingLotItemTitle,
   getParkingLotStatusLabel,
+  getParkingLotSubmittedBy,
 } from '@/components/tabs/airtable/usedGearParkingLotPresentation';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import { groupUsedGearWorkflowRecords, loadParkingLotQueue, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
 import type { AirtableRecord } from '@/types/airtable';
 import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
 import { getWorkflowSourceLabel } from '@/components/tabs/airtable/workflowSourceLabel';
+import { ParkingLotBatchToggle, ParkingLotCollapsedBatch } from '@/components/tabs/airtable/ParkingLotBatchRow';
 
 export interface UsedGearParkingLotSectionProps {
   currentUserName: string;
@@ -40,6 +42,7 @@ function recordSearchText(record: AirtableRecord): string {
     record.fields.Make,
     record.fields.Model,
     record.fields['Workflow Source'],
+    record.fields['Acquired From'],
     getWorkflowSourceLabel(record.fields['Workflow Source']),
     record.fields['Workflow Status'],
   ]
@@ -112,6 +115,12 @@ export function UsedGearParkingLotSection({
   const searchTerm = typeof controlledSearchTerm === 'string' ? controlledSearchTerm : uncontrolledSearchTerm;
   const sortMode = controlledSortMode ?? uncontrolledSortMode;
   const sourceFilter = controlledSourceFilter ?? uncontrolledSourceFilter;
+  const [expandedGroupIds, setExpandedGroupIds] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleGroupExpanded = (groupId: string) => setExpandedGroupIds((current) => {
+    const next = new Set(current);
+    if (next.has(groupId)) next.delete(groupId); else next.add(groupId);
+    return next;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -243,7 +252,7 @@ export function UsedGearParkingLotSection({
         {!(loading && records.length === 0) ? (
         <QueueSearchToolbar
           searchAriaLabel="Search Parking Lot"
-          searchPlaceholder="Search by SKU, make, model, source, or status"
+          searchPlaceholder="Search by SKU, make, model, seller, source, or status"
           searchValue={searchTerm}
           onSearchChange={handleSearchTermChange}
           refreshLabel="Refresh Parking Lot queue"
@@ -335,6 +344,17 @@ export function UsedGearParkingLotSection({
               renderCell: (record) => <WorkflowSourceBadge value={record.fields['Workflow Source']} />,
             },
             {
+              key: 'submitted-by',
+              label: 'Submitted By',
+              width: '10rem',
+              renderCell: (record) => {
+                const submittedBy = getParkingLotSubmittedBy(record);
+                return submittedBy
+                  ? <span className="block truncate text-sm text-[var(--ink)]" title={submittedBy}>{submittedBy}</span>
+                  : <span className="text-xs text-[var(--muted)]/60">-</span>;
+              },
+            },
+            {
               key: 'intake',
               label: (
                 <SortableColumnLabel
@@ -388,11 +408,17 @@ export function UsedGearParkingLotSection({
                 }
 
                 return (
-                  <div className="flex min-h-[2.25rem] flex-col items-center justify-center gap-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">{group.items.length}</span>
-                  </div>
+                  <ParkingLotBatchToggle
+                    label={group.label}
+                    count={group.items.length}
+                    expanded={expandedGroupIds.has(group.id)}
+                    onToggle={() => toggleGroupExpanded(group.id)}
+                  />
                 );
               }}
+              renderCollapsedGroup={(group) => (group.items.length > 1 && !expandedGroupIds.has(group.id)
+                ? <ParkingLotCollapsedBatch records={group.items} onExpand={() => toggleGroupExpanded(group.id)} />
+                : null)}
               groupActionColumnLabel="Batch"
               renderGroupActionCell={(group) => {
                 if (group.items.length === 1 || !onOpenGroupReview) {

@@ -120,4 +120,31 @@ describe('ParkingLotTab', () => {
       expect(screen.getByTestId('location-state')).toHaveTextContent('/parking-lot/arrival/rec-stale-accepted');
     });
   });
+  it('collapses a multi-item submission and shows who submitted it', async () => {
+    loadParkingLotQueueMock.mockResolvedValue([
+      { id: 'rec-b1', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSA-50', 'Pick Up ID': '4020', 'Acquired From': 'Pat Seller', 'Workflow Status': 'Pending Review', 'Workflow Source': 'JotForm' } },
+      { id: 'rec-b2', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSP-7B', 'Pick Up ID': '4020', 'Acquired From': 'Pat Seller', 'Workflow Status': 'Pending Review', 'Workflow Source': 'JotForm' } },
+      { id: 'rec-single', createdTime: '2026-05-08T00:00:00.000Z', fields: { Make: 'Pioneer', Model: 'SX-1250', 'Acquired From': 'Sam Solo', 'Workflow Status': 'Pending Review', 'Workflow Source': 'Manual Entry' } },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/parking-lot']}>
+        <ParkingLotTab currentUserName="Taylor Reviewer" />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('2 items submitted')).toBeInTheDocument();
+    expect(screen.getByText('by Pat Seller')).toBeInTheDocument();
+    expect(screen.getByText('Sam Solo')).toBeInTheDocument();
+    expect(screen.queryByText('Krell · KSA-50')).not.toBeInTheDocument();
+
+    const toggle = screen.getByRole('button', { name: 'Expand pickup set 4020 (2 items)' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+
+    expect(screen.getByText('Krell · KSA-50')).toBeInTheDocument();
+    expect(screen.getByText('Krell · KSP-7B')).toBeInTheDocument();
+    expect(screen.queryByText('2 items submitted')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse pickup set 4020 (2 items)' })).toHaveAttribute('aria-expanded', 'true');
+  });
 });

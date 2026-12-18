@@ -37,6 +37,7 @@ const USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS = [
   'Workflow Source',
   'Workflow Status',
   'Pick Up ID',
+  'Acquired From',
   'Workflow Owner',
   'Workflow Owner Assigned At',
   'Qualification Complete',
