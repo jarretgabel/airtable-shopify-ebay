@@ -6,48 +6,49 @@ import {
   validateWorkflowImageMetadataRecords,
 } from '../../../../../../aws/src/providers/airtable/workflowImageMetadataValidation.js';
 
+const MEDIA_PREFIX = 'used-gear-workflow/rec-images/images';
+const mediaUrl = (name: string) => `https://app.example.com/api/media/${MEDIA_PREFIX}/${name}`;
+const mediaKey = (name: string) => `${MEDIA_PREFIX}/${name}`;
+
 test('validateWorkflowImageMetadataRecords retains supported image bytes and drops invalid formats', async () => {
   const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
   const result = await validateWorkflowImageMetadataRecords(
     [
-      { url: 'https://drive.google.com/file/d/valid-image/view', filename: 'valid.jpg' },
-      { url: 'https://drive.google.com/file/d/html-file/view', filename: 'invalid.jpg' },
-      { url: 'https://example.com/not-a-drive-image.jpg', filename: 'external.jpg' },
+      { url: mediaUrl('valid.jpg'), filename: 'valid.jpg' },
+      { url: mediaUrl('html-file.jpg'), filename: 'invalid.jpg' },
+      { url: 'https://example.com/not-a-hosted-image.jpg', filename: 'external.jpg' },
     ],
-    async (fileId) => ({
-      bytes: fileId === 'valid-image' || fileId === 'attachment-image'
+    async (imageId) => ({
+      bytes: imageId === mediaKey('valid.jpg') || imageId === mediaKey('attachment.jpg')
         ? jpegBytes
         : Buffer.from('<html>not an image</html>'),
-      contentType: 'image/jpeg',
+      contentType: null,
     }),
-    ['https://drive.google.com/uc?export=view&id=attachment-image'],
+    [mediaUrl('attachment.jpg')],
   );
 
   assert.equal(result.removedCount, 2);
-  assert.deepEqual(result.validImageUrls, [
-    'https://drive.google.com/file/d/valid-image/view',
-    'https://drive.google.com/uc?export=view&id=attachment-image',
-  ]);
+  assert.deepEqual(result.validImageUrls, [mediaUrl('valid.jpg'), mediaUrl('attachment.jpg')]);
   assert.deepEqual(JSON.parse(result.metadataJson), [
-    { url: 'https://drive.google.com/file/d/valid-image/view', filename: 'valid.jpg' },
+    { url: mediaUrl('valid.jpg'), filename: 'valid.jpg' },
   ]);
 });
 
-test('validateWorkflowImageMetadataRecords propagates Drive access failures without removing metadata', async () => {
+test('validateWorkflowImageMetadataRecords propagates storage access failures without removing metadata', async () => {
   await assert.rejects(
     validateWorkflowImageMetadataRecords(
-      [{ url: 'https://drive.google.com/file/d/private-image/view', filename: 'private.jpg' }],
+      [{ url: mediaUrl('private.jpg'), filename: 'private.jpg' }],
       async () => {
-        throw new Error('Drive access unavailable');
+        throw new Error('Storage access unavailable');
       },
     ),
-    /Drive access unavailable/,
+    /Storage access unavailable/,
   );
 });
 
 const mixedMetadata = [
-  { url: 'https://drive.google.com/file/d/valid-image/view', annotation: 'keep' },
-  { url: 'https://drive.google.com/file/d/invalid-image/view', includedInListing: true },
+  { url: mediaUrl('valid.jpg'), annotation: 'keep' },
+  { url: mediaUrl('invalid.jpg'), includedInListing: true },
   { url: 'https://example.com/external.jpg' },
 ];
 
@@ -57,11 +58,11 @@ const getRecord = async () => ({
   fields: { 'Workflow Image Metadata JSON': JSON.stringify(mixedMetadata) },
 });
 
-const downloadFileHeader = async (fileId: string) => ({
-  bytes: fileId === 'valid-image'
+const downloadFileHeader = async (imageId: string) => ({
+  bytes: imageId === mediaKey('valid.jpg')
     ? Buffer.from([0xff, 0xd8, 0xff, 0xd9])
     : Buffer.from('<html>not an image</html>'),
-  contentType: 'image/jpeg',
+  contentType: null,
 });
 
 test('inspection reports unsupported sources without writing or returning replacement metadata', async () => {
@@ -103,8 +104,8 @@ test('inspection propagates access errors and malformed metadata without writing
   await assert.rejects(inspectConfiguredWorkflowImageMetadata('rec-images', {
     getRecord,
     updateRecord,
-    downloadFileHeader: async () => { throw new Error('Drive temporarily unavailable'); },
-  }), /Drive temporarily unavailable/);
+    downloadFileHeader: async () => { throw new Error('Storage temporarily unavailable'); },
+  }), /Storage temporarily unavailable/);
   await assert.rejects(inspectConfiguredWorkflowImageMetadata('rec-images', {
     getRecord: async () => ({ id: 'rec-images', createdTime: '', fields: { 'Workflow Image Metadata JSON': '{' } }),
     updateRecord,
