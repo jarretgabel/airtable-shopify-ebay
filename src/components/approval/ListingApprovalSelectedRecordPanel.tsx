@@ -234,7 +234,7 @@ export function ListingApprovalSelectedRecordPanel({
           stageLabel="Listings"
           nextStepLabel={getStepLabel(currentStep)}
           onGoToNextStep={handleGoToCurrentStep}
-          currentStepLabel={getStepLabel(currentStep)}
+          currentStepLabel={currentStep}
         />
       )}
     </WorkflowRecordPageLayout>
