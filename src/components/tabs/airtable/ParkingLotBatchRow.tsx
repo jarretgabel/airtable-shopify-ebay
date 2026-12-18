@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { AirtableRecord } from '@/types/airtable';
 import {
   getParkingLotGroupSubmittedBy,
@@ -33,15 +34,18 @@ export function ParkingLotBatchToggle({ label, count, expanded, onToggle }: Park
 interface ParkingLotCollapsedBatchProps {
   records: AirtableRecord[];
   onExpand: () => void;
+  /** A checkbox that selects the whole batch, shown first. */
+  selectControl?: ReactNode;
 }
 
 /** One summary row standing in for a collapsed multi-item submission. */
-export function ParkingLotCollapsedBatch({ records, onExpand }: ParkingLotCollapsedBatchProps) {
+export function ParkingLotCollapsedBatch({ records, onExpand, selectControl }: ParkingLotCollapsedBatchProps) {
   const submittedBy = getParkingLotGroupSubmittedBy(records);
   const titles = records.map(getParkingLotItemTitle).filter(Boolean).join(', ');
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      {selectControl ? <span className="flex w-5 shrink-0 items-center">{selectControl}</span> : null}
       <button
         type="button"
         onClick={onExpand}
