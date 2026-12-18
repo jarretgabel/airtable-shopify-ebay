@@ -3,10 +3,12 @@ import { getJson, patchJson, postJson } from './http';
 export const ISSUE_KINDS = ['bug', 'feature', 'question'] as const;
 export const ISSUE_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export const ISSUE_STATUSES = ['open', 'in_progress', 'blocked', 'resolved', 'closed', 'wont_fix'] as const;
+export const ISSUE_SITES = ['rav', 'stereo_buyers', 'signal_path'] as const;
 
 export type IssueKind = (typeof ISSUE_KINDS)[number];
 export type IssuePriority = (typeof ISSUE_PRIORITIES)[number];
 export type IssueStatus = (typeof ISSUE_STATUSES)[number];
+export type IssueSite = (typeof ISSUE_SITES)[number];
 
 export interface IssuePerson { name: string; email: string }
 
@@ -17,6 +19,7 @@ export interface Issue {
   description: string;
   priority: IssuePriority;
   status: IssueStatus;
+  site: IssueSite;
   area: string | null;
   pageUrl: string | null;
   source: 'app' | 'assistant';
@@ -49,7 +52,7 @@ export interface IssueSummary {
 
 export interface IssueListResponse { issues: Issue[]; summary: IssueSummary; people: IssuePerson[]; me: IssuePerson }
 
-export interface IssueListFilters { status?: string; kind?: string; assignee?: string; submitter?: string; q?: string }
+export interface IssueListFilters { status?: string; kind?: string; site?: string; assignee?: string; submitter?: string; q?: string }
 
 export function listIssues(filters: IssueListFilters = {}): Promise<IssueListResponse> {
   const params = new URLSearchParams();
@@ -62,11 +65,11 @@ export function getIssue(id: number): Promise<{ issue: IssueDetail }> {
   return getJson<{ issue: IssueDetail }>(`/api/issues/${id}`);
 }
 
-export function createIssue(input: { kind: IssueKind; title: string; description: string; priority: IssuePriority; area?: string; pageUrl?: string }): Promise<{ issue: Issue }> {
+export function createIssue(input: { kind: IssueKind; title: string; description: string; priority: IssuePriority; site: IssueSite; area?: string; pageUrl?: string }): Promise<{ issue: Issue }> {
   return postJson<{ issue: Issue }>('/api/issues', input);
 }
 
-export function updateIssue(id: number, update: { status?: IssueStatus; priority?: IssuePriority; assignedTo?: IssuePerson | null; resolutionNote?: string }): Promise<{ issue: IssueDetail }> {
+export function updateIssue(id: number, update: { status?: IssueStatus; priority?: IssuePriority; site?: IssueSite; assignedTo?: IssuePerson | null; resolutionNote?: string }): Promise<{ issue: IssueDetail }> {
   return patchJson<{ issue: IssueDetail }>(`/api/issues/${id}`, update);
 }
 
