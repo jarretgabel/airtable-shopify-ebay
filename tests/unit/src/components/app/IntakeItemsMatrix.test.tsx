@@ -33,4 +33,27 @@ describe('IntakeItemsMatrix', () => {
     expect(cols[0]).toHaveStyle({ width: '30rem' });
     expect(cols[1].getAttribute('style')).toBeNull();
   });
+  it('renders one summary row for a collapsed group', () => {
+    render(
+      <IntakeItemsMatrix
+        groups={[
+          { id: 'g1', label: 'G1', description: 'Pickup group', items: [{ id: 'a' }, { id: 'b' }] },
+          { id: 'g2', label: 'G2', description: 'Single record', items: [{ id: 'c' }] },
+        ]}
+        getItemKey={(item) => item.id}
+        columns={[
+          { key: 'id', label: 'ID', renderCell: (item) => `item-${item.id}` },
+          { key: 'x', label: 'X', renderCell: () => 'x' },
+        ]}
+        renderGroupCell={(group) => group.label}
+        renderCollapsedGroup={(group) => (group.id === 'g1' ? 'Batch summary' : null)}
+      />,
+    );
+
+    const summary = screen.getByText('Batch summary');
+    expect(summary).toHaveAttribute('colSpan', '2');
+    expect(screen.queryByText('item-a')).not.toBeInTheDocument();
+    expect(screen.getByText('item-c')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+  });
 });

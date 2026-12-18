@@ -42,6 +42,8 @@ interface IntakeItemsMatrixProps<TItem> {
   renderGroupCell?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
   groupActionColumnLabel?: ReactNode;
   renderGroupActionCell?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
+  /** Content for one summary row that stands in for the whole group; return null to show its items. */
+  renderCollapsedGroup?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode | null;
 }
 
 const alignClassNames: Record<IntakeItemsMatrixAlign, string> = {
@@ -59,11 +61,19 @@ export function IntakeItemsMatrix<TItem>({
   renderGroupCell,
   groupActionColumnLabel = 'Batch',
   renderGroupActionCell,
+  renderCollapsedGroup,
 }: IntakeItemsMatrixProps<TItem>) {
   const resolvedGroups = groups ?? [{ id: '__default', label: '', description: 'Single record', items: items ?? [] }];
   const showGroupColumn = Boolean(renderGroupCell && groups);
   const showGroupActionColumn = Boolean(renderGroupActionCell && groups);
-  const totalRowCount = resolvedGroups.reduce((count, group) => count + group.items.length, 0);
+  const collapsedContent = new Map<string, ReactNode>();
+  if (groups && renderCollapsedGroup) {
+    for (const group of resolvedGroups) {
+      const content = renderCollapsedGroup(group);
+      if (content !== null && content !== undefined) collapsedContent.set(group.id, content);
+    }
+  }
+  const totalRowCount = resolvedGroups.reduce((count, group) => count + (collapsedContent.has(group.id) ? 1 : group.items.length), 0);
   let renderedRowCount = 0;
   const minWidthRem = getIntakeItemsMatrixMinWidthRem(
     columns.map((column) => column.width),
@@ -111,55 +121,73 @@ export function IntakeItemsMatrix<TItem>({
           </tr>
         </thead>
         <tbody>
-          {resolvedGroups.flatMap((group, groupIndex) => group.items.map((item, groupItemIndex) => {
-            renderedRowCount += 1;
-            const isLastRow = renderedRowCount === totalRowCount;
-            const isStripedGroup = (groups ? groupIndex : renderedRowCount - 1) % 2 === 1;
-            const isNewGroupStart = groupItemIndex === 0 && groupIndex > 0;
-            const rowClassName = isStripedGroup ? 'bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]' : 'bg-transparent';
-            const groupCellClassName = rowClassName;
-            const groupActionCellClassName = rowClassName;
-            const groupStartRowClassName = isNewGroupStart ? 'border-t border-[var(--line)]' : '';
-            const cellContext: IntakeItemsMatrixCellContext<TItem> = {
-              group,
-              groupItemIndex,
-              isGroupStart: groupItemIndex === 0,
-              isGroupEnd: groupItemIndex === group.items.length - 1,
-              isGrouped: group.items.length > 1,
-            };
+          {resolvedGroups.flatMap((group, groupIndex) => {
+            if (collapsedContent.has(group.id)) {
+              renderedRowCount += 1;
+              const isLastRow = renderedRowCount === totalRowCount;
+              const rowClassName = groupIndex % 2 === 1 ? 'bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]' : 'bg-transparent';
+              const borderClassName = `${isLastRow ? '' : 'border-b border-[var(--line)]/70'} ${groupIndex > 0 ? 'border-t border-[var(--line)]' : ''}`;
+              return [(
+                <tr key={`group:${group.id}`} className={`align-middle ${rowClassName} ${borderClassName}`}>
+                  {showGroupColumn ? <td className="px-2 py-2.5 align-middle text-center">{renderGroupCell?.(group)}</td> : null}
+                  <td colSpan={columns.length} className="px-3 py-2 text-[0.8125rem] text-[var(--ink)]">
+                    {collapsedContent.get(group.id)}
+                  </td>
+                  {showGroupActionColumn ? <td className="px-2 py-2.5 align-middle text-center">{renderGroupActionCell?.(group)}</td> : null}
+                </tr>
+              )];
+            }
 
-            return (
-              <tr
-                key={getItemKey(item)}
-                className={isLastRow ? `align-middle ${rowClassName} ${groupStartRowClassName}` : `align-middle border-b border-[var(--line)]/70 ${rowClassName} ${groupStartRowClassName}`}
-              >
-                {showGroupColumn && groupItemIndex === 0 ? (
-                  <td
-                    rowSpan={group.items.length}
-                    className={`px-2 py-2.5 align-middle text-center ${groupCellClassName} ${isNewGroupStart ? 'border-t border-t-[var(--line)]' : ''}`}
-                  >
-                    {renderGroupCell?.(group)}
-                  </td>
-                ) : null}
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={`px-3 py-2 text-[0.8125rem] text-[var(--ink)] ${alignClassNames[column.align ?? 'left']} ${column.cellClassName ?? ''}`}
-                  >
-                    {column.renderCell(item, cellContext)}
-                  </td>
-                ))}
-                {showGroupActionColumn && groupItemIndex === 0 ? (
-                  <td
-                    rowSpan={group.items.length}
-                    className={`px-2 py-2.5 align-middle text-center ${groupActionCellClassName} ${isNewGroupStart ? 'border-t border-t-[var(--line)]' : ''}`}
-                  >
-                    {renderGroupActionCell?.(group)}
-                  </td>
-                ) : null}
-              </tr>
-            );
-          }))}
+            return group.items.map((item, groupItemIndex) => {
+              renderedRowCount += 1;
+              const isLastRow = renderedRowCount === totalRowCount;
+              const isStripedGroup = (groups ? groupIndex : renderedRowCount - 1) % 2 === 1;
+              const isNewGroupStart = groupItemIndex === 0 && groupIndex > 0;
+              const rowClassName = isStripedGroup ? 'bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]' : 'bg-transparent';
+              const groupCellClassName = rowClassName;
+              const groupActionCellClassName = rowClassName;
+              const groupStartRowClassName = isNewGroupStart ? 'border-t border-[var(--line)]' : '';
+              const cellContext: IntakeItemsMatrixCellContext<TItem> = {
+                group,
+                groupItemIndex,
+                isGroupStart: groupItemIndex === 0,
+                isGroupEnd: groupItemIndex === group.items.length - 1,
+                isGrouped: group.items.length > 1,
+              };
+
+              return (
+                <tr
+                  key={getItemKey(item)}
+                  className={isLastRow ? `align-middle ${rowClassName} ${groupStartRowClassName}` : `align-middle border-b border-[var(--line)]/70 ${rowClassName} ${groupStartRowClassName}`}
+                >
+                  {showGroupColumn && groupItemIndex === 0 ? (
+                    <td
+                      rowSpan={group.items.length}
+                      className={`px-2 py-2.5 align-middle text-center ${groupCellClassName} ${isNewGroupStart ? 'border-t border-t-[var(--line)]' : ''}`}
+                    >
+                      {renderGroupCell?.(group)}
+                    </td>
+                  ) : null}
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={`px-3 py-2 text-[0.8125rem] text-[var(--ink)] ${alignClassNames[column.align ?? 'left']} ${column.cellClassName ?? ''}`}
+                    >
+                      {column.renderCell(item, cellContext)}
+                    </td>
+                  ))}
+                  {showGroupActionColumn && groupItemIndex === 0 ? (
+                    <td
+                      rowSpan={group.items.length}
+                      className={`px-2 py-2.5 align-middle text-center ${groupActionCellClassName} ${isNewGroupStart ? 'border-t border-t-[var(--line)]' : ''}`}
+                    >
+                      {renderGroupActionCell?.(group)}
+                    </td>
+                  ) : null}
+                </tr>
+              );
+            });
+          })}
         </tbody>
       </table>
     </div>

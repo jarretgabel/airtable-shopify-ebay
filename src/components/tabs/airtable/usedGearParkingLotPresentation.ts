@@ -61,3 +61,12 @@ export function getParkingLotEffectiveStatus(record: AirtableRecord): string {
 export function getParkingLotStatusLabel(record: AirtableRecord): string {
   return getParkingLotEffectiveStatus(record);
 }
+/** Who sent the item in: the seller name from the quote form or manual entry. */
+export function getParkingLotSubmittedBy(record: AirtableRecord): string {
+  return extractInventoryScalarValue(record.fields['Acquired From']);
+}
+
+/** The first seller name in a batch, since one submission has one seller. */
+export function getParkingLotGroupSubmittedBy(records: AirtableRecord[]): string {
+  return records.map(getParkingLotSubmittedBy).find(Boolean) ?? '';
+}
