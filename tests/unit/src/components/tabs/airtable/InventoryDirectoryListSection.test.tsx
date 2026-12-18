@@ -1,13 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { InventoryDirectoryListSection } from '@/components/tabs/airtable/InventoryDirectoryListSection';
 
 describe('InventoryDirectoryListSection', () => {
-  // These checks cover the table view; Signal Path shows photo cards by default.
-  beforeEach(() => {
-    window.localStorage.setItem('signalPath.hubViewMode', 'table');
-  });
-
   it('renders record directory statuses as chips in their own column', () => {
     render(
       <InventoryDirectoryListSection
@@ -174,10 +169,8 @@ describe('InventoryDirectoryListSection', () => {
     expect(screen.queryByText('Thorens · TD 124')).not.toBeInTheDocument();
   });
 
-  it('shows photo cards by default and opens the side panel with the row actions', () => {
-    window.localStorage.removeItem('signalPath.hubViewMode');
-    const onSelectRecord = vi.fn();
-    const onOpenNextStep = vi.fn();
+  it('shows only the table, with no photo view toggle', () => {
+    window.localStorage.setItem('signalPath.hubViewMode', 'cards');
 
     render(
       <InventoryDirectoryListSection
@@ -196,22 +189,14 @@ describe('InventoryDirectoryListSection', () => {
         onSearchTermChange={vi.fn()}
         onStatusFilterChange={vi.fn()}
         onSortModeChange={vi.fn()}
-        onSelectRecord={onSelectRecord}
-        getNextStepLabel={() => 'Open Testing'}
-        onOpenNextStep={onOpenNextStep}
+        onSelectRecord={vi.fn()}
       />,
     );
 
-    expect(screen.queryByRole('columnheader', { name: /Status/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Krell/ }));
-
-    const panel = screen.getByRole('dialog');
-    expect(panel).toHaveTextContent('CARD-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Open Testing' }));
-    expect(onOpenNextStep).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
     expect(screen.getAllByRole('columnheader', { name: /Status/i }).length).toBeGreaterThan(0);
+    expect(screen.getByText('CARD-1')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'View as' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Photos' })).not.toBeInTheDocument();
+    window.localStorage.removeItem('signalPath.hubViewMode');
   });
 });
