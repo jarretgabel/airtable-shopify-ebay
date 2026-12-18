@@ -37,7 +37,7 @@ describe('usedGearWorkflowAnalytics', () => {
       buildRecord({
         id: 'rec-workflow-4',
         fields: {
-          'Workflow Status': 'Approved for Publish',
+          'Workflow Status': 'Awaiting Pre-Listing Review',
           'Approved For Publish At': '2026-05-06T00:00:00.000Z',
           'Workflow Owner': 'Taylor Reviewer',
         },
@@ -97,7 +97,7 @@ describe('usedGearWorkflowAnalytics', () => {
     expect(snapshot.ownership.pendingReviewUnassignedCount).toBe(0);
     expect(snapshot.ownership.progressMineCount).toBe(0);
     expect(snapshot.ownership.progressUnassignedCount).toBe(1);
-    expect(snapshot.statusCounts['Approved for Publish']).toBe(1);
+    expect(snapshot.statusCounts['Awaiting Pre-Listing Review']).toBe(1);
     expect(snapshot.marketplace.shopifyLiveCount).toBe(1);
     expect(snapshot.marketplace.ebayStaleCount).toBe(1);
     expect(snapshot.marketplace.soldReadyCount).toBe(1);

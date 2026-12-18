@@ -10,7 +10,7 @@ const record: AirtableRecord = {
     Title: '',
     Description: '',
     Approved: false,
-    'Workflow Status': 'Approved for Publish',
+    'Workflow Status': 'Awaiting Pre-Listing Review',
     Make: 'McIntosh',
     Model: 'MA6900',
     'Inventory Notes': 'Fresh service completed and ready for listing.',

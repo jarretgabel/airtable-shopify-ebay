@@ -209,7 +209,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
     await waitFor(() => expect(loadUsedGearOperationalRecordContextMock).toHaveBeenCalledWith(listed.id));
     expect(screen.queryByText('Marketplace Closure History')).not.toBeInTheDocument();
 
-    const ready = { ...listed, fields: { ...listed.fields, 'Workflow Status': 'Approved for Publish' } };
+    const ready = { ...listed, fields: { ...listed.fields, 'Workflow Status': 'Awaiting Pre-Listing Review' } };
     rerender(<ListingApprovalWorkflowOpsPanel {...props} selectedRecord={ready} />);
     expect(await screen.findByText('Marketplace Closure History')).toBeInTheDocument();
     expect(screen.getByText('Shopify product deleted')).toBeInTheDocument();
@@ -244,7 +244,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
 
   it('keeps Shopify history concise and visible before publishing', async () => {
     const record = buildRecord({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'Shopify Close Result': 'Shopify product deleted',
       'Shopify Closed At': '2026-10-15',
     });
@@ -261,7 +261,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
 
   it('keeps failed close history visible when the record is back in Ready', async () => {
     const record = buildRecord({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'eBay Close Result': 'eBay withdraw error: 404 offer not found',
       'eBay Closed At': '2026-05-01T12:00:00.000Z',
     });
@@ -275,7 +275,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
   });
 
   it('shows a date-only closure date without shifting the calendar day or inventing a time', async () => {
-    const record = buildRecord({ 'Workflow Status': 'Approved for Publish', 'eBay Closed At': '2026-10-14' });
+    const record = buildRecord({ 'Workflow Status': 'Awaiting Pre-Listing Review', 'eBay Closed At': '2026-10-14' });
     loadUsedGearOperationalRecordContextMock.mockResolvedValue({ record, group: null });
     render(<ListingApprovalWorkflowOpsPanel selectedRecord={record} tableReference="used-gear-workflow" loadRecords={vi.fn()} />);
     const expected = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date('2026-10-14'));
@@ -353,7 +353,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
   it('runs shopify takedown and moves the row back to ready', async () => {
     const loadRecords = vi.fn(async () => {});
     const updatedRecord = buildRecord({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'Shopify REST Product ID': '12345',
     });
 
@@ -406,7 +406,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
   it('runs ebay takedown and moves the row back to ready', async () => {
     const loadRecords = vi.fn(async () => {});
     const updatedRecord = buildRecord({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'eBay Item ID': '98765',
     });
 
@@ -440,7 +440,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
       'eBay Offer ID': 'offer-98765',
       'eBay Listing ID': '98765',
     });
-    const updatedRecord = buildRecord({ 'Workflow Status': 'Approved for Publish' });
+    const updatedRecord = buildRecord({ 'Workflow Status': 'Awaiting Pre-Listing Review' });
 
     loadUsedGearOperationalRecordContextMock.mockResolvedValue({
       record: listedRecord,
@@ -525,7 +525,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
   it('skips source sync write when current source is used-gear-workflow', async () => {
     const loadRecords = vi.fn(async () => {});
     const updatedRecord = buildRecord({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'Shopify REST Product ID': '12345',
     });
 
@@ -555,7 +555,7 @@ describe('ListingApprovalWorkflowOpsPanel', () => {
   it('skips source sync write when current source resolves to approval-combined', async () => {
     const loadRecords = vi.fn(async () => {});
     const updatedRecord = buildRecord({
-      'Workflow Status': 'Approved for Publish',
+      'Workflow Status': 'Awaiting Pre-Listing Review',
       'Shopify REST Product ID': '12345',
     });
 

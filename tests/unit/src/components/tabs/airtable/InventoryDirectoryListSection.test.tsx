@@ -64,7 +64,7 @@ describe('InventoryDirectoryListSection', () => {
               Make: 'Pioneer',
               Model: 'SX-1250',
               Component: 'Receiver',
-              'Workflow Status': 'Approved for Publish',
+              'Workflow Status': 'Awaiting Pre-Listing Review',
             },
           },
         ]}
@@ -72,7 +72,7 @@ describe('InventoryDirectoryListSection', () => {
         searchTerm=""
         statusFilter="all"
         sortMode="intake-newest"
-        statusOptions={['Approved for Publish']}
+        statusOptions={['Awaiting Pre-Listing Review']}
         onSearchTermChange={vi.fn()}
         onStatusFilterChange={onStatusFilterChange}
         onSortModeChange={onSortModeChange}
@@ -85,8 +85,8 @@ describe('InventoryDirectoryListSection', () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText('Filter inventory by status'), { target: { value: 'Approved for Publish' } });
-    expect(onStatusFilterChange).toHaveBeenCalledWith('Approved for Publish');
+    fireEvent.change(screen.getByLabelText('Filter inventory by status'), { target: { value: 'Awaiting Pre-Listing Review' } });
+    expect(onStatusFilterChange).toHaveBeenCalledWith('Awaiting Pre-Listing Review');
 
     fireEvent.click(screen.getByRole('button', { name: 'Sort workflow hub directory by intake date' }));
     expect(onSortModeChange).toHaveBeenCalledWith('intake-oldest');
@@ -114,7 +114,7 @@ describe('InventoryDirectoryListSection', () => {
             fields: {
               SKU: 'DIR-3',
               'Item Title': 'Thorens TD 124 Vintage Turntable',
-              'Workflow Status': 'Approved for Publish',
+              'Workflow Status': 'Awaiting Pre-Listing Review',
             },
           },
         ]}
@@ -122,7 +122,7 @@ describe('InventoryDirectoryListSection', () => {
         searchTerm=""
         statusFilter="all"
         sortMode="intake-newest"
-        statusOptions={['Approved for Publish']}
+        statusOptions={['Awaiting Pre-Listing Review']}
         onSearchTermChange={vi.fn()}
         onStatusFilterChange={vi.fn()}
         onSortModeChange={vi.fn()}
@@ -134,7 +134,7 @@ describe('InventoryDirectoryListSection', () => {
 
     expect(screen.getByText('DIR-3')).toBeInTheDocument();
     expect(screen.getByText('Thorens TD 124 Vintage Turntable')).toBeInTheDocument();
-    expect(screen.getAllByText('Approved for Publish').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Awaiting Pre-Listing Review').length).toBeGreaterThan(0);
   });
 
   it('allows callers to override the item label source', () => {
@@ -149,7 +149,7 @@ describe('InventoryDirectoryListSection', () => {
               Make: 'Thorens',
               Model: 'TD 124',
               'Item Title': 'Stored Workflow Title',
-              'Workflow Status': 'Approved for Publish',
+              'Workflow Status': 'Awaiting Pre-Listing Review',
             },
           },
         ]}
@@ -157,7 +157,7 @@ describe('InventoryDirectoryListSection', () => {
         searchTerm=""
         statusFilter="all"
         sortMode="intake-newest"
-        statusOptions={['Approved for Publish']}
+        statusOptions={['Awaiting Pre-Listing Review']}
         onSearchTermChange={vi.fn()}
         onStatusFilterChange={vi.fn()}
         onSortModeChange={vi.fn()}

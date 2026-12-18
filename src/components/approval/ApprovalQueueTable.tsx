@@ -103,7 +103,7 @@ function getWorkflowStatusCell(record: AirtableRecord, fieldName: string): strin
 }
 
 function workflowStatusClasses(status: string): string {
-	if (status === 'Approved for Publish' || status === 'Awaiting Pre-Listing Review') {
+	if (status === 'Awaiting Pre-Listing Review') {
 		return 'border border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]';
 	}
 

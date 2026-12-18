@@ -169,7 +169,7 @@ describe('approvalStore saveRecord approve-only', () => {
       id: 'recWorkflow1',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         Make: 'Accuphase',
         Model: 'E-470',
         'Inventory Notes': 'One-owner unit with fresh service notes.',

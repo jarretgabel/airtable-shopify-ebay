@@ -76,7 +76,7 @@ export const WORKFLOW_ADVANCEMENT_RULES: GuideStep[] = [
   },
   {
     title: 'Listings to live listing status',
-    detail: 'A row stays in Awaiting Pre-Listing Review until it is published. Publishing is available once the required Shopify and eBay fields are filled in. Older rows stored as Approved for Publish are treated the same way. It only moves into listed statuses after the publish action is completed.',
+    detail: 'A row stays in Awaiting Pre-Listing Review until it is published. Publishing is available once the required Shopify and eBay fields are filled in. It only moves into listed statuses after the publish action is completed.',
   },
   {
     title: 'Live listings to follow-through',

@@ -16,7 +16,6 @@ function buildWorkflowAnalyticsOverrides(overrides: Record<string, unknown> = {}
     'Testing In Progress': 4,
     'Photography In Progress': 0,
     'Awaiting Pre-Listing Review': 2,
-    'Approved for Publish': 0,
     'Listed, Shopify': 0,
     'Listed, eBay': 0,
     'Stale Listing, Shopify': 0,

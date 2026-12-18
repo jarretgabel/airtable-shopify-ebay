@@ -24,7 +24,7 @@ export function getStageRows(counts: Counts): StageRow[] {
     { label: 'Awaiting SKU / missing item', count: sum(counts, 'Accepted - Arrived, Awaiting SKU', 'Accepted - Arrived, Awaiting Missing Item'), tab: 'inventory', tone: 'bg-violet-400' },
     { label: 'Testing', count: sum(counts, 'Testing In Progress'), tab: 'testing-queue', tone: 'bg-blue-400' },
     { label: 'Photography', count: sum(counts, 'Photography In Progress'), tab: 'photography-queue', tone: 'bg-sky-400' },
-    { label: 'Ready to list', count: sum(counts, 'Awaiting Pre-Listing Review', 'Approved for Publish'), tab: 'listings', tone: 'bg-teal-400' },
+    { label: 'Ready to list', count: sum(counts, 'Awaiting Pre-Listing Review'), tab: 'listings', tone: 'bg-teal-400' },
     { label: 'Listed', count: sum(counts, 'Listed, Shopify', 'Listed, eBay'), tab: 'post-publish', tone: 'bg-emerald-400' },
     { label: 'Stale listings', count: sum(counts, 'Stale Listing, Shopify', 'Stale Listing, eBay'), tab: 'post-publish', tone: 'bg-amber-400' },
     { label: 'Sold, ready to ship', count: sum(counts, 'Sold - Ready to Ship'), tab: 'post-publish', tone: 'bg-orange-400' },

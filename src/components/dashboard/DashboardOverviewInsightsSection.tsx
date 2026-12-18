@@ -111,9 +111,7 @@ export function DashboardOverviewSection(props: DashboardOverviewSectionProps) {
     + workflowAnalytics.statusCounts['Accepted - Arrived, Awaiting SKU']
     + workflowAnalytics.statusCounts['Accepted - Arrived, Awaiting Missing Item']
     + downstreamStageCount;
-  // "Approved for Publish" is a legacy status that means the same as "Awaiting Pre-Listing Review".
-  const listingPhaseCount = (workflowAnalytics.statusCounts['Awaiting Pre-Listing Review'] ?? 0)
-    + (workflowAnalytics.statusCounts['Approved for Publish'] ?? 0);
+  const listingPhaseCount = workflowAnalytics.statusCounts['Awaiting Pre-Listing Review'] ?? 0;
   const progressAlertCount = workflowAnalytics.age.progressAlertCount;
   const awaitingArrivalCount = workflowAnalytics.statusCounts['Accepted - Awaiting Arrival'];
   const awaitingSkuCount = workflowAnalytics.statusCounts['Accepted - Arrived, Awaiting SKU'];

@@ -281,7 +281,7 @@ describe('usedGearQueue', () => {
       {
         id: 'recIgnored',
         createdTime: 'later',
-        fields: { 'Workflow Status': 'Approved for Publish', SKU: 'A-1' },
+        fields: { 'Workflow Status': 'Awaiting Pre-Listing Review', SKU: 'A-1' },
       },
     ]);
 
@@ -1108,7 +1108,7 @@ describe('usedGearQueue', () => {
       id: 'rec1',
       createdTime: 'now',
       fields: {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
       },
     });
 
@@ -1166,7 +1166,7 @@ describe('usedGearQueue', () => {
     mockUpdateConfiguredRecord.mockResolvedValue({
       id: 'rec1',
       createdTime: 'now',
-      fields: { 'Workflow Status': 'Approved for Publish' },
+      fields: { 'Workflow Status': 'Awaiting Pre-Listing Review' },
     });
 
     await takeDownWorkflowMarketplaceListingAndMoveBack('rec1', 'both');
@@ -1227,7 +1227,7 @@ describe('usedGearQueue', () => {
         id: 'rec1',
         createdTime: 'now',
         fields: {
-          'Workflow Status': 'Approved for Publish',
+          'Workflow Status': 'Awaiting Pre-Listing Review',
         },
       });
 
@@ -1455,7 +1455,7 @@ describe('usedGearQueue', () => {
         id: 'rec1',
         createdTime: 'now',
         fields: {
-          'Workflow Status': 'Approved for Publish',
+          'Workflow Status': 'Awaiting Pre-Listing Review',
         },
       },
     ]);
@@ -1646,7 +1646,7 @@ describe('usedGearQueue', () => {
       {
         id: 'recApproved',
         createdTime: 'now',
-        fields: { 'Workflow Status': 'Approved for Publish' },
+        fields: { 'Workflow Status': 'Awaiting Pre-Listing Review' },
       },
     ]);
 
@@ -1655,8 +1655,8 @@ describe('usedGearQueue', () => {
       processing: 1,
       testing: 1,
       photography: 1,
-      preListingReview: 1,
-      approvedForPublish: 1,
+      preListingReview: 2,
+      approvedForPublish: 0,
     });
   });
 
@@ -1685,7 +1685,7 @@ describe('usedGearQueue', () => {
       {
         id: 'recApproved',
         createdTime: '2026-05-05T00:00:00.000Z',
-        fields: { 'Workflow Status': 'Approved for Publish' },
+        fields: { 'Workflow Status': 'Awaiting Pre-Listing Review' },
       },
     ]);
 
@@ -1695,8 +1695,8 @@ describe('usedGearQueue', () => {
         processing: 1,
         testing: 1,
         photography: 0,
-        preListingReview: 1,
-        approvedForPublish: 1,
+        preListingReview: 2,
+        approvedForPublish: 0,
       },
       targets: {
         pendingReview: {
@@ -1728,16 +1728,10 @@ describe('usedGearQueue', () => {
           groupId: null,
           path: null,
         },
-        approvedForPublish: {
-          destinationTab: 'listings',
-          recordId: 'recApproved',
-          sectionId: null,
-          groupId: null,
-          path: null,
-        },
+        approvedForPublish: null,
       },
       workflowQueueBadgeCount: 3,
-      listingsBadgeCount: 1,
+      listingsBadgeCount: 0,
     });
   });
 

@@ -17,7 +17,6 @@ const FORWARD_ORDER: readonly string[] = [
   'Testing In Progress',
   'Photography In Progress',
   'Awaiting Pre-Listing Review',
-  'Approved for Publish',
   'Listed, Shopify',
   'Listed, eBay',
   'Stale Listing, Shopify',

@@ -13,8 +13,10 @@ import {
 describe('usedGearWorkflow', () => {
   it('recognizes approved workflow statuses', () => {
     expect(isUsedGearWorkflowStatus('Pending Review')).toBe(true);
-    expect(isUsedGearWorkflowStatus('Approved for Publish')).toBe(true);
+    expect(isUsedGearWorkflowStatus('Awaiting Pre-Listing Review')).toBe(true);
     expect(isUsedGearWorkflowStatus('Needs Initial Processing')).toBe(false);
+    // Retired in #41; migration 0028 moves stored rows to Awaiting Pre-Listing Review.
+    expect(isUsedGearWorkflowStatus('Approved for Publish')).toBe(false);
   });
 
   it('derives intake decision from workflow status', () => {

@@ -10,7 +10,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "roles": [
    "admin"
   ],
-  "text": "Admins run the day-to-day operation end to end: intake and qualification, handoffs into testing and photography, listing review, and post-publish follow-through. Use this page as the short version of how those pieces fit together.\nAdmin quick start: You own intake and handoff as well as oversight: clear new intake, keep items moving to the next specialist, then drop into the exact queue or record that needs intervention.\n- Start on the dashboard to spot backlog, processing blockers, handoff gaps, and publish blockers.\n- Work fresh intake in Parking Lot, use Manual Intake and JotForm for editable intake directories, JotForm Audit for raw submission context, and the Workflow Hub for accepted-row lookup and workflow snapshots.\n- Clean up notes, confirm the next stage, and move items through the testing and photography queues into Listings, then use Post-Publish for live-listing and post-sale follow-through and Archive for shipped lookup.\nYou need the whole map because your role crosses intake, active workflow, listings, and follow-through.\n- Watch the dashboard for pressure points: Use the summary views to see where intake, stage work, or post-publish tasks are backing up.\n- Review intake and clear routing blockers: Parking Lot is where each new row is qualified into the workflow or routed out with a clear reason. Once a row is accepted, use JotForm to edit the webhooked intake row, JotForm Audit to verify the original submission, and the Workflow Hub to confirm stage status and open the page that owns the next step.\n- Confirm publish readiness before release: Listings surfaces should only move forward when pricing, notes, and signoffs are in place.\n- Close the loop after publish: Use Post-Publish for active stale, sold-ready, shipment, and post-sale exception work, then use Archive for shipped lookup while Listings remains the record-context surface.\nQ: Where do I look when the team says work is stuck?\nA: Start with the dashboard, then open the queue or operational record that owns the current blocker.\nQ: Which page should handle publish-ready decisions?\nA: Listings should handle the final release decision, not the intake or processing queues.\nQ: Where do I go when a queue card feels too light?\nA: Open the operational record for that stage. Queue cards stay simple on purpose, while the stage-specific pages and Listings hold fuller routing, notes, and follow-through controls."
+  "text": "Admins run the day-to-day operation end to end: intake and qualification, handoffs into testing and photography, listing review, and post-publish follow-through. Use this page as the short version of how those pieces fit together.\nAdmin quick start: You own intake and handoff as well as oversight: clear new intake, keep items moving to the next specialist, then drop into the exact queue or record that needs intervention.\n- Start on the dashboard to spot backlog, processing blockers, handoff gaps, and publish blockers.\n- Work all new intake in Parking Lot (quote requests and manual entries, filtered by source), use Create Intake Item from there for gear bought outside the quote form, Raw Form Feed for the original submission, and the Workflow Hub for accepted-row lookup and workflow snapshots.\n- Clean up notes, confirm the next stage, and move items through the testing and photography queues into Listings, then use Post-Publish for live-listing and post-sale follow-through and Archive for shipped lookup.\nYou need the whole map because your role crosses intake, active workflow, listings, and follow-through.\n- Watch the dashboard for pressure points: Use the summary views to see where intake, stage work, or post-publish tasks are backing up.\n- Review intake and clear routing blockers: Parking Lot is where each new row is qualified into the workflow or routed out with a clear reason. Once a row is accepted, open it from Parking Lot to edit the intake details, use Raw Form Feed to verify the original submission, and the Workflow Hub to confirm stage status and open the page that owns the next step.\n- Confirm publish readiness before release: Listings surfaces should only move forward when pricing, notes, and signoffs are in place.\n- Close the loop after publish: Use Post-Publish for active stale, sold-ready, shipment, and post-sale exception work, then use Archive for shipped lookup while Listings remains the record-context surface.\nQ: Where do I look when the team says work is stuck?\nA: Start with the dashboard, then open the queue or operational record that owns the current blocker.\nQ: Which page should handle publish-ready decisions?\nA: Listings should handle the final release decision, not the intake or processing queues.\nQ: Where do I go when a queue card feels too light?\nA: Open the operational record for that stage. Queue cards stay simple on purpose, while the stage-specific pages and Listings hold fuller routing, notes, and follow-through controls."
  },
  {
   "id": "User guide#1",
@@ -30,7 +30,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "roles": [
    "tester"
   ],
-  "text": "Your day usually starts in the testing queue, then moves into the record-specific testing form when a row needs hands-on notes.\nTester quick start: Your lane is narrow on purpose: pick up ready items, capture hands-on findings, and sign off or flag blockers.\n- Start in the testing queue to see what is ready for hands-on work.\n- Open the testing form to capture working condition, issues, and signoff notes, and tag each processed image with a role label (front/rear/serial-plate/cosmetic-detail/connections/custom).\n- If something blocks the next step, leave a clear note so workflow can route it correctly.\nYou do not need the full commerce map every day. The relevant part is where an item enters testing, gets documented, and returns to workflow.\n- Watch the testing queue: This is the handoff point for items that are ready for hands-on verification.\n- Capture findings in the testing form: Record the practical condition and operational notes where the rest of the team can reliably use them.\n- Sign off or flag a blocker: Complete the stage when testing is done, or leave a note that makes the next decision obvious.\n- Return the item to the workflow path: After testing, the item moves forward to photography or circles back for correction with clear notes.\nQ: Where should I start each day?\nA: Start in the testing queue. It is the shortest list of what is actually ready for your hands-on work.\nQ: What page should hold my real work notes?\nA: Use the testing form for the actual findings. The queue should stay focused on triage and status."
+  "text": "Your day usually starts in the testing queue, then moves into the record-specific testing form when a row needs hands-on notes.\nTester quick start: Your lane is narrow on purpose: pick up ready items, capture hands-on findings, and sign off or flag blockers.\n- Start in the testing queue to see what is ready for hands-on work.\n- Open the testing form to capture working condition, issues, and signoff notes, and tag each processed image with a role label (front/rear/serial-plate/cosmetic-detail/connections/custom).\n- If something blocks the next step, leave a clear note so workflow can route it correctly.\n- Use Workflow Hub to look up any item and see where it is in the workflow.\nYou do not need the full commerce map every day. The relevant part is where an item enters testing, gets documented, and returns to workflow.\n- Watch the testing queue: This is the handoff point for items that are ready for hands-on verification.\n- Capture findings in the testing form: Record the practical condition and operational notes where the rest of the team can reliably use them.\n- Sign off or flag a blocker: When testing is done, pick the next stage in Workflow Status, or leave a note that makes the next decision obvious.\n- Return the item to the workflow path: After testing, the item moves forward to photography or circles back for correction with clear notes.\nQ: Where should I start each day?\nA: Start in the testing queue. It is the shortest list of what is actually ready for your hands-on work.\nQ: What page should hold my real work notes?\nA: Use the testing form for the actual findings. The queue should stay focused on triage and status."
  },
  {
   "id": "User guide#3",
@@ -40,7 +40,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "roles": [
    "photographer"
   ],
-  "text": "Your day usually starts in the photography queue, then moves into the record-specific photos form when a row is ready for images and handoff.\nPhotographer quick start: Your lane is the photography handoff: find ready items, complete image work, and hand the record back cleanly.\n- Start in the photography queue to see what is ready for image work.\n- Open the photos form when you are doing the actual image work, assign a role label per image, and keep filenames in the `{brand}-{model}-{product-type}-{metadata}.jpg` format.\n- Use clear completion notes so the next listing step is not guessing about image readiness.\nYou only need the slice of the workflow that delivers items into photography and hands them onward after images are complete.\n- Watch the photography queue: This is the queue for items that have reached the image stage and are ready for visual completion.\n- Complete work in the photos form: Use the form for the actual photo task so the record keeps one clean source of truth for image readiness.\n- Leave the item ready for listing review: A finished photo handoff should make it obvious whether the next stop is Listings review or a correction step.\n- Send blockers back with context: If images cannot be completed cleanly, leave enough detail for workflow to decide the next move quickly.\nQ: Where do I find what is ready for photos?\nA: Start in the photography queue. That is the filtered list of items that have already reached your stage.\nQ: Should I keep photo notes in the queue?\nA: No. Use the photos form for the actual work details so the queue can stay focused on what is ready and what is done."
+  "text": "Your day usually starts in the photography queue, then moves into the record-specific photos form when a row is ready for images and handoff.\nPhotographer quick start: Your lane is the photography handoff: find ready items, complete image work, and hand the record back cleanly.\n- Start in the photography queue to see what is ready for image work.\n- Open the photos form when you are doing the actual image work, assign a role label per image, and keep filenames in the `{brand}-{model}-{product-type}-{metadata}.jpg` format.\n- Use clear completion notes so the next listing step is not guessing about image readiness.\n- Use Workflow Hub to look up any item and see where it is in the workflow.\nYou only need the slice of the workflow that delivers items into photography and hands them onward after images are complete.\n- Watch the photography queue: This is the queue for items that have reached the image stage and are ready for visual completion.\n- Complete work in the photos form: Use the form for the actual photo task so the record keeps one clean source of truth for image readiness.\n- Leave the item ready for listing review: A finished photo handoff should make it obvious whether the next stop is Listings review or a correction step.\n- Send blockers back with context: If images cannot be completed cleanly, leave enough detail for workflow to decide the next move quickly.\nQ: Where do I find what is ready for photos?\nA: Start in the photography queue. That is the filtered list of items that have already reached your stage.\nQ: Should I keep photo notes in the queue?\nA: No. Use the photos form for the actual work details so the queue can stay focused on what is ready and what is done."
  },
  {
   "id": "User guide#4",
@@ -50,14 +50,14 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "roles": [
    "developer"
   ],
-  "text": "Use this page as a plain-language map of the operation while you work in the supporting tools and source feeds.\nDeveloper quick start: This guide is your plain-language map while you work in source feeds, account tooling, and local validation.\n- Use this page first when you need the operational context behind a route, field, or workflow label.\n- Use JotForm, HiFi Shark, and workflow-related pages to trace where data enters the system and where it surfaces.\n- Keep settings and notifications in view when you are testing role-specific behavior or account flows.\nYou mostly need the seams between tools, not every day-to-day operational step, so this version focuses on handoff boundaries.\n- Intake begins outside the main workflow pages: JotForm and intake tooling create the front-door data that later becomes inventory and operational records.\n- Workflow pages carry the operational state: Queues and operational pages are where stage, handoff, and next-step logic become visible in the app.\n- Listing surfaces represent publish-side state: Commerce pages and channel views should only pick up items that workflow has already prepared.\n- Account tooling controls the experience around the work: Settings, notifications, and user access shape who sees what and how the operation gets alerted.\nQ: What is the most useful page when a label is unclear?\nA: Use this guide first, then open the specific route that owns the label or state you are tracing.\nQ: Where should I verify role-specific behavior?\nA: Use the pages in your account list below. Those are the routes your current login can actually reach."
+  "text": "Use this page as a plain-language map of the operation while you work in the supporting tools and source feeds.\nDeveloper quick start: This guide is your plain-language map while you work in source feeds, account tooling, and local validation.\n- Use this page first when you need the operational context behind a route, field, or workflow label.\n- Use Raw Form Feed, HiFi Shark, and workflow-related pages to trace where data enters the system and where it surfaces.\n- Keep settings and notifications in view when you are testing role-specific behavior or account flows.\nYou mostly need the seams between tools, not every day-to-day operational step, so this version focuses on handoff boundaries.\n- Intake begins outside the main workflow pages: Quote requests and intake tooling create the front-door data that later becomes inventory and operational records.\n- Workflow pages carry the operational state: Queues and operational pages are where stage, handoff, and next-step logic become visible in the app.\n- Listing surfaces represent publish-side state: Commerce pages and channel views should only pick up items that workflow has already prepared.\n- Account tooling controls the experience around the work: Settings, notifications, and user access shape who sees what and how the operation gets alerted.\nQ: What is the most useful page when a label is unclear?\nA: Use this guide first, then open the specific route that owns the label or state you are tracing.\nQ: Where should I verify role-specific behavior?\nA: Use the pages in your account list below. Those are the routes your current login can actually reach."
  },
  {
   "id": "User guide#5",
   "source": "User guide",
   "title": "How items advance between stages",
   "audience": "all",
-  "text": "- Parking Lot intake workflow: A new intake should only leave Parking Lot after it has a clear qualification decision and qualification notes. Accepted rows stay in Parking Lot for arrival-stage handling; rejected rows move into Trash Review.\n- Parking Lot to specialist work: Accepted rows should only move past Parking Lot once the arrival-stage handoff is complete for the current situation: arrival captured, SKU assigned when needed, and missing-item issues resolved before downstream work starts. When those handoff details are already known during intake review, the record page can save them and move the row directly into Testing.\n- Testing, then Photography, then Listings: A row reaches Listings only after testing is complete first and photography is complete second. Each specialist handoff should leave enough notes and completion detail that the next team does not have to guess why the row is ready.\n- Listings to live listing status: A row stays Ready to List (stored as Awaiting Pre-Listing Review) until it is published. Publishing is available once the required Shopify and eBay fields are filled in. Older rows stored as Approved for Publish are treated the same way. It only moves into listed statuses after the publish action is completed.\n- Live listings to follow-through: Once a row is already listed, Post-Publish owns active follow-through and Archive owns shipped lookup, while Listings stays as record context only. Workflow Status stays unchanged through Shipped, and post-sale outcomes stay in the approved post-sale fields instead of becoming new workflow statuses."
+  "text": "- Parking Lot intake workflow: A new intake should only leave Parking Lot after it has a clear qualification decision and qualification notes. Accepted rows stay in Parking Lot for arrival-stage handling; rejected rows move into Trash Review.\n- Parking Lot to specialist work: Accepted rows should only move past Parking Lot once the arrival-stage handoff is complete for the current situation: arrival captured, SKU assigned when needed, and missing-item issues resolved before downstream work starts. When those handoff details are already known during intake review, the record page can save them and move the row directly into Testing.\n- Testing, then Photography, then Listings: A row reaches Listings only after testing is complete first and photography is complete second. Each specialist handoff should leave enough notes and completion detail that the next team does not have to guess why the row is ready.\n- Listings to live listing status: A row stays in Awaiting Pre-Listing Review until it is published. Publishing is available once the required Shopify and eBay fields are filled in. It only moves into listed statuses after the publish action is completed.\n- Live listings to follow-through: Once a row is already listed, Post-Publish owns active follow-through and Archive owns shipped lookup, while Listings stays as record context only. Workflow Status stays unchanged through Shipped, and post-sale outcomes stay in the approved post-sale fields instead of becoming new workflow statuses."
  },
  {
   "id": "User guide#6",
@@ -154,13 +154,13 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
  {
   "id": "User guide#14",
   "source": "User guide",
-  "title": "Page: JotForm",
+  "title": "Page: Quote Requests",
   "audience": "all",
   "pages": [
    "jotform",
    "jotform-audit"
   ],
-  "text": "Use JotForm as the editable directory for webhooked intake rows, and use JotForm Audit as the raw source-feed reference page for incoming submissions.\n- JotForm directory: searchable list of webhooked intake rows that are still in intake-stage Parking Lot statuses and do not have a SKU yet.\n- JotForm Audit: read-only submission feed with raw seller answers and source timestamps.\n- Use JotForm to open the editable intake record that came from a webhooked submission.\n- Use JotForm Audit to verify raw source intake data before or during Parking Lot review."
+  "text": "Quote requests from the stereobuyers.com form land in Parking Lot with the source Quote Request. Raw Form Feed is the read-only copy of what the seller submitted.\n- Parking Lot source filter: pick Quote Request to see only form submissions.\n- Raw Form Feed (button on Parking Lot): read-only submission feed with raw seller answers and source timestamps.\n- Open a quote request from Parking Lot to review or edit it.\n- Use Raw Form Feed to verify raw source intake data before or during Parking Lot review."
  },
  {
   "id": "User guide#15",
@@ -171,7 +171,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
    "manual-intake",
    "create-intake-item"
   ],
-  "text": "Use Manual Intake as the directory for staff-created intake rows, and use Create Intake Item when staff needs to create a new row inside the app.\n- Manual intake directory: searchable list of staff-created intake rows that are still in intake-stage Parking Lot statuses and do not have a SKU yet, with short-id item labels and direct access into the intake editor.\n- Create Intake Item: staff-facing intake form for seller reference, condition context, grouping IDs, and route selection.\n- Use it for phone deals, repeat-customer intake, or accepted arrivals that were assembled outside the quote-request flow.\n- Keep naming, customer-facing notes, and grouping IDs clean here because they flow into downstream workflow and listing work."
+  "text": "Staff-created intake rows live in Parking Lot with the source Manual Entry. Use the Create Intake Item button on Parking Lot to add a new one.\n- Parking Lot source filter: pick Manual Entry to see only staff-created rows.\n- Create Intake Item: staff-facing intake form for seller reference, condition context, grouping IDs, and route selection.\n- Use it for phone deals, repeat-customer intake, or accepted arrivals that were assembled outside the quote-request flow.\n- Keep naming, customer-facing notes, and grouping IDs clean here because they flow into downstream workflow and listing work."
  },
  {
   "id": "User guide#16",
@@ -231,7 +231,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "pages": [
    "testing"
   ],
-  "text": "Testing is the record-specific form where hands-on findings and testing signoff are captured.\n- Testing form fields: working condition, issue notes, and signoff state.\n- Record-level workflow context: enough detail to understand the item while completing testing work.\n- Use it when you are doing the actual testing work on one row.\n- Finish the testing signoff here so workflow can route the row onward with clean notes."
+  "text": "Testing is the record-specific form where hands-on findings and testing signoff are captured.\n- Testing form fields: working condition, issue notes, and signoff state.\n- Record-level workflow context: enough detail to understand the item while completing testing work.\n- Use it when you are doing the actual testing work on one row.\n- Finish the testing notes here, then pick the next stage in Workflow Status to save and move the row onward."
  },
  {
   "id": "User guide#22",
@@ -251,7 +251,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "pages": [
    "photos"
   ],
-  "text": "Photos is the record-specific form where image work, readiness notes, and handoff details are completed.\n- Photos form fields: photo completion state, notes, and related listing-facing image context.\n- Record-level handoff context: testing notes, grouped submission context, and readiness cues.\n- Use it when you are doing the actual image work on one row.\n- Finish the photography signoff here so the item can move cleanly into Listings review."
+  "text": "Photos is the record-specific form where image work, readiness notes, and handoff details are completed.\n- Photos form fields: photo completion state, notes, and related listing-facing image context.\n- Record-level handoff context: testing notes, grouped submission context, and readiness cues.\n- Use it when you are doing the actual image work on one row.\n- Finish the photography work here, then pick the next stage in Workflow Status to save and move the item into Listings review."
  },
  {
   "id": "User guide#24",
@@ -451,7 +451,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "id": "Operator guide#44",
   "source": "Operator guide",
   "title": "End-To-End Workflow",
-  "text": "1. Intake arrives through JotForm or Manual Intake.\n2. Parking Lot decides whether the row qualifies into workflow or moves to Trash Review.\n3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.\n4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.\n5. Testing Queue plus the Testing record page complete hands-on signoff.\n6. Photography Queue plus the Photos record page complete image work and handoff.\n7. Listings handles final pricing, note review, approve-for-publish work, and listing-phase record context.\n8. Shopify Products and eBay are read-only snapshot views after listing work is prepared.\n9. Post-Publish handles stale listings, sold-ready follow-through, shipment completion, and active post-sale exception handling.\n10. Archive holds completed shipped lookup plus post-sale reference once the item no longer needs active follow-through.",
+  "text": "1. Intake arrives in Parking Lot as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).\n2. Parking Lot decides whether the row qualifies into workflow or moves to Trash Review.\n3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.\n4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.\n5. Testing Queue plus the Testing record page complete hands-on signoff.\n6. Photography Queue plus the Photos record page complete image work and handoff.\n7. Listings handles final pricing, note review, approve-for-publish work, and listing-phase record context.\n8. Shopify Products and eBay are read-only snapshot views after listing work is prepared.\n9. Post-Publish handles stale listings, sold-ready follow-through, shipment completion, and active post-sale exception handling.\n10. Archive holds completed shipped lookup plus post-sale reference once the item no longer needs active follow-through.",
   "audience": "workflow"
  },
  {
@@ -492,15 +492,15 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
  {
   "id": "Operator guide#50",
   "source": "Operator guide",
-  "title": "JotForm",
+  "title": "Raw Form Feed (from Parking Lot)",
   "text": "- Purpose:\n  - show the raw source-feed intake submissions as reference data\n- Modules:\n  - live submissions list\n  - expanded answer detail\n- Use it for:\n  - verifying seller-provided source data before or during Parking Lot review\n  - checking the original intake context without turning JotForm into the operational decision page",
   "audience": "workflow"
  },
  {
   "id": "Operator guide#51",
   "source": "Operator guide",
-  "title": "Manual Intake",
-  "text": "- Purpose:\n  - create or correct intake rows inside the app when the work did not start from JotForm\n- Modules:\n  - manual intake form\n  - route selection into Parking Lot review or accepted Parking Lot arrival-stage work\n- Use it for:\n  - phone deals, repeat customers, or accepted arrival-stage edits\n  - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work",
+  "title": "Create Intake Item (from Parking Lot)",
+  "text": "- Purpose:\n  - create or correct intake rows inside the app when the work did not start from the quote form\n- Modules:\n  - manual intake form\n  - route selection into Parking Lot review or accepted Parking Lot arrival-stage work\n- Use it for:\n  - phone deals, repeat customers, or accepted arrival-stage edits\n  - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work",
   "audience": "workflow"
  },
  {
@@ -542,7 +542,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "id": "Operator guide#57",
   "source": "Operator guide",
   "title": "Testing",
-  "text": "- Purpose:\n  - complete the actual hands-on testing work for one row\n- Modules:\n  - testing form fields\n  - record-level workflow context\n- Use it for:\n  - capturing findings, issue notes, and testing signoff\n  - sending the item forward with clear usable notes",
+  "text": "- Purpose:\n  - complete the actual hands-on testing work for one row\n- Modules:\n  - testing form fields\n  - record-level workflow context\n- Use it for:\n  - capturing findings, issue notes, and testing signoff\n  - sending the item forward with clear usable notes: pick the next stage in **Workflow Status**",
   "audience": "workflow"
  },
  {
@@ -556,14 +556,14 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "id": "Operator guide#59",
   "source": "Operator guide",
   "title": "Photos",
-  "text": "- Purpose:\n  - complete the actual image work for one row\n- Modules:\n  - photos form fields\n  - record-level handoff context\n- Use it for:\n  - marking photography complete\n  - leaving clean handoff notes before Listings review",
+  "text": "- Purpose:\n  - complete the actual image work for one row\n- Modules:\n  - photos form fields\n  - record-level handoff context\n- Use it for:\n  - marking photography complete: pick the next stage in **Workflow Status**\n  - leaving clean handoff notes before Listings review",
   "audience": "workflow"
  },
  {
   "id": "Operator guide#60",
   "source": "Operator guide",
   "title": "Listings",
-  "text": "- Purpose:\n  - own final listing review, approve-for-publish work, and listing-phase record context\n- Modules:\n  - combined listings queue with shared search and filters\n  - selected record page with Shared, Shopify, and eBay sections\n  - workflow summary, actions, blocker state, and payload visibility\n- Use it for:\n  - `Awaiting Pre-Listing Review`\n  - `Approved for Publish`\n  - final pricing and note review before publish\n  - listing-phase audit and read-only post-sale context once the item reaches Listings ownership",
+  "text": "- Purpose:\n  - own final listing review, approve-for-publish work, and listing-phase record context\n- Modules:\n  - combined listings queue with shared search and filters\n  - selected record page with Shared, Shopify, and eBay sections\n  - workflow summary, actions, blocker state, and payload visibility\n- Use it for:\n  - `Awaiting Pre-Listing Review`\n  - final pricing and note review before publish\n  - listing-phase audit and read-only post-sale context once the item reaches Listings ownership",
   "audience": "workflow"
  },
  {
@@ -632,222 +632,229 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
  {
   "id": "Operator guide#70",
   "source": "Operator guide",
+  "title": "Moving An Item Between Stages",
+  "text": "- Testing, Photos, the Parking Lot arrival page and the Listings record page have a **Workflow Status** dropdown. Pick a stage to save the page and move the item there, forward, backward or skipping stages.\n- Moving forward with unfinished checks (for example empty Testing Notes, or no SKU at arrival) shows what is missing and asks you to confirm. It never blocks the move.\n- On Listings the dropdown changes only the status; save listing edits first.\n- Listed, Stale Listing, Sold - Ready to Ship and Shipped are normally set by Shopify, eBay and the sale and shipping steps. Only admin, owner and developer roles can pick them by hand.\n- Moving forward out of a stage records who finished it and when (the stage's Signed At/By). Moving back keeps those, and the stage age restarts from the move.\n- Every move is kept in the status history. Queue age and \"last touched\" use the latest move.\n- Pending Review, the arrival group page and Trash Review still use their own buttons (issue #30).",
+  "audience": "workflow"
+ },
+ {
+  "id": "Operator guide#71",
+  "source": "Operator guide",
   "title": "Suggested Daily Flow",
   "text": "1. Start in Parking Lot for new intake.\n2. Move accepted rows through Parking Lot arrival-stage handling and into active workflow handling.\n3. Use Workflow Hub for routing and blocker cleanup.\n4. Work specialist signoffs from Testing Queue and Photography Queue, then complete details in the Testing and Photos pages.\n5. Use Listings for final review and approve-for-publish work.\n6. Use Shopify Products and eBay only for read-only channel visibility after listing work is prepared.\n7. Use Post-Publish for stale listings, sold-ready handoff, shipment completion, and active post-sale exception handling.\n8. Use Archive for shipped lookup and completed post-sale reference.",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#71",
+  "id": "UI surface map#72",
   "source": "UI surface map",
   "title": "UI Surface Map",
   "text": "This document tracks the app-owned pages, forms, queues, and review surfaces involved in the workflow.",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#72",
+  "id": "UI surface map#73",
   "source": "UI surface map",
   "title": "Purpose",
   "text": "- Map every workflow surface to its phase.\n- Prevent missed route/navigation work when new pages are added.\n- Keep form, queue, and detail pages aligned with the approved workflow model.",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#73",
+  "id": "UI surface map#74",
   "source": "UI surface map",
   "title": "Current Navigation Order",
-  "text": "- `Intake`: `manual-intake`, `jotform`, `parking-lot-1`, `trash-review`\n- `Processing`: `inventory`, `testing-queue`, `photography-queue`, `testing`, `photos`\n- `Listing`: `listings`, `shopify`, `ebay`\n- Utility pages remain outside the operational workflow sequence.",
+  "text": "- `Intake`: `parking-lot`, `trash-review`\n- Parking Lot (`/parking-lot`) is the one intake list (issue #30). Its source filter covers Quote Request (stored as `JotForm`) and Manual Entry. Its header has Create Intake Item (`/create-intake-item`) and Raw Form Feed (`/jotform-audit`).\n- `/manual-intake` and `/jotform` redirect to `/parking-lot` with the matching source filter. Record routes `/manual-intake/:recordId` and `/jotform/:recordId` still open the intake editor; `manual-intake`, `create-intake-item` and `jotform` are hidden from the sidebar.\n- `Processing`: `inventory`, `testing-queue`, `photography-queue`, `testing`, `photos`\n- `Listing`: `listings`, `shopify`, `ebay`\n- Utility pages remain outside the operational workflow sequence.",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#74",
+  "id": "UI surface map#75",
   "source": "UI surface map",
   "title": "Existing Surfaces",
   "text": "- `JotformTab` — raw submission feed and source-reference page\n- `AirtableEmbeddedForm` — current Manual Intake surface, Phase 2/3 reuse point\n- `TestingFormTab` — current testing surface, Phase 3 reuse point\n- `PhotosFormTab` — current photo surface, Phase 3 reuse point\n- `CombinedListingsApprovalTab` — current listing approval/publish surface, Phase 4/6 reuse point",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#75",
+  "id": "UI surface map#76",
   "source": "UI surface map",
   "title": "Planned Surfaces",
   "text": "#### Phase 2\n- [x] Parking Lot queue page\n- [x] Parking Lot arrival-stage review routes inside the Parking Lot page\n- [x] Trash page\n- [x] Manual entry intake page\n- [ ] Intake detail/review page for grouped submissions if needed\n\nImplemented route keys, paths, and file targets:\n- `parking-lot-1`\n\t- Path: `/parking-lot-1`\n\t- Component: `src/components/tabs/ParkingLotOneTab.tsx`\n- `jotform`\n\t- Path: `/jotform`\n\t- Component: `src/components/tabs/JotformTab.tsx`\n- `parking-lot-arrival-record`\n\t- Path: `/parking-lot-1/arrival/:recordId`\n\t- Component: `src/components/tabs/UsedGearParkingLotArrivalRecordPage.tsx`\n- `parking-lot-arrival-group-review`\n\t- Path: `/parking-lot-1/arrival/group/:groupId`\n\t- Component: `src/components/tabs/UsedGearParkingLotArrivalGroupPage.tsx`\n- `trash-review`\n\t- Path: `/trash-review`\n\t- Component: `src/components/tabs/UsedGearTrashTab.tsx`\n- `manual-intake`\n\t- Path: `/inventory/manual-intake`\n\t- Component: `src/components/tabs/UsedGearManualIntakePage.tsx`\n- `submission-review`\n\t- Path: `/parking-lot-1/review/:groupId`\n\t- Component: `src/components/tabs/UsedGearPendingReviewGroupPage.tsx`\n\nLikely shared helpers/services:\n- `src/services/parkingLots.ts`\n- `src/components/tabs/parking-lots/parkingLotTypes.ts`\n- `src/components/tabs/parking-lots/parkingLotColumns.ts`\n\n#### Phase 3\n- [x] Testing queue page\n- [x] Photography queue page\n\nImplemented route keys, paths, and file targets:\n- `testing-queue`\n\t- Path: `/workflow/testing`\n\t- Component: `src/components/tabs/UsedGearWorkflowQueueTab.tsx`\n- `testing-review`\n\t- Path: `/testing/:recordId`\n\t- Component: `src/components/tabs/TestingFormTab.tsx`\n- `photo-queue`\n\t- Path: `/workflow/photography`\n\t- Component: `src/components/tabs/UsedGearWorkflowQueueTab.tsx`\n- `photo-review`",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#76",
+  "id": "UI surface map#77",
   "source": "UI surface map",
   "title": "Planned Surfaces (cont.)",
   "text": "- Path: `/photography/:recordId`\n\t- Component: `src/components/tabs/PhotosFormTab.tsx`\n\nImplemented Phase 3 surfaces in the current app:\n- `used-gear progress queue`\n\t- Path: embedded in `/inventory`\n\t- Component: `src/components/tabs/airtable/UsedGearWorkflowProgressSection.tsx`\n- `used-gear testing queue`\n\t- Path: `/workflow/testing`\n\t- Component: `src/components/tabs/UsedGearWorkflowQueueTab.tsx`\n- `used-gear photography queue`\n\t- Path: `/workflow/photography`\n\t- Component: `src/components/tabs/UsedGearWorkflowQueueTab.tsx`\n- `pending review grouped queue`\n\t- Path: `/parking-lot-1/review/:groupId`\n\t- Component: `src/components/tabs/UsedGearPendingReviewGroupPage.tsx`\n- `parking lot arrival-stage grouped handoff`\n\t- Path: `/parking-lot-1/arrival/group/:groupId`\n\t- Component: `src/components/tabs/UsedGearParkingLotArrivalGroupPage.tsx`\n\n#### Phase 4\n- [x] Listing review begins in Combined Listings at `Awaiting Pre-Listing Review`\n- [x] Approved-for-publish rows shown inside the inventory workflow progress queue\n- [ ] Listing-prep landing or review detail page if needed\n\nImplemented Phase 4 surfaces in the current app:\n- `combined listings directory shell`\n\t- Path: `/listings`\n\t- Component: `src/components/approval/CombinedListingsApprovalTab.tsx`\n- `listings review bucket`\n\t- Path: `/listings/:recordId`\n\t- Component: `src/components/approval/CombinedListingsApprovalTab.tsx`\n- `approve-for-publish action`\n\t- Path: `/listings/:recordId`\n\t- Components: `src/components/approval/ListingApprovalRecordActions.tsx`, `src/components/approval/ListingApprovalSelectedRecordPanel.tsx`\n- `workflow audit and lifecycle context in Listings`\n\t- Path: `/listings/:recordId`\n\t- Component: `src/components/approval/ListingApprovalWorkflowOpsPanel.tsx`",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#77",
+  "id": "UI surface map#78",
   "source": "UI surface map",
   "title": "Planned Surfaces (cont.)",
   "text": "- `workflow notification preference management`\n\t- Path: `/account/settings` and `/users/:userId`\n\t- Components: `src/components/SettingsTab.tsx`, `src/components/users/UserDetailPanel.tsx`\n- `used-gear workflow notification routing`\n\t- Path: global in-app notification system\n\t- Hook: `src/app/useUsedGearWorkflowNotifications.ts`\n\nImplemented route keys, paths, and file targets:\n- `approved-for-publish`\n\t- Path: `/listings/approved-for-publish`\n\t- Likely component: `src/components/tabs/ApprovedForPublishQueueTab.tsx`\n- `listing-prep-review`\n\t- Path: `/listings/prep/:recordId`\n\t- Likely component: `src/components/tabs/ListingPrepReviewPage.tsx`\n\n#### Phase 5\n- [ ] Stale listing queue or review page if needed\n- [ ] Sold-ready-to-ship queue if needed\n- [ ] Shipped-history lookup page if needed\n\nProposed route keys, paths, and file targets:\n- `stale-listings`\n\t- Path: `/listings/stale`\n\t- Likely component: `src/components/tabs/StaleListingsTab.tsx`\n- `sold-ready-to-ship`\n\t- Path: `/inventory/sold-ready-to-ship`\n\t- Likely component: `src/components/tabs/SoldReadyToShipTab.tsx`\n- `shipped-history`\n\t- Path: `/inventory/shipped-history`\n\t- Likely component: `src/components/tabs/ShippedHistoryTab.tsx`",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#78",
+  "id": "UI surface map#79",
   "source": "UI surface map",
   "title": "Route And Navigation Checklist",
   "text": "- [x] Add all new surfaces to `src/auth/pages.ts` as needed.\n- [x] Add all new surfaces to `src/app/appNavigation.ts` as needed.\n- [x] Add all new surfaces to `src/app/AppTabContent.tsx` as needed.\n- [x] Confirm auth access behavior for each new route.\n- [x] Confirm direct-link behavior for each new route.\n- [x] Update docs for each new surface added.",
   "audience": "workflow"
  },
  {
-  "id": "UI surface map#79",
+  "id": "UI surface map#80",
   "source": "UI surface map",
   "title": "Current Route Wiring Notes",
   "text": "- The app shell now groups workflow tabs in the shipped order `Intake > Processing > Listing`.\n- Parking Lot and trash surfaces live under Intake, while the dedicated Testing and Photography pages live under Processing and precede Listings.\n- Combined Listings is the first listing-phase destination and begins at `Awaiting Pre-Listing Review`; no separate pre-listing route remains in the active app shell.\n- Detail and review pages remain directly routable so queue selection can open a specific grouped submission or record review page.\n- Processing and listing overview pages now reuse the same workflow page-header and operator-guide pattern first established on the intake pages.",
   "audience": "workflow"
  },
  {
-  "id": "Troubleshooting#80",
+  "id": "Troubleshooting#81",
   "source": "Troubleshooting",
   "title": "Troubleshooting Guide",
   "text": "Common issues and solutions for local development, sync, and deployment.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#81",
+  "id": "Troubleshooting#82",
   "source": "Troubleshooting",
   "title": "Local Development",
   "text": "- **Problem:** Dev server won’t start\n  - **Solution:** Check `.env.local` for missing/invalid values. Run `npm install`.\n- **Problem:** TypeScript errors after pulling main\n  - **Solution:** Run `npm install` and `npm run build`. Check for breaking changes in `PROJECT_REFERENCE_SUMMARY.md`.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#82",
+  "id": "Troubleshooting#83",
   "source": "Troubleshooting",
   "title": "Sync Issues",
   "text": "- **Problem:** Images not syncing to Airtable\n  - **Solution:** Ensure Google Drive token is valid. Check logs from `scripts/sync_drive_images_to_airtable.ts`.\n- **Problem:** Intake images not showing in gallery\n  - **Solution:** By design, intake images only show in the intake snapshot section. See `PROJECT_REFERENCE_SUMMARY.md` for image display rules.\n- **Problem:** Photos disappear after saving Testing or completing a workflow stage\n  - **Solution:** Stage saves no longer reconstruct the shared image library from archival `Images` attachments, which can omit approved Drive photos. Non-image saves leave metadata untouched. Image edits are stage-scoped and merge with fresh saved metadata; conflicting edits require a reload rather than overwriting newer changes. This prevents future save-related loss but does not restore previously removed references. Recover those only from reviewed exact-SKU Drive sources; do not rerun sample-image backfill.\n- **Problem:** Restored photos show in Listings but Photography still appears empty\n  - **Solution:** Photography now loads its canonical metadata directly rather than reconciling it against old archival attachments. Valid metadata-only Drive photos stay visible, including excluded photos. Testing retains those same rows as Photography-stage context; it does not relabel them as Testing uploads.\n- **Problem:** Unchecking one processed image excludes normally named Photography images\n  - **Solution:** The listing selector now shares the gallery's eligible-image rules instead of managing only filenames containing `processed`. Unchecking one image keeps other eligible selections.\n- **Problem:** Format checks hide or remove workflow photos",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#83",
+  "id": "Troubleshooting#84",
   "source": "Troubleshooting",
   "title": "Sync Issues (cont.)",
   "text": "- **Solution:** Automatic checks now inspect formats without deleting saved metadata or changing unsaved selections. Unsupported images stay visible with a warning: uncheck them before publishing, then replace/reprocess their source through Photography if needed. Unchecking preserves the source library. Temporary Drive access errors leave all photos and drafts intact; reopen the listing after access is restored to check again. Newly added sources remain unverified until saved and checked. The legacy `validate-workflow-image-metadata` action still performs cleanup and is not a read-only diagnostic. These changes do not restore previously lost references.\n- **Problem:** Blue cards with sample text appear instead of product photos\n  - **Solution:** The generic workflow image backfill can generate blue sample cards, including inverted lettering; these can be valid JPEGs, so format checks cannot distinguish them from genuine product photos. Inspect the source bytes and provenance, not color alone. The Bel Canto SKU 11750 audit confirmed three such archival sample JPEGs plus three files named `original--original.jpg` that actually contained HTML. Restore only reviewed real-photo references from the exact-SKU Drive folder, not these placeholders or HTML files. Do not rerun generic sample-image backfill.\n- **Problem:** One SKU folder contains conflicting product labels\n  - **Solution:** Folder names alone do not establish product identity. Hold ambiguous images until the actual item is confirmed; do not combine different variants into one listing. For example, the SKU 11787 audit found both `VARIABLE-CURRENT` and `AMP / HIGH-CURRENT` cable-label photos in its named export folder.\n- **Problem:** Seller Hub shows no active listings after an eBay publish",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#84",
+  "id": "Troubleshooting#85",
   "source": "Troubleshooting",
   "title": "Sync Issues (cont.)",
   "text": "- **Solution:** Use **eBay Seller** to open the unfiltered `https://www.ebay.com/sh/lst/active` page and confirm you are signed into the seller account connected to the app. The app's Inventory API offer ID is not a Seller Hub listing filter. After a takedown and republish, use **eBay Listing** for the current listing ID; the previous listing URL remains ended. If a different app tab still has the old URL, refresh that tab.\n- **Problem:** eBay publish fails with error 25007 and \"Package weight is over the weight limit\" for USPS Priority Mail International\n  - **Check:** Compare the actual packed weight with all services in the selected fulfillment policy. The saved Proceed HPA 2 package is 100 lb; its old standard policy includes USPS international and describes a 69 lb limit. The garbled eBay error text containing 70 lb is not proof that the item itself weighs 70 lb.\n  - **Fix:** Select a policy appropriate for the real weight and confirm its shipping charges before saving it. This seller's existing 70-150 lb policy uses calculated UPS Ground domestic and flat $600 international; it was approved for this item only. Do not reduce the recorded weight, edit the shared policy, or publish automatically to test the fix.\n  - **Saved selection ignored:** Older server drafts omitted saved business-policy IDs and fell back to runtime defaults. Updated server drafts use the same policy field candidates as the frontend and retain default resolution only for missing/blank IDs. Deploy the server mapping fix before retrying from CloudFront. Saving a policy selection alone does not update or publish the existing eBay offer.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#85",
+  "id": "Troubleshooting#86",
   "source": "Troubleshooting",
   "title": "Sync Issues (cont.)",
   "text": "- **Field-level feedback:** After a confirmed weight-limit rejection, review **eBay Business Policies > Fulfillment policy**. The selector is marked invalid and says to choose a compatible shipping policy while keeping actual packed weight unchanged. The same guidance appears in the publish error. Changing the selected policy hides the previous policy's rejection; it does not certify the new policy. Returning to the rejected policy shows it again; successful eBay publishing clears it. The feedback is scoped to the current listing/policy and resets on a full page reload.\n  - **Limits:** This warning follows eBay's validation, not a guessed numeric cutoff from a policy name/description. The available policy data does not establish reliable service/destination weight limits for automatic preflight. Both frontend and backend changes require deployment before this feedback appears on CloudFront.\n- **Problem:** Saving reports that `__ebay_body_template_copy_override__` is not writable\n  - **Solution:** Create `eBay Template Copy` as a long-text field with rich text disabled. **Save Updates** saves the editor's HTML there, independently of the rendered listing body. Existing embedded copy is loaded as a fallback and moved into this field on the next save. Blank copy adds nothing to a template; without a template it stays saved and does not modify manually authored listing HTML. HEAA About Copy still uses the rendered body's `about` section. Do not add the internal `__...__` editor fields to Airtable.\n- **Problem:** Listed At is blank after takedown and republish",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#86",
+  "id": "Troubleshooting#87",
   "source": "Troubleshooting",
   "title": "Sync Issues (cont.)",
   "text": "- **Solution:** Takedown clears the saved date and its in-page value. After successful publishing, the app reads the current Airtable record and restores a missing or invalid `Listed At`; updating an existing live listing preserves its saved date. A rejected `Listed At` write is reported explicitly rather than silently dropped. Repair an older affected record only from a known publish timestamp, not today's date or an assumed original publication time.\n- **Problem:** Lifecycle Status shows only one channel when both listings are live\n  - **Solution:** The Airtable workflow has single-channel status values. The lifecycle panel verifies the linked channels and displays both when Shopify is `ACTIVE` with an Online Store URL and eBay is `PUBLISHED`. A status-check failure is shown as a warning; saved IDs alone are not treated as proof that listings remain live.\n- **Problem:** Shopify reports an active product but its storefront link is 404\n  - **Solution:** GraphQL product creation/update and sales-channel publication are separate operations. Approval publishing now explicitly publishes the active product to Online Store and verifies its URL before reporting success. Publication failures are channel failures, not successful listing creation. An existing active product can be published through the authenticated local product-set API's `publish-online-store` action without recreating it or changing price, variants or images.\n- **Problem:** Shopify Price appears saved but is blank after reloading the listing",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#87",
+  "id": "Troubleshooting#88",
   "source": "Troubleshooting",
   "title": "Sync Issues (cont.)",
   "text": "- **Cause:** Older field discovery did not recognize canonical `Shopify Price`. An initially blank record could therefore edit a synthetic legacy variant-price field; the configured-write fallback could discard that unknown field while saving other changes successfully. Queue projections also omitted canonical Shopify Price.\n  - **Fix:** Updated discovery and queue reads recognize `Shopify Price`, infer its numeric type even when blank, and map known legacy aliases to the canonical field. Unknown Shopify sale-price writes now fail explicitly rather than being discarded. This code fix must be deployed before it affects CloudFront; it does not restore an unsaved amount automatically. Re-enter the intended price and use **Save Updates**, then reload to verify. Do not publish merely to save a draft price.\n- **Problem:** Every eBay update uploads the approved images again\n  - **Solution:** Image preparation now saves each source image's SHA-256 fingerprint and eBay URL in the existing `Workflow Image Metadata JSON`. The first update of an older listing still uploads its images once to establish trustworthy mappings. Later updates show **Checking eBay images** and reuse unchanged, accessible images; only additions, changed content, or missing/expired hosted images are uploaded. Reordering and excluding images change the gallery URL list without re-uploading unchanged files. Original source files are downloaded to verify their content, so image checking still takes some time.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#88",
+  "id": "Troubleshooting#89",
   "source": "Troubleshooting",
   "title": "Sync Issues (cont.)",
   "text": "- **If verification or cache saving fails:** The publish action reports the error and does not publish an uncertain image list. Successful image preparations are saved before offer publishing, allowing retries to reuse them. No new Airtable field is required; do not manually edit `ebayHostedImageCache` values.\n- **Problem:** Shopify has zero weight or incorrect dimensions despite a populated Shipping Dims field\n  - **Solution:** Older Shopify mapping ignored a bundled weight and counted it as the first dimension. For `70lbs (27x25x12)`, current flat previews send native weight `70 POUNDS` and exclude `70` from the existing dimension fallback. Explicit weight and separate dimension fields still take precedence; malformed/conflicting weights must be corrected. This fixes outgoing previews, not existing live products automatically.\n  - **Verify:** Use the authenticated product API's `?view=shipping` read to distinguish native measurement from custom dimension metafields and inspect the served API version. Default product reads remain unchanged; truncated variant results are not a complete audit.\n  - **Native Packed product size:** This is a separate length/width/height control, not the package selector. The requested mapping is Packed product size + Weight + custom dimensions, with **Package when shipped alone** unchanged. The inspected API inventory/variant inputs expose no native packed dimensions, and current public measurement-input docs list only weight/package ID; automatic native-size sync remains blocked. Admin/CSV editing is documented, but requires a separately approved workflow and confirmed axis mapping. Do not claim that custom metafields or a package ID populate Packed product size; do not change defaults, add privileges, or republish just to test.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#89",
+  "id": "Troubleshooting#90",
   "source": "Troubleshooting",
   "title": "Sync Issues (cont.)",
   "text": "- **Approved live repair:** Use the dedicated `update-shipping` action on the authenticated local product-set endpoint, not a full listing publish/update. It targets an existing variant's native weight and exactly three custom dimensions, with CAS protection and exact readback. Weight and dimension writes are separate; a failed request can be partial or unconfirmed, so re-read before retrying. Definitions/pins and native Packed product size remain separate work.\n\n- **Problem:** Shipping dimension values exist through the API but are absent from Product metafields, including View all\n  - **Check:** Inspect each shipping metafield's `definition` through the protected shipping read. `definition: null` confirms a saved unstructured value, not an existing editable/pinned definition. Category metafields and native Packed product size are separate controls.\n  - **Fix after approval:** The app now generates `custom.shipping_width_inches`, `custom.shipping_depth_inches`, and `custom.shipping_height_inches`. Use matching PRODUCT definitions of type **Decimal number** (`number_decimal`); `dimensionDefinitions` verifies these even if product values are absent. Pinning controls main-page visibility. Old non-`_inches` values remain separate in `legacyDimensionMetafields`: creating new definitions does not copy them. Copy values only with product-specific approval through `update-shipping`, omitting `weightPounds` to leave native weight untouched. Do not delete old fields, change definition types, bulk migrate, or assume metafields fill the native L/W/H boxes.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#90",
+  "id": "Troubleshooting#91",
   "source": "Troubleshooting",
   "title": "Marketplace Closure History",
   "text": "- **Problem:** A sale occurred but the app still shows the row as Listed.\n  - **Current behavior:** The manual **Mark Sold - Ready to Ship** action sets the sold workflow status/date and locks publishing controls. The sale webhook handlers record events and attempt cross-channel closure but do not perform that workflow transition automatically. Live webhook registration/delivery must be checked separately.\n  - **Scope:** Automatic sold transitions and a backend sold-state update lock are known gaps explicitly deferred by the user. Stock-sending behavior remains unchanged; do not treat the UI lock as a server-side guarantee or republish a sold item to correct its status.\n- **Problem:** An active republished item still has `eBay Closed At` or a result saying the offer was withdrawn.\n  - **Meaning:** These are read-only historical diagnostics, not current listing status or required listing inputs. **Marketplace Closure History** is hidden while the workflow item is listed or stale-listed on either channel. It reappears outside those listing stages, including when the record returns to Ready; open it to review retained results/dates in lifecycle-style summary cards. Use the live marketplace check for current status. The short history note sits above the cards with additional spacing; there is no separate history-help disclosure. Republishing hides the previous results without deleting them.\n- **Problem:** A failed close attempt has a recorded close date.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#91",
+  "id": "Troubleshooting#92",
   "source": "Troubleshooting",
   "title": "Marketplace Closure History (cont.)",
   "text": "- **Meaning:** Older eBay code saved this date for failed attempts too. An error result does not confirm takedown. Future failures update `Close Result` without setting or clearing `Closed At`; successful withdrawal still records its date. Retained timestamps can predate the latest result. No historical dates are bulk cleared.\n  - **API contract:** A failed takedown response still includes the attempt time in `closedAt`; always check `success`, not the timestamp alone.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#92",
+  "id": "Troubleshooting#93",
   "source": "Troubleshooting",
   "title": "Deployment",
   "text": "- **Problem:** Build fails on CI\n  - **Solution:** Ensure all doc updates are committed. Check for missing/invalid env vars.",
   "audience": "full-access"
  },
  {
-  "id": "Troubleshooting#93",
+  "id": "Troubleshooting#94",
   "source": "Troubleshooting",
   "title": "More Help",
   "text": "- See `docs/GOTCHAS_AND_FAQ.md`\n- Ask in team chat or open an issue",
   "audience": "full-access"
  },
  {
-  "id": "FAQ and gotchas#94",
+  "id": "FAQ and gotchas#95",
   "source": "FAQ and gotchas",
   "title": "Common Pitfalls",
   "text": "- Image metadata and attachments must be in sync for images to display everywhere.\n- Intake images are only shown in intake snapshot sections, not in the main listing gallery.\n- Only images with `includedInListing: true` (and correct stage) appear in the main gallery.\n- All new forms must update the schema, service, and UI files, and be documented in `docs/forms/`.\n- When adding a new workflow, update all navigation, docs, and summary files.",
   "audience": "full-access"
  },
  {
-  "id": "FAQ and gotchas#95",
+  "id": "FAQ and gotchas#96",
   "source": "FAQ and gotchas",
   "title": "Frequently Asked Questions",
   "text": "**Q: Why aren’t my intake images showing in the listing gallery?**\nA: Intake images are only shown in intake snapshot sections. Only testing/photography images with `includedInListing: true` appear in the main gallery.\n\n**Q: Where do I document a new workflow or pattern?**\nA: Always update `docs/PROJECT_REFERENCE_SUMMARY.md` and any relevant instruction files.\n\n**Q: What do I do if a PR fails the summary sync check?**\nA: Update `docs/PROJECT_REFERENCE_SUMMARY.md` to reflect your changes, then re-push.\n\n**Q: How do I add a new integration?**\nA: Follow the onboarding guides, update all relevant docs, and reference the change in your PR.\n\n**Q: Where do I find example data or payloads?**\nA: See `docs/examples/` or the code blocks in the summary and form docs.",
   "audience": "full-access"
  },
  {
-  "id": "Onboarding guide#96",
+  "id": "Onboarding guide#97",
   "source": "Onboarding guide",
   "title": "Onboarding Guide",
   "text": "Welcome! Follow these steps to get started as a contributor:",
   "audience": "full-access"
  },
  {
-  "id": "Onboarding guide#97",
+  "id": "Onboarding guide#98",
   "source": "Onboarding guide",
   "title": "1. Setup",
   "text": "- Clone the repo\n- Copy `.env.example` to `.env.local` and fill in required secrets\n- Run `npm install`\n- Run `npm run build` to verify setup",
   "audience": "full-access"
  },
  {
-  "id": "Onboarding guide#98",
+  "id": "Onboarding guide#99",
   "source": "Onboarding guide",
   "title": "2. Explore the Codebase",
   "text": "- Read `docs/PROJECT_REFERENCE_SUMMARY.md` (canonical source for patterns, architecture, and workflow)\n- Review `docs/GOTCHAS_AND_FAQ.md` for common pitfalls\n- See `docs/examples/` for sample data and flows",
   "audience": "full-access"
  },
  {
-  "id": "Onboarding guide#99",
+  "id": "Onboarding guide#100",
   "source": "Onboarding guide",
   "title": "3. Running Locally",
   "text": "- Start the dev server: `npm run dev`\n- Visit http://localhost:3000\n- Test with example data if needed",
   "audience": "full-access"
  },
  {
-  "id": "Onboarding guide#100",
+  "id": "Onboarding guide#101",
   "source": "Onboarding guide",
   "title": "4. Making Changes",
   "text": "- Follow the patterns in `PROJECT_REFERENCE_SUMMARY.md`\n- Update docs if you add or change a workflow, integration, or convention\n- Reference the doc update in your PR",
   "audience": "full-access"
  },
  {
-  "id": "Onboarding guide#101",
+  "id": "Onboarding guide#102",
   "source": "Onboarding guide",
   "title": "5. Getting Help",
   "text": "- Ask in the team chat or open an issue\n- See `docs/GOTCHAS_AND_FAQ.md` for troubleshooting\n\n---\n\n**Quick Links:**\n- [Project Reference Summary](PROJECT_REFERENCE_SUMMARY.md)\n- [How to Update Patterns](HOW_TO_UPDATE_PATTERNS.md)\n- [How to Add Workflow or Form](HOW_TO_ADD_WORKFLOW_OR_FORM.md)\n- [Architecture & Data Flow](ARCHITECTURE_AND_DATA_FLOW.md)\n- [FAQ & Gotchas](GOTCHAS_AND_FAQ.md)\n- [Examples](examples/)",

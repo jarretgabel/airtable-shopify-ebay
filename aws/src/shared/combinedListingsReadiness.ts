@@ -26,11 +26,10 @@ export interface CombinedListingsRequiredFieldNames {
   ebayRequiredFieldNames: string[];
 }
 
-const READY_FOR_PUBLISH_WORKFLOW_STATUSES = new Set(['Awaiting Pre-Listing Review', 'Approved for Publish']);
+const READY_FOR_PUBLISH_WORKFLOW_STATUSES = new Set(['Awaiting Pre-Listing Review']);
 const ACTIVE_LISTING_WORKFLOW_STATUSES = new Set(['Listed, Shopify', 'Listed, eBay']);
 const VISIBLE_COMBINED_WORKFLOW_STATUSES = new Set([
   'Awaiting Pre-Listing Review',
-  'Approved for Publish',
   'Listed, Shopify',
   'Listed, eBay',
 ]);

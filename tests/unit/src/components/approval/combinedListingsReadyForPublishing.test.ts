@@ -20,7 +20,7 @@ describe('combinedListingsReadyForPublishing', () => {
   it('matches the listings page ready, active, and needs-work splits', () => {
     const records: AirtableRecord[] = [
       createRecord('ready', {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'Stereo Receiver',
         SKU: 'READY-001',
         'Ebay Listing Format': 'Fixed Price',
@@ -36,7 +36,7 @@ describe('combinedListingsReadyForPublishing', () => {
         'Product Category': 'Amplifiers',
       }),
       createRecord('needs-work', {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'Turntable',
         SKU: 'NEEDS-001',
         'Ebay Listing Format': 'Fixed Price',
@@ -91,14 +91,14 @@ describe('combinedListingsReadyForPublishing', () => {
   it('requires a SKU for approved rows to appear in needs-further-work', () => {
     const records: AirtableRecord[] = [
       createRecord('approved-no-sku', {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'Needs copy edits',
         Price: '799.99',
         'Ebay Listing Format': 'Fixed Price',
         'Product Category': 'Receivers',
       }),
       createRecord('approved-with-sku', {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'Needs missing vendor',
         SKU: 'WORK-1001',
         Price: '899.99',
@@ -114,14 +114,14 @@ describe('combinedListingsReadyForPublishing', () => {
   it('requires a SKU for approved rows to appear in ready-for-publishing', () => {
     const records: AirtableRecord[] = [
       createRecord('approved-no-sku', {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'No SKU Yet',
         Price: '799.99',
         'Ebay Listing Format': 'Fixed Price',
         'Product Category': 'Receivers',
       }),
       createRecord('approved-with-sku', {
-        'Workflow Status': 'Approved for Publish',
+        'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'With SKU',
         SKU: 'SKU-READY-1',
         Price: '899.99',

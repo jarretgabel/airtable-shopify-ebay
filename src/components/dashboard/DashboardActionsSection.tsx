@@ -96,9 +96,7 @@ function addRoleWorkflowActionItems({
   const testingStageCount = workflowAnalytics.statusCounts['Testing In Progress'] ?? 0;
   const photographyStageCount = workflowAnalytics.statusCounts['Photography In Progress'] ?? 0;
   const downstreamStageCount = testingStageCount + photographyStageCount;
-  // "Approved for Publish" is a legacy status that means the same as "Awaiting Pre-Listing Review".
-  const listingPhaseCount = (workflowAnalytics.statusCounts['Awaiting Pre-Listing Review'] ?? 0)
-    + (workflowAnalytics.statusCounts['Approved for Publish'] ?? 0);
+  const listingPhaseCount = workflowAnalytics.statusCounts['Awaiting Pre-Listing Review'] ?? 0;
   const pendingReviewCount = workflowAnalytics.pendingReviewCount;
   const progressAlertCount = workflowAnalytics.age.progressAlertCount;
   const processingBlockerCount = awaitingSkuCount + awaitingMissingCount;

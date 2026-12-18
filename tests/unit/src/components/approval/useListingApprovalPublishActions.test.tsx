@@ -61,7 +61,7 @@ describe('publish lifecycle writeback', () => {
     });
     getRecordMock.mockReset().mockResolvedValue({
       id: 'rec-republish',
-      fields: { 'Workflow Status': 'Approved for Publish' },
+      fields: { 'Workflow Status': 'Awaiting Pre-Listing Review' },
     });
     updateRecordMock.mockReset().mockResolvedValue({});
     loadRecordsMock.mockReset().mockResolvedValue(undefined);

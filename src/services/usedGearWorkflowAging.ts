@@ -92,10 +92,6 @@ function getProgressStageStartedAt(record: AirtableRecord): string | null {
     return typeof record.fields['Awaiting Pre-Listing Review At'] === 'string' ? record.fields['Awaiting Pre-Listing Review At'] : record.createdTime;
   }
 
-  if (status === 'Approved for Publish') {
-    return typeof record.fields['Approved For Publish At'] === 'string' ? record.fields['Approved For Publish At'] : record.createdTime;
-  }
-
   return record.createdTime;
 }
 

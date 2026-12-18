@@ -23,7 +23,6 @@ const ListingApprovalRecordPayloadPanels = lazy(async () => ({ default: (await i
 
 const LISTING_SURFACE_WORKFLOW_STATUSES = new Set([
   'Awaiting Pre-Listing Review',
-  'Approved for Publish',
   'Listed, Shopify',
   'Listed, eBay',
   'Stale Listing, Shopify',
@@ -36,7 +35,6 @@ function getWorkflowSummaryActionSectionConfig(workflowStatus: string | null): {
   switch (workflowStatus) {
     case 'Awaiting Pre-Listing Review':
       return { sectionId: 'listing-record-actions', label: 'Go to Approval Actions' };
-    case 'Approved for Publish':
     case 'Listed, Shopify':
     case 'Listed, eBay':
     case 'Stale Listing, Shopify':
@@ -143,8 +141,7 @@ export function ListingApprovalSelectedRecordPanel({
       case 'Accepted - Arrived, Awaiting Missing Item': return 'Intake';
       case 'Testing In Progress': return 'Testing';
       case 'Photography In Progress': return 'Photography';
-      case 'Awaiting Pre-Listing Review':
-      case 'Approved for Publish': return 'Ready to List';
+      case 'Awaiting Pre-Listing Review': return 'Ready to List';
       case 'Listed, Shopify': return 'Shopify Listing';
       case 'Listed, eBay': return 'eBay Listing';
       case 'Stale Listing, Shopify': return 'Shopify Listing (Stale)';

@@ -68,7 +68,6 @@ export function resolveUsedGearOperationalPath(recordId: string, fields: Record<
 
   if (
     status === 'Awaiting Pre-Listing Review'
-    || status === 'Approved for Publish'
     || status === 'Listed, Shopify'
     || status === 'Listed, eBay'
     || status === 'Stale Listing, Shopify'
