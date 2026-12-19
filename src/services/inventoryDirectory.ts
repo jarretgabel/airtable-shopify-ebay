@@ -1,5 +1,12 @@
 import type { InventoryDirectoryData, InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
-import { getConfiguredFieldMetadata, getConfiguredRecord, getConfiguredRecords, updateConfiguredRecord, type AirtableMetadataField } from '@/services/app-api/airtable';
+import {
+  getConfiguredFieldMetadata,
+  getConfiguredRecord,
+  getConfiguredRecords,
+  updateConfiguredRecord,
+  type AirtableConfiguredMetadataSource,
+  type AirtableMetadataField,
+} from '@/services/app-api/airtable';
 import { enrichUsedGearWorkflowRecord } from '@/services/usedGearWorkflow';
 import type { AirtableRecord } from '@/types/airtable';
 import { displayReadableValue, extractReadableValue } from '@/utils/valueDisplay';
@@ -142,8 +149,10 @@ function normalizeField(field: AirtableMetadataField): InventoryFieldMetadata {
   };
 }
 
-export async function loadInventoryFieldMetadata(): Promise<InventoryFieldMetadata[]> {
-  const fields = await getConfiguredFieldMetadata('inventory-directory');
+export async function loadInventoryFieldMetadata(
+  source: AirtableConfiguredMetadataSource = 'inventory-directory',
+): Promise<InventoryFieldMetadata[]> {
+  const fields = await getConfiguredFieldMetadata(source);
   return sortFields(fields.map(normalizeField));
 }
 
@@ -283,14 +292,14 @@ export async function loadInventoryRecord(recordId: string): Promise<AirtableRec
   return enrichUsedGearWorkflowRecord(record);
 }
 
-export async function saveInventoryRecord(
-  recordId: string,
+/** Turns draft values into the field payload the record update API expects; non-editable fields are dropped. */
+export function buildInventoryWritePayload(
   fieldNames: string[],
   draftValues: Record<string, InventoryDraftValue>,
   fields: InventoryFieldMetadata[],
-): Promise<AirtableRecord> {
+): Record<string, unknown> {
   const metadataByName = new Map(fields.map((field) => [field.name, field]));
-  const payload = fieldNames.reduce<Record<string, unknown>>((acc, fieldName) => {
+  return fieldNames.reduce<Record<string, unknown>>((acc, fieldName) => {
     const field = metadataByName.get(fieldName);
     if (!field || !field.editable) return acc;
 
@@ -328,11 +337,18 @@ export async function saveInventoryRecord(
     acc[fieldName] = normalizedValue === '' ? null : normalizedValue;
     return acc;
   }, {});
+}
 
+export async function saveInventoryRecord(
+  recordId: string,
+  fieldNames: string[],
+  draftValues: Record<string, InventoryDraftValue>,
+  fields: InventoryFieldMetadata[],
+): Promise<AirtableRecord> {
   const record = await updateConfiguredRecord(
     'inventory-directory',
     recordId,
-    payload,
+    buildInventoryWritePayload(fieldNames, draftValues, fields),
     { typecast: true },
   );
 

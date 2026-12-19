@@ -6,6 +6,8 @@ interface UseUnsavedChangesPromptParams {
   when: boolean;
   message?: string;
   requestConfirmation?: (request: ConfirmationRequest) => Promise<boolean>;
+  /** Let navigation within the same page through, e.g. search and filter changes kept in the URL. */
+  allowSamePath?: boolean;
 }
 
 const DEFAULT_MESSAGE = 'You have unsaved changes. Leave this page and discard them?';
@@ -14,8 +16,11 @@ export function useUnsavedChangesPrompt({
   when,
   message = DEFAULT_MESSAGE,
   requestConfirmation,
+  allowSamePath = false,
 }: UseUnsavedChangesPromptParams) {
-  const blocker = useBlocker(when);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => (
+    when && !(allowSamePath && currentLocation.pathname === nextLocation.pathname)
+  ));
   const pendingConfirmationRef = useRef(false);
 
   useEffect(() => {

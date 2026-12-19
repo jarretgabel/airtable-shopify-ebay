@@ -1,5 +1,5 @@
 import { LoadingSurface } from '@/components/app/StateSurfaces';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AirtableTabViewModel } from '@/app/appTabViewModels';
 import { navLabel } from '@/app/appNavigation';
@@ -9,7 +9,12 @@ import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { FeatureSearchBar } from '@/components/app/FeatureSearchBar';
 import { useFeatureSearchRecords } from '@/hooks/useFeatureSearchRecords';
 import { parseIncludedItemKeys, type IncludedItemKey } from '@shared/includedItems';
+import { ListGridViewToggle, type ListGridView } from '@/components/app/ListGridViewToggle';
 import { InventoryDirectoryListSection } from '@/components/tabs/airtable/InventoryDirectoryListSection';
+import { WorkflowHubGridSaveBar, WorkflowHubGridSection } from '@/components/tabs/airtable/WorkflowHubGridSection';
+import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
+import { useWorkflowHubGrid } from '@/hooks/useWorkflowHubGrid';
 import {
   getInventoryDirectoryItemLabel,
   getInventoryDirectorySku,
@@ -27,6 +32,7 @@ const INVENTORY_DIRECTORY_STATUS_PARAM = 'inventoryDirectoryStatus';
 const INVENTORY_DIRECTORY_SORT_PARAM = 'inventoryDirectorySort';
 const INVENTORY_DIRECTORY_FEATURES_PARAM = 'inventoryDirectoryFeatures';
 const INVENTORY_DIRECTORY_INCLUDES_PARAM = 'inventoryDirectoryIncludes';
+const INVENTORY_DIRECTORY_VIEW_PARAM = 'inventoryDirectoryView';
 
 type InventoryDirectorySortMode = 'intake-newest' | 'intake-oldest' | 'sku-asc' | 'sku-desc';
 
@@ -102,6 +108,15 @@ export function AirtableTab({
     () => parseIncludedItemKeys(new URLSearchParams(location.search).get(INVENTORY_DIRECTORY_INCLUDES_PARAM) ?? '').keys,
     [location.search],
   );
+  const directoryView: ListGridView = new URLSearchParams(location.search).get(INVENTORY_DIRECTORY_VIEW_PARAM) === 'grid' ? 'grid' : 'list';
+  // Rows saved from the grid, laid over both the directory and feature-search results until the next refresh.
+  const [savedRecords, setSavedRecords] = useState<Record<string, AirtableRecord>>({});
+  const handleGridRecordsSaved = useCallback((saved: AirtableRecord[]) => {
+    setSavedRecords((current) => ({ ...current, ...Object.fromEntries(saved.map((record) => [record.id, record])) }));
+  }, []);
+  const grid = useWorkflowHubGrid(directoryView === 'grid', handleGridRecordsSaved);
+  const { requestConfirmation, confirmationModal } = useConfirmationDialog();
+  useUnsavedChangesPrompt({ when: grid.dirtyCellCount > 0, requestConfirmation, allowSamePath: true });
   const featureSearch = useFeatureSearchRecords(
     { keywords: inventoryDirectoryFeatures, includes: inventoryDirectoryIncludes },
     loadWorkflowHubDirectory,
@@ -146,6 +161,13 @@ export function AirtableTab({
       } else {
         params.set(INVENTORY_DIRECTORY_INCLUDES_PARAM, value.join(','));
       }
+    });
+  };
+
+  const handleDirectoryViewChange = (value: ListGridView) => {
+    updateInventoryDirectoryRouteState((params) => {
+      if (value === 'list') params.delete(INVENTORY_DIRECTORY_VIEW_PARAM);
+      else params.set(INVENTORY_DIRECTORY_VIEW_PARAM, value);
     });
   };
 
@@ -239,7 +261,7 @@ export function AirtableTab({
     const normalizedSearch = inventoryDirectorySearch.trim().toLowerCase();
 
     // A feature search reads every row on the server; the status and text filters below still apply to its results.
-    const sourceRecords = featureSearch.active ? featureSearch.records ?? [] : records;
+    const sourceRecords = (featureSearch.active ? featureSearch.records ?? [] : records).map((record) => savedRecords[record.id] ?? record);
     const nextRecords = sourceRecords.filter((record) => {
       const status = getInventoryDirectoryStatus(record.fields);
       if (inventoryDirectoryStatusFilter !== 'all' && status !== inventoryDirectoryStatusFilter) {
@@ -285,7 +307,7 @@ export function AirtableTab({
     }
 
     return [...nextRecords].sort((left, right) => getRecordIntakeTimestamp(right) - getRecordIntakeTimestamp(left));
-  }, [featureSearch.active, featureSearch.records, inventoryDirectorySearch, inventoryDirectorySortMode, inventoryDirectoryStatusFilter, records]);
+  }, [featureSearch.active, featureSearch.records, inventoryDirectorySearch, inventoryDirectorySortMode, inventoryDirectoryStatusFilter, records, savedRecords]);
 
   const loadDirectoryData = async () => {
     setDirectoryRefreshing(true);
@@ -294,6 +316,7 @@ export function AirtableTab({
     try {
       const data = await loadWorkflowHubDirectory();
       setRecords(data);
+      setSavedRecords({});
     } catch (error) {
       setDirectoryError(error instanceof Error ? error.message : 'Unable to refresh the Workflow Hub directory.');
     } finally {
@@ -408,9 +431,35 @@ export function AirtableTab({
               secondaryActionIcon="edit"
               selectRecordIcon="eye"
               onSelectRecord={onSelectRecord}
+              toolbarActions={(
+                <ListGridViewToggle value={directoryView} onChange={handleDirectoryViewChange} disabled={grid.dirtyCellCount > 0} />
+              )}
+              renderPage={directoryView === 'grid' ? (pagedRecords) => (
+                <>
+                  <WorkflowHubGridSaveBar
+                    dirtyCellCount={grid.dirtyCellCount}
+                    dirtyRowCount={Object.keys(grid.drafts).length}
+                    saving={grid.saving}
+                    saveMessage={grid.saveMessage}
+                    onSave={() => { void grid.saveAll(); }}
+                    onDiscard={grid.discard}
+                  />
+                  <WorkflowHubGridSection
+                    records={pagedRecords}
+                    columns={grid.columns}
+                    loading={grid.loading}
+                    metadataError={grid.metadataError}
+                    drafts={grid.drafts}
+                    rowErrors={grid.rowErrors}
+                    saving={grid.saving}
+                    onCellChange={grid.setCell}
+                  />
+                </>
+              ) : undefined}
             />
           ) : null}
         </section>
+        {confirmationModal}
       </AppPageLayout>
   );
 }

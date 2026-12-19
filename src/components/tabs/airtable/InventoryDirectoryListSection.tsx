@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CompactIconActionButton } from '@/components/app/CompactIconActionButton';
+import { ListPager } from '@/components/app/ListPager';
 import { IntakeItemsMatrix, type IntakeItemsMatrixColumn } from '@/components/app/IntakeItemsMatrix';
 import { QueueSearchToolbar } from '@/components/app/QueueSearchToolbar';
 import { SortableColumnLabel } from '@/components/app/SortableColumnLabel';
@@ -41,6 +42,10 @@ interface InventoryDirectoryListSectionProps {
   resultLabel?: string;
   emptyMessage?: string;
   getItemLabel?: (record: AirtableRecord) => string;
+  /** Extra controls at the end of the search toolbar, such as the List | Grid toggle. */
+  toolbarActions?: ReactNode;
+  /** When set, replaces the list rows with this view of the current page (the grid, #31). */
+  renderPage?: (pagedRecords: AirtableRecord[]) => ReactNode;
 }
 
 const PAGE_SIZE = 30;
@@ -99,13 +104,15 @@ export function InventoryDirectoryListSection({
   resultLabel = 'workflow rows',
   emptyMessage = 'No workflow rows match the current search and status filters.',
   getItemLabel = (record) => getInventoryDirectoryItemLabel(record.fields),
+  toolbarActions,
+  renderPage,
 }: InventoryDirectoryListSectionProps) {
   const [page, setPage] = useState(1);
+  // Back to page 1 when the filters change, not when a grid save swaps in updated rows.
   useEffect(() => {
     setPage(1);
-  }, [records]);
+  }, [records.length, searchTerm, statusFilter, sortMode]);
 
-  const totalPages = Math.ceil(records.length / PAGE_SIZE);
   const pagedRecords = records.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const nextSkuSortMode = sortMode === 'sku-asc' ? 'sku-desc' : 'sku-asc';
@@ -216,6 +223,7 @@ export function InventoryDirectoryListSection({
         refreshing={refreshing}
         onRefresh={onRefresh}
         compactFilters
+        actions={toolbarActions}
         filters={[
           {
             ariaLabel: 'Filter inventory by status',
@@ -234,43 +242,18 @@ export function InventoryDirectoryListSection({
       </p>
 
       {records.length > 0 ? (
-        <div className="overflow-x-auto">
-          <IntakeItemsMatrix items={pagedRecords} columns={columns} getItemKey={(record) => record.id} />
-        </div>
+        renderPage ? renderPage(pagedRecords) : (
+          <div className="overflow-x-auto">
+            <IntakeItemsMatrix items={pagedRecords} columns={columns} getItemKey={(record) => record.id} />
+          </div>
+        )
       ) : (
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-4 py-5 text-center text-sm text-[var(--muted)]">
           {emptyMessage}
         </div>
       )}
 
-      {totalPages > 1 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[var(--muted)]">
-            Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, records.length)} of {records.length}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-sm text-[var(--ink)] transition hover:border-[var(--accent)]/45 hover:bg-[var(--line)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              ← Prev
-            </button>
-            <span className="min-w-[6rem] text-center text-sm text-[var(--muted)]">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-sm text-[var(--ink)] transition hover:border-[var(--accent)]/45 hover:bg-[var(--line)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next →
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <ListPager page={page} pageSize={PAGE_SIZE} totalItems={records.length} onPageChange={setPage} />
     </section>
   );
 }
