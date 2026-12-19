@@ -457,6 +457,14 @@ export function getListingWorkflowImageMetadata(
   return selectableRecords.length > 0 ? selectableRecords : records;
 }
 
+/**
+ * Images a listing publishes, the same for Shopify and eBay: included, non-intake, finished photos only
+ * (processed copies, plus photos-stage shots that are not originals and have no processed copy), in sort order.
+ */
+export function getPublishableWorkflowImageMetadata(records: WorkflowImageMetadataRecord[]): WorkflowImageMetadataRecord[] {
+  return getIncludedWorkflowImageMetadata(getListingWorkflowImageMetadata(records.filter((record) => record.sourceStage !== 'intake')));
+}
+
 export function filterWorkflowImageMetadataByStage(
   records: WorkflowImageMetadataRecord[],
   stage: WorkflowImageSourceStage,

@@ -10,7 +10,7 @@ import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDr
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { resolveWorkflowStatusAfterPublish } from '@/services/usedGearWorkflowLifecycle';
 import { resolveShopifyBodyHtml } from '@/services/shopifyDraftFromAirtableBody';
-import { getIncludedWorkflowImageMetadata, parseWorkflowImageMetadata } from '@/services/workflowImageMetadata';
+import { getPublishableWorkflowImageMetadata, parseWorkflowImageMetadata } from '@/services/workflowImageMetadata';
 import { useApprovalStore } from '@/stores/approvalStore';
 import { useEbayShippingPolicyIssueStore } from '@/stores/ebayShippingPolicyIssueStore';
 import { EBAY_APPROVAL_POLICY_FIELD_CANDIDATES } from '@contracts/ebayApproval';
@@ -192,7 +192,7 @@ export function useListingApprovalPublishActions({
       return nextFields;
     }
 
-    const workflowImageMetadata = getIncludedWorkflowImageMetadata(parseWorkflowImageMetadata(
+    const workflowImageMetadata = getPublishableWorkflowImageMetadata(parseWorkflowImageMetadata(
       nextFields['Workflow Image Metadata JSON']
       ?? nextFields['Workflow Image Metadata']
       ?? nextFields.workflow_image_metadata_json
@@ -542,7 +542,7 @@ export function useListingApprovalPublishActions({
 
       const draftFields = buildPublishFieldsForTarget(target, mergedDraftSourceFields ?? null);
       const imageFields = draftFields ?? selectedRecord.fields;
-      const selectedImages = getIncludedWorkflowImageMetadata(parseWorkflowImageMetadata(
+      const selectedImages = getPublishableWorkflowImageMetadata(parseWorkflowImageMetadata(
         imageFields['Workflow Image Metadata JSON']
         ?? imageFields['Workflow Image Metadata']
         ?? imageFields.workflow_image_metadata_json

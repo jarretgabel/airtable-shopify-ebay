@@ -255,3 +255,11 @@ export function getListingWorkflowImages(records: WorkflowImageRecord[]): Workfl
 
   return selectableRecords.length > 0 ? selectableRecords : records;
 }
+
+/**
+ * Images a listing publishes, the same for Shopify and eBay: included, non-intake, finished photos only
+ * (processed copies, plus photos-stage shots that are not originals and have no processed copy), in sort order.
+ */
+export function getPublishableWorkflowImages(records: WorkflowImageRecord[]): WorkflowImageRecord[] {
+  return getIncludedWorkflowImages(getListingWorkflowImages(records.filter((record) => record.sourceStage !== 'intake')));
+}

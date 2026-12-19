@@ -4,6 +4,7 @@ import {
   buildShopifyDraftProductFromApprovalFields,
   buildShopifyUnifiedProductSetRequest,
 } from '../../../../../../aws/src/providers/shopify/approvalDraft.js';
+import { buildEbayDraftPayloadBundleFromApprovalFields } from '../../../../../../aws/src/providers/ebay/approvalDraft.js';
 
 test('Shopify approval draft defaults missing quantity to one and enables inventory tracking', () => {
   const product = buildShopifyDraftProductFromApprovalFields({
@@ -175,4 +176,21 @@ test('images come only from S3; old Airtable links are dropped', () => {
     ]),
   });
   assert.deepEqual(product.images?.map((image) => image.src), ['/api/media/used-gear-workflow/rec1/photo-1.jpg']);
+});
+
+test('Shopify and eBay publish the same finished photos: no intake shots or originals', () => {
+  const fields = {
+    Title: 'Amplifier',
+    'Workflow Image Metadata JSON': JSON.stringify([
+      { url: '/api/media/used-gear-workflow/rec1/intake-1-original.jpg', filename: 'intake--amp-intake-1-original.jpg', sourceStage: 'intake', includedInListing: true, sortOrder: 0 },
+      { url: '/api/media/used-gear-workflow/rec1/testing-1-original.jpg', filename: 'testing--amp-testing-1-original--original.jpg', sourceStage: 'testing', includedInListing: true, sortOrder: 1 },
+      { url: '/api/media/used-gear-workflow/rec1/testing-1-processed.jpg', filename: 'testing--amp-testing-1-processed.jpg', sourceStage: 'testing', includedInListing: true, sortOrder: 2 },
+      { url: '/api/media/used-gear-workflow/rec1/photos-1-original.jpg', filename: 'photos--amp-photos-1-original--original.jpg', sourceStage: 'photos', includedInListing: true, sortOrder: 3 },
+      { url: '/api/media/used-gear-workflow/rec1/amp-front.jpg', filename: 'photos--amp-front.jpg', sourceStage: 'photos', includedInListing: true, sortOrder: 4 },
+      { url: '/api/media/used-gear-workflow/rec1/amp-rear.jpg', filename: 'photos--amp-rear.jpg', sourceStage: 'photos', includedInListing: false, sortOrder: 5 },
+    ]),
+  };
+  const expected = ['/api/media/used-gear-workflow/rec1/testing-1-processed.jpg', '/api/media/used-gear-workflow/rec1/amp-front.jpg'];
+  assert.deepEqual(buildShopifyDraftProductFromApprovalFields(fields).images?.map((image) => image.src), expected);
+  assert.deepEqual(buildEbayDraftPayloadBundleFromApprovalFields(fields).inventoryItem.product?.imageUrls, expected);
 });

@@ -4,8 +4,7 @@ import { isEbayHostedImageUrl, isHostedWorkflowImageUrl } from '../../shared/con
 import { getField, getRawField, parseInteger, parseKeyFeatureEntries, type ApprovalFieldMap } from './approvalShared.js';
 import { EBAY_APPROVAL_POLICY_FIELD_CANDIDATES } from '../../shared/contracts/ebayApproval.js';
 import {
-  getIncludedWorkflowImages,
-  getListingWorkflowImages,
+  getPublishableWorkflowImages,
   parseWorkflowImageMetadata,
 } from '../../shared/workflowImages.js';
 
@@ -390,12 +389,12 @@ export function buildEbayDraftPayloadBundleFromApprovalFields(fields: ApprovalFi
         } : {}),
       }
     : undefined;
-  const workflowImageUrls = getIncludedWorkflowImages(getListingWorkflowImages(parseWorkflowImageMetadata(getRawField(fields, [
+  const workflowImageUrls = getPublishableWorkflowImages(parseWorkflowImageMetadata(getRawField(fields, [
     'Workflow Image Metadata JSON',
     'Workflow Image Metadata',
     'workflow_image_metadata_json',
     'workflow_image_metadata',
-  ])).filter((record) => record.sourceStage !== 'intake'))).map((record) => record.url);
+  ]))).map((record) => record.url);
   // Listing images come only from S3, or eBay-hosted copies of them uploaded just before publishing.
   // Other image fields (such as old Airtable attachment links in Images) are never used.
   const preparedEbayImageUrls = parseImageUrls(getRawField(fields, ['eBay Inventory Product Image URLs JSON', 'eBay Inventory Product ImageURLs JSON', 'ebay_inventory_product_imageurls_json']))

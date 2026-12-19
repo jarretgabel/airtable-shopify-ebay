@@ -4,8 +4,7 @@ import { parseEbayAspects } from '@/services/ebayAspects';
 import { EBAY_APPROVAL_POLICY_FIELD_CANDIDATES } from '@contracts/ebayApproval';
 import { parseKeyFeatureEntries } from '@/services/shopifyBodyHtml';
 import {
-  getIncludedWorkflowImageMetadata,
-  getListingWorkflowImageMetadata,
+  getPublishableWorkflowImageMetadata,
   parseWorkflowImageMetadata,
 } from '@/services/workflowImageMetadata';
 
@@ -556,12 +555,12 @@ export function buildEbayDraftPayloadBundleFromApprovalFields(fields: ApprovalFi
         } : {}),
       }
     : undefined;
-  const workflowImageUrls = getIncludedWorkflowImageMetadata(getListingWorkflowImageMetadata(parseWorkflowImageMetadata(getRawField(fields, [
+  const workflowImageUrls = getPublishableWorkflowImageMetadata(parseWorkflowImageMetadata(getRawField(fields, [
     'Workflow Image Metadata JSON',
     'Workflow Image Metadata',
     'workflow_image_metadata_json',
     'workflow_image_metadata',
-  ])).filter((record) => record.sourceStage !== 'intake'))).map((record) => record.url);
+  ]))).map((record) => record.url);
   const resolvedImageUrls = dedupeCaseInsensitive(workflowImageUrls);
 
   const marketplaceId = getField(fields, ['eBay Offer Marketplace ID']) || 'EBAY_US';

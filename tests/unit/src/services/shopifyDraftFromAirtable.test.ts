@@ -3,6 +3,7 @@ import {
   buildShopifyDraftProductFromApprovalFields,
 } from '@/services/shopifyDraftFromAirtable';
 import { buildShopifyUnifiedProductSetRequest } from '@/services/shopify';
+import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromAirtable';
 
 describe('buildShopifyDraftProductFromApprovalFields', () => {
   it('ignores Airtable image URLs and falls back to Google Drive metadata images', () => {
@@ -48,7 +49,7 @@ describe('buildShopifyDraftProductFromApprovalFields', () => {
         {
           attachmentId: 'att-1',
           url: '/api/media/used-gear-workflow/metadata-a.jpg',
-          filename: 'metadata-a.jpg',
+          filename: 'metadata-a-processed.jpg',
           alt: 'Front angle',
           sortOrder: 2,
           sourceStage: 'testing',
@@ -664,5 +665,25 @@ describe('buildShopifyDraftProductFromApprovalFields', () => {
       type: 'single_line_text_field',
       value: 'Like New',
     });
+  });
+});
+
+describe('listing images', () => {
+  it('Shopify and eBay publish the same finished photos: no intake shots or originals', () => {
+    const fields = {
+      Title: 'Amplifier',
+      'Workflow Image Metadata JSON': JSON.stringify([
+      { url: '/api/media/used-gear-workflow/rec1/intake-1-original.jpg', filename: 'intake--amp-intake-1-original.jpg', sourceStage: 'intake', includedInListing: true, sortOrder: 0 },
+      { url: '/api/media/used-gear-workflow/rec1/testing-1-original.jpg', filename: 'testing--amp-testing-1-original--original.jpg', sourceStage: 'testing', includedInListing: true, sortOrder: 1 },
+      { url: '/api/media/used-gear-workflow/rec1/testing-1-processed.jpg', filename: 'testing--amp-testing-1-processed.jpg', sourceStage: 'testing', includedInListing: true, sortOrder: 2 },
+      { url: '/api/media/used-gear-workflow/rec1/photos-1-original.jpg', filename: 'photos--amp-photos-1-original--original.jpg', sourceStage: 'photos', includedInListing: true, sortOrder: 3 },
+      { url: '/api/media/used-gear-workflow/rec1/amp-front.jpg', filename: 'photos--amp-front.jpg', sourceStage: 'photos', includedInListing: true, sortOrder: 4 },
+      { url: '/api/media/used-gear-workflow/rec1/amp-rear.jpg', filename: 'photos--amp-rear.jpg', sourceStage: 'photos', includedInListing: false, sortOrder: 5 },
+    ]),
+    };
+    const expected = ['/api/media/used-gear-workflow/rec1/testing-1-processed.jpg', '/api/media/used-gear-workflow/rec1/amp-front.jpg'];
+    expect(buildShopifyDraftProductFromApprovalFields(fields).images?.map((image) => image.src)).toEqual(expected);
+    const ebayProduct = buildEbayDraftPayloadBundleFromApprovalFields(fields).inventoryItem.product as { imageUrls?: string[] } | undefined;
+    expect(ebayProduct?.imageUrls).toEqual(expected);
   });
 });

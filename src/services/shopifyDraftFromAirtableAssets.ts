@@ -1,7 +1,7 @@
 import { parseShopifyTagList, serializeShopifyTagsCsv } from '@/services/shopifyTags';
 import type { ShopifyProduct } from '@/types/shopify';
 import {
-  getIncludedWorkflowImageMetadata,
+  getPublishableWorkflowImageMetadata,
   isArchivedWorkflowImageUrl,
   parseWorkflowImageMetadata,
 } from '@/services/workflowImageMetadata';
@@ -52,7 +52,7 @@ export function buildImages(fields: ApprovalFieldMap): ShopifyProduct['images'] 
     if (images.length > 0) return images;
   }
 
-  const workflowMetadata = getIncludedWorkflowImageMetadata(parseWorkflowImageMetadata(getRawField(fields, [
+  const workflowMetadata = getPublishableWorkflowImageMetadata(parseWorkflowImageMetadata(getRawField(fields, [
     'Workflow Image Metadata JSON',
     'Workflow Image Metadata',
     'workflow_image_metadata_json',
