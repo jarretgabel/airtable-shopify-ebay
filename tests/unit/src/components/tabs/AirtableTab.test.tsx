@@ -19,6 +19,9 @@ vi.mock('@/services/usedGearQueue', async () => {
   };
 });
 
+// The app runs under a data router; this test's MemoryRouter cannot host useBlocker.
+vi.mock('@/hooks/useUnsavedChangesPrompt', () => ({ useUnsavedChangesPrompt: vi.fn() }));
+
 vi.mock('@/components/tabs/airtable/InventoryDirectoryListSection', () => {
   return {
     InventoryDirectoryListSection: ({
