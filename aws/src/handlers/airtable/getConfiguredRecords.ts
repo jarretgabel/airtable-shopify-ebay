@@ -104,7 +104,7 @@ function validateSource(value: string): AirtableConfiguredRecordsSource {
     return value;
   }
 
-  throw new HttpError(400, 'Unsupported Airtable configured source', {
+  throw new HttpError(400, 'Unsupported record source', {
     service: 'airtable',
     code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
     retryable: false,
@@ -122,7 +122,7 @@ function validateSubset(value: string | undefined): AirtableConfiguredRecordsSub
   if (value === 'parking-lot') return value;
   if (value === 'trash-review') return value;
 
-  throw new HttpError(400, 'Unsupported Airtable configured subset', {
+  throw new HttpError(400, 'Unsupported record subset', {
     service: 'airtable',
     code: 'AIRTABLE_SUBSET_NOT_ALLOWED',
     retryable: false,

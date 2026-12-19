@@ -216,7 +216,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           });
       }
     } catch (error) {
-      console.error('Failed to load users from Airtable:', error);
+      console.error('Failed to load users:', error);
       set({ usersReady: true });
     } finally {
       set({ usersLoading: false });

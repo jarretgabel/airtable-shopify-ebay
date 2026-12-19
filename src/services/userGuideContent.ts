@@ -300,7 +300,7 @@ export function buildWorkflowGuideContentFromRecords(records: AirtableRecord[]):
   };
 }
 
-// Role rows for retired roles (such as the old processor role) stay in Airtable but are no longer editable.
+// Role rows for retired roles (such as the old processor role) stay in the database but are no longer editable.
 function isRetiredRoleContentKey(contentKey: string): boolean {
   const [prefix, role] = contentKey.trim().split('.');
   return (prefix === 'role-guide' || prefix === 'role-start-point') && !USER_ROLE_SET.has(role as UserRole);

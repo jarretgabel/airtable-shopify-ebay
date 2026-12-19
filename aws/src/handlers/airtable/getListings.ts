@@ -8,7 +8,7 @@ import { createPostgresListingStore } from '../../store/postgresListingStore.js'
 import { validateListingsRequest } from '../../providers/airtable/validation.js';
 
 // This table has no source of its own: Postgres holds a one-time backfilled copy that nothing writes to, and the
-// Airtable view is not mirrored, so the whole table is returned.
+// Views are not stored in Postgres, so the whole table is returned.
 function readBackfilledTable(tableName: string) {
   const baseId = process.env.AIRTABLE_BASE_ID?.trim() || '';
   const store = createPostgresListingStore({ pool: getPostgresPool(), resolveTable: () => ({ baseId, tableId: tableName }) });

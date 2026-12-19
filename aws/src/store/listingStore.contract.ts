@@ -15,7 +15,7 @@ export interface ListingStoreHarness {
   cleanup(): Promise<void>;
 }
 
-/** Behavior every ListingStore implementation (Airtable, Postgres, dual) must share. */
+/** Behavior every ListingStore implementation must share. */
 export function runListingStoreContract(name: string, createHarness: () => Promise<ListingStoreHarness>): void {
   async function withHarness(fn: (harness: ListingStoreHarness) => Promise<void>): Promise<void> {
     const harness = await createHarness();

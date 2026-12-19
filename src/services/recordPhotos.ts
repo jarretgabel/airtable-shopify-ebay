@@ -5,7 +5,7 @@ import type { AirtableRecord } from '@/types/airtable';
 
 interface RawAttachment { url?: unknown; thumbnails?: { large?: { url?: unknown }; full?: { url?: unknown } } }
 
-/** All photos on a record: hosted workflow images (small copy when available) or Airtable attachment thumbnails. */
+/** All photos on a record: hosted workflow images (small copy when available) or attachment thumbnails. */
 export function getRecordPhotoUrls(record: AirtableRecord, width: 400 | 800 = 400): string[] {
   const fieldNames = Object.keys(record.fields);
   // Listing photos recorded in the workflow image metadata come first: the photographer's chosen set, in order.

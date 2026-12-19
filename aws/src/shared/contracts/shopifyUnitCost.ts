@@ -1,4 +1,4 @@
-// Airtable `Cost` is a USD currency field holding the acquisition cost of one sellable listing unit.
+// `Cost` is a USD currency field holding the acquisition cost of one sellable listing unit.
 export const SHOPIFY_UNIT_COST_CURRENCY = 'USD';
 
 export interface ShopifyUnitCostParseResult {

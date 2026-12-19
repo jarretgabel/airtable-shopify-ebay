@@ -96,7 +96,7 @@ export function createS3MediaStore(options: { bucket: string; publicBaseUrl: str
   };
 }
 
-/** Null when no bucket is configured, so uploads keep using the Airtable-first path. */
+/** Null when no bucket is configured; uploads then fail with a 503. */
 export function getMediaStoreFromEnv(): MediaStore | null {
   const bucket = process.env.MEDIA_BUCKET?.trim();
   if (!bucket) return null;

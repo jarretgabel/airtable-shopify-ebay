@@ -44,7 +44,7 @@ function validateWriteSource(value: string): AirtableConfiguredWriteSource {
     return value;
   }
 
-  throw new HttpError(400, 'Unsupported Airtable configured write source', {
+  throw new HttpError(400, 'Unsupported record write source', {
     service: 'airtable',
     code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
     retryable: false,

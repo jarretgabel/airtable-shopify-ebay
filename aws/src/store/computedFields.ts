@@ -1,5 +1,5 @@
-// Airtable "last modified time" fields watch one field and restamp when it changes. Postgres does not, so the
-// store restamps them here. Airtable rejects writes to them, so they stay out of the outbox payload.
+// "Last modified time" fields (carried over from Airtable) watch one field and restamp when it changes.
+// Postgres does not do this on its own, so the store restamps them here.
 export const LAST_MODIFIED_STAMPS: Record<string, string> = {
   'Post-Sale Outcome': 'Post-Sale Outcome At',
   'Shipment Follow-Through Notes': 'Shipment Follow-Through Updated At',
