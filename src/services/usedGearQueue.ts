@@ -267,12 +267,6 @@ export interface SaveUsedGearWorkflowDispositionInput {
   postSaleNotes?: string | null;
 }
 
-export interface SavePendingReviewRecordReviewInput {
-  qualificationNotes: string;
-  arrivalDate: string;
-  sku: string;
-}
-
 function normalizeOwnerName(value: string): string {
   const normalized = value.trim();
   if (!normalized) {
@@ -401,34 +395,7 @@ export interface UsedGearOperationalRecordContext {
   group: UsedGearWorkflowGroup | null;
 }
 
-export type UsedGearPendingReviewAcceptedStatus =
-  | typeof ACCEPTED_AWAITING_ARRIVAL_STATUS
-  | typeof ACCEPTED_ARRIVED_AWAITING_SKU_STATUS
-  | typeof ACCEPTED_ARRIVED_AWAITING_MISSING_ITEM_STATUS;
-
 export type UsedGearPendingReviewAllocationMode = 'Equal Split' | 'Manual Override';
-
-export interface UsedGearPendingReviewGroupRecordInput {
-  recordId: string;
-  qualificationNotes: string;
-  offerAmount?: number | null;
-  paidAmount?: number | null;
-}
-
-export interface UsedGearPendingReviewGroupReviewInput {
-  records: UsedGearPendingReviewGroupRecordInput[];
-  pickUpId?: string | null;
-  confirmedGrandTotal?: number | null;
-  allocationMode: UsedGearPendingReviewAllocationMode;
-  allocationNotes?: string;
-}
-
-export interface SaveParkingLotArrivalReviewInput {
-  arrivalDate: string;
-  sku: string;
-  /** Left out, the stored Storage Location is untouched; empty clears it. */
-  storageLocation?: string;
-}
 
 function withWorkflow(record: AirtableRecord): AirtableRecord {
   return enrichUsedGearWorkflowRecord(record);
@@ -453,11 +420,6 @@ function getNumericFieldValue(fields: Record<string, unknown>, fieldName: string
     return Number.isFinite(parsed) ? parsed : null;
   }
   return null;
-}
-
-function trimToNull(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function normalizeNullableCurrency(value: number | null | undefined): number | null {
@@ -659,17 +621,6 @@ export async function loadWorkflowHubDirectory(
   return records.map(withWorkflow);
 }
 
-export async function loadPendingReviewGroup(groupId: string): Promise<UsedGearWorkflowGroup> {
-  const groups = groupUsedGearWorkflowRecords(await loadPendingReviewQueue());
-  const group = groups.find((candidate) => candidate.id === groupId);
-
-  if (!group) {
-    throw new Error('Unable to load the selected pending-review group.');
-  }
-
-  return group;
-}
-
 export async function loadUsedGearOperationalRecordBySku(sku: string): Promise<AirtableRecord> {
   const normalizedSku = sku.trim().toLowerCase();
   if (!normalizedSku) {
@@ -706,69 +657,6 @@ export async function loadTrashQueue(): Promise<AirtableRecord[]> {
     });
 }
 
-export async function loadTrashGroup(groupId: string): Promise<UsedGearWorkflowGroup> {
-  const groups = groupUsedGearWorkflowRecords(await loadTrashQueue());
-  const group = groups.find((candidate) => candidate.id === groupId && candidate.records.length > 1);
-
-  if (!group) {
-    throw new Error('Unable to load the selected Trash Review group.');
-  }
-
-  return group;
-}
-
-export async function loadParkingLotArrivalQueue(): Promise<AirtableRecord[]> {
-  const records = await loadUsedGearOperationalRecords({ excludeImageMetadata: true, subset: 'parking-lot-arrival' });
-
-  return records
-    .map(withWorkflow)
-    .filter((record) => {
-      const status = getUsedGearWorkflowStatus(record.fields);
-      return isParkingLotArrivalStageStatus(status);
-    });
-}
-
-export async function loadParkingLotArrivalGroup(groupId: string): Promise<UsedGearWorkflowGroup> {
-  const groups = groupUsedGearWorkflowRecords(await loadParkingLotArrivalQueue());
-  const group = groups.find((candidate) => candidate.id === groupId);
-
-  if (!group) {
-    throw new Error('Unable to load the selected Parking Lot group.');
-  }
-
-  return group;
-}
-
-/** Parking Lot arrival fields to save; throws when a SKU is given without an Arrival Date. */
-export function buildParkingLotArrivalReviewFields({ arrivalDate, sku, storageLocation }: SaveParkingLotArrivalReviewInput): Record<string, unknown> {
-  const normalizedArrivalDate = arrivalDate.trim();
-  const normalizedSku = sku.trim();
-
-  if (normalizedSku && !normalizedArrivalDate) {
-    throw new Error('Arrival Date is required before saving a SKU in Parking Lot.');
-  }
-
-  return {
-    'Arrival Date': trimToNull(normalizedArrivalDate),
-    SKU: trimToNull(normalizedSku),
-    ...(storageLocation === undefined ? {} : buildStorageLocationUpdate(storageLocation)),
-  };
-}
-
-export async function saveParkingLotArrivalReviewRecord(
-  recordId: string,
-  input: SaveParkingLotArrivalReviewInput,
-): Promise<AirtableRecord> {
-  const record = await updateConfiguredRecord(
-    'used-gear-workflow',
-    recordId,
-    buildParkingLotArrivalReviewFields(input),
-    { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
-  );
-
-  return withWorkflow(record);
-}
-
 /** Saves only Storage Location (internal; never part of a Shopify or eBay payload). */
 export async function saveUsedGearStorageLocation(recordId: string, storageLocation: string): Promise<AirtableRecord> {
   const record = await updateConfiguredRecord(
@@ -776,31 +664,6 @@ export async function saveUsedGearStorageLocation(recordId: string, storageLocat
     recordId,
     buildStorageLocationUpdate(storageLocation),
     { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
-  );
-
-  return withWorkflow(record);
-}
-
-export async function savePendingReviewRecordReview(
-  recordId: string,
-  { qualificationNotes, arrivalDate, sku }: SavePendingReviewRecordReviewInput,
-): Promise<AirtableRecord> {
-  const normalizedArrivalDate = arrivalDate.trim();
-  const normalizedSku = sku.trim();
-
-  if (normalizedSku && !normalizedArrivalDate) {
-    throw new Error('Arrival Date is required before saving a SKU in Parking Lot.');
-  }
-
-  const record = await updateConfiguredRecord(
-    'used-gear-workflow',
-    recordId,
-    {
-      'Qualification Notes': trimToNull(qualificationNotes),
-      'Arrival Date': trimToNull(normalizedArrivalDate),
-      SKU: trimToNull(normalizedSku),
-    },
-    { typecast: true },
   );
 
   return withWorkflow(record);
@@ -1008,98 +871,6 @@ export function groupUsedGearWorkflowRecords(records: AirtableRecord[]): UsedGea
   return Array.from(groups.values()).sort((left, right) => left.label.localeCompare(right.label));
 }
 
-export async function acceptPendingReviewRecord(
-  recordId: string,
-  userName: string,
-  options: {
-    acceptedStatus: UsedGearPendingReviewAcceptedStatus;
-    qualificationNotes: string;
-    pickUpId?: string;
-  },
-): Promise<AirtableRecord> {
-  const normalizedUserName = userName.trim();
-  if (!normalizedUserName) {
-    throw new Error('Accepted By requires the current user name.');
-  }
-
-  const normalizedQualificationNotes = options.qualificationNotes.trim();
-  if (!normalizedQualificationNotes) {
-    throw new Error('Qualification Notes are required before routing a pending-review row into Parking Lot.');
-  }
-  const normalizedPickUpId = options.pickUpId?.trim() ?? '';
-
-  const currentRecord = await getConfiguredRecord('used-gear-workflow', recordId);
-  if (!hasUsedGearPendingReviewPricingPath(currentRecord.fields)) {
-    throw new Error('Cost, Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
-  }
-
-  const record = await updateConfiguredRecord(
-    'used-gear-workflow',
-    recordId,
-    {
-      [USED_GEAR_WORKFLOW_STATUS_FIELD]: options.acceptedStatus,
-      'Pick Up ID': normalizedPickUpId || undefined,
-      'Qualification Complete': true,
-      'Qualification Notes': normalizedQualificationNotes,
-      'Accepted By': normalizedUserName,
-      'Accepted At': new Date().toISOString(),
-      'Trash Status': null,
-      'Unqualified Reason': null,
-    },
-    { typecast: true },
-  );
-
-  return withWorkflow(record);
-}
-
-export async function savePendingReviewGroupReview(
-  input: UsedGearPendingReviewGroupReviewInput,
-): Promise<AirtableRecord[]> {
-  if (input.records.length === 0) {
-    throw new Error('Pending-review group review requires at least one intake row.');
-  }
-
-  const normalizedPickUpId = input.pickUpId?.trim() ?? '';
-  if (input.records.length > 1 && !normalizedPickUpId) {
-    throw new Error('Pick Up ID is required before saving a multi-item intake review.');
-  }
-
-  const normalizedAllocationNotes = normalizeAllocationText(input.allocationNotes);
-  const normalizedGrandTotal = normalizeNullableCurrency(input.confirmedGrandTotal);
-  const allocatedOfferAmounts = input.allocationMode === 'Equal Split' && normalizedGrandTotal !== null
-    ? distributeUsedGearPendingReviewTotal(normalizedGrandTotal, input.records.length)
-    : null;
-
-  const updatedRecords: AirtableRecord[] = [];
-
-  for (const [index, record] of input.records.entries()) {
-    const normalizedQualificationNotes = record.qualificationNotes.trim();
-    const offerAmount = allocatedOfferAmounts
-      ? allocatedOfferAmounts[index]
-      : normalizeNullableCurrency(record.offerAmount);
-    const paidAmount = normalizeNullableCurrency(record.paidAmount);
-
-    const updatedRecord = await updateConfiguredRecord(
-      'used-gear-workflow',
-      record.recordId,
-      {
-        'Pick Up ID': normalizedPickUpId || null,
-        'Qualification Notes': normalizedQualificationNotes || null,
-        'Offer Amount': offerAmount,
-        'Paid Amount': paidAmount,
-        'Confirmed Grand Total': normalizedGrandTotal,
-        'Allocation Mode': normalizedGrandTotal !== null ? input.allocationMode : null,
-        'Allocation Notes': normalizedGrandTotal !== null ? normalizedAllocationNotes : null,
-      },
-      { typecast: true },
-    );
-
-    updatedRecords.push(withWorkflow(updatedRecord));
-  }
-
-  return updatedRecords;
-}
-
 export async function markPendingReviewUnqualified(recordId: string, reason: string): Promise<AirtableRecord> {
   const normalizedReason = reason.trim();
   if (!normalizedReason) {
@@ -1135,28 +906,6 @@ export async function restoreTrashRecord(recordId: string): Promise<AirtableReco
   );
 
   return withWorkflow(record);
-}
-
-export async function requalifyTrashRecord(
-  recordId: string,
-  userName: string,
-  options: {
-    acceptedStatus: UsedGearPendingReviewAcceptedStatus;
-    qualificationNotes: string;
-  },
-): Promise<AirtableRecord> {
-  const record = await acceptPendingReviewRecord(recordId, userName, options);
-
-  const restoredRecord = await updateConfiguredRecord(
-    'used-gear-workflow',
-    record.id,
-    {
-      'Trash Status': 'Restored',
-    },
-    { typecast: true },
-  );
-
-  return withWorkflow(restoredRecord);
 }
 
 export async function permanentlyDeleteTrashRecord(recordId: string): Promise<void> {
