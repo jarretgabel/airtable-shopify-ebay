@@ -29,6 +29,8 @@ import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
 import { useIntakeTrashActions } from '@/hooks/useIntakeTrashActions';
+import { usePickupSetPricing } from '@/hooks/usePickupSetPricing';
+import { PickupSetPricingSection } from '@/components/tabs/manual-intake/PickupSetPricingSection';
 import { IntakeReviewFields } from '@/components/tabs/manual-intake/IntakeReviewFields';
 import { IntakeTrashSection } from '@/components/tabs/manual-intake/IntakeTrashSection';
 import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
@@ -463,6 +465,7 @@ export function AirtableEmbeddedForm({
     },
     onDeleted: () => onItemDeleted?.(),
   });
+  const pickupSetPricing = usePickupSetPricing({ recordId, enabled: showStatusSelect && !loadingOptions, onSaved: setHasNonCostPrice });
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -819,6 +822,7 @@ export function AirtableEmbeddedForm({
           </div>
         </div>
       </form>
+      {showStatusSelect && recordId ? <PickupSetPricingSection state={pickupSetPricing} recordId={recordId} /> : null}
       {showStatusSelect ? <IntakeTrashSection inTrash={inTrash} actions={trashActions} disabled={submitting} /> : null}
       {confirmationModal}
     </div>
