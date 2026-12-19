@@ -19,4 +19,10 @@ describe('workflowHubGridColumnPreference', () => {
     window.localStorage.setItem('workflow-hub-grid-columns:user-1', '[1, 2]');
     expect(loadWorkflowHubGridColumnNames('user-1')).toBeNull();
   });
+
+  it('keeps each grid its own pick', () => {
+    saveWorkflowHubGridColumnNames('user-1', ['Tested'], 'testing-grid-columns');
+    expect(loadWorkflowHubGridColumnNames('user-1', 'testing-grid-columns')).toEqual(['Tested']);
+    expect(loadWorkflowHubGridColumnNames('user-1')).toBeNull();
+  });
 });

@@ -8,18 +8,34 @@ vi.mock('@/components/tabs/airtable/UsedGearWorkflowProgressSection', () => ({
     queueMode,
     searchTerm,
     sortMode,
+    toolbarActions,
+    renderPage,
+    extraFields,
   }: {
     queueMode: string;
     searchTerm?: string;
     sortMode?: string;
+    toolbarActions?: unknown;
+    renderPage?: unknown;
+    extraFields?: readonly string[];
   }) => (
     <div
       data-testid="progress-section"
       data-queue-mode={queueMode}
       data-search-term={searchTerm ?? ''}
       data-sort-mode={sortMode ?? ''}
+      data-has-view-toggle={toolbarActions ? 'yes' : 'no'}
+      data-grid={renderPage ? 'yes' : 'no'}
+      data-extra-fields={(extraFields ?? []).length}
     />
   ),
+}));
+
+vi.mock('@/hooks/useUnsavedChangesPrompt', () => ({ useUnsavedChangesPrompt: vi.fn() }));
+
+vi.mock('@/services/inventoryDirectory', async () => ({
+  ...(await vi.importActual<typeof import('@/services/inventoryDirectory')>('@/services/inventoryDirectory')),
+  loadInventoryFieldMetadata: vi.fn(async () => []),
 }));
 
 function renderQueueTab(initialEntry: string, queueMode: 'testing' | 'photography') {
@@ -68,5 +84,20 @@ describe('UsedGearWorkflowQueueTab', () => {
     expect(progressSection).toHaveAttribute('data-queue-mode', 'photography');
     expect(progressSection).toHaveAttribute('data-search-term', 'hero');
     expect(progressSection).toHaveAttribute('data-sort-mode', 'oldest');
+  });
+
+  it('offers the List | Grid switch on Testing only, and turns the grid on from the URL', () => {
+    renderQueueTab('/testing-queue?workflowTestingQueueView=grid', 'testing');
+    const section = screen.getByTestId('progress-section');
+    expect(section).toHaveAttribute('data-has-view-toggle', 'yes');
+    expect(section).toHaveAttribute('data-grid', 'yes');
+    expect(Number(section.getAttribute('data-extra-fields'))).toBeGreaterThan(0);
+  });
+
+  it('keeps Photography on the list with no grid', () => {
+    renderQueueTab('/photography-queue?workflowTestingQueueView=grid', 'photography');
+    const section = screen.getByTestId('progress-section');
+    expect(section).toHaveAttribute('data-has-view-toggle', 'no');
+    expect(section).toHaveAttribute('data-grid', 'no');
   });
 });

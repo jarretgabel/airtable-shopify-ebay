@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
 import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { WORKFLOW_HUB_GRID_CONFIG, type WorkflowGridConfig } from '@/services/workflowGridConfig';
 import { loadWorkflowHubGridColumnNames, saveWorkflowHubGridColumnNames } from '@/services/workflowHubGridColumnPreference';
 import { getInventoryDirectoryItemLabel, getInventoryDirectorySku, loadInventoryFieldMetadata } from '@/services/inventoryDirectory';
 import {
@@ -28,8 +29,13 @@ function describePaste(plan: GridPastePlan<AirtableRecord>): string {
   return parts.join(' ');
 }
 
-/** Grid edit state for Workflow Hub (#31): field metadata, sparse cell drafts, save all with per-row errors. */
-export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: AirtableRecord[]) => void) {
+/** Grid edit state (#31, #46): field metadata, sparse cell drafts, save all with per-row errors. `config` picks the page's fields. */
+export function useWorkflowHubGrid(
+  enabled: boolean,
+  onRecordsSaved: (records: AirtableRecord[]) => void,
+  config: WorkflowGridConfig = WORKFLOW_HUB_GRID_CONFIG,
+) {
+  const { fieldNames, defaultFieldNames, columnPreferenceKey } = config;
   const canViewField = useItemFieldVisibility();
   const [metadata, setMetadata] = useState<InventoryFieldMetadata[] | null>(null);
   const [metadataError, setMetadataError] = useState<string | null>(null);
@@ -40,10 +46,10 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
   const [pasteMessage, setPasteMessage] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const userId = useAuthStore((state) => state.currentUserId);
-  const [chosenColumnNames, setChosenColumnNames] = useState<string[] | null>(() => loadWorkflowHubGridColumnNames(userId));
+  const [chosenColumnNames, setChosenColumnNames] = useState<string[] | null>(() => loadWorkflowHubGridColumnNames(userId, columnPreferenceKey));
   useEffect(() => {
-    setChosenColumnNames(loadWorkflowHubGridColumnNames(userId));
-  }, [userId]);
+    setChosenColumnNames(loadWorkflowHubGridColumnNames(userId, columnPreferenceKey));
+  }, [userId, columnPreferenceKey]);
 
   useEffect(() => {
     if (!enabled || metadata) return;
@@ -57,14 +63,14 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
   }, [enabled, metadata]);
 
   // Every column the user may see; drafts and saves use these, so a hidden column never drops an edit.
-  const allColumns = useMemo(() => getWorkflowHubGridColumns(metadata ?? [], canViewField), [metadata, canViewField]);
-  const columns = useMemo(() => pickVisibleWorkflowHubGridColumns(allColumns, chosenColumnNames), [allColumns, chosenColumnNames]);
+  const allColumns = useMemo(() => getWorkflowHubGridColumns(metadata ?? [], canViewField, fieldNames), [metadata, canViewField, fieldNames]);
+  const columns = useMemo(() => pickVisibleWorkflowHubGridColumns(allColumns, chosenColumnNames, defaultFieldNames), [allColumns, chosenColumnNames, defaultFieldNames]);
 
   /** Picks the visible columns (null goes back to the defaults) and remembers them in this browser. */
   const chooseColumns = useCallback((names: string[] | null) => {
     setChosenColumnNames(names);
-    saveWorkflowHubGridColumnNames(userId, names);
-  }, [userId]);
+    saveWorkflowHubGridColumnNames(userId, names, columnPreferenceKey);
+  }, [userId, columnPreferenceKey]);
   const dirtyCellCount = countWorkflowHubGridDirtyCells(drafts);
 
   const setCell = useCallback((record: AirtableRecord, fieldName: string, value: InventoryDraftValue) => {
@@ -148,3 +154,5 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     saveAll,
   };
 }
+
+export type WorkflowGrid = ReturnType<typeof useWorkflowHubGrid>;

@@ -10,6 +10,7 @@ import {
   saveWorkflowHubGridDrafts,
   setWorkflowHubGridCell,
 } from '@/services/workflowHubGrid';
+import { TESTING_GRID_CONFIG } from '@/services/workflowGridConfig';
 import type { AirtableRecord } from '@/types/airtable';
 
 vi.mock('@/services/app-api/airtable', () => ({
@@ -115,5 +116,18 @@ describe('workflowHubGrid', () => {
 
     expect(names(null)).toEqual(['Make', 'Model', 'Component Type', 'Storage Location', 'Cost']);
     expect(names(['Cost', 'Make', 'Not A Field'])).toEqual(['Make', 'Cost']);
+  });
+
+  it('builds a page grid from its own field list and defaults', () => {
+    const metadata = [...METADATA, field('Tested', 'date'), field('Testing Time', 'duration'), field('Voltage', 'singleSelect', true, ['120V'])];
+    const columns = getWorkflowHubGridColumns(metadata, () => true, TESTING_GRID_CONFIG.fieldNames);
+    expect(columns.map((column) => column.field.name)).not.toContain('Workflow Status');
+    expect(columns.find((column) => column.field.name === 'Testing Time')?.kind).toBe('number');
+    expect(pickVisibleWorkflowHubGridColumns(columns, null, TESTING_GRID_CONFIG.defaultFieldNames).map((column) => column.field.name))
+      .toEqual(['Voltage', 'Tested', 'Testing Time', 'Storage Location']);
+  });
+
+  it('never offers Workflow Status in any grid', () => {
+    expect(TESTING_GRID_CONFIG.fieldNames).not.toContain('Workflow Status');
   });
 });

@@ -467,7 +467,7 @@ function normalizeNullableCurrency(value: number | null | undefined): number | n
   return Math.round(value * 100) / 100;
 }
 
-async function loadUsedGearOperationalRecords(options?: { includeOptionalReadFields?: boolean; excludeImageMetadata?: boolean; subset?: 'workflow-progress' | 'parking-lot-arrival' }): Promise<AirtableRecord[]> {
+async function loadUsedGearOperationalRecords(options?: { includeOptionalReadFields?: boolean; excludeImageMetadata?: boolean; subset?: 'workflow-progress' | 'parking-lot-arrival'; extraFields?: readonly string[] }): Promise<AirtableRecord[]> {
   const requiredFields = options?.excludeImageMetadata
     ? USED_GEAR_WORKFLOW_REQUIRED_RECORD_FIELDS.filter((fieldName) => fieldName !== WORKFLOW_IMAGE_METADATA_FIELD)
     : [...USED_GEAR_WORKFLOW_REQUIRED_RECORD_FIELDS];
@@ -476,7 +476,11 @@ async function loadUsedGearOperationalRecords(options?: { includeOptionalReadFie
     ? Array.from(new Set([...requiredFields, ...USED_GEAR_WORKFLOW_OPTIONAL_READ_FIELDS]))
     : requiredFields;
 
-  return getConfiguredRecords('used-gear-workflow', { subset: options?.subset, fields });
+  const extraFields = options?.extraFields ?? [];
+  return getConfiguredRecords('used-gear-workflow', {
+    subset: options?.subset,
+    fields: extraFields.length > 0 ? Array.from(new Set([...fields, ...extraFields])) : fields,
+  });
 }
 
 function normalizeAllocationText(value: string | undefined): string | null {
@@ -802,8 +806,9 @@ export async function savePendingReviewRecordReview(
   return withWorkflow(record);
 }
 
-export async function loadWorkflowProgressQueue(): Promise<AirtableRecord[]> {
-  const records = await loadUsedGearOperationalRecords({ excludeImageMetadata: true, subset: 'workflow-progress' });
+/** `extraFields` adds fields to the read, e.g. the Testing grid's columns (#46). */
+export async function loadWorkflowProgressQueue(extraFields: readonly string[] = []): Promise<AirtableRecord[]> {
+  const records = await loadUsedGearOperationalRecords({ excludeImageMetadata: true, subset: 'workflow-progress', extraFields });
 
   return records
     .map(withWorkflow)
