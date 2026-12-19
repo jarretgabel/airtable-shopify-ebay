@@ -171,7 +171,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
    "manual-intake",
    "create-intake-item"
   ],
-  "text": "Staff-created intake rows live in Parking Lot with the source Manual Entry. Use the Create Intake Item button on Parking Lot to add a new one.\n- Parking Lot source filter: pick Manual Entry to see only staff-created rows.\n- Create Intake Item: staff-facing intake form for seller reference, condition context, grouping IDs, and route selection.\n- Use it for phone deals, repeat-customer intake, or accepted arrivals that were assembled outside the quote-request flow.\n- Keep naming, customer-facing notes, and grouping IDs clean here because they flow into downstream workflow and listing work."
+  "text": "Staff-created intake rows live in Parking Lot with the source Manual Entry. Use the Create Intake Item button on Parking Lot to add a new one. Manual entries are approved on entry: they skip Pending Review and start at Accepted - Awaiting Arrival.\n- Parking Lot source filter: pick Manual Entry to see only staff-created rows.\n- Create Intake Item: staff-facing intake form for seller reference, condition context, grouping IDs, and route selection.\n- Use it for phone deals, repeat-customer intake, or accepted arrivals that were assembled outside the quote-request flow.\n- Keep naming, customer-facing notes, and grouping IDs clean here because they flow into downstream workflow and listing work."
  },
  {
   "id": "User guide#16",
@@ -451,7 +451,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "id": "Operator guide#44",
   "source": "Operator guide",
   "title": "End-To-End Workflow",
-  "text": "1. Intake arrives in Parking Lot as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).\n2. Parking Lot decides whether the row qualifies into workflow or moves to Trash Review.\n3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.\n4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.\n5. Testing Queue plus the Testing record page complete hands-on signoff.\n6. Photography Queue plus the Photos record page complete image work and handoff.\n7. Listings handles final pricing, note review, approve-for-publish work, and listing-phase record context.\n8. Shopify Products and eBay are read-only snapshot views after listing work is prepared.\n9. Post-Publish handles stale listings, sold-ready follow-through, shipment completion, and active post-sale exception handling.\n10. Archive holds completed shipped lookup plus post-sale reference once the item no longer needs active follow-through.",
+  "text": "1. Intake arrives in Parking Lot as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).\n2. Quote Requests start in Pending Review; Parking Lot decides whether they qualify into workflow or move to Trash Review. Manual Entries are approved on entry and start at Accepted - Awaiting Arrival.\n3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.\n4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.\n5. Testing Queue plus the Testing record page complete hands-on signoff.\n6. Photography Queue plus the Photos record page complete image work and handoff.\n7. Listings handles final pricing, note review, approve-for-publish work, and listing-phase record context.\n8. Shopify Products and eBay are read-only snapshot views after listing work is prepared.\n9. Post-Publish handles stale listings, sold-ready follow-through, shipment completion, and active post-sale exception handling.\n10. Archive holds completed shipped lookup plus post-sale reference once the item no longer needs active follow-through.",
   "audience": "workflow"
  },
  {
@@ -500,7 +500,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "id": "Operator guide#51",
   "source": "Operator guide",
   "title": "Create Intake Item (from Parking Lot)",
-  "text": "- Purpose:\n  - create or correct intake rows inside the app when the work did not start from the quote form\n- Modules:\n  - manual intake form\n  - route selection into Parking Lot review or accepted Parking Lot arrival-stage work\n- Use it for:\n  - phone deals, repeat customers, or accepted arrival-stage edits\n  - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work",
+  "text": "- Purpose:\n  - create or correct intake rows inside the app when the work did not start from the quote form\n- Modules:\n  - manual intake form\n  - new items are approved on entry and start at Accepted - Awaiting Arrival; move them on with the Workflow Status dropdown\n- Use it for:\n  - phone deals, repeat customers, or accepted arrival-stage edits\n  - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work",
   "audience": "workflow"
  },
  {

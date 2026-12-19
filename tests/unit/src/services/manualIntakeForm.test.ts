@@ -282,7 +282,7 @@ describe('manualIntakeForm', () => {
     expect(submittedFields.Cost).toBe(10000);
   });
 
-  it('creates manual-entry rows through the workflow source with Pending Review status', async () => {
+  it('creates manual-entry rows through the workflow source, already accepted', async () => {
     const values: ManualIntakeFormValues = {
       pickUpNumber: 'PU-77',
       sellerFirstName: 'Phone',
@@ -327,9 +327,9 @@ describe('manualIntakeForm', () => {
       'used-gear-workflow',
       expect.objectContaining({
         'Workflow Source': 'Manual Entry',
-        'Workflow Status': 'Pending Review',
+        'Workflow Status': 'Accepted - Awaiting Arrival',
         'Item Title': 'Marantz Model 8B',
-        'Qualification Complete': false,
+        'Qualification Complete': true,
         'Customer Cosmetic Notes': 'Seller reports light edge wear.',
         'Customer Functional Notes': 'Seller says both channels work.',
         'Customer Inclusion Notes': 'Power cable only.',
@@ -394,7 +394,7 @@ describe('manualIntakeForm', () => {
     );
   });
 
-  it('creates an item with a SKU in Pending Review: the SKU is saved but never moves it', async () => {
+  it('creates an item with a SKU at Awaiting Arrival: the SKU is saved but never moves it further', async () => {
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
     const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', sku: '12500', arrivalDate: '2026-12-18' };
 
@@ -403,22 +403,30 @@ describe('manualIntakeForm', () => {
     const fields = vi.mocked(createConfiguredRecord).mock.calls[0]?.[1] ?? {};
     expect(fields).toEqual(expect.objectContaining({
       'Workflow Source': 'Manual Entry',
-      'Workflow Status': 'Pending Review',
-      'Qualification Complete': false,
+      'Workflow Status': 'Accepted - Awaiting Arrival',
+      'Qualification Complete': true,
+      'Accepted By': 'Adam',
       SKU: '12500',
       'Arrival Date': '2026-12-18',
     }));
-    expect(fields).not.toHaveProperty('Accepted By');
+    expect(fields).not.toHaveProperty('Processing Signed By');
   });
 
-  it('creates an item without a SKU in Pending Review', async () => {
+  it('creates an item without a SKU approved on entry, never in Pending Review', async () => {
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
     const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier' };
 
     await submitManualIntakeForm(values, null, { userName: 'Adam' });
 
     const fields = vi.mocked(createConfiguredRecord).mock.calls[0]?.[1] ?? {};
-    expect(fields).toEqual(expect.objectContaining({ 'Workflow Status': 'Pending Review', 'Qualification Complete': false }));
+    expect(fields).toEqual(expect.objectContaining({
+      'Workflow Status': 'Accepted - Awaiting Arrival',
+      'Qualification Complete': true,
+      'Accepted By': 'Adam',
+      'Accepted At': expect.any(String),
+      'Trash Status': null,
+      'Unqualified Reason': null,
+    }));
     expect(fields).not.toHaveProperty('SKU');
     expect(fields).not.toHaveProperty('Arrival Date');
   });
