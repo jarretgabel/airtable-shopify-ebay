@@ -13,6 +13,7 @@ const RECORD = { id: 'rec1', createdTime: '2026-01-01', fields: { SKU: 'SKU-1', 
 function renderGrid(overrides: Partial<Parameters<typeof WorkflowHubGridSection>[0]> = {}) {
   const onCellChange = vi.fn();
   const onPasteBlock = vi.fn();
+  const onRowsSelected = vi.fn();
   render(
     <WorkflowHubGridSection
       records={[RECORD]}
@@ -23,12 +24,14 @@ function renderGrid(overrides: Partial<Parameters<typeof WorkflowHubGridSection>
       rowErrors={{}}
       saving={false}
       pasteMessage={null}
+      selectedIds={new Set<string>()}
+      onRowsSelected={onRowsSelected}
       onCellChange={onCellChange}
       onPasteBlock={onPasteBlock}
       {...overrides}
     />,
   );
-  return Object.assign(onCellChange, { onPasteBlock });
+  return Object.assign(onCellChange, { onPasteBlock, onRowsSelected });
 }
 
 describe('WorkflowHubGridSection', () => {
@@ -86,6 +89,19 @@ describe('WorkflowHubGridSection', () => {
 
     fireEvent.paste(storage, { clipboardData: { getData: () => 'Bin 1\t950\nBin 2\t960' } });
     expect(onPasteBlock).toHaveBeenCalledWith({ row: 0, col: 0 }, 'Bin 1\t950\nBin 2\t960', [RECORD]);
+  });
+
+  it('selects single rows and the whole page', () => {
+    const second = { ...RECORD, id: 'rec2', fields: { ...RECORD.fields, SKU: 'SKU-2' } };
+    const { onRowsSelected } = renderGrid({ records: [RECORD, second], selectedIds: new Set(['rec2']) });
+
+    expect(screen.getByLabelText('Select SKU-2')).toHaveProperty('checked', true);
+    expect(screen.getByLabelText('Select all rows on this page')).toHaveProperty('indeterminate', true);
+
+    fireEvent.click(screen.getByLabelText('Select SKU-1'));
+    expect(onRowsSelected).toHaveBeenCalledWith(['rec1'], true);
+    fireEvent.click(screen.getByLabelText('Select all rows on this page'));
+    expect(onRowsSelected).toHaveBeenLastCalledWith(['rec1', 'rec2'], true);
   });
 
   it('save bar counts changes and calls save and discard', () => {

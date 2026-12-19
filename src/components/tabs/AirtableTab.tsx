@@ -11,6 +11,7 @@ import { useFeatureSearchRecords } from '@/hooks/useFeatureSearchRecords';
 import { parseIncludedItemKeys, type IncludedItemKey } from '@shared/includedItems';
 import { ListGridViewToggle, type ListGridView } from '@/components/app/ListGridViewToggle';
 import { InventoryDirectoryListSection } from '@/components/tabs/airtable/InventoryDirectoryListSection';
+import { WorkflowHubGridFillBar } from '@/components/tabs/airtable/WorkflowHubGridFillBar';
 import { WorkflowHubGridSaveBar, WorkflowHubGridSection } from '@/components/tabs/airtable/WorkflowHubGridSection';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
@@ -309,6 +310,11 @@ export function AirtableTab({
     return [...nextRecords].sort((left, right) => getRecordIntakeTimestamp(right) - getRecordIntakeTimestamp(left));
   }, [featureSearch.active, featureSearch.records, inventoryDirectorySearch, inventoryDirectorySortMode, inventoryDirectoryStatusFilter, records, savedRecords]);
 
+  const selectedVisibleCount = useMemo(
+    () => filteredRecords.filter((record) => grid.selectedIds.has(record.id)).length,
+    [filteredRecords, grid.selectedIds],
+  );
+
   const loadDirectoryData = async () => {
     setDirectoryRefreshing(true);
     setDirectoryError(null);
@@ -444,6 +450,14 @@ export function AirtableTab({
                     onSave={() => { void grid.saveAll(); }}
                     onDiscard={grid.discard}
                   />
+                  <WorkflowHubGridFillBar
+                    columns={grid.columns}
+                    selectedCount={selectedVisibleCount}
+                    hiddenSelectedCount={grid.selectedIds.size - selectedVisibleCount}
+                    disabled={grid.saving}
+                    onFill={(column, value) => grid.fill(column, value, filteredRecords)}
+                    onClearSelection={() => grid.setRowsSelected([...grid.selectedIds], false)}
+                  />
                   <WorkflowHubGridSection
                     records={pagedRecords}
                     columns={grid.columns}
@@ -453,6 +467,8 @@ export function AirtableTab({
                     rowErrors={grid.rowErrors}
                     saving={grid.saving}
                     pasteMessage={grid.pasteMessage}
+                    selectedIds={grid.selectedIds}
+                    onRowsSelected={grid.setRowsSelected}
                     onCellChange={grid.setCell}
                     onPasteBlock={grid.paste}
                   />
