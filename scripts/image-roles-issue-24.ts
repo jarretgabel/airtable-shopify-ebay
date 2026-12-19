@@ -12,7 +12,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { getListingStore } from '../aws/src/store/index.js';
-import { resolveDataBackend } from '../aws/src/store/backend.js';
 import { planImageRoleList, type ImageRoleRow } from '../aws/src/db/imageRoleListPlan.js';
 
 const SOURCE = 'workflow-image-roles' as const;
@@ -41,9 +40,6 @@ function nameOf(fields: Record<string, unknown>): string {
 async function main(): Promise<void> {
   const mode = process.argv[2] ?? 'plan';
   if (mode !== 'plan' && mode !== 'apply') throw new Error('Usage: image-roles-issue-24.ts plan|apply --confirm TOKEN');
-
-  const backend = resolveDataBackend(SOURCE);
-  if (backend !== 'postgres') throw new Error(`Refusing to run: ${SOURCE} resolves to the "${backend}" backend, not postgres.`);
 
   const store = getListingStore(SOURCE);
   const records = await store.getRecords(SOURCE, { maxRecords: 1000 });

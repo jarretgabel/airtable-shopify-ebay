@@ -3,16 +3,9 @@ import { requireRouteAccess } from '../../shared/access.js';
 import { getStatusCode, toApiErrorBody } from '../../shared/errors.js';
 import { getOptionalQueryParam, getRequestOrigin, jsonError, jsonOk, requireQueryParam } from '../../shared/http.js';
 import { logError, logInfo } from '../../shared/logging.js';
-import { getListings } from '../../providers/airtable/client.js';
 import { getPostgresPool } from '../../db/pool.js';
-import { resolveDataBackend } from '../../store/backend.js';
 import { createPostgresListingStore } from '../../store/postgresListingStore.js';
 import { validateListingsRequest } from '../../providers/airtable/validation.js';
-
-/** Postgres mode is signalled by the directory sources being off Airtable. */
-export function servedFromPostgres(): boolean {
-  return (['inventory-directory', 'approval-ebay'] as const).some((source) => resolveDataBackend(source) !== 'airtable');
-}
 
 // This table has no source of its own: Postgres holds a one-time backfilled copy that nothing writes to, and the
 // Airtable view is not mirrored, so the whole table is returned.
@@ -29,15 +22,12 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const tableName = requireQueryParam(event, 'tableName', 'airtable', 'MISSING_TABLE_NAME');
     const view = getOptionalQueryParam(event, 'view');
     const request = validateListingsRequest({ tableName, view });
-    const fromPostgres = servedFromPostgres();
-    const records = fromPostgres
-      ? await readBackfilledTable(request.tableName)
-      : await getListings(request.tableName, request.view);
+    const records = await readBackfilledTable(request.tableName);
     logInfo('Fetched Airtable listings', {
       tableName: request.tableName,
       view: request.view || '',
       count: records.length,
-      backend: fromPostgres ? 'postgres' : 'airtable',
+      backend: 'postgres',
     });
     return jsonOk(records, { origin });
   } catch (error) {

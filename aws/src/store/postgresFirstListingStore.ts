@@ -13,9 +13,7 @@ import type { ListingRecord, ListingSource, ListingStore } from './listingStore.
 export interface PostgresFirstStoreOptions {
   pool: Pick<Pool, 'connect' | 'query'>;
   resolveTable: (source: ListingSource) => PostgresTable;
-  /** Attachments use this path when no media store is configured. */
-  airtableWriter: ListingStore;
-  /** When set, uploaded files go to S3 and the attachment is recorded in Postgres only. */
+  /** Uploaded files go to S3 and the attachment is recorded in Postgres. Uploads fail without it. */
   media?: MediaStore | null;
   /** Reads, field metadata and anything not handled here. */
   reader: ListingStore;
@@ -27,11 +25,7 @@ interface RecordRow {
   synced_at: Date;
 }
 
-export function isPostgresOnly(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.AIRTABLE_WRITE_MODE?.trim().toLowerCase() === 'postgres-only';
-}
-
-/** Always logs the change; queues it for Airtable unless Airtable is no longer being fed. */
+/** Logs every change in the audit log. Postgres is the only system of record, so nothing is queued for Airtable. */
 async function recordChange(
   client: PoolClient,
   c: { source: string; baseId: string; tableId: string; recordId: string; fields: unknown; typecast: boolean; op: 'create' | 'update' | 'delete' },
@@ -40,11 +34,6 @@ async function recordChange(
   await client.query(
     `INSERT INTO audit_log (source, base_id, table_id, record_id, op, fields) VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
     [c.source, c.baseId, c.tableId, c.recordId, c.op, fields],
-  );
-  if (isPostgresOnly()) return;
-  await client.query(
-    `INSERT INTO write_outbox (source, base_id, table_id, record_id, fields, typecast, op) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)`,
-    [c.source, c.baseId, c.tableId, c.recordId, fields, c.typecast, c.op],
   );
 }
 
@@ -62,9 +51,9 @@ function applyFieldPatch(current: Record<string, unknown>, patch: Record<string,
   return next;
 }
 
-/** Creates, updates and deletes commit to Postgres and the outbox together and return at once; the outbox worker sends them to Airtable. */
+/** Creates, updates and deletes commit to Postgres and the audit log together. */
 export function createPostgresFirstListingStore(options: PostgresFirstStoreOptions): ListingStore {
-  const { pool, resolveTable, airtableWriter, reader, media } = options;
+  const { pool, resolveTable, reader, media } = options;
 
   async function writableFields(
     source: ListingSource,
@@ -157,8 +146,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
 
     async uploadAttachment(source, recordId, fieldId, payload): Promise<void> {
       if (!media) {
-        await airtableWriter.uploadAttachment(source, recordId, fieldId, payload);
-        return;
+        throw new HttpError(503, 'File uploads need MEDIA_BUCKET to be set.', { service: 'postgres', code: 'MEDIA_STORE_UNAVAILABLE', retryable: false });
       }
       const { baseId, tableId } = resolveTable(source);
       const meta = await pool.query<{ name: string; type: string }>(

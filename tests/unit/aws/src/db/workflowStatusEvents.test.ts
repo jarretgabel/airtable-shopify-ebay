@@ -82,7 +82,7 @@ function fakeStore(fields: Record<string, unknown>) {
   };
   const pool = { query: async () => ({ rows: known }), connect: async () => client } as unknown as Pool;
   const store = createPostgresFirstListingStore({
-    pool, resolveTable: () => ({ baseId: 'app1', tableId: 'tbl1' }), airtableWriter: {} as ListingStore, reader: {} as ListingStore,
+    pool, resolveTable: () => ({ baseId: 'app1', tableId: 'tbl1' }), reader: {} as ListingStore,
   });
   const events = () => statements.filter((s) => s.text.includes('INSERT INTO workflow_status_events')).map((s) => s.values.slice(3, 5).concat(s.values[6]));
   return { store, statements, events };

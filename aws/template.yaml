@@ -6,21 +6,11 @@ Parameters:
     Type: String
     Default: ''
     Description: Public base URL of the API (https://host), used for stored image URLs. Empty stores /api/media/... paths.
-  AirtableOutboxSync:
-    Type: String
-    Default: paused
-    AllowedValues: ['on', paused]
-    Description: Kill switch for sending Postgres-first writes to Airtable. paused keeps writes queued in the outbox and sends nothing.
   AirtableDisabled:
     Type: String
     Default: 'true'
     AllowedValues: ['false', 'true']
-    Description: Tripwire. true makes every Airtable API call fail with 503 AIRTABLE_DISABLED and keeps the outbox worker idle; nothing is deleted.
-  AirtableWriteMode:
-    Type: String
-    Default: 'postgres-only'
-    AllowedValues: ['outbox', 'postgres-only']
-    Description: outbox queues every write for Airtable. postgres-only stops queuing (Postgres is the only system of record); existing queued rows are untouched.
+    Description: Tripwire. true makes every Airtable API call fail with 503 AIRTABLE_DISABLED; nothing is deleted.
   AirtableApiKey:
     Type: String
     NoEcho: true
@@ -51,18 +41,6 @@ Parameters:
   AirtableWorkflowImageRolesTableRef:
     Type: String
     Default: ''
-  DataBackend:
-    Type: String
-    Default: postgres
-    AllowedValues:
-      - airtable
-      - dual
-      - postgres-read
-      - postgres
-  DataBackendOverrides:
-    Type: String
-    Default: ''
-    Description: Per-source backend overrides as source=backend pairs, comma separated.
   AirtableWorkflowImageRolesTableName:
     Type: String
     Default: ''
@@ -278,13 +256,9 @@ Globals:
       Variables:
         AIRTABLE_API_KEY: !Ref AirtableApiKey
         AIRTABLE_BASE_ID: !Ref AirtableBaseId
-        DATA_BACKEND: !Ref DataBackend
         MEDIA_BUCKET: !If [CreatePostgres, !Ref MediaBucket, '']
         MEDIA_PUBLIC_BASE_URL: !Ref MediaPublicBaseUrl
-        AIRTABLE_OUTBOX_SYNC: !Ref AirtableOutboxSync
         AIRTABLE_DISABLED: !Ref AirtableDisabled
-        AIRTABLE_WRITE_MODE: !Ref AirtableWriteMode
-        DATA_BACKEND_OVERRIDES: !Ref DataBackendOverrides
         DATABASE_URL: !If
           - CreatePostgres
           - !Sub 'postgres://pgadmin:{{resolve:secretsmanager:${PostgresSecret}:SecretString:password}}@${PostgresInstance.Endpoint.Address}:5432/appdb'
@@ -1816,21 +1790,6 @@ Resources:
             Method: POST
             Path: /api/auth/logout
 
-  OutboxWorkerFunction:
-    Type: AWS::Serverless::Function
-    Condition: CreatePostgres
-    Metadata:
-      BuildMethod: esbuild
-    Properties:
-      CodeUri: .
-      Handler: src/handlers/outbox/processOutbox.handler
-      Timeout: 60
-      Events:
-        Every1Minute:
-          Type: Schedule
-          Properties:
-            Schedule: rate(1 minute)
-
   BackupBucket:
     Type: AWS::S3::Bucket
     Condition: CreatePostgres
@@ -1870,21 +1829,6 @@ Resources:
           Type: Schedule
           Properties:
             Schedule: cron(0 8 * * ? *)
-
-  OutboxDeadAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Condition: CreateCloudWatchAlarms
-    Properties:
-      AlarmDescription: A Postgres-first write could not be sent to Airtable and needs a person.
-      Namespace: AirtableShopifyEbay/DataBackend
-      MetricName: OutboxDead
-      Statistic: Maximum
-      Period: 300
-      EvaluationPeriods: 1
-      Threshold: 1
-      ComparisonOperator: GreaterThanOrEqualToThreshold
-      TreatMissingData: notBreaching
-      AlarmActions: !If [CreateAlarmTopic, [!Ref AlarmTopic], !If [HasAlarmTopicArn, [!Ref AlarmTopicArn], !Ref AWS::NoValue]]
 
   ApprovalNormalizeErrorsAlarm:
     Type: AWS::CloudWatch::Alarm

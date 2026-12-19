@@ -1013,3 +1013,10 @@ Order matters: each step unblocks the next. Every deploy goes through a change s
 - Are the in-store invoices made in Shopify POS, as draft orders, or from another tool (then they are not in Shopify at all)?
 - Should eBay orders be included later, so one Orders page covers both channels?
 - Do buyers go into the existing contacts table or a separate customers table?
+
+## Airtable runtime removed (2026-12-19, #35 PR 1)
+- Removed the `airtable`, `dual` and `postgres-read` backend modes (`airtableListingStore`, `dualListingStore`, `postgresMirror`, `shadowRead`, `store/backend.ts`), the outbox worker Lambda and `OutboxDeadAlarm`, and the template parameters `DataBackend`, `DataBackendOverrides`, `AirtableWriteMode` and `AirtableOutboxSync`. Postgres is the only backend; writes go to Postgres and `audit_log` and are never queued for Airtable. `postgresReadListingStore` stays as the read wrapper (reader and fallback are both Postgres).
+- Kept for a future re-seed from Airtable: the Airtable read client, `db:backfill`, `db:copy-attachments`, `db:normalize`, `db:compare-airtable`, every `AIRTABLE_*` table setting, the `AIRTABLE_DISABLED` tripwire, and the `write_outbox` table (one old row from 2026-10-27; the archive and backfill tools still read the table).
+- A production rollout no longer has a `dual`/`postgres-read` phase: production would be seeded from Airtable with `db:backfill` and run on Postgres from the start.
+- `scripts/prepare-aws-samconfig.mjs` strips the four retired parameters from `aws/samconfig.toml`, because CloudFormation rejects overrides for parameters the template no longer has.
+

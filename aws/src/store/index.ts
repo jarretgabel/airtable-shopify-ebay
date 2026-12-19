@@ -1,14 +1,9 @@
 import { getMediaStoreFromEnv } from '../providers/media/mediaStore.js';
-import { HttpError } from '../shared/errors.js';
 import { getPostgresPool } from '../db/pool.js';
 import { resolveConfiguredSourceTable } from '../providers/airtable/sources.js';
-import { airtableListingStore } from './airtableListingStore.js';
-import { createDualListingStore } from './dualListingStore.js';
 import { createPostgresListingStore } from './postgresListingStore.js';
 import { createPostgresFirstListingStore } from './postgresFirstListingStore.js';
 import { createPostgresReadListingStore } from './postgresReadListingStore.js';
-import { createPostgresMirror } from './postgresMirror.js';
-import { resolveDataBackend } from './backend.js';
 import type {
   ListingAttachmentPayload,
   ListingAttachmentSource,
@@ -30,85 +25,35 @@ export type {
 } from '../providers/airtable/sources.js';
 export type { ListingStore } from './listingStore.js';
 
-let dualStore: ListingStore | undefined;
-let postgresReadStore: ListingStore | undefined;
-let postgresFirstStore: ListingStore | undefined;
+let postgresStore: ListingStore | undefined;
 
-// Near-static sources only. Users stay short so a disabled account or changed password takes effect quickly on other instances.
 // Postgres reads take milliseconds, and a per-instance cache would serve stale rows after a write handled by another instance.
 const READ_CACHE_TTL_MS = {} as const;
 
-function getDualStore(): ListingStore {
-  dualStore ??= createDualListingStore({
-    primary: airtableListingStore,
-    // The pool is created on first use, so a missing DATABASE_URL is a logged mirror failure, never a failed request.
-    mirror: createPostgresMirror(() => getPostgresPool(), resolveConfiguredSourceTable),
-    // Shadow reads: compared and reported, never served. The query proxy keeps the pool lazy too.
-    shadowReader: createPostgresListingStore({
-      pool: { query: ((...args: unknown[]) => (getPostgresPool().query as (...a: unknown[]) => unknown)(...args)) as never },
-    }),
-  });
-  return dualStore;
-}
-
-function getPostgresReadStore(): ListingStore {
-  postgresReadStore ??= createPostgresReadListingStore({
-    reader: createPostgresListingStore({
-      pool: { query: ((...args: unknown[]) => (getPostgresPool().query as (...a: unknown[]) => unknown)(...args)) as never },
-    }),
-    fallback: airtableListingStore,
-    writer: getDualStore(),
-    cacheTtlMs: READ_CACHE_TTL_MS,
-  });
-  return postgresReadStore;
-}
-
-/** Postgres is authoritative: no Airtable fallback (Airtable may lag the outbox), updates commit to Postgres and the outbox. */
-function getPostgresFirstStore(): ListingStore {
-  if (postgresFirstStore) return postgresFirstStore;
+/** Postgres is the only system of record: reads and writes go to Postgres. A failed read is retried once. */
+function getPostgresStore(): ListingStore {
+  if (postgresStore) return postgresStore;
   const lazyPool = {
     query: ((...args: unknown[]) => (getPostgresPool().query as (...a: unknown[]) => unknown)(...args)) as never,
     connect: (() => getPostgresPool().connect()) as never,
   };
   const postgres = createPostgresListingStore({ pool: lazyPool });
-  postgresFirstStore = createPostgresReadListingStore({
+  postgresStore = createPostgresReadListingStore({
     reader: postgres,
     fallback: postgres,
     writer: createPostgresFirstListingStore({
       pool: lazyPool,
       resolveTable: resolveConfiguredSourceTable,
-      airtableWriter: getDualStore(),
       reader: postgres,
       media: getMediaStoreFromEnv(),
     }),
     cacheTtlMs: READ_CACHE_TTL_MS,
   });
-  return postgresFirstStore;
+  return postgresStore;
 }
 
-export function getListingStore(source: ListingSource): ListingStore {
-  const backend = resolveDataBackend(source);
-  if (backend === 'airtable') {
-    return airtableListingStore;
-  }
-  if (backend === 'dual') {
-    return getDualStore();
-  }
-
-  if (backend === 'postgres-read') {
-    return getPostgresReadStore();
-  }
-
-  if (backend === 'postgres') {
-    return getPostgresFirstStore();
-  }
-
-  throw new HttpError(501, `Data backend "${backend}" is not implemented yet for source ${source}.`, {
-    service: 'config',
-    code: 'DATA_BACKEND_NOT_IMPLEMENTED',
-    retryable: false,
-  });
-}
+// Every source is stored in Postgres; the source only picks the table, inside the store.
+export const getListingStore: (source: ListingSource) => ListingStore = () => getPostgresStore();
 
 export const getConfiguredRecords = (source: ListingSource, options?: ListingReadOptions) =>
   getListingStore(source).getRecords(source, options);

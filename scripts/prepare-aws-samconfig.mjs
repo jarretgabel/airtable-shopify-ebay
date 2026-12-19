@@ -121,6 +121,11 @@ for (const [key, value] of replacements) {
   parameterOverrides = upsertParameterOverride(parameterOverrides, key, value);
 }
 
+// Retired with the Airtable runtime (#35). The template no longer has these parameters, so a stale key would fail the deploy.
+for (const key of ['DataBackend', 'DataBackendOverrides', 'AirtableWriteMode', 'AirtableOutboxSync']) {
+  parameterOverrides = parameterOverrides.replace(new RegExp(`(^|\\s)${key}=[^ ]*`, 'g'), '').trim();
+}
+
 const output = input.replace(sectionPattern, `$1${parameterOverrides}$3`);
 fs.writeFileSync(samconfigPath, output, 'utf8');
 

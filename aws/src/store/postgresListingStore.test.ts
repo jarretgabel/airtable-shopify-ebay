@@ -8,7 +8,6 @@ import { applyMigrations, loadMigrations } from '../db/migrator.js';
 import { HttpError } from '../shared/errors.js';
 import { summarizeConfiguredRecords } from '../providers/airtable/sources.js';
 import { createPostgresListingStore } from './postgresListingStore.js';
-import { createPostgresMirror } from './postgresMirror.js';
 import { runListingStoreContract } from './listingStore.contract.js';
 import type { ListingStore } from './listingStore.js';
 
@@ -207,28 +206,4 @@ if (!url) {
     await assert.rejects(store.deleteRecord('user-guide', 'rec1'), (error: unknown) => error instanceof HttpError && error.statusCode === 404);
     await assert.rejects(store.updateRecord('user-guide', 'nope', { A: 1 }), (error: unknown) => error instanceof HttpError && error.statusCode === 404);
   }));
-
-  test('postgres mirror: upserts the exact Airtable record, is idempotent, and soft-deletes', async () => {
-    const harness = await createHarness();
-    try {
-      const table = { baseId: harness.baseId, tableId: harness.tableId };
-      const mirror = createPostgresMirror(() => harness.pool, () => table);
-      const record = { id: 'recAT1', fields: { Name: 'Vendor' }, createdTime: '2026-01-02T03:04:05.000Z' };
-
-      await mirror.upsertRecord('shopify-vendors', record);
-      await mirror.upsertRecord('shopify-vendors', { ...record, fields: { Name: 'Vendor 2' } });
-      const fetched = await harness.store.getRecord('shopify-vendors', 'recAT1');
-      assert.deepEqual(fetched.fields, { Name: 'Vendor 2' });
-      assert.equal(fetched.createdTime, record.createdTime);
-      assert.equal((await harness.store.getRecords('shopify-vendors')).length, 1);
-
-      await mirror.markDeleted('shopify-vendors', 'recAT1');
-      await assert.rejects(harness.store.getRecord('shopify-vendors', 'recAT1'), (error: unknown) => error instanceof HttpError && error.statusCode === 404);
-
-      await mirror.upsertRecord('shopify-vendors', record);
-      assert.deepEqual((await harness.store.getRecord('shopify-vendors', 'recAT1')).fields, { Name: 'Vendor' });
-    } finally {
-      await harness.cleanup();
-    }
-  });
 }
