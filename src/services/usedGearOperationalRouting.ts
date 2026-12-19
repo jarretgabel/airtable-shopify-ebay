@@ -9,6 +9,11 @@ export function buildUsedGearManualIntakePath(recordId: string): string {
   return `/manual-intake/${encodeRecordId(recordId)}`;
 }
 
+/** Quote Requests opens items still under review, or in Trash, on the same intake form (#30). */
+export function buildQuoteRequestPath(recordId: string): string {
+  return `/jotform/${encodeRecordId(recordId)}`;
+}
+
 export function buildUsedGearTestingPath(recordId: string): string {
   return `/testing/${encodeRecordId(recordId)}`;
 }
@@ -30,16 +35,22 @@ export function resolveUsedGearOperationalPath(recordId: string, fields: Record<
   const status = getUsedGearWorkflowStatus(fields);
   const trashStatus = typeof fields['Trash Status'] === 'string' ? fields['Trash Status'].trim() : '';
 
-  // Intake work for one item (review, trash, arrival, pricing) happens on the intake form (#30).
+  // Intake work for one item (review, trash, arrival, pricing) happens on the intake form (#30):
+  // under Quote Requests while it is reviewed or in Trash, under Parking Lot once accepted.
+  if (status === 'Unqualified' || status === 'Pending Review') {
+    return buildQuoteRequestPath(recordId);
+  }
+
   if (
-    trashStatus.length > 0
-    || status === 'Unqualified'
-    || status === 'Pending Review'
-    || status === 'Accepted - Awaiting Arrival'
+    status === 'Accepted - Awaiting Arrival'
     || status === 'Accepted - Arrived, Awaiting SKU'
     || status === 'Accepted - Arrived, Awaiting Missing Item'
   ) {
     return buildUsedGearManualIntakePath(recordId);
+  }
+
+  if (trashStatus.length > 0) {
+    return buildQuoteRequestPath(recordId);
   }
 
   if (status === 'Testing In Progress') {
@@ -69,6 +80,7 @@ export function resolveUsedGearOperationalPath(recordId: string, fields: Record<
 
 const OPERATIONAL_PATH_PAGES: Array<[prefix: string, page: AppPage]> = [
   ['/manual-intake/', 'manual-intake'],
+  ['/jotform/', 'jotform'],
   ['/testing/', 'testing'],
   ['/photography/', 'photos'],
   ['/listings/', 'listings'],

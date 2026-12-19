@@ -97,7 +97,7 @@ describe('ParkingLotTab', () => {
       expect(screen.getByTestId('location-state')).toHaveTextContent('/parking-lot?workflowParkingLotSource=JotForm#used-gear-parking-lot');
     });
 
-    expect(screen.getByText('McIntosh · MC240')).toBeInTheDocument();
+    expect(screen.queryByText('McIntosh · MC240')).not.toBeInTheDocument();
     expect(screen.getByText('Sansui · AU-717')).toBeInTheDocument();
     expect(screen.queryByText('Pioneer · SX-1250')).not.toBeInTheDocument();
   });
@@ -124,9 +124,9 @@ describe('ParkingLotTab', () => {
   });
   it('collapses a multi-item submission and shows who submitted it', async () => {
     loadParkingLotQueueMock.mockResolvedValue([
-      { id: 'rec-b1', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSA-50', 'Pick Up ID': '4020', 'Acquired From': 'Pat Seller', 'Workflow Status': 'Pending Review', 'Workflow Source': 'JotForm' } },
-      { id: 'rec-b2', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSP-7B', 'Pick Up ID': '4020', 'Acquired From': 'Pat Seller', 'Workflow Status': 'Pending Review', 'Workflow Source': 'JotForm' } },
-      { id: 'rec-single', createdTime: '2026-05-08T00:00:00.000Z', fields: { Make: 'Pioneer', Model: 'SX-1250', 'Acquired From': 'Sam Solo', 'Workflow Status': 'Pending Review', 'Workflow Source': 'Manual Entry' } },
+      { id: 'rec-b1', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSA-50', 'Pick Up ID': '4020', 'Acquired From': 'Pat Seller', 'Workflow Status': 'Accepted - Awaiting Arrival', 'Workflow Source': 'JotForm' } },
+      { id: 'rec-b2', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSP-7B', 'Pick Up ID': '4020', 'Acquired From': 'Pat Seller', 'Workflow Status': 'Accepted - Awaiting Arrival', 'Workflow Source': 'JotForm' } },
+      { id: 'rec-single', createdTime: '2026-05-08T00:00:00.000Z', fields: { Make: 'Pioneer', Model: 'SX-1250', 'Acquired From': 'Sam Solo', 'Workflow Status': 'Accepted - Awaiting Arrival', 'Workflow Source': 'Manual Entry' } },
     ]);
 
     render(

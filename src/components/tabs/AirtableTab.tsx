@@ -338,7 +338,7 @@ export function AirtableTab({
     }
 
     // Intake-stage items already have the Edit Intake button, which opens the same page.
-    if (nextPath.startsWith('/manual-intake/')) {
+    if (nextPath.startsWith('/manual-intake/') || nextPath.startsWith('/jotform/')) {
       return null;
     }
 

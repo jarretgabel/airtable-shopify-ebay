@@ -7,13 +7,13 @@ describe('buildAppFrameNavTabs', () => {
     const navigateToUsersList = vi.fn();
 
     const result = buildAppFrameNavTabs({
-      visibleTabs: ['dashboard', 'listings', 'parking-lot', 'trash-review', 'ebay', 'shopify', 'market'],
+      visibleTabs: ['dashboard', 'listings', 'jotform', 'parking-lot', 'ebay', 'shopify', 'market'],
       activeTab: 'dashboard',
       exportingPdf: false,
       workflowInventoryBadgeCount: 0,
       listingsBadgeCount: 0,
       disabledTabReasons: {
-        'trash-review': 'Missing public runtime config: VITE_JOTFORM_FORM_ID.',
+        jotform: 'Missing public runtime config: VITE_JOTFORM_FORM_ID.',
         listings: 'Missing public runtime config: VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF.',
       },
       navigateToTab,
@@ -24,7 +24,7 @@ describe('buildAppFrameNavTabs', () => {
       disabled: false,
       disabledReason: undefined,
     });
-    expect(result.intakeNavTabs.find((tab) => tab.key === 'trash-review')).toMatchObject({
+    expect(result.intakeNavTabs.find((tab) => tab.key === 'jotform')).toMatchObject({
       disabled: true,
       disabledReason: 'Missing public runtime config: VITE_JOTFORM_FORM_ID.',
     });
@@ -110,7 +110,9 @@ describe('buildAppFrameNavTabs', () => {
       navigateToUsersList: vi.fn(),
     });
 
-    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['parking-lot', 'trash-review']);
+    // Trash Review is the Trash view of Quote Requests (#30), so it has no sidebar entry.
+    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['jotform', 'parking-lot']);
+    expect(result.intakeNavTabs.map((tab) => tab.label)).toEqual(['Quote Requests', 'Parking Lot']);
     expect(result.tabs.map((tab) => tab.key)).toEqual(['dashboard', 'inventory']);
     expect(result.tabs.find((tab) => tab.key === 'jotform-audit')).toBeUndefined();
     expect(result.intakeNavTabs.find((tab) => tab.key === 'create-intake-item')).toBeUndefined();
@@ -132,11 +134,25 @@ describe('buildAppFrameNavTabs', () => {
     });
 
     const testTab = result.intakeNavTabs.find((tab) => tab.key === 'intake-api-test');
-    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['trash-review', 'intake-api-test']);
+    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['intake-api-test']);
     expect(testTab).toEqual(expect.objectContaining({ label: 'Intake API Test', active: true }));
     expect(result.tabs.find((tab) => tab.key === 'intake-api-test')).toBeUndefined();
     testTab?.onClick();
     expect(navigateToTab).toHaveBeenCalledWith('intake-api-test');
+  });
+
+  it('lists Quote Requests, then Parking Lot, then the intake API test page', () => {
+    const result = buildAppFrameNavTabs({
+      visibleTabs: ['dashboard', 'jotform', 'intake-api-test', 'parking-lot', 'trash-review'],
+      activeTab: 'dashboard',
+      exportingPdf: false,
+      workflowInventoryBadgeCount: 0,
+      listingsBadgeCount: 0,
+      navigateToTab: vi.fn(),
+      navigateToUsersList: vi.fn(),
+    });
+
+    expect(result.intakeNavTabs.map((tab) => tab.key)).toEqual(['jotform', 'parking-lot', 'intake-api-test']);
   });
 
   it('shows listing-phase work volume on the listings tab badge', () => {

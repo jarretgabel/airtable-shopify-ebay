@@ -1,7 +1,7 @@
 import { LoadingSurface } from '@/components/app/StateSurfaces';
 import { Suspense, lazy, useDeferredValue } from 'react';
 import { Navigate } from 'react-router-dom';
-import { buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
+import { buildQuoteRequestPath, buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 import {
   buildAirtableTabViewModel,
   buildApprovalTabViewModel,
@@ -45,7 +45,7 @@ const PhotosFormTab = lazy(async () => ({ default: (await import('@/components/t
 const TestingFormTab = lazy(async () => ({ default: (await import('@/components/tabs/TestingFormTab')).TestingFormTab }));
 const IntakeApiTestTab = lazy(async () => ({ default: (await import('@/components/intake-api-test/IntakeApiTestTab')).IntakeApiTestTab }));
 const UsedGearManualIntakePage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearManualIntakePage')).UsedGearManualIntakePage }));
-const UsedGearTrashTab = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearTrashTab')).UsedGearTrashTab }));
+const QuoteRequestsTab = lazy(async () => ({ default: (await import('@/components/tabs/QuoteRequestsTab')).QuoteRequestsTab }));
 const UsedGearWorkflowQueueTab = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearWorkflowQueueTab')).UsedGearWorkflowQueueTab }));
 const PostPublishQueueTab = lazy(async () => ({ default: (await import('@/components/tabs/PostPublishQueueTab')).PostPublishQueueTab }));
 const ArchiveQueueTab = lazy(async () => ({ default: (await import('@/components/tabs/ArchiveQueueTab')).ArchiveQueueTab }));
@@ -610,18 +610,17 @@ export function AppTabContent({
           );
         }
         return <PhotosFormTab recordId={deferredRouteState.photosRecordId} eyebrow="Photography" onBackToDirectory={() => navigateToTab('photography-queue')} />;
-      case 'parking-lot': {
+      case 'parking-lot':
         // Old Parking Lot item and pickup-set links (#30): items open on the intake form, sets on the list filtered to them.
-        const oldItemId = deferredRouteState.parkingLotArrivalRecordId ?? deferredRouteState.jotformReviewRecordId;
-        if (oldItemId) return <Navigate to={buildUsedGearManualIntakePath(oldItemId)} replace />;
-        const oldSetId = deferredRouteState.parkingLotArrivalGroupId ?? deferredRouteState.jotformReviewGroupId;
-        if (oldSetId) return <Navigate to={`/parking-lot?workflowParkingLotSearch=${encodeURIComponent(oldSetId)}`} replace />;
-      }
+        // Old review links were for items under review, which now live in Quote Requests.
+        if (deferredRouteState.jotformReviewRecordId) return <Navigate to={buildQuoteRequestPath(deferredRouteState.jotformReviewRecordId)} replace />;
+        if (deferredRouteState.parkingLotArrivalRecordId) return <Navigate to={buildUsedGearManualIntakePath(deferredRouteState.parkingLotArrivalRecordId)} replace />;
+        if (deferredRouteState.jotformReviewGroupId) return <Navigate to={`/jotform?workflowParkingLotSearch=${encodeURIComponent(deferredRouteState.jotformReviewGroupId)}`} replace />;
+        if (deferredRouteState.parkingLotArrivalGroupId) return <Navigate to={`/parking-lot?workflowParkingLotSearch=${encodeURIComponent(deferredRouteState.parkingLotArrivalGroupId)}`} replace />;
         return (
           <ParkingLotTab
             currentUserName={currentUserName}
             onCreateIntakeItem={accessiblePages.includes('create-intake-item') ? () => navigateToCreateIntakeItem() : undefined}
-            onOpenFormFeed={accessiblePages.includes('jotform-audit') ? () => navigateToTab('jotform-audit') : undefined}
           />
         );
       case 'jotform':
@@ -630,14 +629,19 @@ export function AppTabContent({
             <UsedGearManualIntakePage
               recordId={deferredRouteState.jotformDirectoryRecordId}
               eyebrow="Quote Request"
-              onBackToDirectory={() => navigateToTab('parking-lot')}
-              backToDirectoryLabel="Back to Parking Lot"
-              onItemDeleted={() => navigateToTab('parking-lot')}
+              onBackToDirectory={() => navigateToTab('jotform')}
+              backToDirectoryLabel="Back to Quote Requests"
+              onItemDeleted={() => navigateToTab('jotform')}
               onOpenListingDetail={(recordId) => navigateToListingsRecord(recordId)}
             />
           );
         }
-        return <ParkingLotTab currentUserName={currentUserName} />;
+        return (
+          <QuoteRequestsTab
+            currentUserName={currentUserName}
+            onOpenFormFeed={accessiblePages.includes('jotform-audit') ? () => navigateToTab('jotform-audit') : undefined}
+          />
+        );
       case 'jotform-audit':
         if (!runtimeFeatures.jotform.available && runtimeFeatures.jotform.message) {
           return <FeatureUnavailableTab title="Raw Form Feed unavailable" message={runtimeFeatures.jotform.message} />;
@@ -655,9 +659,14 @@ export function AppTabContent({
       case 'intake-api-test':
         return <IntakeApiTestTab />;
       case 'trash-review':
-        if (deferredRouteState.trashReviewRecordId) return <Navigate to={buildUsedGearManualIntakePath(deferredRouteState.trashReviewRecordId)} replace />;
-        if (deferredRouteState.trashReviewGroupId) return <Navigate to={`/trash-review?workflowTrashSearch=${encodeURIComponent(deferredRouteState.trashReviewGroupId)}`} replace />;
-        return <UsedGearTrashTab />;
+        // Trash Review is now the Trash view of Quote Requests (#30).
+        if (deferredRouteState.trashReviewRecordId) return <Navigate to={buildQuoteRequestPath(deferredRouteState.trashReviewRecordId)} replace />;
+        return (
+          <Navigate
+            to={`/jotform?view=trash${deferredRouteState.trashReviewGroupId ? `&workflowTrashSearch=${encodeURIComponent(deferredRouteState.trashReviewGroupId)}` : ''}`}
+            replace
+          />
+        );
       case 'testing-queue':
         return (
           <UsedGearWorkflowQueueTab

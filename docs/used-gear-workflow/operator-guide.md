@@ -14,9 +14,9 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
 
 ## End-To-End Workflow
 
-1. Intake arrives in Parking Lot as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).
-2. Quote Requests start in Pending Review; Parking Lot decides whether they qualify into workflow or move to Trash Review. Manual Entries are approved on entry and start at Accepted - Awaiting Arrival.
-3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.
+1. Intake arrives as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).
+2. Quote Requests start in Pending Review on the Quote Requests page, which decides whether they qualify into workflow or move to its Trash view. Manual Entries are approved on entry and start at Accepted - Awaiting Arrival in Parking Lot.
+3. Parking Lot holds accepted gear until it arrives and has its SKU; each item is updated on its intake form.
 4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.
 5. Testing Queue plus the Testing record page complete hands-on signoff.
 6. Photography Queue plus the Photos record page complete image work and handoff.
@@ -102,14 +102,14 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - figuring out where a job belongs before you open a queue or record
   - clarifying ownership between intake, workflow, listings, and post-publish pages
 
-### Raw Form Feed (from Parking Lot)
+### Raw Form Feed (from Quote Requests)
 - Purpose:
   - show the raw source-feed intake submissions as reference data
 - Modules:
   - live submissions list
   - expanded answer detail
 - Use it for:
-  - verifying seller-provided source data before or during Parking Lot review
+  - verifying seller-provided source data before or during review
   - checking the original intake context without turning JotForm into the operational decision page
 
 ### Create Intake Item (from Parking Lot)
@@ -124,33 +124,26 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - phone deals, repeat customers, or accepted arrival-stage edits
   - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work
 
+### Quote Requests
+- Purpose:
+  - qualify new quote requests and decide whether they continue or stop
+- Modules:
+  - Pending Review | Trash switch
+  - pending review list, with pickup sets (items sharing a Pick Up ID) collapsed into one row
+  - Open Review opens the item's intake form; a pickup set opens on its first item
+  - Trash view: rejected items; open one to Restore it or Delete Permanently (this replaces the Trash Review page; old Trash Review links open it)
+- Use it for:
+  - accepting a request or sending it to Trash from its intake form
+  - pricing a pickup set from the intake form's Pricing section
+  - restoring a trashed item (then pick a Workflow Status to re-qualify), or deleting it permanently
+
 ### Parking Lot
 - Purpose:
-  - qualify new intake and decide whether it continues or stops
+  - hold accepted gear until it is delivered, has its SKU and has no missing items
 - Modules:
-  - pending review queue
-  - pickup sets (items sharing a Pick Up ID, collapsed into one row)
-  - Open Review opens the item's intake form; a pickup set opens on its first item
-- Use it for:
-  - finding the item, then accepting it or sending it to Trash from its intake form
-  - pricing a pickup set from the intake form's Pricing section
-
-### Trash Review
-- Purpose:
-  - manage rows that were rejected during intake review
-- Modules:
-  - trash queue
-  - Open Review opens the item's intake form, with Restore and Delete Permanently
-- Use it for:
-  - restore (then pick a Workflow Status to re-qualify)
-  - permanent delete
-
-### Parking Lot Arrival-Stage Work
-- Purpose:
-  - handle accepted arrival-stage work before the item settles into active workflow or specialist queues
-- Modules:
-  - arrival-stage buckets
+  - Awaiting Arrival, Awaiting SKU and Awaiting Missing Item rows
   - each row opens its intake form (SKU, Arrival Date, Workflow Status)
+  - Create Intake Item button
 - Use it for:
   - arrival routing
   - missing-item follow-up
@@ -345,11 +338,11 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
 - Listed, Stale Listing, Sold - Ready to Ship and Shipped are normally set by Shopify, eBay and the sale and shipping steps. Only admin, owner and developer roles can pick them by hand.
 - Moving forward out of a stage records who finished it and when (the stage's Signed At/By). Moving back keeps those, and the stage age restarts from the move.
 - Every move is kept in the status history. Queue age and "last touched" use the latest move.
-- Old Parking Lot and Trash Review item links open the intake form; old pickup-set links open the list filtered to that set (issue #30).
+- Old Parking Lot and Trash Review item links open the intake form; old pickup-set links open Quote Requests or Parking Lot filtered to that set, and old Trash Review links open the Trash view of Quote Requests (issue #30).
 
 ## Suggested Daily Flow
 
-1. Start in Parking Lot for new intake.
+1. Start in Quote Requests for new intake.
 2. Move accepted rows through Parking Lot arrival-stage handling and into active workflow handling.
 3. Use Workflow Hub for routing and blocker cleanup.
 4. Work specialist signoffs from Testing Queue and Photography Queue, then complete details in the Testing and Photos pages.

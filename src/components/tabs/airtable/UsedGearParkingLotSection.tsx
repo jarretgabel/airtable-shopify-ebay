@@ -15,14 +15,19 @@ import {
   getParkingLotSubmittedBy,
 } from '@/components/tabs/airtable/usedGearParkingLotPresentation';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
-import { groupUsedGearWorkflowRecords, loadParkingLotQueue, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
+import { groupUsedGearWorkflowRecords, isParkingLotArrivalStageStatus, loadParkingLotQueue, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
 import type { AirtableRecord } from '@/types/airtable';
 import { WorkflowSourceBadge } from '@/components/tabs/airtable/WorkflowSourceBadge';
 import { getWorkflowSourceLabel } from '@/components/tabs/airtable/workflowSourceLabel';
 import { ParkingLotBatchToggle, ParkingLotCollapsedBatch } from '@/components/tabs/airtable/ParkingLotBatchRow';
 
+/** Which intake items a list shows (#30): Quote Requests waiting for review, or accepted gear awaiting delivery. */
+export type IntakeQueueStage = 'pending-review' | 'accepted';
+
 export interface UsedGearParkingLotSectionProps {
   currentUserName: string;
+  /** Omitted: every Pending Review and accepted item. */
+  stage?: IntakeQueueStage;
   onOpenGroupReview?: (group: UsedGearWorkflowGroup) => void;
   onOpenReviewRecord: (record: AirtableRecord) => void;
   showSectionIntro?: boolean;
@@ -94,7 +99,15 @@ function formatIntakeDate(record: AirtableRecord): string {
   return 'Unknown';
 }
 
+function isInStage(record: AirtableRecord, stage: IntakeQueueStage | undefined): boolean {
+  if (!stage) return true;
+  // The status the list shows, so an old Pending Review row with acceptance markers sits with accepted gear.
+  const status = getParkingLotEffectiveStatus(record);
+  return stage === 'pending-review' ? status === 'Pending Review' : isParkingLotArrivalStageStatus(status);
+}
+
 export function UsedGearParkingLotSection({
+  stage,
   onOpenGroupReview,
   onOpenReviewRecord,
   showSectionIntro = true,
@@ -105,6 +118,7 @@ export function UsedGearParkingLotSection({
   sourceFilter: controlledSourceFilter,
   onSourceFilterChange,
 }: UsedGearParkingLotSectionProps) {
+  const listName = stage === 'pending-review' ? 'Quote Requests' : 'Parking Lot';
   const [records, setRecords] = useState<AirtableRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -130,13 +144,13 @@ export function UsedGearParkingLotSection({
       setError(null);
 
       try {
-        const nextRecords = await loadParkingLotQueue();
+        const nextRecords = (await loadParkingLotQueue()).filter((record) => isInStage(record, stage));
         if (!cancelled) {
           setRecords(nextRecords);
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : 'Unable to load the Parking Lot queue.');
+          setError(loadError instanceof Error ? loadError.message : `Unable to load the ${listName} queue.`);
         }
       } finally {
         if (!cancelled) {
@@ -150,7 +164,7 @@ export function UsedGearParkingLotSection({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [stage]);
 
   const filteredRecords = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -212,9 +226,9 @@ export function UsedGearParkingLotSection({
     setError(null);
 
     try {
-      setRecords(await loadParkingLotQueue());
+      setRecords((await loadParkingLotQueue()).filter((record) => isInStage(record, stage)));
     } catch (refreshError) {
-      setError(refreshError instanceof Error ? refreshError.message : 'Unable to refresh the Parking Lot queue.');
+      setError(refreshError instanceof Error ? refreshError.message : `Unable to refresh the ${listName} queue.`);
     } finally {
       setRefreshing(false);
     }
@@ -248,16 +262,16 @@ export function UsedGearParkingLotSection({
     <AppPageSectionSurface id="used-gear-parking-lot" flat className="space-y-5">
       <div className="flex flex-col gap-4 empty:hidden">
         {showSectionIntro ? (
-          <AppSectionTitle title="Parking Lot" />
+          <AppSectionTitle title={listName} />
         ) : null}
         {!(loading && records.length === 0) ? (
         <QueueSearchToolbar
-          searchAriaLabel="Search Parking Lot"
+          searchAriaLabel={`Search ${listName}`}
           searchPlaceholder="Search by SKU, make, model, seller, source, or status"
           searchValue={searchTerm}
           onSearchChange={handleSearchTermChange}
-          refreshLabel="Refresh Parking Lot queue"
-          refreshLoadingLabel="Refreshing Parking Lot queue"
+          refreshLabel={`Refresh ${listName} queue`}
+          refreshLoadingLabel={`Refreshing ${listName} queue`}
           refreshing={refreshing}
           onRefresh={() => {
             void refreshQueue();
@@ -265,7 +279,7 @@ export function UsedGearParkingLotSection({
           compactFilters
           filters={[
             {
-              ariaLabel: 'Filter Parking Lot by source',
+              ariaLabel: `Filter ${listName} by source`,
               value: sourceFilter,
               onChange: handleSourceFilterChange,
               options: [
@@ -286,16 +300,18 @@ export function UsedGearParkingLotSection({
       ) : null}
 
       {!loading && records.length === 0 ? (
-        <EmptySurface title="Parking Lot is clear" message="No used-gear operational rows are currently waiting in the Parking Lot.">
+        <EmptySurface title={`${listName} is clear`} message={stage === 'pending-review' ? 'No quote requests are waiting for review.' : 'No used-gear operational rows are currently waiting in the Parking Lot.'}>
           <p className="mt-3 text-sm text-[var(--muted)]">
-            Use Create Intake Item for gear bought outside the quote form, or open Trash Review when a rejected intake needs to be restored.
+            {stage === 'pending-review'
+              ? 'Rejected quote requests are under the Trash view.'
+              : 'Use Create Intake Item for gear bought outside the quote form.'}
           </p>
         </EmptySurface>
       ) : null}
 
       <div className="space-y-4">
         {loading ? (
-          <LoadingSurface message="Loading Parking Lot queue..." />
+          <LoadingSurface message={`Loading ${listName} queue...`} />
         ) : (() => {
           const nextIntakeSortMode: UsedGearParkingLotSortMode = sortMode === 'newest'
             ? 'oldest'
@@ -318,7 +334,7 @@ export function UsedGearParkingLotSection({
                   active={sortMode === 'make-model'}
                   direction={sortMode === 'make-model' ? 'asc' : null}
                   onClick={() => handleSortModeChange(sortMode === 'make-model' ? 'group-label' : 'make-model')}
-                  ariaLabel="Sort Parking Lot queue by make and model"
+                  ariaLabel={`Sort ${listName} queue by make and model`}
                 />
               ),
               width: 'minmax(0,1.6fr)',
@@ -363,7 +379,7 @@ export function UsedGearParkingLotSection({
                   active={sortMode === 'newest' || sortMode === 'oldest' || sortMode === 'arrival-date'}
                   direction={sortMode === 'oldest' ? 'asc' : sortMode === 'newest' ? 'desc' : null}
                   onClick={() => handleSortModeChange(nextIntakeSortMode)}
-                  ariaLabel="Sort Parking Lot queue by intake"
+                  ariaLabel={`Sort ${listName} queue by intake`}
                 />
               ),
               width: '8rem',
@@ -400,7 +416,7 @@ export function UsedGearParkingLotSection({
                   active={sortMode === 'group-label'}
                   direction={sortMode === 'group-label' ? 'asc' : null}
                   onClick={() => handleSortModeChange('group-label')}
-                  ariaLabel="Sort Parking Lot queue by group"
+                  ariaLabel={`Sort ${listName} queue by group`}
                 />
               )}
               renderGroupCell={(group) => {

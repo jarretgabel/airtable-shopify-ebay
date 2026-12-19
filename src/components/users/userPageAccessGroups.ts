@@ -23,14 +23,14 @@ export const USER_PAGE_ACCESS_GROUPS: UserPageAccessGroup[] = [
   {
     key: 'intake',
     title: 'Used Gear Intake',
-    description: 'Parking Lot and Trash Review are the intake workflow assignments and should be granted intentionally.',
-    pages: ['parking-lot', 'trash-review'],
+    description: 'Quote Requests (with its Trash view) and Parking Lot are the intake workflow assignments and should be granted intentionally. Trash Review access goes with Quote Requests.',
+    pages: ['jotform', 'parking-lot', 'trash-review'],
   },
   {
     key: 'utility',
     title: 'Reference Tools',
     description: 'Reference-only utilities and source feeds that do not belong to the workflow intake queue. HiFi Shark is admin/owner/developer only, and Image Lab is available to every non-tester role.',
-    pages: ['market', 'imagelab', 'jotform', 'issues'],
+    pages: ['market', 'imagelab', 'issues'],
   },
   {
     key: 'workflow',
