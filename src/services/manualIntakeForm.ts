@@ -211,6 +211,9 @@ export async function loadManualIntakeFormOptionSets(): Promise<ManualIntakeOpti
   }
 }
 
+/** Where a new manual intake item starts: already accepted, waiting for the gear to arrive. */
+export const MANUAL_INTAKE_START_STATUS: UsedGearWorkflowStatus = 'Accepted - Awaiting Arrival';
+
 export async function submitManualIntakeForm(
   values: ManualIntakeFormValues,
   recordId?: string | null,
@@ -309,12 +312,11 @@ export async function submitManualIntakeForm(
 
   let lastError: unknown = null;
 
+  // Manual intake is approved on entry (#30): only Quote Requests wait in Pending Review. The new item starts at
+  // Awaiting Arrival and, like any item, moves on only through the Workflow Status dropdown.
   const createWorkflowFields = {
     'Workflow Source': WORKFLOW_SOURCE_MANUAL_ENTRY,
-    'Workflow Status': 'Pending Review',
-    'Qualification Complete': false,
-    'Trash Status': null,
-    'Unqualified Reason': null,
+    ...buildStatusMoveFields({ 'Workflow Status': 'Pending Review' }, MANUAL_INTAKE_START_STATUS),
   };
 
   try {

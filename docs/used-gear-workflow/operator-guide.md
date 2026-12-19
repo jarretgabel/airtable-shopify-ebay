@@ -15,7 +15,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
 ## End-To-End Workflow
 
 1. Intake arrives in Parking Lot as a Quote Request (the stereobuyers.com form, stored as JotForm) or a Manual Entry (Create Intake Item).
-2. Parking Lot decides whether the row qualifies into workflow or moves to Trash Review.
+2. Quote Requests start in Pending Review; Parking Lot decides whether they qualify into workflow or move to Trash Review. Manual Entries are approved on entry and start at Accepted - Awaiting Arrival.
 3. Parking Lot handles accepted arrival-stage work, grouped handoffs, and early routing inside the same intake surface.
 4. Workflow Hub handles active-stage triage, shared routing, and blocker cleanup.
 5. Testing Queue plus the Testing record page complete hands-on signoff.
@@ -117,7 +117,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - create or correct intake rows inside the app when the work did not start from the quote form
 - Modules:
   - manual intake form
-  - route selection into Parking Lot review or accepted Parking Lot arrival-stage work
+  - new items are approved on entry and start at Accepted - Awaiting Arrival; move them on with the Workflow Status dropdown
 - Use it for:
   - phone deals, repeat customers, or accepted arrival-stage edits
   - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work

@@ -405,7 +405,7 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
   {
     title: 'Manual Intake',
     pages: ['manual-intake', 'create-intake-item'],
-    summary: 'Staff-created intake rows live in Parking Lot with the source Manual Entry. Use the Create Intake Item button on Parking Lot to add a new one.',
+    summary: 'Staff-created intake rows live in Parking Lot with the source Manual Entry. Use the Create Intake Item button on Parking Lot to add a new one. Manual entries are approved on entry: they skip Pending Review and start at Accepted - Awaiting Arrival.',
     modules: [
       'Parking Lot source filter: pick Manual Entry to see only staff-created rows.',
       'Create Intake Item: staff-facing intake form for seller reference, condition context, grouping IDs, and route selection.',

@@ -495,7 +495,7 @@ Rule summary:
 
 Do not store `Manual Entry Route` as a separate Airtable field. Treat it as an app-side choice made on the manual-entry page that determines the row's initial workflow state.
 
-- Manual entry sent to Parking Lot review creates a row with `Workflow Source = Manual Entry` and initial `Workflow Status = Pending Review`.
+- Manual entry (Create Intake Item) creates a row with `Workflow Source = Manual Entry`, already accepted: initial `Workflow Status = Accepted - Awaiting Arrival`, `Qualification Complete` set, and Accepted By / Accepted At stamped (#30).
 - JotForm webhook ingestion creates a row with `Workflow Source = JotForm` and initial `Workflow Status = Pending Review`.
 - Manual entry sent directly to Parking Lot arrival-stage handling creates a row with `Workflow Source = Manual Entry` and an initial accepted workflow status such as `Accepted - Awaiting Arrival`.
 - After creation, the workflow should rely on `Workflow Status`, not a separate stored route field, to determine where the item currently belongs.
