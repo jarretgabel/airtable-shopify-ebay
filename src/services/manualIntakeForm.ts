@@ -15,6 +15,7 @@ import { createServiceError, type ServiceError } from '@/services/serviceErrors'
 import { createManualIntakeFormDefaults, todayIsoDate, type ManualIntakeFormOptionFieldName, type ManualIntakeFormValues } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
 import { buildPendingReviewAcceptFields, buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
+import { hasUsedGearPendingReviewPricingPath } from '@/services/usedGearQueue';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import type { AirtableRecord } from '@/types/airtable';
@@ -52,6 +53,10 @@ export interface ManualIntakeFormLoadResult {
   workflowSource?: string;
   workflowStatus?: UsedGearWorkflowStatus | '';
   jotFormSubmissionId?: string;
+  /** Offer, Paid or Confirmed Grand Total is set, so the item has a price even with Cost blank. */
+  hasNonCostPrice?: boolean;
+  /** Trash Status set or Unqualified: the form shows restore and delete instead of Send to Trash. */
+  inTrash?: boolean;
 }
 
 export interface ManualIntakeFormSubmitResult {
@@ -114,6 +119,8 @@ export async function loadManualIntakeFormValues(recordId: string): Promise<Manu
       workflowSource: extractInventoryScalarValue(record.fields['Workflow Source']),
       workflowStatus: getUsedGearWorkflowStatus(record.fields) ?? '',
       jotFormSubmissionId: extractInventoryScalarValue(record.fields['JotForm Submission ID']),
+      hasNonCostPrice: hasUsedGearPendingReviewPricingPath({ ...record.fields, Cost: null }),
+      inTrash: getUsedGearWorkflowStatus(record.fields) === 'Unqualified',
       values: {
         ...defaults,
         sku: extractInventoryScalarValue(record.fields.SKU),
@@ -157,6 +164,8 @@ export async function loadManualIntakeFormValues(recordId: string): Promise<Manu
         howDidYouHear: extractInventoryScalarValue(record.fields['How Did You Hear']),
         originalOwner: extractInventoryScalarValue(record.fields['Original Owner']),
         smokeExposure: extractInventoryScalarValue(record.fields['Smoke Exposure']),
+        qualificationNotes: extractInventoryScalarValue(record.fields['Qualification Notes']),
+        storageLocation: extractInventoryScalarValue(record.fields['Storage Location']),
       },
     };
   } catch (error) {
@@ -279,7 +288,10 @@ export async function submitManualIntakeForm(
       const moveFields = writeSource === 'used-gear-workflow' && options.workflowStatus
         ? buildStatusMoveFields((await getConfiguredRecord(writeSource, recordId)).fields, options.workflowStatus)
         : {};
-      const fieldsToUpdate = { ...intakeFields, ...skuFields, ...moveFields, 'Item Title': itemTitle };
+      const reviewFields = writeSource === 'used-gear-workflow'
+        ? { 'Qualification Notes': values.qualificationNotes.trim() || null, 'Storage Location': values.storageLocation.trim() || null }
+        : {};
+      const fieldsToUpdate = { ...intakeFields, ...skuFields, ...reviewFields, ...moveFields, 'Item Title': itemTitle };
       const updatedRecord = await updateConfiguredRecord(
         writeSource,
         recordId,

@@ -678,13 +678,14 @@ const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
   {
     title: 'Manual Intake Record Work',
     pages: ['manual-intake'],
-    summary: 'Manual Intake also acts as the row-level edit surface when accepted arrival-stage items need intake-side corrections.',
+    summary: 'The intake form is where one item gets worked: edit its intake details, review it, accept or move it with the Workflow Status dropdown, or send it to Trash.',
     surfaces: [
-      'Manual intake editor: row-level intake corrections, route changes, and grouped context updates.',
+      'Manual intake editor: intake details, SKU and Arrival Date, plus a Review section with Qualification Notes (with quick templates) and Storage Location, all saved with Save Intake.',
+      'Send to Trash card: type a reason and send the item to Trash. Once in Trash, the form offers Restore (back to Pending Review) and Delete Permanently instead.',
     ],
     workflows: [
-      'Use it when the accepted row needs intake-detail correction rather than a new queue-level decision.',
-      'Keep intake-side notes and route selections aligned before the row continues downstream.',
+      'Accept a Quote Request by picking an accepted status in the Workflow Status dropdown; it warns when the item has no price yet (Cost, offer, paid amount or confirmed grand total).',
+      'To re-qualify a trashed item, Restore it, then pick a Workflow Status.',
     ],
   },
   {

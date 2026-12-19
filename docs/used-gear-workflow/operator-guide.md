@@ -118,6 +118,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
 - Modules:
   - manual intake form
   - new items are approved on entry and start at Accepted - Awaiting Arrival; move them on with the Workflow Status dropdown
+  - when editing an item: Review (Qualification Notes, Storage Location), Send to Trash with a reason, and Restore or Delete Permanently for items in Trash
 - Use it for:
   - phone deals, repeat customers, or accepted arrival-stage edits
   - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work

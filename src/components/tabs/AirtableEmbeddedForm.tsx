@@ -28,6 +28,9 @@ import { buildJotFormSubmissionUrl } from '@/services/jotform';
 import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
+import { useIntakeTrashActions } from '@/hooks/useIntakeTrashActions';
+import { IntakeReviewFields } from '@/components/tabs/manual-intake/IntakeReviewFields';
+import { IntakeTrashSection } from '@/components/tabs/manual-intake/IntakeTrashSection';
 import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { getCurrentUser } from '@/stores/auth/authContextHelpers';
 import { useAuthStore } from '@/stores/auth/authStore';
@@ -229,6 +232,8 @@ interface AirtableEmbeddedFormProps {
   onLoadResult?: (result: ManualIntakeFormLoadResult) => void;
   onCreateSuccess?: (createdRecordIds: string[]) => void;
   onOpenListingDetail?: (recordId: string) => void;
+  /** After Delete Permanently, so the page can leave the deleted item. */
+  onItemDeleted?: () => void;
 }
 
 export function AirtableEmbeddedForm({
@@ -236,6 +241,7 @@ export function AirtableEmbeddedForm({
   onLoadResult,
   onCreateSuccess,
   onOpenListingDetail,
+  onItemDeleted,
 }: AirtableEmbeddedFormProps) {
   const onLoadResultRef = useRef<typeof onLoadResult>(onLoadResult);
 
@@ -251,6 +257,8 @@ export function AirtableEmbeddedForm({
   const [workflowSource, setWorkflowSource] = useState('');
   const [workflowStatus, setWorkflowStatus] = useState<ManualIntakeFormLoadResult['workflowStatus']>('');
   const [jotFormSubmissionId, setJotFormSubmissionId] = useState('');
+  const [hasNonCostPrice, setHasNonCostPrice] = useState(false);
+  const [inTrash, setInTrash] = useState(false);
   const userName = useAuthStore((state) => getCurrentUser(state.users, state.currentUserId)?.name ?? '');
   const [optionSets, setOptionSets] = useState<ManualIntakeOptionSets | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
@@ -291,6 +299,8 @@ export function AirtableEmbeddedForm({
           setWorkflowSource(nextFormValues.workflowSource ?? '');
           setWorkflowStatus(nextFormValues.workflowStatus ?? '');
           setJotFormSubmissionId(nextFormValues.jotFormSubmissionId ?? '');
+          setHasNonCostPrice(Boolean(nextFormValues.hasNonCostPrice));
+          setInTrash(Boolean(nextFormValues.inTrash));
           setSubmitError(null);
           setSubmitSuccess(null);
 
@@ -438,10 +448,21 @@ export function AirtableEmbeddedForm({
     getForwardWarnings: () => [
       validateSingleForm(editFormValues),
       validateSkuFields(editFormValues.arrivalDate, [editFormValues.sku]),
+      editFormValues.cost.trim() || hasNonCostPrice ? null : 'No price yet: add a Cost (or an offer, paid amount or confirmed grand total)',
     ].filter((warning): warning is string => Boolean(warning)),
     saveWithStatus,
   });
   const showStatusSelect = Boolean(recordId) && recordSource === 'used-gear-workflow';
+  const trashActions = useIntakeTrashActions({
+    recordId,
+    requestConfirmation,
+    onStatusChanged: (nowInTrash) => {
+      setInTrash(nowInTrash);
+      setWorkflowStatus(nowInTrash ? 'Unqualified' : 'Pending Review');
+      setSubmitSuccess(nowInTrash ? 'Sent to Trash.' : 'Restored to Pending Review.');
+    },
+    onDeleted: () => onItemDeleted?.(),
+  });
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -741,6 +762,16 @@ export function AirtableEmbeddedForm({
         )}
 
         {showStatusSelect ? (
+          <IntakeReviewFields
+            qualificationNotes={editFormValues.qualificationNotes}
+            storageLocation={editFormValues.storageLocation}
+            disabled={submitting}
+            onQualificationNotesChange={(value) => setEditFieldValue('qualificationNotes', value)}
+            onStorageLocationChange={(value) => setEditFieldValue('storageLocation', value)}
+          />
+        ) : null}
+
+        {showStatusSelect ? (
           <WorkflowStatusSelect
             value={workflowStatus || null}
             options={statusMove.options}
@@ -788,6 +819,7 @@ export function AirtableEmbeddedForm({
           </div>
         </div>
       </form>
+      {showStatusSelect ? <IntakeTrashSection inTrash={inTrash} actions={trashActions} disabled={submitting} /> : null}
       {confirmationModal}
     </div>
   );

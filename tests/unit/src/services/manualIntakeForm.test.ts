@@ -75,6 +75,8 @@ describe('manualIntakeForm', () => {
       workflowSource: '',
       workflowStatus: '',
       jotFormSubmissionId: '',
+      hasNonCostPrice: false,
+      inTrash: false,
       values: {
         sku: '',
         arrivalDate: todayIsoDate(),
@@ -108,6 +110,8 @@ describe('manualIntakeForm', () => {
         howDidYouHear: '',
         originalOwner: '',
         smokeExposure: '',
+        qualificationNotes: '',
+        storageLocation: '',
       },
     });
   });
@@ -169,6 +173,8 @@ describe('manualIntakeForm', () => {
       smokeExposure: 'No, smoke-free home',
       sku: '',
       arrivalDate: '',
+      qualificationNotes: '',
+      storageLocation: '',
     };
 
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -271,6 +277,8 @@ describe('manualIntakeForm', () => {
       smokeExposure: '',
       sku: '',
       arrivalDate: '',
+      qualificationNotes: '',
+      storageLocation: '',
     };
 
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -316,6 +324,8 @@ describe('manualIntakeForm', () => {
       smokeExposure: '',
       sku: '',
       arrivalDate: '',
+      qualificationNotes: '',
+      storageLocation: '',
     };
 
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -380,6 +390,8 @@ describe('manualIntakeForm', () => {
       smokeExposure: '',
       sku: '',
       arrivalDate: '',
+      qualificationNotes: '',
+      storageLocation: '',
     };
 
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -456,5 +468,52 @@ describe('manualIntakeForm', () => {
       'Qualification Complete': true,
       'Accepted By': 'Adam',
     }));
+  });
+  it('loads the review fields, whether a non-Cost price exists, and whether the item is in Trash', async () => {
+    vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({
+      'Workflow Status': 'Unqualified',
+      'Qualification Notes': 'Clean unit',
+      'Storage Location': 'Shelf B2',
+      'Offer Amount': 400,
+    }));
+
+    const result = await loadManualIntakeFormValues('recIncoming123');
+
+    expect(result.values.qualificationNotes).toBe('Clean unit');
+    expect(result.values.storageLocation).toBe('Shelf B2');
+    expect(result.hasNonCostPrice).toBe(true);
+    expect(result.inTrash).toBe(true);
+  });
+
+  it('does not count Cost alone as a non-Cost price', async () => {
+    vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({ 'Workflow Status': 'Pending Review', Cost: 900 }));
+
+    const result = await loadManualIntakeFormValues('recIncoming123');
+
+    expect(result.hasNonCostPrice).toBe(false);
+    expect(result.inTrash).toBe(false);
+  });
+
+  it('saves Qualification Notes and Storage Location with a workflow item, clearing blanks', async () => {
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
+    const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', qualificationNotes: ' Clean unit ', storageLocation: '' };
+
+    await submitManualIntakeForm(values, 'recIncoming123', { recordSource: 'used-gear-workflow' });
+
+    expect(vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2]).toEqual(expect.objectContaining({
+      'Qualification Notes': 'Clean unit',
+      'Storage Location': null,
+    }));
+  });
+
+  it('leaves the review fields alone on an inventory-directory record', async () => {
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
+    const values = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', qualificationNotes: 'Note' };
+
+    await submitManualIntakeForm(values, 'recIncoming123', { recordSource: 'inventory-directory' });
+
+    const fields = vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2] ?? {};
+    expect(fields).not.toHaveProperty('Qualification Notes');
+    expect(fields).not.toHaveProperty('Storage Location');
   });
 });

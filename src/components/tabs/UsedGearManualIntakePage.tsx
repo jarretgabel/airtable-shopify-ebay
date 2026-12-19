@@ -12,6 +12,7 @@ interface UsedGearManualIntakePageProps {
   eyebrow?: string;
   onCreateSuccess?: (createdRecordIds: string[]) => void;
   onOpenListingDetail?: (recordId: string) => void;
+  onItemDeleted?: () => void;
 }
 
 export function UsedGearManualIntakePage({
@@ -21,6 +22,7 @@ export function UsedGearManualIntakePage({
   eyebrow = 'Intake',
   onCreateSuccess,
   onOpenListingDetail,
+  onItemDeleted,
 }: UsedGearManualIntakePageProps) {
   const [itemTitle, setItemTitle] = useState('');
 
@@ -43,6 +45,7 @@ export function UsedGearManualIntakePage({
         onLoadResult={handleLoadResult}
         onCreateSuccess={onCreateSuccess}
         onOpenListingDetail={onOpenListingDetail}
+        onItemDeleted={onItemDeleted}
       />
     </AppPageLayout>
   );

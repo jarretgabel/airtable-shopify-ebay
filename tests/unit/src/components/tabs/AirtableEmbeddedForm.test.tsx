@@ -7,6 +7,12 @@ import { AirtableEmbeddedForm } from '@/components/tabs/AirtableEmbeddedForm';
 /** The status dropdown navigates after a move, so the form needs a router. */
 const renderForm = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
+vi.mock('@/services/usedGearQueue', () => ({
+  markPendingReviewUnqualified: vi.fn(),
+  permanentlyDeleteTrashRecord: vi.fn(),
+  restoreTrashRecord: vi.fn(),
+}));
+
 vi.mock('@/services/manualIntakeForm', () => ({
   loadManualIntakeFormOptionSets: vi.fn(),
   loadManualIntakeFormValues: vi.fn(),
@@ -18,6 +24,7 @@ import {
   loadManualIntakeFormValues,
   submitManualIntakeForm,
 } from '@/services/manualIntakeForm';
+import { restoreTrashRecord } from '@/services/usedGearQueue';
 import { createManualIntakeFormDefaults } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
 
 const OPTION_SETS = {
@@ -220,5 +227,54 @@ describe('AirtableEmbeddedForm grouped intake', () => {
     await waitFor(() => expect(submitManualIntakeForm).toHaveBeenLastCalledWith(
       expect.any(Object), 'rec-intake-1', expect.objectContaining({ workflowStatus: 'Testing In Progress' }),
     ));
+  });
+  it('shows the Review fields and Send to Trash for a workflow item, and saves the notes with Save Intake', async () => {
+    vi.mocked(loadManualIntakeFormValues).mockResolvedValue({
+      source: 'used-gear-workflow',
+      itemTitle: 'McIntosh MC252',
+      workflowSource: 'JotForm',
+      workflowStatus: 'Pending Review',
+      values: { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier' },
+    });
+    vi.mocked(submitManualIntakeForm).mockResolvedValue({ recordId: 'rec-intake-1', action: 'updated' });
+
+    renderForm(<AirtableEmbeddedForm recordId="rec-intake-1" />);
+
+    fireEvent.change(await screen.findByLabelText('Qualification Notes'), { target: { value: 'Clean unit' } });
+    expect(screen.getByRole('button', { name: 'Send To Trash' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Intake' }));
+    await waitFor(() => expect(submitManualIntakeForm).toHaveBeenCalledWith(
+      expect.objectContaining({ qualificationNotes: 'Clean unit' }), 'rec-intake-1', expect.any(Object),
+    ));
+  });
+
+  it('offers Restore and Delete instead of Send to Trash for an item in Trash', async () => {
+    vi.mocked(loadManualIntakeFormValues).mockResolvedValue({
+      source: 'used-gear-workflow',
+      itemTitle: 'McIntosh MC252',
+      workflowSource: 'JotForm',
+      workflowStatus: 'Unqualified',
+      inTrash: true,
+      values: { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier' },
+    });
+    vi.mocked(restoreTrashRecord).mockResolvedValue({ id: 'rec-intake-1', createdTime: '', fields: {} });
+
+    renderForm(<AirtableEmbeddedForm recordId="rec-intake-1" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore' }));
+    expect(screen.queryByRole('button', { name: 'Send To Trash' })).toBeNull();
+    await screen.findByText('Restored to Pending Review.');
+    expect(restoreTrashRecord).toHaveBeenCalledWith('rec-intake-1');
+    expect(screen.getByRole('button', { name: 'Send To Trash' })).toBeInTheDocument();
+  });
+
+  it('hides the Review and Trash sections when creating an item', async () => {
+    renderForm(<AirtableEmbeddedForm />);
+
+    await screen.findByRole('button', { name: 'Create Intake' });
+    expect(screen.queryByLabelText('Qualification Notes')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send To Trash' })).toBeNull();
   });
 });
