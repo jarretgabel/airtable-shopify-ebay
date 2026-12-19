@@ -3,15 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteConfiguredRecord, getConfiguredRecord, getConfiguredRecords, updateConfiguredRecord } from '@/services/app-api/airtable';
 import { takeDownApprovalRecord } from '@/services/app-api/approval';
 import {
-  acceptPendingReviewRecord,
   assignWorkflowOwner,
   assignWorkflowOwnerBatch,
   clearWorkflowOwner,
   distributeUsedGearPendingReviewTotal,
   groupUsedGearWorkflowRecords,
   hasUsedGearPendingReviewPricingPath,
-  loadParkingLotArrivalGroup,
-  loadParkingLotArrivalQueue,
   loadUsedGearOperationalRecordBySku,
   loadWorkflowPostPublishQueue,
   loadTrashQueue,
@@ -22,7 +19,6 @@ import {
   loadWorkflowProgressQueue,
   loadPendingReviewQueue,
   loadParkingLotQueue,
-  loadPendingReviewGroup,
   markWorkflowRelisted,
   markWorkflowListingStale,
   moveWorkflowBackToReadyForPublish,
@@ -39,12 +35,8 @@ import {
   markWorkflowShipped,
   markWorkflowSoldReadyToShip,
   permanentlyDeleteTrashRecord,
-  requalifyTrashRecord,
   restoreTrashRecord,
-  saveParkingLotArrivalReviewRecord,
   saveUsedGearStorageLocation,
-  savePendingReviewRecordReview,
-  savePendingReviewGroupReview,
   saveUsedGearWorkflowStageSignoff,
   summarizeUsedGearWorkflowPostPublishQueue,
   takeDownWorkflowMarketplaceListingAndMoveBack,
@@ -177,67 +169,6 @@ describe('usedGearQueue', () => {
       }),
     );
     expect(records.map((record) => record.id)).toEqual(['recAccepted', 'recConcurrent']);
-  });
-
-  it('loads only Parking Lot arrival-stage records from the workflow source', async () => {
-    mockGetConfiguredRecords.mockResolvedValue([
-      {
-        id: 'recAwaitingArrival',
-        createdTime: 'now',
-        fields: { 'Workflow Status': 'Accepted - Awaiting Arrival', SKU: 'A-1' },
-      },
-      {
-        id: 'recAwaitingSku',
-        createdTime: 'later',
-        fields: { 'Workflow Status': 'Accepted - Arrived, Awaiting SKU', SKU: 'A-2' },
-      },
-      {
-        id: 'recAwaitingMissingItem',
-        createdTime: 'later',
-        fields: { 'Workflow Status': 'Accepted - Arrived, Awaiting Missing Item', SKU: 'A-3' },
-      },
-      {
-        id: 'recIgnored',
-        createdTime: 'later',
-        fields: { 'Workflow Status': 'Testing In Progress', SKU: 'A-4' },
-      },
-    ]);
-
-    const records = await loadParkingLotArrivalQueue();
-
-    expect(records.map((record) => record.id)).toEqual([
-      'recAwaitingArrival',
-      'recAwaitingSku',
-      'recAwaitingMissingItem',
-    ]);
-  });
-
-  it('loads a grouped Parking Lot handoff set', async () => {
-    mockGetConfiguredRecords.mockResolvedValue([
-      {
-        id: 'recAwaitingArrival',
-        createdTime: 'now',
-        fields: {
-          'Pick Up ID': 'pickup-100',
-          'Workflow Status': 'Accepted - Awaiting Arrival',
-          SKU: 'A-1',
-        },
-      },
-      {
-        id: 'recAwaitingSku',
-        createdTime: 'later',
-        fields: {
-          'Pick Up ID': 'pickup-100',
-          'Workflow Status': 'Accepted - Arrived, Awaiting SKU',
-          SKU: 'A-2',
-        },
-      },
-    ]);
-
-    const group = await loadParkingLotArrivalGroup('pickup-100');
-
-    expect(group.label).toBe('pickup-100');
-    expect(group.records.map((record) => record.id)).toEqual(['recAwaitingArrival', 'recAwaitingSku']);
   });
 
   it('loads post-publish operational rows for listed and shipping lifecycle statuses', async () => {
@@ -422,76 +353,6 @@ describe('usedGearQueue', () => {
     expect(fallbackGroup?.records).toHaveLength(1);
   });
 
-  it('accepts a pending-review row with the approved status transition fields', async () => {
-    mockGetConfiguredRecord.mockResolvedValue({
-      id: 'recPending',
-      createdTime: 'now',
-      fields: { 'Offer Amount': 500 },
-    });
-    mockUpdateConfiguredRecord.mockResolvedValue({
-      id: 'recPending',
-      createdTime: 'now',
-      fields: { 'Workflow Status': 'Accepted - Awaiting Arrival' },
-    });
-
-    await acceptPendingReviewRecord('recPending', 'Taylor Reviewer', {
-      acceptedStatus: 'Accepted - Awaiting Arrival',
-      qualificationNotes: 'Offer confirmed and waiting on pickup scheduling.',
-    });
-
-    expect(mockUpdateConfiguredRecord).toHaveBeenCalledWith(
-      'used-gear-workflow',
-      'recPending',
-      expect.objectContaining({
-        'Workflow Status': 'Accepted - Awaiting Arrival',
-        'Qualification Complete': true,
-        'Qualification Notes': 'Offer confirmed and waiting on pickup scheduling.',
-        'Accepted By': 'Taylor Reviewer',
-      }),
-      { typecast: true },
-    );
-  });
-
-  it('requires qualification notes before accepting a pending-review row into parking lot', async () => {
-    await expect(acceptPendingReviewRecord('recPending', 'Taylor Reviewer', {
-      acceptedStatus: 'Accepted - Awaiting Arrival',
-      qualificationNotes: '   ',
-    })).rejects.toThrow('Qualification Notes are required before routing a pending-review row into Parking Lot.');
-  });
-
-  it('requires pricing before accepting a pending-review row into parking lot', async () => {
-    mockGetConfiguredRecord.mockResolvedValue({
-      id: 'recPending',
-      createdTime: 'now',
-      fields: {},
-    });
-
-    await expect(acceptPendingReviewRecord('recPending', 'Taylor Reviewer', {
-      acceptedStatus: 'Accepted - Awaiting Arrival',
-      qualificationNotes: 'Offer discussed with seller.',
-    })).rejects.toThrow('Cost, Offer Amount, Paid Amount, or Confirmed Grand Total is required before routing a pending-review row into Parking Lot.');
-  });
-
-  it('loads a specific pending-review group by its grouped queue id', async () => {
-    mockGetConfiguredRecords.mockResolvedValue([
-      {
-        id: 'recPendingA',
-        createdTime: 'now',
-        fields: { 'Workflow Status': 'Pending Review', 'Pick Up ID': 'SUB-42', SKU: 'A-1' },
-      },
-      {
-        id: 'recPendingB',
-        createdTime: 'later',
-        fields: { 'Workflow Status': 'Pending Review', 'Pick Up ID': 'SUB-42', SKU: 'A-2' },
-      },
-    ]);
-
-    const group = await loadPendingReviewGroup('SUB-42');
-
-    expect(group.id).toBe('SUB-42');
-    expect(group.records).toHaveLength(2);
-  });
-
   it('loads an operational row by exact sku lookup', async () => {
     mockGetConfiguredRecords.mockResolvedValue([
       {
@@ -504,91 +365,6 @@ describe('usedGearQueue', () => {
     const record = await loadUsedGearOperationalRecordBySku('sku-42');
 
     expect(record.id).toBe('recSku');
-  });
-
-  it('saves grouped intake review fields with equal split allocation', async () => {
-    mockUpdateConfiguredRecord
-      .mockResolvedValueOnce({ id: 'rec1', createdTime: 'now', fields: {} })
-      .mockResolvedValueOnce({ id: 'rec2', createdTime: 'now', fields: {} });
-
-    await savePendingReviewGroupReview({
-      pickUpId: 'PICKUP-42',
-      confirmedGrandTotal: 100,
-      allocationMode: 'Equal Split',
-      allocationNotes: 'Split evenly across the stereo pair.',
-      records: [
-        {
-          recordId: 'rec1',
-          qualificationNotes: 'First item approved.',
-        },
-        {
-          recordId: 'rec2',
-          qualificationNotes: 'Second item approved.',
-        },
-      ],
-    });
-
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(
-      1,
-      'used-gear-workflow',
-      'rec1',
-      expect.objectContaining({
-        'Pick Up ID': 'PICKUP-42',
-        'Offer Amount': 50,
-        'Confirmed Grand Total': 100,
-        'Allocation Mode': 'Equal Split',
-      }),
-      { typecast: true },
-    );
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(
-      2,
-      'used-gear-workflow',
-      'rec2',
-      expect.objectContaining({
-        'Pick Up ID': 'PICKUP-42',
-        'Offer Amount': 50,
-        'Confirmed Grand Total': 100,
-        'Allocation Mode': 'Equal Split',
-      }),
-      { typecast: true },
-    );
-  });
-
-  it('saves single-record pending-review notes and handoff fields', async () => {
-    mockUpdateConfiguredRecord.mockResolvedValue({
-      id: 'recPending',
-      createdTime: 'now',
-      fields: {
-        'Qualification Notes': 'Ready for same-day testing.',
-        'Arrival Date': '2026-05-12',
-        SKU: 'SKU-42',
-      },
-    });
-
-    await savePendingReviewRecordReview('recPending', {
-      qualificationNotes: 'Ready for same-day testing.',
-      arrivalDate: '2026-05-12',
-      sku: 'SKU-42',
-    });
-
-    expect(mockUpdateConfiguredRecord).toHaveBeenCalledWith(
-      'used-gear-workflow',
-      'recPending',
-      {
-        'Qualification Notes': 'Ready for same-day testing.',
-        'Arrival Date': '2026-05-12',
-        SKU: 'SKU-42',
-      },
-      { typecast: true },
-    );
-  });
-
-  it('requires arrival date before saving a sku on a pending-review row', async () => {
-    await expect(savePendingReviewRecordReview('recPending', {
-      qualificationNotes: 'Ready for same-day testing.',
-      arrivalDate: '   ',
-      sku: 'SKU-42',
-    })).rejects.toThrow('Arrival Date is required before saving a SKU in Parking Lot.');
   });
 
   it('restores an active trash row back to pending review', async () => {
@@ -611,37 +387,6 @@ describe('usedGearQueue', () => {
     );
   });
 
-  it('re-qualifies a trash row into the accepted workflow', async () => {
-    mockGetConfiguredRecord.mockResolvedValue({
-      id: 'recTrash',
-      createdTime: 'now',
-      fields: { 'Offer Amount': 400 },
-    });
-    mockUpdateConfiguredRecord
-      .mockResolvedValueOnce({
-        id: 'recTrash',
-        createdTime: 'now',
-        fields: { 'Workflow Status': 'Accepted - Awaiting Arrival' },
-      })
-      .mockResolvedValueOnce({
-        id: 'recTrash',
-        createdTime: 'now',
-        fields: { 'Workflow Status': 'Accepted - Awaiting Arrival', 'Trash Status': 'Restored' },
-      });
-
-    await requalifyTrashRecord('recTrash', 'Taylor Reviewer', {
-      acceptedStatus: 'Accepted - Awaiting Arrival',
-      qualificationNotes: 'Seller followed up with the missing pricing details.',
-    });
-
-    expect(mockUpdateConfiguredRecord).toHaveBeenLastCalledWith(
-      'used-gear-workflow',
-      'recTrash',
-      { 'Trash Status': 'Restored' },
-      { typecast: true },
-    );
-  });
-
   it('permanently deletes a trash row through the workflow source', async () => {
     await permanentlyDeleteTrashRecord('recTrash');
 
@@ -650,60 +395,6 @@ describe('usedGearQueue', () => {
 
   it('requires a reason before routing a row to unqualified', async () => {
     await expect(markPendingReviewUnqualified('recPending', '')).rejects.toThrow('Unqualified reason is required.');
-  });
-
-  it('prevents saving a parking lot SKU before arrival is recorded', async () => {
-    await expect(saveParkingLotArrivalReviewRecord('recPending', {
-      arrivalDate: '',
-      sku: 'SKU-123',
-    })).rejects.toThrow('Arrival Date is required before saving a SKU in Parking Lot.');
-
-    expect(mockUpdateConfiguredRecord).not.toHaveBeenCalled();
-  });
-
-  it('saves parking lot arrival review fields once arrival is recorded', async () => {
-    mockUpdateConfiguredRecord.mockResolvedValue({
-      id: 'recPending',
-      createdTime: 'now',
-      fields: {
-        'Arrival Date': '2026-05-12',
-        SKU: 'SKU-123',
-        'Workflow Status': 'Accepted - Arrived, Awaiting SKU',
-      },
-    });
-
-    await saveParkingLotArrivalReviewRecord('recPending', {
-      arrivalDate: '2026-05-12',
-      sku: 'SKU-123',
-    });
-
-    expect(mockUpdateConfiguredRecord).toHaveBeenCalledWith(
-      'used-gear-workflow',
-      'recPending',
-      {
-        'Arrival Date': '2026-05-12',
-        SKU: 'SKU-123',
-      },
-      { typecast: true, timeoutMs: 45000 },
-    );
-  });
-
-  it('saves Storage Location with the arrival review fields and clears it when emptied', async () => {
-    mockUpdateConfiguredRecord.mockResolvedValue({ id: 'recPending', createdTime: 'now', fields: {} });
-
-    await saveParkingLotArrivalReviewRecord('recPending', { arrivalDate: '2026-05-12', sku: 'SKU-123', storageLocation: '  Bin 6 ' });
-    await saveParkingLotArrivalReviewRecord('recPending', { arrivalDate: '2026-05-12', sku: 'SKU-123', storageLocation: '  ' });
-
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(1, 'used-gear-workflow', 'recPending', {
-      'Arrival Date': '2026-05-12',
-      SKU: 'SKU-123',
-      'Storage Location': 'Bin 6',
-    }, { typecast: true, timeoutMs: 45000 });
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(2, 'used-gear-workflow', 'recPending', {
-      'Arrival Date': '2026-05-12',
-      SKU: 'SKU-123',
-      'Storage Location': null,
-    }, { typecast: true, timeoutMs: 45000 });
   });
 
   it('saves only Storage Location from the Listings page', async () => {
@@ -814,13 +505,13 @@ describe('usedGearQueue', () => {
   it('skips the heavy image metadata field when scanning all workflow rows', async () => {
     mockGetConfiguredRecords.mockResolvedValue([]);
 
-    await loadParkingLotArrivalQueue();
+    await loadParkingLotQueue();
     await loadWorkflowProgressQueue();
     await expect(loadUsedGearOperationalRecordBySku('SKU-1')).rejects.toThrow();
 
     expect(mockGetConfiguredRecords).toHaveBeenCalledTimes(3);
     expect(mockGetConfiguredRecords.mock.calls.map((call) => (call[1] as { subset?: string }).subset)).toEqual([
-      'parking-lot-arrival',
+      'parking-lot',
       'workflow-progress',
       undefined,
     ]);
