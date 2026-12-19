@@ -1336,21 +1336,6 @@ Resources:
             Method: POST
             Path: /api/assistant/chat
 
-  AssistantFeedbackFunction:
-    Type: AWS::Serverless::Function
-    Metadata:
-      BuildMethod: esbuild
-    Properties:
-      CodeUri: .
-      Handler: src/handlers/ai/assistantFeedback.handler
-      Events:
-        ApiEvent:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref AppHttpApi
-            Method: POST
-            Path: /api/assistant/feedback
-
   AssistantInsightsFunction:
     Type: AWS::Serverless::Function
     Metadata:

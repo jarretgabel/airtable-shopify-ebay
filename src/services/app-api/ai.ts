@@ -240,11 +240,3 @@ export async function sendAssistantMessage(
     throw toAiError(error);
   }
 }
-
-export async function sendAssistantFeedback(feedback: { rating: 'up' | 'down'; question: string; answer: string; tools: string[]; comment?: string }): Promise<void> {
-  try {
-    await postJson<{ saved: boolean }>('/api/assistant/feedback', feedback);
-  } catch (error) {
-    throw toAiError(error);
-  }
-}

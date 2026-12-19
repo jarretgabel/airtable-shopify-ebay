@@ -193,7 +193,7 @@
 - Shopify OAuth scopes now include `read_content` and `write_content` (`scripts/shopify-oauth-callback.mjs`, `setup-shopify-oauth.mjs`). Re-running the OAuth script replaces the token and only requests that script's scope list.
 - Snapshots: `npm run seo:snapshot -- save <label>` writes `docs/seo-snapshots/<date>-<label>.json`; `compare <fileA> <fileB>` takes full paths. The audit itself is run by an owner/developer from `/seo`.
 - Alt text: the theme falls back to the product title for alt, so stored alt text doesn't move audit scores; remaining no-alt images are theme-side (gallery modal).
-- Assistant feedback (`POST /api/assistant/feedback`, thumbs in chat) and usage/cost (`GET /api/assistant/insights`, `assistant-insights` page, owner and developer) use `assistant_feedback` and `assistant_usage`. Cost rates: `ASSISTANT_COST_INPUT_PER_MTOK` / `ASSISTANT_COST_OUTPUT_PER_MTOK`. Quality set: `npm run assistant:eval` (real Anthropic calls).
+- Assistant usage/cost (`GET /api/assistant/insights`, `assistant-insights` page, owner and developer) uses `assistant_usage`. Cost rates: `ASSISTANT_COST_INPUT_PER_MTOK` / `ASSISTANT_COST_OUTPUT_PER_MTOK`. Quality set: `npm run assistant:eval` (real Anthropic calls).
 
 ### Activity & Logging
 - Real-time logging of sync events, filterable by platform, date, and status.
@@ -246,6 +246,6 @@
 
 This file is a living reference. Update as new patterns, rules, or workflows are added.
 
-- Assistant question log (migration 0020): `assistant_usage` also stores each question's text (500 chars max), the tools used and a `failed` flag, kept 90 days. The `assistant-insights` page shows the recent questions with a role filter; the thumbs-up/down feedback view was removed (the `assistant_feedback` table and `/api/assistant/feedback` endpoint remain unused).
+- Assistant question log (migration 0020): `assistant_usage` also stores each question's text (500 chars max), the tools used and a `failed` flag, kept 90 days. The `assistant-insights` page shows the recent questions with a role filter; there is no thumbs-up/down feedback (the `assistant_feedback` table and `/api/assistant/feedback` endpoint were removed; migration 0029 drops the table).
 - Issue tracker (migration 0021: `issues`, `issue_comments`, `issue_events`): the `issues` page (`/issues`, Utilities nav) lets every role (admin, owner, developer, tester and photographer) submit bugs, feature requests and questions, assign them, change status/priority, comment and add a resolution note. Submitter, assignee and resolver are recorded from the session (`resolved_by` is set when status moves to resolved/closed/won't fix and cleared on reopen) and every change is logged in `issue_events`. `IssuesFunction` (`aws/src/handlers/issues/issues.ts`) serves `GET/POST /api/issues`, `GET/PATCH /api/issues/{issueId}` and `POST /api/issues/{issueId}/comments`, gated on the `issues` page. Assignees are chosen from people already on issues plus the current user. The assistant gets `search_issues`, `get_issue` and `create_issue` (files on the user's behalf after they confirm) for users with the `issues` page. No notifications are tied to issues.
 - Issues support up to 8 screenshots (JPEG/PNG/GIF/WebP, 4 MB each) uploaded via `POST /api/issues/{issueId}/images` to the media bucket under `issues/<id>/`; shown in the issue detail panel.

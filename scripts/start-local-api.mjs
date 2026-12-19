@@ -96,7 +96,6 @@ const ROUTES = [
   ['GET', '/api/media/{key+}', 'handlers/media/getMedia.js', 'handler'],
   ['POST', '/api/ai/identify-equipment', 'handlers/ai/identifyEquipment.js', 'handler'],
   ['POST', '/api/assistant/chat', 'handlers/ai/assistantChat.js', 'handler'],
-  ['POST', '/api/assistant/feedback', 'handlers/ai/assistantFeedback.js', 'handler'],
   ['GET', '/api/assistant/insights', 'handlers/ai/assistantInsights.js', 'handler'],
   ['GET', '/api/issues', 'handlers/issues/issues.js', 'handler'],
   ['POST', '/api/issues', 'handlers/issues/issues.js', 'handler'],
