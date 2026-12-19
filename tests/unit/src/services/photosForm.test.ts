@@ -98,6 +98,7 @@ describe('photosForm', () => {
           Remote: ['No'],
           'Power Cable': ['Included'],
           'Additional Items': 'Replacement feet',
+          'Storage Location': 'Bin 6',
           'Audiogon Rating': ['7/10'],
           Cost: 1250,
           'Testing Cosmetic Notes': 'Moderate test-stage wear.',
@@ -174,6 +175,7 @@ describe('photosForm', () => {
         remote: 'No',
         powerCable: 'Included',
         additionalItems: 'Replacement feet',
+        storageLocation: 'Bin 6',
         cosmeticConditionNotes: 'Moderate photo-stage wear.',
         imageFiles: [],
         photoDate: '2026-05-04',
@@ -248,6 +250,7 @@ describe('photosForm', () => {
       remote: 'No',
       powerCable: 'Included',
       additionalItems: 'Replacement feet',
+      storageLocation: '',
       cosmeticConditionNotes: 'Fresh photography notes.',
       imageFiles: [new File(['image'], 'hero.jpg', { type: 'image/jpeg' })],
       photoDate: '2026-05-04',
@@ -308,6 +311,26 @@ describe('photosForm', () => {
 
     const writtenFields = vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2] ?? {};
     expect(writtenFields).not.toHaveProperty('Audiogon Rating');
+  });
+
+  it('writes Storage Location from photography and clears it when emptied', async () => {
+    const values: PhotosFormValues = {
+      ...createPhotosFormDefaults(),
+      sku: 'SKU-303',
+      make: 'Marantz',
+      model: '2230',
+      componentType: 'Receiver',
+      photoDate: '2026-05-04',
+      status: "Photo'd",
+    };
+    vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({ 'Workflow Status': 'Photography In Progress', 'Storage Location': 'Bin 6' }));
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
+
+    await submitPhotosForm({ ...values, storageLocation: ' Palette 3 ' }, 'recPhotos123', { recordSource: 'used-gear-workflow' });
+    await submitPhotosForm({ ...values, storageLocation: '' }, 'recPhotos123', { recordSource: 'used-gear-workflow' });
+
+    expect(vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2]).toMatchObject({ 'Storage Location': 'Palette 3' });
+    expect(vi.mocked(updateConfiguredRecord).mock.calls[1]?.[2]).toMatchObject({ 'Storage Location': null });
   });
 
   it('passes google drive archive details when original photo uploads are available', async () => {
@@ -449,6 +472,7 @@ describe('photosForm', () => {
       remote: 'No',
       powerCable: 'Included',
       additionalItems: '',
+      storageLocation: '',
       cosmeticConditionNotes: 'Fresh photography notes.',
       imageFiles: [],
       photoDate: '2026-05-04',
@@ -479,6 +503,7 @@ describe('photosForm', () => {
       remote: 'No',
       powerCable: 'Included',
       additionalItems: '',
+      storageLocation: '',
       cosmeticConditionNotes: 'Fresh photography notes.',
       imageFiles: [],
       photoDate: '2026-05-04',
@@ -539,6 +564,7 @@ describe('photosForm', () => {
       remote: 'No',
       powerCable: 'Included',
       additionalItems: '',
+      storageLocation: '',
       cosmeticConditionNotes: 'Fresh photography notes.',
       imageFiles: [],
       photoDate: '2026-05-04',
@@ -624,6 +650,7 @@ describe('photosForm', () => {
       remote: 'No',
       powerCable: 'Included',
       additionalItems: '',
+      storageLocation: '',
       cosmeticConditionNotes: 'Minor edge wear.',
       imageFiles: [],
       photoDate: '2026-05-04',
@@ -645,6 +672,7 @@ describe('photosForm', () => {
       remote: 'No',
       powerCable: 'Included',
       additionalItems: '',
+      storageLocation: '',
       cosmeticConditionNotes: 'Saved mid-session.',
       imageFiles: [],
       photoDate: '2026-05-04',

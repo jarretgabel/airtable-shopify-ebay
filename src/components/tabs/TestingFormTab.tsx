@@ -83,6 +83,7 @@ const EDITABLE_TESTING_FIELD_NAMES: Array<keyof TestingFormValues> = [
   'remote',
   'powerCable',
   'additionalItems',
+  'storageLocation',
   'shippingWeight',
   'shippingDims',
   'imageFiles',

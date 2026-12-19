@@ -1,3 +1,5 @@
+import { STORAGE_LOCATION_FIELD_NAME, STORAGE_LOCATION_HELP, STORAGE_LOCATION_LABEL } from '@/services/storageLocation';
+
 export type TestingFormOptionFieldName =
   | 'Status'
   | 'Component Type'
@@ -26,6 +28,7 @@ export interface TestingFormValues {
   remote: string;
   powerCable: string;
   additionalItems: string;
+  storageLocation: string;
   shippingWeight: string;
   shippingDims: string;
   shippingMethod: string;
@@ -71,6 +74,7 @@ export function createTestingFormDefaults(): TestingFormValues {
     remote: '',
     powerCable: '',
     additionalItems: '',
+    storageLocation: '',
     shippingWeight: '',
     shippingDims: '',
     shippingMethod: '',
@@ -207,6 +211,13 @@ export const testingFormFields: TestingFormFieldDefinition[] = [
     type: 'textarea',
     rows: 3,
     description: 'Accessories, spikes, umbilicals, etc..',
+  },
+  {
+    name: 'storageLocation',
+    airtableFieldName: STORAGE_LOCATION_FIELD_NAME,
+    label: STORAGE_LOCATION_LABEL,
+    type: 'text',
+    description: STORAGE_LOCATION_HELP,
   },
   {
     name: 'shippingWeight',

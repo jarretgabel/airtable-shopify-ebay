@@ -44,6 +44,7 @@ import {
   requalifyTrashRecord,
   restoreTrashRecord,
   saveParkingLotArrivalReviewRecord,
+  saveUsedGearStorageLocation,
   savePendingReviewRecordReview,
   savePendingReviewGroupReview,
   saveUsedGearWorkflowStageSignoff,
@@ -739,6 +740,38 @@ describe('usedGearQueue', () => {
       },
       { typecast: true, timeoutMs: 45000 },
     );
+  });
+
+  it('saves Storage Location with the arrival review fields and clears it when emptied', async () => {
+    mockUpdateConfiguredRecord.mockResolvedValue({ id: 'recPending', createdTime: 'now', fields: {} });
+
+    await saveParkingLotArrivalReviewRecord('recPending', { arrivalDate: '2026-05-12', sku: 'SKU-123', storageLocation: '  Bin 6 ' });
+    await saveParkingLotArrivalReviewRecord('recPending', { arrivalDate: '2026-05-12', sku: 'SKU-123', storageLocation: '  ' });
+
+    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(1, 'used-gear-workflow', 'recPending', {
+      'Arrival Date': '2026-05-12',
+      SKU: 'SKU-123',
+      'Storage Location': 'Bin 6',
+    }, { typecast: true, timeoutMs: 45000 });
+    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(2, 'used-gear-workflow', 'recPending', {
+      'Arrival Date': '2026-05-12',
+      SKU: 'SKU-123',
+      'Storage Location': null,
+    }, { typecast: true, timeoutMs: 45000 });
+  });
+
+  it('saves only Storage Location from the Listings page', async () => {
+    mockUpdateConfiguredRecord.mockResolvedValue({ id: 'recListing', createdTime: 'now', fields: { 'Storage Location': 'Palette 3' } });
+
+    const record = await saveUsedGearStorageLocation('recListing', ' Palette 3 ');
+
+    expect(mockUpdateConfiguredRecord).toHaveBeenCalledWith(
+      'used-gear-workflow',
+      'recListing',
+      { 'Storage Location': 'Palette 3' },
+      { typecast: true, timeoutMs: 45000 },
+    );
+    expect(record.fields['Storage Location']).toBe('Palette 3');
   });
 
   it('writes workflow signoff fields through the workflow source', async () => {

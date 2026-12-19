@@ -81,6 +81,7 @@ const DATE_BUTTON_CLASS = tabFormDateButtonClass;
 
 const EDITABLE_PHOTOS_FIELD_NAMES: Array<keyof PhotosFormValues> = [
   'cosmeticConditionNotes',
+  'storageLocation',
   'imageFiles',
   'photoDate',
 ];

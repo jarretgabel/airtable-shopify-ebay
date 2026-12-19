@@ -35,6 +35,8 @@ import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
 import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
 import { applyUsedGearWorkflowNoteTemplate } from '@/services/usedGearWorkflowNoteTemplates';
+import { STORAGE_LOCATION_FIELD_NAME } from '@/services/storageLocation';
+import { StorageLocationInput } from '@/components/tabs/StorageLocationInput';
 
 interface UsedGearParkingLotArrivalRecordPageProps {
   recordId: string;
@@ -67,6 +69,7 @@ export function UsedGearParkingLotArrivalRecordPage({
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [arrivalDate, setArrivalDate] = useState('');
   const [sku, setSku] = useState('');
+  const [storageLocation, setStorageLocation] = useState('');
   const [unqualifiedReason, setUnqualifiedReason] = useState('');
 
   useEffect(() => {
@@ -82,6 +85,7 @@ export function UsedGearParkingLotArrivalRecordPage({
           setContext(nextContext);
           setArrivalDate(dateFieldValue(nextContext.record.fields, 'Arrival Date'));
           setSku(stringFieldValue(nextContext.record.fields, 'SKU'));
+          setStorageLocation(stringFieldValue(nextContext.record.fields, STORAGE_LOCATION_FIELD_NAME));
           setUnqualifiedReason(stringFieldValue(nextContext.record.fields, 'Unqualified Reason'));
         }
       } catch (loadError) {
@@ -147,10 +151,11 @@ export function UsedGearParkingLotArrivalRecordPage({
     setSaveMessage(null);
 
     try {
-      const updatedRecord = await saveParkingLotArrivalReviewRecord(record.id, { arrivalDate, sku });
+      const updatedRecord = await saveParkingLotArrivalReviewRecord(record.id, { arrivalDate, sku, storageLocation });
       setContext((current) => current ? { ...current, record: updatedRecord } : current);
       setArrivalDate(dateFieldValue(updatedRecord.fields, 'Arrival Date'));
       setSku(stringFieldValue(updatedRecord.fields, 'SKU'));
+      setStorageLocation(stringFieldValue(updatedRecord.fields, STORAGE_LOCATION_FIELD_NAME));
       setSaveMessage('Saved Parking Lot review fields.');
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to save the Parking Lot review fields.');
@@ -165,7 +170,7 @@ export function UsedGearParkingLotArrivalRecordPage({
     setError(null);
     setSaveMessage(null);
     try {
-      const updatedRecord = await moveUsedGearWorkflowRecord(record.id, record.fields, status, buildParkingLotArrivalReviewFields({ arrivalDate, sku }));
+      const updatedRecord = await moveUsedGearWorkflowRecord(record.id, record.fields, status, buildParkingLotArrivalReviewFields({ arrivalDate, sku, storageLocation }));
       setContext((current) => current ? { ...current, record: updatedRecord } : current);
       return true;
     } catch (actionError) {
@@ -292,6 +297,8 @@ export function UsedGearParkingLotArrivalRecordPage({
                   placeholder="Needed before Testing"
                 />
               </label>
+
+              <StorageLocationInput value={storageLocation} onChange={setStorageLocation} disabled={saving !== null} />
 
               <div className="flex flex-wrap gap-3">
                 <button

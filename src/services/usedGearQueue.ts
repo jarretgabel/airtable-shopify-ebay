@@ -25,6 +25,7 @@ import type { AirtableRecord } from '@/types/airtable';
 import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '@contracts/usedGearPostPublish';
 import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
+import { buildStorageLocationUpdate } from '@/services/storageLocation';
 
 const WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS = 45000;
 
@@ -425,6 +426,8 @@ export interface UsedGearPendingReviewGroupReviewInput {
 export interface SaveParkingLotArrivalReviewInput {
   arrivalDate: string;
   sku: string;
+  /** Left out, the stored Storage Location is untouched; empty clears it. */
+  storageLocation?: string;
 }
 
 function withWorkflow(record: AirtableRecord): AirtableRecord {
@@ -732,7 +735,7 @@ export async function loadParkingLotArrivalGroup(groupId: string): Promise<UsedG
 }
 
 /** Parking Lot arrival fields to save; throws when a SKU is given without an Arrival Date. */
-export function buildParkingLotArrivalReviewFields({ arrivalDate, sku }: SaveParkingLotArrivalReviewInput): Record<string, unknown> {
+export function buildParkingLotArrivalReviewFields({ arrivalDate, sku, storageLocation }: SaveParkingLotArrivalReviewInput): Record<string, unknown> {
   const normalizedArrivalDate = arrivalDate.trim();
   const normalizedSku = sku.trim();
 
@@ -743,6 +746,7 @@ export function buildParkingLotArrivalReviewFields({ arrivalDate, sku }: SavePar
   return {
     'Arrival Date': trimToNull(normalizedArrivalDate),
     SKU: trimToNull(normalizedSku),
+    ...(storageLocation === undefined ? {} : buildStorageLocationUpdate(storageLocation)),
   };
 }
 
@@ -754,6 +758,18 @@ export async function saveParkingLotArrivalReviewRecord(
     'used-gear-workflow',
     recordId,
     buildParkingLotArrivalReviewFields(input),
+    { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
+  );
+
+  return withWorkflow(record);
+}
+
+/** Saves only Storage Location (internal; never part of a Shopify or eBay payload). */
+export async function saveUsedGearStorageLocation(recordId: string, storageLocation: string): Promise<AirtableRecord> {
+  const record = await updateConfiguredRecord(
+    'used-gear-workflow',
+    recordId,
+    buildStorageLocationUpdate(storageLocation),
     { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
   );
 

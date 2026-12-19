@@ -9,6 +9,7 @@ import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
 import { createPhotosFormDefaults, type PhotosFormOptionFieldName, type PhotosFormValues } from '@/components/tabs/photos/photosFormSchema';
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
+import { buildStorageLocationUpdate, STORAGE_LOCATION_FIELD_NAME } from '@/services/storageLocation';
 import type { FormImageUploadAsset } from '@/services/formImageUploads';
 import {
   getUsedGearWorkflowStatus,
@@ -345,6 +346,7 @@ export async function loadPhotosFormValues(recordId: string): Promise<PhotosForm
         remote: extractInventoryScalarValue(record.fields.Remote),
         powerCable: extractInventoryScalarValue(record.fields['Power Cable']),
         additionalItems: extractInventoryScalarValue(record.fields['Additional Items']),
+        storageLocation: extractInventoryScalarValue(record.fields[STORAGE_LOCATION_FIELD_NAME]),
         cosmeticConditionNotes: extractInventoryScalarValue(record.fields[PHOTOGRAPHY_COSMETIC_NOTES_FIELD_NAME]),
         imageFiles: [],
         photoDate: dateOrFallback(record.fields["Photo'd"], defaults.photoDate),
@@ -464,7 +466,8 @@ export async function submitPhotosForm(
           : {}),
       });
 
-      const updatedRecord = await updateConfiguredRecord(recordSource, recordId, baseFields, { typecast: true });
+      // Storage Location is set after compactFields so an emptied input clears it.
+      const updatedRecord = await updateConfiguredRecord(recordSource, recordId, { ...baseFields, ...buildStorageLocationUpdate(values.storageLocation) }, { typecast: true });
       const initialImageMetadata = imageMetadata ?? parseWorkflowImageMetadata(workflowRecord.fields[WORKFLOW_IMAGE_METADATA_FIELD_NAME]);
       let finalImageMetadata = initialImageMetadata;
       let usedArchiveOnlyWorkflowUpload = false;

@@ -9,6 +9,7 @@ import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
 import { createTestingFormDefaults, type TestingFormOptionFieldName, type TestingFormValues } from '@/components/tabs/testing/testingFormSchema';
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
+import { buildStorageLocationUpdate, STORAGE_LOCATION_FIELD_NAME } from '@/services/storageLocation';
 import type { FormImageUploadAsset } from '@/services/formImageUploads';
 import {
   getUsedGearWorkflowStatus,
@@ -351,6 +352,7 @@ export async function loadTestingFormValues(recordId: string): Promise<TestingFo
         remote: extractInventoryScalarValue(record.fields.Remote),
         powerCable: extractInventoryScalarValue(record.fields['Power Cable']),
         additionalItems: extractInventoryScalarValue(record.fields['Additional Items']),
+        storageLocation: extractInventoryScalarValue(record.fields[STORAGE_LOCATION_FIELD_NAME]),
         shippingWeight: extractInventoryScalarValue(record.fields['Shipping Weight'] ?? record.fields.Weight),
         shippingDims: extractInventoryScalarValue(record.fields['Shipping Dims']),
         shippingMethod: extractInventoryScalarValue(record.fields['Shipping Method']),
@@ -493,7 +495,8 @@ export async function submitTestingForm(
         : {}),
     });
 
-    const updatedRecord = await updateConfiguredRecord(recordSource, recordId, baseFields, { typecast: true });
+    // Storage Location is set after compactFields so an emptied input clears it.
+    const updatedRecord = await updateConfiguredRecord(recordSource, recordId, { ...baseFields, ...buildStorageLocationUpdate(values.storageLocation) }, { typecast: true });
     const initialImageMetadata = imageMetadata ?? parseWorkflowImageMetadata(workflowRecord.fields[WORKFLOW_IMAGE_METADATA_FIELD_NAME]);
     let finalImageMetadata = initialImageMetadata;
     let usedArchiveOnlyWorkflowUpload = false;

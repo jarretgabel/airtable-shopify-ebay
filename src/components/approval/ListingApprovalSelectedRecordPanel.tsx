@@ -12,6 +12,7 @@ import { NotReadyForStageSurface } from '@/components/app/NotReadyForStageSurfac
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { ListingApprovalWorkflowSummary, type ListingApprovalWorkflowSummaryData } from '@/components/approval/ListingApprovalWorkflowSummary';
 import { ListingWorkflowStatusSection } from '@/components/approval/ListingWorkflowStatusSection';
+import { ListingStorageLocationSection } from '@/components/approval/ListingStorageLocationSection';
 import type { buildListingApprovalSelectedRecordStatusProps } from '@/components/approval/listingApprovalSelectedRecordStatusProps';
 import type { buildListingApprovalSelectedRecordViewProps } from '@/components/approval/listingApprovalSelectedRecordViewProps';
 import { displayValue } from '@/stores/approvalStore';
@@ -218,12 +219,13 @@ export function ListingApprovalSelectedRecordPanel({
       belowHeader={isEligible && !isEditorLoading ? combinedSectionNav : null}
     >
       {isEligible && isCombinedApproval && !isEditorLoading ? (
-        <div className="mb-6">
+        <div className="mb-6 space-y-4">
           <ListingWorkflowStatusSection
             record={selectedRecord}
             hasUnsavedChanges={selectedRecordStatusProps.actionsProps.hasUnsavedChanges}
             disabled={saving}
           />
+          <ListingStorageLocationSection record={selectedRecord} disabled={saving} />
         </div>
       ) : null}
       {isEligible ? selectedRecordView : (
