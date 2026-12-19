@@ -1,17 +1,11 @@
 import { HttpError } from '../../shared/errors.js';
 import {
-  createRecord,
-  deleteRecord,
-  getRecord,
   getRecords,
   getTableMetadata,
-  type AirtableMetadataField,
   type AirtableRecord,
   updateRecord,
-  uploadAttachment,
 } from './client.js';
 import { parseAirtableReferenceCandidates } from './reference.js';
-import { invalidateConfiguredRecordsCache } from './configuredRecordsCache.js';
 import {
   USED_GEAR_ARRIVAL_STAGE_STATUS_VALUES,
   USED_GEAR_PARKING_LOT_STATUS_VALUES,
@@ -21,14 +15,11 @@ import {
 } from '../../shared/contracts/usedGearWorkflowSubsets.js';
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '../../shared/contracts/usedGearPostPublish.js';
 
+// Used by the maintenance scripts that still read and update Airtable directly; the app itself runs on Postgres.
 export const airtableSourceDependencies = {
-  createRecord,
-  deleteRecord,
-  getRecord,
   getRecords,
   getTableMetadata,
   updateRecord,
-  uploadAttachment,
 };
 
 export type AirtableConfiguredRecordsSource =
@@ -584,8 +575,6 @@ const DEFAULT_SHOPIFY_VENDORS_TABLE_REFERENCE = 'apprsAm2FOohEmL2u/tblF0B5TUhy20
 const DEFAULT_SHOPIFY_VENDORS_TABLE_NAME = 'tblF0B5TUhy20hJCv';
 const DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_REFERENCE = 'apprsAm2FOohEmL2u/tblkoqoSKypAaZRZe/viwyknqgRdLfWEpjn';
 const DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_NAME = 'tblkoqoSKypAaZRZe';
-const INVENTORY_DIRECTORY_ATTACHMENT_FIELD_IDS = new Set(['fldMXp0EaUHGglU8M']);
-const USED_GEAR_WORKFLOW_ATTACHMENT_FIELD_IDS = new Set(['fld1zIzmZEciQECah']);
 
 function resolveUsersSource(): { reference?: string; tableName: string } {
   const tableReference = process.env.AIRTABLE_USERS_TABLE_REF?.trim();
@@ -708,37 +697,6 @@ function getMetadataSourceDefinition(source: AirtableConfiguredRecordsSource): {
   };
 }
 
-function getAttachmentSourceDefinition(source: AirtableConfiguredAttachmentSource): { baseId: string; allowedFieldIds: Set<string> } {
-  const definition = getSourceDefinition(source);
-  const allowedFieldIds = source === 'used-gear-workflow'
-    ? USED_GEAR_WORKFLOW_ATTACHMENT_FIELD_IDS
-    : INVENTORY_DIRECTORY_ATTACHMENT_FIELD_IDS;
-
-  if (!definition.reference) {
-    return {
-      baseId: process.env.AIRTABLE_BASE_ID?.trim() || '',
-      allowedFieldIds,
-    };
-  }
-
-  const candidates = parseAirtableReferenceCandidates(
-    definition.reference,
-    definition.tableName,
-    process.env.AIRTABLE_BASE_ID?.trim() || '',
-  );
-  const [candidate] = candidates;
-
-  if (!candidate) {
-    throw new Error(`Unsupported Airtable attachment source ${source}.`);
-  }
-
-  return {
-    baseId: candidate.baseId,
-    allowedFieldIds,
-  };
-
-}
-
 function isRetryableReferenceError(error: unknown): boolean {
   return error instanceof HttpError
     && (error.statusCode === 401 || error.statusCode === 403 || error.statusCode === 404);
@@ -790,12 +748,6 @@ export async function getConfiguredRecords(
   throw lastError ?? new Error(`Unable to resolve Airtable source ${source}.`);
 }
 
-export async function getConfiguredRecordsSummary(
-  source: AirtableConfiguredRecordsSource,
-): Promise<AirtableConfiguredRecordsSummary> {
-  return summarizeConfiguredRecords(source, await getConfiguredRecords(source));
-}
-
 export function summarizeConfiguredRecords(
   source: AirtableConfiguredRecordsSource,
   records: AirtableRecord[],
@@ -810,73 +762,6 @@ export function summarizeConfiguredRecords(
     approved,
     pending: Math.max(0, records.length - approved),
   };
-}
-
-export async function getConfiguredRecord(
-  source: AirtableConfiguredRecordsSource,
-  recordId: string,
-): Promise<AirtableRecord> {
-  const definition = getSourceDefinition(source);
-
-  if (!definition.reference) {
-    return airtableSourceDependencies.getRecord(process.env.AIRTABLE_BASE_ID?.trim() || '', definition.tableName, recordId);
-  }
-
-  const candidates = parseAirtableReferenceCandidates(
-    definition.reference,
-    definition.tableName,
-    process.env.AIRTABLE_BASE_ID?.trim() || '',
-  );
-
-  let lastError: unknown;
-  for (const candidate of candidates) {
-    try {
-      return await airtableSourceDependencies.getRecord(candidate.baseId, candidate.tableName, recordId);
-    } catch (error) {
-      lastError = error;
-      if (!isRetryableReferenceError(error)) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError ?? new Error(`Unable to resolve Airtable record for source ${source}.`);
-}
-
-export async function createConfiguredRecord(
-  source: AirtableConfiguredWriteSource,
-  fields: Record<string, unknown>,
-  options: { typecast?: boolean } = {},
-): Promise<AirtableRecord> {
-  const definition = getWriteSourceDefinition(source);
-
-  if (!definition.reference) {
-    const createdRecord = await airtableSourceDependencies.createRecord(process.env.AIRTABLE_BASE_ID?.trim() || '', definition.tableName, fields, options);
-    invalidateConfiguredRecordsCache();
-    return createdRecord;
-  }
-
-  const candidates = parseAirtableReferenceCandidates(
-    definition.reference,
-    definition.tableName,
-    process.env.AIRTABLE_BASE_ID?.trim() || '',
-  );
-
-  let lastError: unknown;
-  for (const candidate of candidates) {
-    try {
-      const createdRecord = await airtableSourceDependencies.createRecord(candidate.baseId, candidate.tableName, fields, options);
-      invalidateConfiguredRecordsCache();
-      return createdRecord;
-    } catch (error) {
-      lastError = error;
-      if (!isRetryableReferenceError(error)) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError ?? new Error(`Unable to create Airtable record for source ${source}.`);
 }
 
 export async function updateConfiguredRecord(
@@ -895,7 +780,6 @@ export async function updateConfiguredRecord(
       fields,
       options,
     );
-    invalidateConfiguredRecordsCache();
     return updatedRecord;
   }
 
@@ -915,8 +799,7 @@ export async function updateConfiguredRecord(
         fields,
         options,
       );
-      invalidateConfiguredRecordsCache();
-      return updatedRecord;
+        return updatedRecord;
     } catch (error) {
       lastError = error;
       if (!isRetryableReferenceError(error)) {
@@ -926,61 +809,4 @@ export async function updateConfiguredRecord(
   }
 
   throw lastError ?? new Error(`Unable to update Airtable record for source ${source}.`);
-}
-
-export async function deleteConfiguredRecord(source: AirtableConfiguredWriteSource, recordId: string): Promise<void> {
-  const definition = getWriteSourceDefinition(source);
-
-  if (!definition.reference) {
-    await airtableSourceDependencies.deleteRecord(process.env.AIRTABLE_BASE_ID?.trim() || '', definition.tableName, recordId);
-    invalidateConfiguredRecordsCache();
-    return;
-  }
-
-  const candidates = parseAirtableReferenceCandidates(
-    definition.reference,
-    definition.tableName,
-    process.env.AIRTABLE_BASE_ID?.trim() || '',
-  );
-
-  let lastError: unknown;
-  for (const candidate of candidates) {
-    try {
-      await airtableSourceDependencies.deleteRecord(candidate.baseId, candidate.tableName, recordId);
-      invalidateConfiguredRecordsCache();
-      return;
-    } catch (error) {
-      lastError = error;
-      if (!isRetryableReferenceError(error)) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError ?? new Error(`Unable to delete Airtable record for source ${source}.`);
-}
-
-export async function getConfiguredFieldMetadata(source: AirtableConfiguredMetadataSource): Promise<AirtableMetadataField[]> {
-  const definition = getMetadataSourceDefinition(source);
-  return airtableSourceDependencies.getTableMetadata(definition.baseId, definition.tableId);
-}
-
-export async function uploadConfiguredAttachment(
-  source: AirtableConfiguredAttachmentSource,
-  recordId: string,
-  fieldId: string,
-  payload: { filename: string; contentType: string; file: string },
-): Promise<void> {
-  const definition = getAttachmentSourceDefinition(source);
-
-  if (!definition.allowedFieldIds.has(fieldId)) {
-    throw new HttpError(400, 'Unsupported Airtable attachment field', {
-      service: 'airtable',
-      code: 'AIRTABLE_ATTACHMENT_FIELD_NOT_ALLOWED',
-      retryable: false,
-    });
-  }
-
-  await airtableSourceDependencies.uploadAttachment(definition.baseId, recordId, fieldId, payload);
-  invalidateConfiguredRecordsCache();
 }

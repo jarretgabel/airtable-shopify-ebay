@@ -6,9 +6,8 @@ import {
   airtableSourceDependencies,
   clearAirtableSourceCaches,
   getConfiguredRecords,
-  getConfiguredRecordsSummary,
+  summarizeConfiguredRecords,
   updateConfiguredRecord,
-  uploadConfiguredAttachment,
 } from '../../../../../../aws/src/providers/airtable/sources.js';
 
 beforeEach(() => {
@@ -31,72 +30,22 @@ function restoreEnv(name: string, value: string | undefined) {
   }
 }
 
-test('getConfiguredRecordsSummary counts eBay approvals using alternate approved field names', async () => {
-  const original = airtableSourceDependencies.getRecords;
-
-  airtableSourceDependencies.getRecords = async () => [
+test('summarizeConfiguredRecords counts eBay approvals using alternate approved field names', () => {
+  const summary = summarizeConfiguredRecords('approval-ebay', [
     buildRecord({ 'eBay Approved': true }),
     buildRecord({ Approved: 'yes' }),
     buildRecord({ 'Shopify Approved': false }),
-  ];
-
-  try {
-    const summary = await getConfiguredRecordsSummary('approval-ebay');
-    assert.deepEqual(summary, { total: 3, approved: 2, pending: 1 });
-  } finally {
-    airtableSourceDependencies.getRecords = original;
-  }
+  ]);
+  assert.deepEqual(summary, { total: 3, approved: 2, pending: 1 });
 });
 
-test('getConfiguredRecordsSummary counts Shopify approvals using Shopify Approved before fallback', async () => {
-  const original = airtableSourceDependencies.getRecords;
-
-  airtableSourceDependencies.getRecords = async () => [
+test('summarizeConfiguredRecords counts Shopify approvals using Shopify Approved before fallback', () => {
+  const summary = summarizeConfiguredRecords('approval-shopify', [
     buildRecord({ 'Shopify Approved': 'Approved' }),
     buildRecord({ 'Shopify Approved': 'Pending' }),
     buildRecord({ Approved: true }),
-  ];
-
-  try {
-    const summary = await getConfiguredRecordsSummary('approval-shopify');
-    assert.deepEqual(summary, { total: 3, approved: 2, pending: 1 });
-  } finally {
-    airtableSourceDependencies.getRecords = original;
-  }
-});
-
-test('uploadConfiguredAttachment supports used-gear-workflow sources', async () => {
-  const original = airtableSourceDependencies.uploadAttachment;
-  const originalWorkflowReference = process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_REF;
-  const originalWorkflowTableName = process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_NAME;
-  const originalBaseId = process.env.AIRTABLE_BASE_ID;
-  const calls: Array<{ baseId: string; recordId: string; fieldId: string }> = [];
-
-  process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_REF = 'appWorkflow/tblWorkflow';
-  process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_NAME = 'Workflow Table';
-  process.env.AIRTABLE_BASE_ID = '';
-  airtableSourceDependencies.uploadAttachment = async (baseId, recordId, fieldId) => {
-    calls.push({ baseId, recordId, fieldId });
-  };
-
-  try {
-    await uploadConfiguredAttachment('used-gear-workflow', 'recWorkflow1', 'fld1zIzmZEciQECah', {
-      filename: 'photo.jpg',
-      contentType: 'image/jpeg',
-      file: 'abc123',
-    });
-
-    assert.deepEqual(calls, [{
-      baseId: 'appWorkflow',
-      recordId: 'recWorkflow1',
-      fieldId: 'fld1zIzmZEciQECah',
-    }]);
-  } finally {
-    airtableSourceDependencies.uploadAttachment = original;
-    restoreEnv('AIRTABLE_COMBINED_LISTINGS_TABLE_REF', originalWorkflowReference);
-    restoreEnv('AIRTABLE_COMBINED_LISTINGS_TABLE_NAME', originalWorkflowTableName);
-    restoreEnv('AIRTABLE_BASE_ID', originalBaseId);
-  }
+  ]);
+  assert.deepEqual(summary, { total: 3, approved: 2, pending: 1 });
 });
 
 test('getConfiguredRecords resolves inventory-directory through the combined listings source', async () => {
