@@ -3,6 +3,7 @@ import type { InventoryFieldMetadata } from '@/components/tabs/airtable/inventor
 import { updateConfiguredRecord } from '@/services/app-api/airtable';
 import {
   countWorkflowHubGridDirtyCells,
+  fillWorkflowHubGridColumn,
   getWorkflowHubGridColumns,
   getWorkflowHubGridOriginalValues,
   saveWorkflowHubGridDrafts,
@@ -95,5 +96,15 @@ describe('workflowHubGrid', () => {
     await saveWorkflowHubGridDrafts({ rec1: { Make: 'Linn', Cost: '10', Price: '5', 'Workflow Status': 'Testing' } }, columns);
 
     expect(mockUpdate.mock.calls[0][2]).toEqual({ Make: 'Linn' });
+  });
+
+  it('fills one column on the given rows, dropping drafts where the value already matches', () => {
+    const columns = getWorkflowHubGridColumns(METADATA, () => true);
+    const storage = columns.find((column) => column.field.name === 'Storage Location')!;
+    const rows = [record('rec1', { 'Storage Location': 'Bin 1' }), record('rec2', { 'Storage Location': 'Shelf B' })];
+
+    const drafts = fillWorkflowHubGridColumn({ rec2: { Make: 'Linn' } }, rows, storage, 'Shelf B', columns);
+
+    expect(drafts).toEqual({ rec1: { 'Storage Location': 'Shelf B' }, rec2: { Make: 'Linn' } });
   });
 });

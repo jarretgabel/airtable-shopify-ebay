@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { PrimaryActionButton } from '@/components/app/PrimaryActionButton';
 import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { LoadingSurface } from '@/components/app/StateSurfaces';
@@ -24,16 +25,27 @@ interface WorkflowHubGridSectionProps {
   rowErrors: Record<string, string>;
   saving: boolean;
   pasteMessage: string | null;
+  selectedIds: ReadonlySet<string>;
+  onRowsSelected: (recordIds: string[], selected: boolean) => void;
   onCellChange: (record: AirtableRecord, fieldName: string, value: InventoryDraftValue) => void;
   onPasteBlock: (start: GridCellPosition, text: string, pageRecords: AirtableRecord[]) => void;
 }
 
 const HEAD_CLASS = 'whitespace-nowrap border-b border-[var(--line)] px-2 py-2 text-left text-xs font-semibold text-[var(--muted)]';
 const CELL_CLASS = 'border-b border-[var(--line)] px-2 py-1.5 align-top';
+const CHECKBOX_CLASS = 'mr-2 h-4 w-4 align-middle accent-[var(--accent)]';
+
+function PageSelectCheckbox({ checked, partly, onChange }: { checked: boolean; partly: boolean; onChange: (checked: boolean) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = partly;
+  }, [partly]);
+  return <input ref={ref} type="checkbox" aria-label="Select all rows on this page" checked={checked} onChange={(event) => onChange(event.target.checked)} className={CHECKBOX_CLASS} />;
+}
 
 /** Spreadsheet view of one page of Workflow Hub rows (#31): SKU, item and status read-only, the rest editable. */
 export function WorkflowHubGridSection({
-  records, columns, loading, metadataError, drafts, rowErrors, saving, pasteMessage, onCellChange, onPasteBlock,
+  records, columns, loading, metadataError, drafts, rowErrors, saving, pasteMessage, selectedIds, onRowsSelected, onCellChange, onPasteBlock,
 }: WorkflowHubGridSectionProps) {
   const keyboard = useGridCellKeyboard({
     rowCount: records.length,
@@ -46,6 +58,9 @@ export function WorkflowHubGridSection({
   }
   if (loading) return <LoadingSurface message="Loading grid fields..." />;
 
+  const pageIds = records.map((record) => record.id);
+  const selectedOnPage = pageIds.filter((id) => selectedIds.has(id)).length;
+
   return (
     <>
     <p className="mb-2 text-xs text-[var(--muted)]" aria-live="polite">
@@ -56,7 +71,14 @@ export function WorkflowHubGridSection({
       <table className="w-full min-w-max border-collapse text-sm">
         <thead className="bg-[var(--bg)]">
           <tr>
-            <th scope="col" className={`${HEAD_CLASS} sticky left-0 z-10 bg-[var(--bg)]`}>SKU</th>
+            <th scope="col" className={`${HEAD_CLASS} sticky left-0 z-10 bg-[var(--bg)]`}>
+              <PageSelectCheckbox
+                checked={pageIds.length > 0 && selectedOnPage === pageIds.length}
+                partly={selectedOnPage > 0 && selectedOnPage < pageIds.length}
+                onChange={(checked) => onRowsSelected(pageIds, checked)}
+              />
+              SKU
+            </th>
             <th scope="col" className={HEAD_CLASS}>Item</th>
             <th scope="col" className={HEAD_CLASS}>Status</th>
             {columns.map((column) => <th key={column.field.name} scope="col" className={HEAD_CLASS}>{column.field.name}</th>)}
@@ -73,7 +95,14 @@ export function WorkflowHubGridSection({
             const rowError = rowErrors[record.id];
             return (
               <tr key={record.id} className={rowError ? 'bg-[var(--error-bg)]' : undefined}>
-                <th scope="row" className={`${CELL_CLASS} sticky left-0 z-10 bg-[var(--panel)] text-left font-medium text-[var(--ink)]`}>
+                <th scope="row" className={`${CELL_CLASS} sticky left-0 z-10 bg-[var(--panel)] text-left font-medium whitespace-nowrap text-[var(--ink)]`}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${rowName}`}
+                    checked={selectedIds.has(record.id)}
+                    onChange={(event) => onRowsSelected([record.id], event.target.checked)}
+                    className={CHECKBOX_CLASS}
+                  />
                   {sku}
                   {rowError ? <p role="alert" className="mt-1 max-w-[12rem] text-xs font-normal whitespace-normal text-[var(--error-text)]">{rowError}</p> : null}
                 </th>

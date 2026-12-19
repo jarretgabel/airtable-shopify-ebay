@@ -9,9 +9,9 @@ interface WorkflowHubGridCellProps {
   dirty: boolean;
   disabled: boolean;
   ariaLabel: string;
-  /** Row and column within the grid page, read back by the arrow-key and paste handling. */
-  row: number;
-  col: number;
+  /** Row and column within the grid page, read back by the arrow-key and paste handling; left out outside the grid. */
+  row?: number;
+  col?: number;
   onChange: (value: InventoryDraftValue) => void;
 }
 
@@ -24,7 +24,7 @@ function asText(value: InventoryDraftValue | undefined): string {
 /** One editable grid cell; Escape puts back the saved value. */
 export function WorkflowHubGridCell({ column, value, originalValue, dirty, disabled, ariaLabel, row, col, onChange }: WorkflowHubGridCellProps) {
   const className = `${BASE_CLASS} ${dirty ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-[var(--line)] bg-[var(--bg)]'}`;
-  const gridPosition = { 'data-grid-row': row, 'data-grid-col': col };
+  const gridPosition = row === undefined || col === undefined ? {} : { 'data-grid-row': row, 'data-grid-col': col };
   const revertOnEscape = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && dirty && originalValue !== undefined) {
       event.preventDefault();

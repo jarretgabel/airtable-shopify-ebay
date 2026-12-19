@@ -4,10 +4,12 @@ import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 import { getInventoryDirectoryItemLabel, getInventoryDirectorySku, loadInventoryFieldMetadata } from '@/services/inventoryDirectory';
 import {
   countWorkflowHubGridDirtyCells,
+  fillWorkflowHubGridColumn,
   getWorkflowHubGridColumns,
   getWorkflowHubGridOriginalValues,
   saveWorkflowHubGridDrafts,
   setWorkflowHubGridCell,
+  type WorkflowHubGridColumn,
   type WorkflowHubGridDrafts,
 } from '@/services/workflowHubGrid';
 import { parseClipboardGrid, planGridPaste, type GridCellPosition, type GridPastePlan } from '@/services/workflowHubGridInput';
@@ -33,6 +35,7 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [pasteMessage, setPasteMessage] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     if (!enabled || metadata) return;
@@ -64,6 +67,23 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     setSaveMessage(null);
     setPasteMessage(describePaste(plan));
   }, [columns]);
+
+  /** Checks or unchecks rows for fill-down; selection is kept by record id across pages and filters. */
+  const setRowsSelected = useCallback((recordIds: string[], selected: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      recordIds.forEach((id) => (selected ? next.add(id) : next.delete(id)));
+      return next;
+    });
+  }, []);
+
+  /** Fills one column on the selected rows among `visibleRecords` (rows hidden by the filters are left alone). */
+  const fill = useCallback((column: WorkflowHubGridColumn, value: InventoryDraftValue, visibleRecords: AirtableRecord[]) => {
+    const targets = visibleRecords.filter((record) => selectedIds.has(record.id));
+    setDrafts((current) => fillWorkflowHubGridColumn(current, targets, column, value, columns));
+    setSaveMessage(null);
+    setPasteMessage(`Set ${column.field.name} on ${targets.length} ${targets.length === 1 ? 'row' : 'rows'}.`);
+  }, [columns, selectedIds]);
 
   const discard = useCallback(() => {
     setDrafts({});
@@ -102,6 +122,9 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     pasteMessage,
     setCell,
     paste,
+    selectedIds,
+    setRowsSelected,
+    fill,
     discard,
     saveAll,
   };

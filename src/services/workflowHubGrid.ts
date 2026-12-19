@@ -119,3 +119,17 @@ export async function saveWorkflowHubGridDrafts(
   await Promise.all(Array.from({ length: Math.min(SAVE_CONCURRENCY, queue.length) }, worker));
   return result;
 }
+
+/** Sets one column to the same value on every given row (fill-down, #44); rows already holding that value drop their draft. */
+export function fillWorkflowHubGridColumn(
+  drafts: WorkflowHubGridDrafts,
+  records: AirtableRecord[],
+  column: WorkflowHubGridColumn,
+  value: InventoryDraftValue,
+  columns: WorkflowHubGridColumn[],
+): WorkflowHubGridDrafts {
+  return records.reduce(
+    (next, record) => setWorkflowHubGridCell(next, record.id, column.field.name, value, getWorkflowHubGridOriginalValues(record, columns)[column.field.name]),
+    drafts,
+  );
+}
