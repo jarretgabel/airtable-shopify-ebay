@@ -26,6 +26,7 @@ import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatus
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '@contracts/usedGearPostPublish';
 import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
 import { buildStorageLocationUpdate } from '@/services/storageLocation';
+import { WORKFLOW_HUB_GRID_FIELD_NAMES } from '@/services/workflowHubGrid';
 
 const WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS = 45000;
 
@@ -646,7 +647,8 @@ export async function loadWorkflowHubDirectory(
 ): Promise<AirtableRecord[]> {
   const keywords = featureSearch?.keywords?.trim() ?? '';
   const records = await getConfiguredRecords('used-gear-workflow', {
-    fields: [...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS],
+    // The grid view (#31) edits these in place, so the hub loads them with the list fields.
+    fields: [...new Set([...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS, ...WORKFLOW_HUB_GRID_FIELD_NAMES])],
     ...(keywords ? { searchQuery: keywords, searchFields: [...FEATURE_SEARCH_FIELDS] } : {}),
     ...(featureSearch?.includes?.length ? { includes: featureSearch.includes } : {}),
   });

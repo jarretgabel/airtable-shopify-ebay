@@ -1,0 +1,117 @@
+import { PrimaryActionButton } from '@/components/app/PrimaryActionButton';
+import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
+import { LoadingSurface } from '@/components/app/StateSurfaces';
+import { getWorkflowStatusChipClasses } from '@/components/app/workflowStatusChips';
+import type { InventoryDraftValue } from '@/components/tabs/airtable/inventoryDirectoryTypes';
+import { WorkflowHubGridCell } from '@/components/tabs/airtable/WorkflowHubGridCell';
+import {
+  displayInventoryValue,
+  getInventoryDirectoryItemLabel,
+  getInventoryDirectorySku,
+  getInventoryDirectoryStatus,
+} from '@/services/inventoryDirectory';
+import { getWorkflowHubGridOriginalValues, type WorkflowHubGridColumn, type WorkflowHubGridDrafts } from '@/services/workflowHubGrid';
+import type { AirtableRecord } from '@/types/airtable';
+
+interface WorkflowHubGridSectionProps {
+  records: AirtableRecord[];
+  columns: WorkflowHubGridColumn[];
+  loading: boolean;
+  metadataError: string | null;
+  drafts: WorkflowHubGridDrafts;
+  rowErrors: Record<string, string>;
+  saving: boolean;
+  onCellChange: (record: AirtableRecord, fieldName: string, value: InventoryDraftValue) => void;
+}
+
+const HEAD_CLASS = 'whitespace-nowrap border-b border-[var(--line)] px-2 py-2 text-left text-xs font-semibold text-[var(--muted)]';
+const CELL_CLASS = 'border-b border-[var(--line)] px-2 py-1.5 align-top';
+
+/** Spreadsheet view of one page of Workflow Hub rows (#31): SKU, item and status read-only, the rest editable. */
+export function WorkflowHubGridSection({ records, columns, loading, metadataError, drafts, rowErrors, saving, onCellChange }: WorkflowHubGridSectionProps) {
+  if (metadataError) {
+    return <p className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-[var(--chip-warning-ink)]">{metadataError}</p>;
+  }
+  if (loading) return <LoadingSurface message="Loading grid fields..." />;
+
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-[var(--line)]">
+      <table className="w-full min-w-max border-collapse text-sm">
+        <thead className="bg-[var(--bg)]">
+          <tr>
+            <th scope="col" className={`${HEAD_CLASS} sticky left-0 z-10 bg-[var(--bg)]`}>SKU</th>
+            <th scope="col" className={HEAD_CLASS}>Item</th>
+            <th scope="col" className={HEAD_CLASS}>Status</th>
+            {columns.map((column) => <th key={column.field.name} scope="col" className={HEAD_CLASS}>{column.field.name}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {records.map((record) => {
+            const sku = displayInventoryValue(getInventoryDirectorySku(record.fields));
+            const status = displayInventoryValue(getInventoryDirectoryStatus(record.fields)) || 'Unknown';
+            const original = getWorkflowHubGridOriginalValues(record, columns);
+            const rowDrafts = drafts[record.id] ?? {};
+            const rowError = rowErrors[record.id];
+            return (
+              <tr key={record.id} className={rowError ? 'bg-[var(--error-bg)]' : undefined}>
+                <th scope="row" className={`${CELL_CLASS} sticky left-0 z-10 bg-[var(--panel)] text-left font-medium text-[var(--ink)]`}>
+                  {sku}
+                  {rowError ? <p role="alert" className="mt-1 max-w-[12rem] text-xs font-normal whitespace-normal text-[var(--error-text)]">{rowError}</p> : null}
+                </th>
+                <td className={`${CELL_CLASS} max-w-[16rem] truncate text-[var(--ink)]`} title={getInventoryDirectoryItemLabel(record.fields)}>
+                  {displayInventoryValue(getInventoryDirectoryItemLabel(record.fields))}
+                </td>
+                <td className={CELL_CLASS}><span className={getWorkflowStatusChipClasses(status)}>{status}</span></td>
+                {columns.map((column) => {
+                  const name = column.field.name;
+                  const dirty = name in rowDrafts;
+                  return (
+                    <td key={name} className={`${CELL_CLASS} ${column.kind === 'text' ? 'min-w-[10rem]' : 'min-w-[7rem]'}`}>
+                      <WorkflowHubGridCell
+                        column={column}
+                        value={dirty ? rowDrafts[name] : original[name]}
+                        originalValue={original[name]}
+                        dirty={dirty}
+                        disabled={saving}
+                        ariaLabel={`${name} for ${sku}`}
+                        onChange={(value) => onCellChange(record, name, value)}
+                      />
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+interface WorkflowHubGridSaveBarProps {
+  dirtyCellCount: number;
+  dirtyRowCount: number;
+  saving: boolean;
+  saveMessage: string | null;
+  onSave: () => void;
+  onDiscard: () => void;
+}
+
+export function WorkflowHubGridSaveBar({ dirtyCellCount, dirtyRowCount, saving, saveMessage, onSave, onDiscard }: WorkflowHubGridSaveBarProps) {
+  if (dirtyCellCount === 0 && !saveMessage) return null;
+  return (
+    <div className="sticky top-2 z-20 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3 shadow-sm">
+      <p className="m-0 text-sm text-[var(--ink)]" aria-live="polite">
+        {dirtyCellCount > 0
+          ? `${dirtyCellCount} changed ${dirtyCellCount === 1 ? 'cell' : 'cells'} in ${dirtyRowCount} ${dirtyRowCount === 1 ? 'row' : 'rows'}`
+          : saveMessage}
+      </p>
+      {dirtyCellCount > 0 ? (
+        <div className="flex gap-2">
+          <SecondaryActionButton type="button" onClick={onDiscard} disabled={saving}>Discard</SecondaryActionButton>
+          <PrimaryActionButton type="button" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save all'}</PrimaryActionButton>
+        </div>
+      ) : null}
+    </div>
+  );
+}
