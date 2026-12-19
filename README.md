@@ -73,16 +73,6 @@ npm run deploy:cloudfront -- --bucket YOUR_BUCKET --distribution-id YOUR_DISTRIB
 npm run deploy:cloudfront:runtime-only -- --bucket YOUR_BUCKET --distribution-id YOUR_DISTRIBUTION_ID
 ```
 
-Combined listings sample data helpers for the linked approval table:
-
-```bash
-npm run listings:samples:list
-npm run listings:samples:seed -- --confirm CREATE_COMBINED_LISTINGS_SAMPLES
-npm run listings:samples:cleanup -- --confirm DELETE_COMBINED_LISTINGS_SAMPLES
-```
-
-These commands are hard-locked to the approval table at base `apprsAm2FOohEmL2u`, table `tbl0K0nFQL64jQMx8`, and they mark every created row so cleanup can remove only the sample data.
-
 Used-gear workflow queue sample data helpers for Parking Lot 1, Parking Lot 2, Trash Review, Testing Queue, Photography Queue, Pre-Listing Queue, and downstream workflow states:
 
 ```bash
