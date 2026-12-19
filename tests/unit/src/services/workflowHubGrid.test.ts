@@ -10,7 +10,7 @@ import {
   saveWorkflowHubGridDrafts,
   setWorkflowHubGridCell,
 } from '@/services/workflowHubGrid';
-import { TESTING_GRID_CONFIG } from '@/services/workflowGridConfig';
+import { PHOTOGRAPHY_GRID_CONFIG, TESTING_GRID_CONFIG } from '@/services/workflowGridConfig';
 import type { AirtableRecord } from '@/types/airtable';
 
 vi.mock('@/services/app-api/airtable', () => ({
@@ -129,5 +129,7 @@ describe('workflowHubGrid', () => {
 
   it('never offers Workflow Status in any grid', () => {
     expect(TESTING_GRID_CONFIG.fieldNames).not.toContain('Workflow Status');
+    expect(PHOTOGRAPHY_GRID_CONFIG.fieldNames).not.toContain('Workflow Status');
+    expect(PHOTOGRAPHY_GRID_CONFIG.defaultFieldNames.every((name) => PHOTOGRAPHY_GRID_CONFIG.fieldNames.includes(name))).toBe(true);
   });
 });
