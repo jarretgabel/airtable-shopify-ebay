@@ -14,39 +14,24 @@ import {
   dangerSectionSurfaceClass,
   dangerSectionTitleClass,
   successInlineBannerClass,
-  tabSectionPrimaryActionClass,
   tabSectionSurfaceClass,
   warningInlineBannerClass,
 } from '@/components/tabs/uiClasses';
 import {
-  hasUsedGearPendingReviewPricingPath,
   loadTrashGroup,
   permanentlyDeleteTrashRecord,
-  requalifyTrashRecord,
-  restoreTrashRecord,
-  type UsedGearPendingReviewAcceptedStatus,
   type UsedGearWorkflowGroup,
 } from '@/services/usedGearQueue';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
-import { applyUsedGearWorkflowNoteTemplate, getUsedGearWorkflowNoteTemplates } from '@/services/usedGearWorkflowNoteTemplates';
+import { buildUsedGearTrashReviewPath } from '@/services/usedGearOperationalRouting';
 import type { AirtableRecord } from '@/types/airtable';
 
 interface UsedGearTrashReviewGroupPageProps {
-  currentUserName: string;
   groupId: string;
   onOpenManualIntake: (recordId: string) => void;
 }
 
-type TrashReviewGroupSectionKey = 'review' | 'restore' | 'requalify' | 'delete';
-
-const REQUALIFY_ROUTE_OPTIONS: Array<{
-  value: UsedGearPendingReviewAcceptedStatus;
-  label: string;
-}> = [
-  { value: 'Accepted - Awaiting Arrival', label: 'Accepted - Awaiting Arrival' },
-  { value: 'Accepted - Arrived, Awaiting SKU', label: 'Accepted - Arrived, Awaiting SKU' },
-  { value: 'Accepted - Arrived, Awaiting Missing Item', label: 'Accepted - Arrived, Awaiting Missing Item' },
-];
+type TrashReviewGroupSectionKey = 'review' | 'delete';
 
 function stringFieldValue(record: AirtableRecord, fieldName: string): string {
   const value = record.fields[fieldName];
@@ -86,28 +71,7 @@ function sortGroupRecords(records: AirtableRecord[]): AirtableRecord[] {
   });
 }
 
-function QualificationTemplateRow({ onApplyTemplate }: { onApplyTemplate: (templateValue: string) => void }) {
-  const templates = getUsedGearWorkflowNoteTemplates('qualification');
-
-  return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--chip-success-ink)]">Quick templates</span>
-      {templates.map((template) => (
-        <button
-          key={template.id}
-          type="button"
-          className="rounded-full border border-emerald-200/20 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--chip-success-ink)] transition hover:border-emerald-200/50 hover:bg-white/10"
-          onClick={() => onApplyTemplate(template.value)}
-        >
-          {template.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function UsedGearTrashReviewGroupPage({
-  currentUserName,
   groupId,
   onOpenManualIntake,
 }: UsedGearTrashReviewGroupPageProps) {
@@ -115,11 +79,9 @@ export function UsedGearTrashReviewGroupPage({
   const location = useLocation();
   const [group, setGroup] = useState<UsedGearWorkflowGroup | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState<'restore' | 'requalify' | 'delete' | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [requalifyStatus, setRequalifyStatus] = useState<UsedGearPendingReviewAcceptedStatus>('Accepted - Awaiting Arrival');
-  const [requalifyNotes, setRequalifyNotes] = useState('');
   const { requestConfirmation, confirmationModal } = useConfirmationDialog();
 
   useEffect(() => {
@@ -134,7 +96,6 @@ export function UsedGearTrashReviewGroupPage({
         if (!cancelled) {
           const sortedRecords = sortGroupRecords(nextGroup.records);
           setGroup({ ...nextGroup, records: sortedRecords });
-          setRequalifyNotes(stringFieldValue(sortedRecords[0] ?? nextGroup.records[0]!, 'Qualification Notes'));
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -157,8 +118,6 @@ export function UsedGearTrashReviewGroupPage({
   const records = useMemo(() => group?.records ?? [], [group]);
   const sectionItems = useMemo<Array<{ id: TrashReviewGroupSectionKey; key: TrashReviewGroupSectionKey; label: string }>>(() => [
     { id: 'review', key: 'review', label: 'Group Review' },
-    { id: 'restore', key: 'restore', label: 'Restore' },
-    { id: 'requalify', key: 'requalify', label: 'Re-qualify' },
     { id: 'delete', key: 'delete', label: 'Delete' },
   ], []);
   const { activeSectionId, scrollToSection } = usePageSectionTracking(sectionItems, 'review');
@@ -170,50 +129,9 @@ export function UsedGearTrashReviewGroupPage({
       onSelect={(sectionKey) => scrollToSection(sectionKey)}
     />
   );
-  const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20';
-  const hasPricingCoverage = useMemo(() => records.every((record) => hasUsedGearPendingReviewPricingPath(record.fields)), [records]);
 
   const backToTrash = () => {
     navigate({ pathname: '/trash-review', search: location.search, hash: '#used-gear-trash' });
-  };
-
-  const handleRestoreGroup = async () => {
-    if (records.length === 0) {
-      return;
-    }
-
-    setSaving('restore');
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      await Promise.all(records.map((record) => restoreTrashRecord(record.id)));
-      navigate({ pathname: '/parking-lot', search: location.search, hash: '#used-gear-parking-lot' });
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Unable to restore this Trash Review group to Parking Lot.');
-      setSaving(null);
-    }
-  };
-
-  const handleRequalifyGroup = async () => {
-    if (records.length === 0 || requalifyNotes.trim().length === 0 || !hasPricingCoverage) {
-      return;
-    }
-
-    setSaving('requalify');
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      await Promise.all(records.map((record) => requalifyTrashRecord(record.id, currentUserName, {
-        acceptedStatus: requalifyStatus,
-        qualificationNotes: requalifyNotes,
-      })));
-      navigate({ pathname: '/parking-lot', search: location.search, hash: '#used-gear-parking-lot' });
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Unable to re-qualify this Trash Review group into Parking Lot.');
-      setSaving(null);
-    }
   };
 
   const handleDeleteGroup = async () => {
@@ -237,7 +155,7 @@ export function UsedGearTrashReviewGroupPage({
       return;
     }
 
-    setSaving('delete');
+    setSaving(true);
     setError(null);
     setSuccessMessage(null);
 
@@ -246,7 +164,7 @@ export function UsedGearTrashReviewGroupPage({
       backToTrash();
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : 'Unable to permanently delete this Trash Review group.');
-      setSaving(null);
+      setSaving(false);
     }
   };
 
@@ -278,67 +196,7 @@ export function UsedGearTrashReviewGroupPage({
           </div>
         ) : null}
 
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.15fr)]">
-          <section id="restore" className={`${tabSectionSurfaceClass} scroll-mt-28`}>
-            <AppSectionTitle title="Restore To Parking Lot" titleClassName="text-lg" className="pt-0" />
-            <button
-              type="button"
-              className={`mt-3 ${tabSectionPrimaryActionClass}`}
-              onClick={() => {
-                void handleRestoreGroup();
-              }}
-              disabled={saving !== null}
-            >
-              {saving === 'restore' ? 'Saving...' : 'Restore To Parking Lot'}
-            </button>
-          </section>
-
-          <section id="requalify" className={`${tabSectionSurfaceClass} scroll-mt-28`}>
-            <AppSectionTitle title="Re-qualify Into Parking Lot" titleClassName="text-lg" className="pt-0" />
-            <div className="mt-3 grid gap-3">
-              <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Parking Lot Status</span>
-                <select
-                  className={inputClassName}
-                  value={requalifyStatus}
-                  onChange={(event) => setRequalifyStatus(event.currentTarget.value as UsedGearPendingReviewAcceptedStatus)}
-                >
-                  {REQUALIFY_ROUTE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Qualification Notes</span>
-                <textarea
-                  className={inputClassName}
-                  rows={5}
-                  value={requalifyNotes}
-                  onChange={(event) => setRequalifyNotes(event.currentTarget.value)}
-                  placeholder="Required before re-qualifying this grouped set into Parking Lot"
-                />
-              </label>
-              <QualificationTemplateRow
-                onApplyTemplate={(templateValue) => {
-                  setRequalifyNotes((currentValue) => applyUsedGearWorkflowNoteTemplate(currentValue, templateValue));
-                }}
-              />
-              {!hasPricingCoverage ? (
-                <p className="m-0 text-sm text-[var(--chip-warning-ink)]">Cost, offer amount, paid amount, or confirmed grand total is still required before this grouped set can be re-qualified into Parking Lot.</p>
-              ) : null}
-              <button
-                type="button"
-                className={tabSectionPrimaryActionClass}
-                onClick={() => {
-                  void handleRequalifyGroup();
-                }}
-                disabled={saving !== null || requalifyNotes.trim().length === 0 || !hasPricingCoverage}
-              >
-                {saving === 'requalify' ? 'Saving...' : 'Re-qualify Into Parking Lot'}
-              </button>
-            </div>
-          </section>
-        </div>
+        <p className="m-0 text-sm text-[var(--muted)]">Statuses change one item at a time: use Open Item to restore or re-qualify an item.</p>
 
         <section id="review" className="space-y-4 scroll-mt-28">
           <div className="grid gap-3 md:grid-cols-2">
@@ -352,7 +210,10 @@ export function UsedGearTrashReviewGroupPage({
                       <div className="mt-1">Reason: {displayInventoryValue(record.fields['Unqualified Reason'])}</div>
                     </div>
                   </div>
-                  <CompactIconActionButton label="Edit Intake" variant="compact-secondary" icon="edit" onClick={() => onOpenManualIntake(record.id)} />
+                  <div className="flex shrink-0 gap-1.5">
+                    <CompactIconActionButton label="Open Item" variant="compact-secondary" icon="open" onClick={() => navigate({ pathname: buildUsedGearTrashReviewPath(record.id), search: location.search })} />
+                    <CompactIconActionButton label="Edit Intake" variant="compact-secondary" icon="edit" onClick={() => onOpenManualIntake(record.id)} />
+                  </div>
                 </div>
               </article>
             ))}
@@ -368,9 +229,9 @@ export function UsedGearTrashReviewGroupPage({
             onClick={() => {
               void handleDeleteGroup();
             }}
-            disabled={saving !== null}
+            disabled={saving}
           >
-            {saving === 'delete' ? 'Saving...' : 'Delete Group Permanently'}
+            {saving ? 'Saving...' : 'Delete Group Permanently'}
           </button>
         </section>
         {confirmationModal}

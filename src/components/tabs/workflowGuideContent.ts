@@ -644,11 +644,11 @@ const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
     summary: 'These pages are the deeper intake decision surfaces when the queue row alone is not enough, especially for grouped submissions.',
     surfaces: [
       'Selected record page: one intake row with qualification, routing, and next-step context.',
-      'Group review page: shared submission review, Pick Up ID linkage, and allocation decisions for multi-item intake.',
+      'Group review page: shared submission review, Pick Up ID linkage, and allocation for multi-item intake, with an Open Item button for each row.',
     ],
     workflows: [
-      'Use them when a single queue row needs deeper qualification work or a grouped submission needs one coordinated decision.',
-      'Finish the acceptance or trash decision here before the item stays in Parking Lot for arrival-stage handling or moves into Trash Review.',
+      'Use them when a single queue row needs deeper qualification work or a grouped submission needs shared pricing and pickup details.',
+      'Statuses are never changed in bulk: accept or trash each item on its own record page, one at a time.',
     ],
   },
   {
@@ -656,11 +656,11 @@ const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
     pages: ['parking-lot'],
     summary: 'This page keeps one accepted pickup or submission set together during arrival-stage handoff work.',
     surfaces: [
-      'Group handoff page: batch arrival-date and SKU review for the full set, plus direct actions into Manual Intake and the operational record for each row.',
+      'Group handoff page: arrival-date and SKU fields for the full set, saved together, plus Open Item and Manual Intake buttons for each row.',
     ],
     workflows: [
       'Use it when multiple accepted rows need coordinated arrival-stage work and the handoff fields can be updated together.',
-      'Save the batch here, move every ready row into processing together, or route the full set into Trash Review when the whole handoff should stop.',
+      'Save the arrival dates and SKUs here, then open each item to move it to Testing or send it to Trash; statuses are never changed in bulk.',
     ],
   },
   {

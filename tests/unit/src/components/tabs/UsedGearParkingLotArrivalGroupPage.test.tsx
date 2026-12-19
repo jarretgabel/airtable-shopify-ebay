@@ -1,19 +1,24 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UsedGearParkingLotArrivalGroupPage } from '@/components/tabs/UsedGearParkingLotArrivalGroupPage';
 
-const { moveUsedGearWorkflowRecordMock, loadParkingLotArrivalGroupMock, markPendingReviewUnqualifiedMock, saveParkingLotArrivalReviewRecordMock } = vi.hoisted(() => ({
-  moveUsedGearWorkflowRecordMock: vi.fn(),
+const { loadParkingLotArrivalGroupMock, navigateMock, saveParkingLotArrivalReviewRecordMock } = vi.hoisted(() => ({
   loadParkingLotArrivalGroupMock: vi.fn(),
-  markPendingReviewUnqualifiedMock: vi.fn(),
+  navigateMock: vi.fn(),
   saveParkingLotArrivalReviewRecordMock: vi.fn(),
 }));
 
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return {
+    ...actual,
+    useLocation: () => ({ search: '?view=test' }),
+    useNavigate: () => navigateMock,
+  };
+});
+
 vi.mock('@/services/usedGearQueue', () => ({
-  moveUsedGearWorkflowRecord: moveUsedGearWorkflowRecordMock,
-  buildParkingLotArrivalReviewFields: ({ arrivalDate, sku }: { arrivalDate: string; sku: string }) => ({ 'Arrival Date': arrivalDate, SKU: sku }),
   loadParkingLotArrivalGroup: loadParkingLotArrivalGroupMock,
-  markPendingReviewUnqualified: markPendingReviewUnqualifiedMock,
   saveParkingLotArrivalReviewRecord: saveParkingLotArrivalReviewRecordMock,
 }));
 
@@ -23,14 +28,14 @@ vi.mock('@/services/inventoryDirectory', () => ({
 
 vi.mock('@/services/usedGearOperationalRouting', () => ({
   buildUsedGearManualIntakePath: (recordId: string) => `/intake/${recordId}`,
+  buildUsedGearParkingLotArrivalReviewPath: (recordId: string) => `/parking-lot/arrival/${recordId}`,
   shouldShowOperationalAction: () => true,
 }));
 
 describe('UsedGearParkingLotArrivalGroupPage', () => {
   beforeEach(() => {
-    moveUsedGearWorkflowRecordMock.mockReset();
+    navigateMock.mockReset();
     loadParkingLotArrivalGroupMock.mockReset();
-    markPendingReviewUnqualifiedMock.mockReset();
     saveParkingLotArrivalReviewRecordMock.mockReset();
     loadParkingLotArrivalGroupMock.mockResolvedValue({
       id: 'pickup-100',
@@ -79,15 +84,6 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
         'Pick Up ID': 'PICKUP-100',
       },
     }));
-    moveUsedGearWorkflowRecordMock.mockResolvedValue({
-      id: 'rec-lot-two-1',
-      createdTime: '2026-05-07T00:00:00.000Z',
-      fields: {
-        SKU: 'LOT2-1',
-        'Workflow Status': 'Testing In Progress',
-      },
-    });
-    markPendingReviewUnqualifiedMock.mockResolvedValue(undefined);
   });
 
   it('shows batch handoff controls and keeps row actions wired', async () => {
@@ -97,7 +93,6 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
       <UsedGearParkingLotArrivalGroupPage
         groupId="pickup-100"
         onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={vi.fn()}
         onOpenManualIntake={onOpenManualIntake}
       />,
     );
@@ -105,7 +100,7 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
     expect(await screen.findByRole('heading', { name: 'Group Review' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Parking Lot arrival-stage group sections' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Group Review' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Trash' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Trash' })).not.toBeInTheDocument();
     expect(screen.queryByText('Group Handoff')).not.toBeInTheDocument();
     expect(screen.queryByText('Set Summary')).not.toBeInTheDocument();
     expect(screen.queryByText('Shared Context')).not.toBeInTheDocument();
@@ -114,14 +109,18 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
     expect(screen.queryByText('Intake Date')).not.toBeInTheDocument();
     expect(screen.getByText(/Marantz/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Back to Parking Lot' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move Ready Items to Testing' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move Ready Items to Testing' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send To Trash' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Statuses change one item at a time/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit Workflow Record' })).not.toBeInTheDocument();
     expect(screen.queryByText('Arrival Date and SKU are required before this item can leave Parking Lot.')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Open Intake' })[0]!);
 
     expect(onOpenManualIntake).toHaveBeenCalledWith('rec-lot-two-1');
-    expect(screen.getByText('Arrival Date and SKU are required before each remaining item can leave Parking Lot.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Item' })[1]!);
+    expect(navigateMock).toHaveBeenCalledWith({ pathname: '/parking-lot/arrival/rec-lot-two-2', search: '?view=test' });
   });
 
   it('saves grouped Parking Lot handoff fields for the batch', async () => {
@@ -129,7 +128,6 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
       <UsedGearParkingLotArrivalGroupPage
         groupId="pickup-100"
         onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={vi.fn()}
         onOpenManualIntake={vi.fn()}
       />,
     );
@@ -152,60 +150,5 @@ describe('UsedGearParkingLotArrivalGroupPage', () => {
     });
 
     expect(await screen.findByText('Saved Parking Lot review fields for this batch.')).toBeInTheDocument();
-  });
-
-  it('moves ready items out of Parking Lot in one batch action', async () => {
-    render(
-      <UsedGearParkingLotArrivalGroupPage
-        groupId="pickup-100"
-        onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={vi.fn()}
-        onOpenManualIntake={vi.fn()}
-      />,
-    );
-
-    await screen.findByRole('heading', { name: 'Group Review' });
-    fireEvent.click(screen.getByRole('button', { name: 'Move Ready Items to Testing' }));
-
-    await waitFor(() => {
-      expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledWith(
-        'rec-lot-two-1',
-        expect.objectContaining({ 'Workflow Status': 'Accepted - Arrived, Awaiting SKU' }),
-        'Testing In Progress',
-        { 'Arrival Date': '2026-05-07', SKU: 'LOT2-1' },
-      );
-    });
-
-    expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledTimes(1);
-    expect(saveParkingLotArrivalReviewRecordMock).not.toHaveBeenCalledWith('rec-lot-two-1', expect.anything());
-  });
-
-  it('routes the full Parking Lot batch into trash review', async () => {
-    const onOpenTrashReview = vi.fn();
-
-    render(
-      <UsedGearParkingLotArrivalGroupPage
-        groupId="pickup-100"
-        onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={onOpenTrashReview}
-        onOpenManualIntake={vi.fn()}
-      />,
-    );
-
-    await screen.findByRole('heading', { name: 'Route To Trash' });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Unqualified Reason' }), {
-      target: { value: 'The entire pickup needs to stop in Parking Lot because the handoff failed validation.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Send To Trash' }));
-
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Send To Trash' }));
-
-    await waitFor(() => {
-      expect(markPendingReviewUnqualifiedMock).toHaveBeenCalledWith('rec-lot-two-1', 'The entire pickup needs to stop in Parking Lot because the handoff failed validation.');
-      expect(markPendingReviewUnqualifiedMock).toHaveBeenCalledWith('rec-lot-two-2', 'The entire pickup needs to stop in Parking Lot because the handoff failed validation.');
-    });
-
-    expect(onOpenTrashReview).toHaveBeenCalled();
   });
 });
