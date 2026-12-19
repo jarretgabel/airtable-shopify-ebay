@@ -216,10 +216,6 @@ export async function getRecords(baseId: string, tableName: string, view?: strin
   return records;
 }
 
-export async function getListings(tableName: string, view?: string): Promise<AirtableRecord[]> {
-  return getRecords(requireSecret('AIRTABLE_BASE_ID'), tableName, view);
-}
-
 export async function getRecord(
   baseId: string,
   tableName: string,
