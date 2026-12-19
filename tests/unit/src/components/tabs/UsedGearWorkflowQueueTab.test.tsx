@@ -86,7 +86,7 @@ describe('UsedGearWorkflowQueueTab', () => {
     expect(progressSection).toHaveAttribute('data-sort-mode', 'oldest');
   });
 
-  it('offers the List | Grid switch on Testing only, and turns the grid on from the URL', () => {
+  it('turns on the Testing grid from its own URL parameter', () => {
     renderQueueTab('/testing-queue?workflowTestingQueueView=grid', 'testing');
     const section = screen.getByTestId('progress-section');
     expect(section).toHaveAttribute('data-has-view-toggle', 'yes');
@@ -94,10 +94,17 @@ describe('UsedGearWorkflowQueueTab', () => {
     expect(Number(section.getAttribute('data-extra-fields'))).toBeGreaterThan(0);
   });
 
-  it('keeps Photography on the list with no grid', () => {
+  it('gives Photography its own switch, and ignores the Testing grid parameter', () => {
     renderQueueTab('/photography-queue?workflowTestingQueueView=grid', 'photography');
     const section = screen.getByTestId('progress-section');
-    expect(section).toHaveAttribute('data-has-view-toggle', 'no');
+    expect(section).toHaveAttribute('data-has-view-toggle', 'yes');
     expect(section).toHaveAttribute('data-grid', 'no');
+  });
+
+  it('turns on the Photography grid from its own URL parameter', () => {
+    renderQueueTab('/photography-queue?workflowPhotographyQueueView=grid', 'photography');
+    const section = screen.getByTestId('progress-section');
+    expect(section).toHaveAttribute('data-grid', 'yes');
+    expect(section).toHaveAttribute('data-extra-fields', '9');
   });
 });

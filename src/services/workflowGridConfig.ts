@@ -82,3 +82,20 @@ export const TESTING_GRID_CONFIG: WorkflowGridConfig = {
   defaultFieldNames: ['Serial Number', 'Voltage', 'Audiogon Rating', 'Tested', 'Testing Time', 'Storage Location'],
   columnPreferenceKey: 'testing-grid-columns',
 };
+
+/** The Photography queue grid (#46): what photographers fill in on the Photos form, minus notes and images. */
+export const PHOTOGRAPHY_GRID_CONFIG: WorkflowGridConfig = {
+  fieldNames: [
+    'Make',
+    'Model',
+    'Component Type',
+    "Photo'd",
+    'Original Box',
+    'Manual',
+    'Remote',
+    'Power Cable',
+    'Storage Location',
+  ],
+  defaultFieldNames: ["Photo'd", 'Original Box', 'Manual', 'Remote', 'Power Cable', 'Storage Location'],
+  columnPreferenceKey: 'photography-grid-columns',
+};
