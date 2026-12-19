@@ -13,6 +13,21 @@ vi.mock('@/services/usedGearQueue', () => ({
   restoreTrashRecord: vi.fn(),
 }));
 
+vi.mock('@/services/usedGearPickupSetPricing', () => ({
+  loadPickupSetPricing: vi.fn().mockResolvedValue({
+    pickUpId: 'PU-9',
+    confirmedGrandTotal: '',
+    allocationMode: 'Equal Split',
+    allocationNotes: '',
+    items: [
+      { recordId: 'rec-intake-1', title: 'McIntosh MC252', sku: '', offerAmount: '', paidAmount: '' },
+      { recordId: 'rec-intake-2', title: 'McIntosh C22', sku: '', offerAmount: '', paidAmount: '' },
+    ],
+  }),
+  parsePickupSetAmount: (value: string) => (value.trim() ? Number(value) : null),
+  savePickupSetPricing: vi.fn(),
+}));
+
 vi.mock('@/services/manualIntakeForm', () => ({
   loadManualIntakeFormOptionSets: vi.fn(),
   loadManualIntakeFormValues: vi.fn(),
@@ -25,6 +40,7 @@ import {
   submitManualIntakeForm,
 } from '@/services/manualIntakeForm';
 import { restoreTrashRecord } from '@/services/usedGearQueue';
+import { savePickupSetPricing } from '@/services/usedGearPickupSetPricing';
 import { createManualIntakeFormDefaults } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
 
 const OPTION_SETS = {
@@ -276,5 +292,26 @@ describe('AirtableEmbeddedForm grouped intake', () => {
     await screen.findByRole('button', { name: 'Create Intake' });
     expect(screen.queryByLabelText('Qualification Notes')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send To Trash' })).toBeNull();
+  });
+  it('shows the pickup set prices and saves them for every item in the set', async () => {
+    vi.mocked(loadManualIntakeFormValues).mockResolvedValue({
+      source: 'used-gear-workflow',
+      itemTitle: 'McIntosh MC252',
+      workflowSource: 'JotForm',
+      workflowStatus: 'Pending Review',
+      values: { ...createManualIntakeFormDefaults(), cost: '', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier', pickUpNumber: 'PU-9' },
+    });
+    vi.mocked(savePickupSetPricing).mockResolvedValue(undefined);
+
+    renderForm(<AirtableEmbeddedForm recordId="rec-intake-1" />);
+
+    await screen.findByText('Pricing for pickup set PU-9');
+    expect(screen.getByRole('button', { name: 'Save Prices' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Paid for McIntosh C22'), { target: { value: '450' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Prices' }));
+
+    await waitFor(() => expect(savePickupSetPricing).toHaveBeenCalledWith(expect.objectContaining({
+      items: expect.arrayContaining([expect.objectContaining({ recordId: 'rec-intake-2', paidAmount: '450' })]),
+    })));
   });
 });

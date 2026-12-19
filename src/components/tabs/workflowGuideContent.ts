@@ -682,6 +682,7 @@ const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
     surfaces: [
       'Manual intake editor: intake details, SKU and Arrival Date, plus a Review section with Qualification Notes (with quick templates) and Storage Location, all saved with Save Intake.',
       'Send to Trash card: type a reason and send the item to Trash. Once in Trash, the form offers Restore (back to Pending Review) and Delete Permanently instead.',
+      'Pricing section: Confirmed Grand Total, Allocation Mode (Equal Split or Manual Override), Allocation Notes, and Offer and Paid for the item. When the item shares a Pick Up ID, it lists every item in that pickup set and Save Prices saves them all. With Equal Split and a grand total, the total is divided evenly into each offer.',
     ],
     workflows: [
       'Accept a Quote Request by picking an accepted status in the Workflow Status dropdown; it warns when the item has no price yet (Cost, offer, paid amount or confirmed grand total).',

@@ -460,7 +460,7 @@ function trimToNull(value: string): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function normalizeNullableCurrency(value: number | null | undefined): number | null {
+export function normalizeNullableCurrency(value: number | null | undefined): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return null;
   }
@@ -483,7 +483,7 @@ async function loadUsedGearOperationalRecords(options?: { includeOptionalReadFie
   });
 }
 
-function normalizeAllocationText(value: string | undefined): string | null {
+export function normalizeAllocationText(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? '';
   return trimmed ? trimmed : null;
 }
