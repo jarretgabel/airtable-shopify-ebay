@@ -9,6 +9,9 @@ interface WorkflowHubGridCellProps {
   dirty: boolean;
   disabled: boolean;
   ariaLabel: string;
+  /** Row and column within the grid page, read back by the arrow-key and paste handling. */
+  row: number;
+  col: number;
   onChange: (value: InventoryDraftValue) => void;
 }
 
@@ -19,8 +22,9 @@ function asText(value: InventoryDraftValue | undefined): string {
 }
 
 /** One editable grid cell; Escape puts back the saved value. */
-export function WorkflowHubGridCell({ column, value, originalValue, dirty, disabled, ariaLabel, onChange }: WorkflowHubGridCellProps) {
+export function WorkflowHubGridCell({ column, value, originalValue, dirty, disabled, ariaLabel, row, col, onChange }: WorkflowHubGridCellProps) {
   const className = `${BASE_CLASS} ${dirty ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-[var(--line)] bg-[var(--bg)]'}`;
+  const gridPosition = { 'data-grid-row': row, 'data-grid-col': col };
   const revertOnEscape = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && dirty && originalValue !== undefined) {
       event.preventDefault();
@@ -32,6 +36,7 @@ export function WorkflowHubGridCell({ column, value, originalValue, dirty, disab
     return (
       <input
         type="checkbox"
+        {...gridPosition}
         aria-label={ariaLabel}
         checked={Boolean(value)}
         disabled={disabled}
@@ -46,7 +51,7 @@ export function WorkflowHubGridCell({ column, value, originalValue, dirty, disab
     const current = asText(value);
     const choices = current && !column.field.choices.includes(current) ? [current, ...column.field.choices] : column.field.choices;
     return (
-      <select aria-label={ariaLabel} value={current} disabled={disabled} onChange={(event) => onChange(event.target.value)} onKeyDown={revertOnEscape} className={className}>
+      <select {...gridPosition} aria-label={ariaLabel} value={current} disabled={disabled} onChange={(event) => onChange(event.target.value)} onKeyDown={revertOnEscape} className={className}>
         <option value="">—</option>
         {choices.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
       </select>
@@ -57,6 +62,7 @@ export function WorkflowHubGridCell({ column, value, originalValue, dirty, disab
     <input
       type={column.kind === 'number' ? 'number' : column.kind === 'date' ? 'date' : 'text'}
       step={column.kind === 'number' ? (column.field.type === 'currency' ? '0.01' : 'any') : undefined}
+      {...gridPosition}
       aria-label={ariaLabel}
       value={asText(value)}
       disabled={disabled}
