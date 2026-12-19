@@ -1,7 +1,14 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
+import type { ListGridView } from '@/components/app/ListGridViewToggle';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
+import { WorkflowGridPanel, WorkflowGridToolbar } from '@/components/tabs/airtable/WorkflowGridPanel';
+import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
+import { useWorkflowHubGrid } from '@/hooks/useWorkflowHubGrid';
+import { TESTING_GRID_CONFIG } from '@/services/workflowGridConfig';
+import type { AirtableRecord } from '@/types/airtable';
 import {
   UsedGearWorkflowProgressSection,
   type UsedGearWorkflowProgressQueueMode,
@@ -25,6 +32,8 @@ interface QueueTabConfig {
   sortParamName: string;
   sectionId: string;
   hash: string;
+  /** URL parameter that switches the queue to the grid; only Testing has a grid so far (#46). */
+  viewParamName: string | null;
 }
 
 const SORT_MODES: UsedGearWorkflowProgressSortMode[] = ['group-label', 'newest', 'oldest'];
@@ -38,6 +47,7 @@ function getQueueTabConfig(queueMode: Exclude<UsedGearWorkflowProgressQueueMode,
       sortParamName: 'workflowTestingQueueSort',
       sectionId: 'used-gear-testing-queue',
       hash: '#used-gear-testing-queue',
+      viewParamName: 'workflowTestingQueueView',
     };
   }
 
@@ -49,6 +59,7 @@ function getQueueTabConfig(queueMode: Exclude<UsedGearWorkflowProgressQueueMode,
       sortParamName: 'workflowPhotographyQueueSort',
       sectionId: 'used-gear-photography-queue',
       hash: '#used-gear-photography-queue',
+      viewParamName: null,
     };
   }
 
@@ -59,6 +70,7 @@ function getQueueTabConfig(queueMode: Exclude<UsedGearWorkflowProgressQueueMode,
     sortParamName: 'workflowTestingQueueSort',
     sectionId: 'used-gear-testing-queue',
     hash: '#used-gear-testing-queue',
+    viewParamName: null,
   };
 }
 
@@ -84,6 +96,15 @@ export function UsedGearWorkflowQueueTab({
 
   const searchTerm = useMemo(() => new URLSearchParams(location.search).get(config.searchParamName) ?? '', [config.searchParamName, location.search]);
   const sortMode = useMemo(() => parseSortMode(location.search, config.sortParamName), [config.sortParamName, location.search]);
+  const view: ListGridView = config.viewParamName && new URLSearchParams(location.search).get(config.viewParamName) === 'grid' ? 'grid' : 'list';
+  // Rows saved from the grid replace the loaded copy until the queue refreshes.
+  const [savedRecords, setSavedRecords] = useState<Record<string, AirtableRecord>>({});
+  const handleRecordsSaved = useCallback((saved: AirtableRecord[]) => {
+    setSavedRecords((current) => ({ ...current, ...Object.fromEntries(saved.map((record) => [record.id, record])) }));
+  }, []);
+  const grid = useWorkflowHubGrid(view === 'grid', handleRecordsSaved, TESTING_GRID_CONFIG);
+  const { requestConfirmation, confirmationModal } = useConfirmationDialog();
+  useUnsavedChangesPrompt({ when: grid.dirtyCellCount > 0, requestConfirmation, allowSamePath: true });
 
   const updateRouteState = (update: (params: URLSearchParams) => void) => {
     const nextParams = new URLSearchParams(location.search);
@@ -96,6 +117,12 @@ export function UsedGearWorkflowQueueTab({
       hash: config.hash,
     }, { replace: true });
   };
+
+  const handleViewChange = (value: ListGridView) => updateRouteState((params) => {
+    if (!config.viewParamName) return;
+    if (value === 'list') params.delete(config.viewParamName);
+    else params.set(config.viewParamName, value);
+  });
 
   return (
     <AppPageLayout>
@@ -122,6 +149,12 @@ export function UsedGearWorkflowQueueTab({
             params.delete(config.searchParamName);
           }
         })}
+        extraFields={config.viewParamName ? TESTING_GRID_CONFIG.fieldNames : undefined}
+        savedRecords={savedRecords}
+        toolbarActions={config.viewParamName ? <WorkflowGridToolbar grid={grid} view={view} onViewChange={handleViewChange} /> : undefined}
+        renderPage={view === 'grid'
+          ? (pageRecords, visibleRecords) => <WorkflowGridPanel grid={grid} pageRecords={pageRecords} visibleRecords={visibleRecords} />
+          : undefined}
         sortMode={sortMode}
         onSortModeChange={(value) => updateRouteState((params) => {
           if (value === 'newest') {
@@ -131,6 +164,7 @@ export function UsedGearWorkflowQueueTab({
           }
         })}
       />
+      {confirmationModal}
     </AppPageLayout>
   );
 }

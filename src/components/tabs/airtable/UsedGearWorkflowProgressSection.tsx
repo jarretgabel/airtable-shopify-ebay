@@ -1,5 +1,5 @@
 import { LoadingSurface } from '@/components/app/StateSurfaces';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppPageSectionSurface } from '@/components/app/AppPageSectionSurface';
 import { AppSectionTitle } from '@/components/app/AppSectionTitle';
 import { CompactIconActionButton } from '@/components/app/CompactIconActionButton';
@@ -31,6 +31,14 @@ export interface UsedGearWorkflowProgressSectionProps {
   onSearchTermChange?: (value: string) => void;
   sortMode?: UsedGearWorkflowProgressSortMode;
   onSortModeChange?: (value: UsedGearWorkflowProgressSortMode) => void;
+  /** More fields to load with the queue, e.g. the grid's columns (#46). */
+  extraFields?: readonly string[];
+  /** Rows saved elsewhere on the page (the grid), shown in place of the loaded copy until the next refresh. */
+  savedRecords?: Record<string, AirtableRecord>;
+  /** Controls placed beside the search box. */
+  toolbarActions?: ReactNode;
+  /** Renders a page of rows in place of the list (the grid view). Gets the page's rows and every row the search shows. */
+  renderPage?: (pageRecords: AirtableRecord[], visibleRecords: AirtableRecord[]) => ReactNode;
 }
 
 export type UsedGearWorkflowProgressSortMode = 'group-label' | 'newest' | 'oldest';
@@ -276,9 +284,17 @@ export function UsedGearWorkflowProgressSection({
   onSearchTermChange,
   sortMode: controlledSortMode,
   onSortModeChange,
+  extraFields,
+  savedRecords,
+  toolbarActions,
+  renderPage,
 }: UsedGearWorkflowProgressSectionProps) {
   const queuePresentation = getQueuePresentation(queueMode);
-  const [records, setRecords] = useState<AirtableRecord[]>([]);
+  const [loadedRecords, setRecords] = useState<AirtableRecord[]>([]);
+  const records = useMemo(
+    () => (savedRecords ? loadedRecords.map((record) => savedRecords[record.id] ?? record) : loadedRecords),
+    [loadedRecords, savedRecords],
+  );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -296,7 +312,7 @@ export function UsedGearWorkflowProgressSection({
       setError(null);
 
       try {
-        const nextRecords = await loadWorkflowProgressQueue();
+        const nextRecords = await loadWorkflowProgressQueue(extraFields);
         if (!cancelled) {
           setRecords(nextRecords);
         }
@@ -316,7 +332,7 @@ export function UsedGearWorkflowProgressSection({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [extraFields]);
 
   const queueScopedRecords = useMemo(() => {
     if (queueMode === 'testing') {
@@ -390,7 +406,7 @@ export function UsedGearWorkflowProgressSection({
     setError(null);
 
     try {
-      setRecords(await loadWorkflowProgressQueue());
+      setRecords(await loadWorkflowProgressQueue(extraFields));
     } catch (refreshError) {
       setError(refreshError instanceof Error ? refreshError.message : 'Unable to refresh the used-gear progress queue.');
     } finally {
@@ -433,6 +449,7 @@ export function UsedGearWorkflowProgressSection({
               onRefresh={() => {
                 void refreshQueue();
               }}
+              actions={toolbarActions}
             />
           ) : null}
         </div>
@@ -560,6 +577,10 @@ export function UsedGearWorkflowProgressSection({
                 message="The shared Inventory link opened a progress group that is no longer visible in this queue."
               />
             );
+          }
+
+          if (renderPage) {
+            return renderPage(pagedGroups.flatMap((group) => group.items), filteredRecords);
           }
 
           return (

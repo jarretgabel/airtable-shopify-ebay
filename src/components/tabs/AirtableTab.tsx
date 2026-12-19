@@ -9,11 +9,9 @@ import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { FeatureSearchBar } from '@/components/app/FeatureSearchBar';
 import { useFeatureSearchRecords } from '@/hooks/useFeatureSearchRecords';
 import { parseIncludedItemKeys, type IncludedItemKey } from '@shared/includedItems';
-import { ListGridViewToggle, type ListGridView } from '@/components/app/ListGridViewToggle';
+import type { ListGridView } from '@/components/app/ListGridViewToggle';
 import { InventoryDirectoryListSection } from '@/components/tabs/airtable/InventoryDirectoryListSection';
-import { WorkflowHubGridColumnPicker } from '@/components/tabs/airtable/WorkflowHubGridColumnPicker';
-import { WorkflowHubGridFillBar } from '@/components/tabs/airtable/WorkflowHubGridFillBar';
-import { WorkflowHubGridSaveBar, WorkflowHubGridSection } from '@/components/tabs/airtable/WorkflowHubGridSection';
+import { WorkflowGridPanel, WorkflowGridToolbar } from '@/components/tabs/airtable/WorkflowGridPanel';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
 import { useWorkflowHubGrid } from '@/hooks/useWorkflowHubGrid';
@@ -311,11 +309,6 @@ export function AirtableTab({
     return [...nextRecords].sort((left, right) => getRecordIntakeTimestamp(right) - getRecordIntakeTimestamp(left));
   }, [featureSearch.active, featureSearch.records, inventoryDirectorySearch, inventoryDirectorySortMode, inventoryDirectoryStatusFilter, records, savedRecords]);
 
-  const selectedVisibleCount = useMemo(
-    () => filteredRecords.filter((record) => grid.selectedIds.has(record.id)).length,
-    [filteredRecords, grid.selectedIds],
-  );
-
   const loadDirectoryData = async () => {
     setDirectoryRefreshing(true);
     setDirectoryError(null);
@@ -438,53 +431,10 @@ export function AirtableTab({
               secondaryActionIcon="edit"
               selectRecordIcon="eye"
               onSelectRecord={onSelectRecord}
-              toolbarActions={(
-                <>
-                  {directoryView === 'grid' && grid.allColumns.length > 0 ? (
-                    <WorkflowHubGridColumnPicker
-                      available={grid.allColumns}
-                      visible={grid.columns}
-                      disabled={grid.dirtyCellCount > 0}
-                      onChange={grid.chooseColumns}
-                    />
-                  ) : null}
-                  <ListGridViewToggle value={directoryView} onChange={handleDirectoryViewChange} disabled={grid.dirtyCellCount > 0} />
-                </>
-              )}
-              renderPage={directoryView === 'grid' ? (pagedRecords) => (
-                <>
-                  <WorkflowHubGridSaveBar
-                    dirtyCellCount={grid.dirtyCellCount}
-                    dirtyRowCount={Object.keys(grid.drafts).length}
-                    saving={grid.saving}
-                    saveMessage={grid.saveMessage}
-                    onSave={() => { void grid.saveAll(); }}
-                    onDiscard={grid.discard}
-                  />
-                  <WorkflowHubGridFillBar
-                    columns={grid.columns}
-                    selectedCount={selectedVisibleCount}
-                    hiddenSelectedCount={grid.selectedIds.size - selectedVisibleCount}
-                    disabled={grid.saving}
-                    onFill={(column, value) => grid.fill(column, value, filteredRecords)}
-                    onClearSelection={() => grid.setRowsSelected([...grid.selectedIds], false)}
-                  />
-                  <WorkflowHubGridSection
-                    records={pagedRecords}
-                    columns={grid.columns}
-                    loading={grid.loading}
-                    metadataError={grid.metadataError}
-                    drafts={grid.drafts}
-                    rowErrors={grid.rowErrors}
-                    saving={grid.saving}
-                    pasteMessage={grid.pasteMessage}
-                    selectedIds={grid.selectedIds}
-                    onRowsSelected={grid.setRowsSelected}
-                    onCellChange={grid.setCell}
-                    onPasteBlock={grid.paste}
-                  />
-                </>
-              ) : undefined}
+              toolbarActions={<WorkflowGridToolbar grid={grid} view={directoryView} onViewChange={handleDirectoryViewChange} />}
+              renderPage={directoryView === 'grid'
+                ? (pagedRecords) => <WorkflowGridPanel grid={grid} pageRecords={pagedRecords} visibleRecords={filteredRecords} />
+                : undefined}
             />
           ) : null}
         </section>

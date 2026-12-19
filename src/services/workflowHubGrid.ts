@@ -8,47 +8,10 @@ import {
   inventoryFieldUsesSingleSelectUi,
 } from '@/services/inventoryDirectory';
 import { enrichUsedGearWorkflowRecord } from '@/services/usedGearWorkflow';
+import { WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES, WORKFLOW_HUB_GRID_FIELD_NAMES } from '@/services/workflowGridConfig';
 import type { AirtableRecord } from '@/types/airtable';
 
-/**
- * Fields the Workflow Hub grid can show and edit (#31, #44), in column order; the hub loads all of them.
- * Operations fields only: listing copy, channel IDs, buyer and seller contact details and long notes stay
- * on their forms. Workflow Status stays read-only so status moves keep their confirmation and role rules.
- */
-export const WORKFLOW_HUB_GRID_FIELD_NAMES = [
-  'Make',
-  'Model',
-  'Component Type',
-  'Condition',
-  'Voltage',
-  'Storage Location',
-  'Cost',
-  'Serial Number',
-  'Arrival Date',
-  'Audiogon Rating',
-  'Original Box',
-  'Manual',
-  'Remote',
-  'Power Cable',
-  'Tested',
-  'Testing Time',
-  "Photo'd",
-  'Service Time',
-  'Shipping Weight',
-  'Shipping Dims',
-  'Shipping Method',
-] as const;
-
-/** Columns shown until the user picks their own. */
-export const WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES: readonly string[] = [
-  'Make',
-  'Model',
-  'Component Type',
-  'Storage Location',
-  'Cost',
-  'Serial Number',
-  'Shipping Weight',
-];
+export { WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES, WORKFLOW_HUB_GRID_FIELD_NAMES } from '@/services/workflowGridConfig';
 
 export type WorkflowHubGridCellKind = 'text' | 'number' | 'select' | 'date' | 'checkbox';
 
@@ -80,9 +43,10 @@ function getCellKind(field: InventoryFieldMetadata): WorkflowHubGridCellKind | n
 export function getWorkflowHubGridColumns(
   metadata: InventoryFieldMetadata[],
   canViewField: (fieldName: string) => boolean,
+  fieldNames: readonly string[] = WORKFLOW_HUB_GRID_FIELD_NAMES,
 ): WorkflowHubGridColumn[] {
   const byName = new Map(metadata.map((field) => [field.name, field]));
-  return WORKFLOW_HUB_GRID_FIELD_NAMES.flatMap((name) => {
+  return fieldNames.flatMap((name) => {
     const field = byName.get(name);
     if (!field?.editable || !canViewField(name)) return [];
     const kind = getCellKind(field);
@@ -164,7 +128,8 @@ export function fillWorkflowHubGridColumn(
 export function pickVisibleWorkflowHubGridColumns(
   available: WorkflowHubGridColumn[],
   chosenNames: readonly string[] | null,
+  defaultNames: readonly string[] = WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES,
 ): WorkflowHubGridColumn[] {
-  const chosen = new Set(chosenNames ?? WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES);
+  const chosen = new Set(chosenNames ?? defaultNames);
   return available.filter((column) => chosen.has(column.field.name));
 }

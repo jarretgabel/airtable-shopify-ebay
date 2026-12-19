@@ -801,6 +801,16 @@ describe('usedGearQueue', () => {
     expect(mockGetConfiguredRecord).toHaveBeenCalledWith('used-gear-workflow', 'rec1');
   });
 
+  it('adds the grid fields to the progress queue read without duplicates', async () => {
+    mockGetConfiguredRecords.mockResolvedValue([]);
+
+    await loadWorkflowProgressQueue(['Testing Time', 'SKU']);
+
+    const fields = (mockGetConfiguredRecords.mock.calls[0]?.[1] as { fields: string[] }).fields;
+    expect(fields).toContain('Testing Time');
+    expect(fields.filter((name) => name === 'SKU')).toHaveLength(1);
+  });
+
   it('skips the heavy image metadata field when scanning all workflow rows', async () => {
     mockGetConfiguredRecords.mockResolvedValue([]);
 

@@ -413,4 +413,33 @@ describe('UsedGearWorkflowProgressSection', () => {
     expect(screen.queryByText(/Next Team: Photography/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Price Ready:/i)).not.toBeInTheDocument();
   });
+
+  it('hands the page to renderPage with saved rows laid over, and loads the extra fields', async () => {
+    const original = { id: 'rec-grid', createdTime: '2026-05-07T00:00:00.000Z', fields: { SKU: 'GRID-1', Make: 'Marantz', Model: '8B', 'Workflow Status': 'Testing In Progress', Voltage: '120V' } };
+    loadWorkflowProgressQueueMock.mockResolvedValue([original]);
+    const renderPage = vi.fn((pageRecords: Array<{ fields: Record<string, unknown> }>) => (
+      <p>grid rows: {pageRecords.map((record) => String(record.fields.Voltage)).join(',')}</p>
+    ));
+    const extraFields = ['Voltage'];
+
+    render(
+      <UsedGearWorkflowProgressSection
+        currentUserName="Taylor Reviewer"
+        onOpenManualIntake={vi.fn()}
+        onOpenTestingForm={vi.fn()}
+        onOpenPhotosForm={vi.fn()}
+        onOpenOperationalRecord={vi.fn()}
+        onOpenListingsRecord={vi.fn()}
+        queueMode="testing"
+        extraFields={extraFields}
+        savedRecords={{ 'rec-grid': { ...original, fields: { ...original.fields, Voltage: '230V' } } }}
+        toolbarActions={<button type="button">Grid switch</button>}
+        renderPage={renderPage}
+      />,
+    );
+
+    expect(await screen.findByText('grid rows: 230V')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Grid switch' })).toBeInTheDocument();
+    expect(loadWorkflowProgressQueueMock).toHaveBeenCalledWith(extraFields);
+  });
 });
