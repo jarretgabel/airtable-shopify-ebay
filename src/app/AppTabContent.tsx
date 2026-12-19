@@ -1,5 +1,7 @@
 import { LoadingSurface } from '@/components/app/StateSurfaces';
 import { Suspense, lazy, useDeferredValue } from 'react';
+import { Navigate } from 'react-router-dom';
+import { buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 import {
   buildAirtableTabViewModel,
   buildApprovalTabViewModel,
@@ -37,18 +39,12 @@ const AirtableTab = lazy(async () => ({ default: (await import('@/components/tab
 const WorkflowSnapshotPage = lazy(async () => ({ default: (await import('@/components/tabs/WorkflowSnapshotPage')).WorkflowSnapshotPage }));
 const InventoryPriceEditorPage = lazy(async () => ({ default: (await import('../components/tabs/InventoryPriceEditorPage')).InventoryPriceEditorPage }));
 const ParkingLotTab = lazy(async () => ({ default: (await import('@/components/tabs/ParkingLotTab')).ParkingLotTab }));
-const UsedGearPendingReviewGroupPage = lazy(async () => ({ default: (await import('../components/tabs/UsedGearPendingReviewGroupPage')).UsedGearPendingReviewGroupPage }));
-const UsedGearPendingReviewRecordPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearPendingReviewRecordPage')).UsedGearPendingReviewRecordPage }));
 const JotformTab = lazy(async () => ({ default: (await import('@/components/tabs/JotformTab')).JotformTab }));
 const MarketTab = lazy(async () => ({ default: (await import('@/components/tabs/MarketTab')).MarketTab }));
 const PhotosFormTab = lazy(async () => ({ default: (await import('@/components/tabs/PhotosFormTab')).PhotosFormTab }));
 const TestingFormTab = lazy(async () => ({ default: (await import('@/components/tabs/TestingFormTab')).TestingFormTab }));
 const IntakeApiTestTab = lazy(async () => ({ default: (await import('@/components/intake-api-test/IntakeApiTestTab')).IntakeApiTestTab }));
 const UsedGearManualIntakePage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearManualIntakePage')).UsedGearManualIntakePage }));
-const UsedGearParkingLotArrivalGroupPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearParkingLotArrivalGroupPage')).UsedGearParkingLotArrivalGroupPage }));
-const UsedGearParkingLotArrivalRecordPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearParkingLotArrivalRecordPage')).UsedGearParkingLotArrivalRecordPage }));
-const UsedGearTrashReviewGroupPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearTrashReviewGroupPage')).UsedGearTrashReviewGroupPage }));
-const UsedGearTrashReviewRecordPage = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearTrashReviewRecordPage')).UsedGearTrashReviewRecordPage }));
 const UsedGearTrashTab = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearTrashTab')).UsedGearTrashTab }));
 const UsedGearWorkflowQueueTab = lazy(async () => ({ default: (await import('@/components/tabs/UsedGearWorkflowQueueTab')).UsedGearWorkflowQueueTab }));
 const PostPublishQueueTab = lazy(async () => ({ default: (await import('@/components/tabs/PostPublishQueueTab')).PostPublishQueueTab }));
@@ -614,42 +610,13 @@ export function AppTabContent({
           );
         }
         return <PhotosFormTab recordId={deferredRouteState.photosRecordId} eyebrow="Photography" onBackToDirectory={() => navigateToTab('photography-queue')} />;
-      case 'parking-lot':
-        if (deferredRouteState.parkingLotArrivalGroupId) {
-          return (
-            <UsedGearParkingLotArrivalGroupPage
-              groupId={deferredRouteState.parkingLotArrivalGroupId}
-              onBackToParkingLot={() => navigateToTab('parking-lot')}
-              onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
-            />
-          );
-        }
-        if (deferredRouteState.parkingLotArrivalRecordId) {
-          return (
-            <UsedGearParkingLotArrivalRecordPage
-              recordId={deferredRouteState.parkingLotArrivalRecordId}
-              onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
-            />
-          );
-        }
-        if (deferredRouteState.jotformReviewGroupId) {
-          return (
-            <UsedGearPendingReviewGroupPage
-              groupId={deferredRouteState.jotformReviewGroupId}
-              onBackToParkingLot={() => navigateToTab('parking-lot')}
-              onOpenManualIntake={(recordId: string) => navigateToManualIntakeForm(recordId)}
-            />
-          );
-        }
-        if (deferredRouteState.jotformReviewRecordId) {
-          return (
-            <UsedGearPendingReviewRecordPage
-              currentUserName={currentUserName}
-              recordId={deferredRouteState.jotformReviewRecordId}
-              onOpenManualIntake={(recordId: string) => navigateToManualIntakeForm(recordId)}
-            />
-          );
-        }
+      case 'parking-lot': {
+        // Old Parking Lot item and pickup-set links (#30): items open on the intake form, sets on the list filtered to them.
+        const oldItemId = deferredRouteState.parkingLotArrivalRecordId ?? deferredRouteState.jotformReviewRecordId;
+        if (oldItemId) return <Navigate to={buildUsedGearManualIntakePath(oldItemId)} replace />;
+        const oldSetId = deferredRouteState.parkingLotArrivalGroupId ?? deferredRouteState.jotformReviewGroupId;
+        if (oldSetId) return <Navigate to={`/parking-lot?workflowParkingLotSearch=${encodeURIComponent(oldSetId)}`} replace />;
+      }
         return (
           <ParkingLotTab
             currentUserName={currentUserName}
@@ -688,23 +655,8 @@ export function AppTabContent({
       case 'intake-api-test':
         return <IntakeApiTestTab />;
       case 'trash-review':
-        if (deferredRouteState.trashReviewGroupId) {
-          return (
-            <UsedGearTrashReviewGroupPage
-              groupId={deferredRouteState.trashReviewGroupId}
-              onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
-            />
-          );
-        }
-        if (deferredRouteState.trashReviewRecordId) {
-          return (
-            <UsedGearTrashReviewRecordPage
-              currentUserName={currentUserName}
-              recordId={deferredRouteState.trashReviewRecordId}
-              onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
-            />
-          );
-        }
+        if (deferredRouteState.trashReviewRecordId) return <Navigate to={buildUsedGearManualIntakePath(deferredRouteState.trashReviewRecordId)} replace />;
+        if (deferredRouteState.trashReviewGroupId) return <Navigate to={`/trash-review?workflowTrashSearch=${encodeURIComponent(deferredRouteState.trashReviewGroupId)}`} replace />;
         return <UsedGearTrashTab />;
       case 'testing-queue':
         return (

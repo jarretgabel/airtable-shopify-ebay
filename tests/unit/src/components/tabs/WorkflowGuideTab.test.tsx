@@ -108,7 +108,7 @@ describe('WorkflowGuideTab', () => {
     expect(screen.getAllByRole('link', { name: 'Testing' })[0]).toHaveAttribute('href', '/testing');
     expect(screen.getAllByRole('link', { name: 'Photography' })[0]).toHaveAttribute('href', '/photography');
     expect(screen.queryAllByText(/JotForm/i)).toHaveLength(0);
-    expect(screen.getByRole('heading', { name: 'Pending Review Record And Group Pages' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Pending Review Record And Group Pages' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Workflow Snapshot And Record Pages' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Testing Record Page' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Listings Record Page' })).toBeInTheDocument();

@@ -50,8 +50,8 @@ describe('IntakeApiTestSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save to workflow' }));
 
-    const link = await screen.findByRole('link', { name: 'Open in Pending Review' });
-    expect(link.getAttribute('href')).toBe('/parking-lot/group/api-123');
+    const link = await screen.findByRole('link', { name: 'Open in Intake' });
+    expect(link.getAttribute('href')).toBe('/manual-intake/rec1');
     expect(submitIntakeTestMock).toHaveBeenCalledWith(expect.anything(), false);
   });
 

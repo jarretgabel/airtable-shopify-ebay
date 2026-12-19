@@ -5,18 +5,6 @@ function encodeRecordId(recordId: string): string {
   return encodeURIComponent(recordId);
 }
 
-export function buildUsedGearTrashReviewPath(recordId: string): string {
-  return `/trash-review/review/${encodeRecordId(recordId)}`;
-}
-
-export function buildUsedGearPendingReviewPath(recordId: string): string {
-  return `/parking-lot/${encodeRecordId(recordId)}`;
-}
-
-export function buildUsedGearParkingLotArrivalReviewPath(recordId: string): string {
-  return `/parking-lot/arrival/${encodeRecordId(recordId)}`;
-}
-
 export function buildUsedGearManualIntakePath(recordId: string): string {
   return `/manual-intake/${encodeRecordId(recordId)}`;
 }
@@ -42,20 +30,16 @@ export function resolveUsedGearOperationalPath(recordId: string, fields: Record<
   const status = getUsedGearWorkflowStatus(fields);
   const trashStatus = typeof fields['Trash Status'] === 'string' ? fields['Trash Status'].trim() : '';
 
-  if (trashStatus.length > 0 || status === 'Unqualified') {
-    return `/trash-review/review/${encodedRecordId}`;
-  }
-
-  if (status === 'Pending Review') {
-    return `/parking-lot/${encodedRecordId}`;
-  }
-
+  // Intake work for one item (review, trash, arrival, pricing) happens on the intake form (#30).
   if (
-    status === 'Accepted - Awaiting Arrival'
+    trashStatus.length > 0
+    || status === 'Unqualified'
+    || status === 'Pending Review'
+    || status === 'Accepted - Awaiting Arrival'
     || status === 'Accepted - Arrived, Awaiting SKU'
     || status === 'Accepted - Arrived, Awaiting Missing Item'
   ) {
-    return `/parking-lot/arrival/${encodedRecordId}`;
+    return buildUsedGearManualIntakePath(recordId);
   }
 
   if (status === 'Testing In Progress') {
@@ -84,8 +68,7 @@ export function resolveUsedGearOperationalPath(recordId: string, fields: Record<
 }
 
 const OPERATIONAL_PATH_PAGES: Array<[prefix: string, page: AppPage]> = [
-  ['/trash-review/', 'trash-review'],
-  ['/parking-lot/', 'parking-lot'],
+  ['/manual-intake/', 'manual-intake'],
   ['/testing/', 'testing'],
   ['/photography/', 'photos'],
   ['/listings/', 'listings'],

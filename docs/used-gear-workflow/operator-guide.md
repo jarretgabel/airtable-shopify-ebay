@@ -129,22 +129,20 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - qualify new intake and decide whether it continues or stops
 - Modules:
   - pending review queue
-  - grouped review flow
-  - selected record and group review pages
+  - pickup sets (items sharing a Pick Up ID, collapsed into one row)
+  - Open Review opens the item's intake form; a pickup set opens on its first item
 - Use it for:
-  - accepting qualified rows into Parking Lot arrival-stage handling
-  - routing unqualified rows into Trash Review with a reason
-  - handling grouped submission allocation and shared intake decisions
+  - finding the item, then accepting it or sending it to Trash from its intake form
+  - pricing a pickup set from the intake form's Pricing section
 
 ### Trash Review
 - Purpose:
   - manage rows that were rejected during intake review
 - Modules:
   - trash queue
-  - trash record page
+  - Open Review opens the item's intake form, with Restore and Delete Permanently
 - Use it for:
-  - restore
-  - re-qualify
+  - restore (then pick a Workflow Status to re-qualify)
   - permanent delete
 
 ### Parking Lot Arrival-Stage Work
@@ -152,11 +150,9 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - handle accepted arrival-stage work before the item settles into active workflow or specialist queues
 - Modules:
   - arrival-stage buckets
-  - grouped handoff page
-  - row actions into Manual Intake or operational context
+  - each row opens its intake form (SKU, Arrival Date, Workflow Status)
 - Use it for:
   - arrival routing
-  - grouped pickup and submission handoff
   - missing-item follow-up
 
 ### Workflow Hub
@@ -343,13 +339,13 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
 
 ## Moving An Item Between Stages
 
-- Testing, Photos, the Parking Lot arrival page and the Listings record page have a **Workflow Status** dropdown. Pick a stage to save the page and move the item there, forward, backward or skipping stages.
+- Testing, Photos, the intake form and the Listings record page have a **Workflow Status** dropdown. Pick a stage to save the page and move the item there, forward, backward or skipping stages.
 - Moving forward with unfinished checks (for example empty Testing Notes, or no SKU at arrival) shows what is missing and asks you to confirm. It never blocks the move.
 - On Listings the dropdown changes only the status; save listing edits first.
 - Listed, Stale Listing, Sold - Ready to Ship and Shipped are normally set by Shopify, eBay and the sale and shipping steps. Only admin, owner and developer roles can pick them by hand.
 - Moving forward out of a stage records who finished it and when (the stage's Signed At/By). Moving back keeps those, and the stage age restarts from the move.
 - Every move is kept in the status history. Queue age and "last touched" use the latest move.
-- Pending Review, the arrival group page and Trash Review still use their own buttons (issue #30).
+- Old Parking Lot and Trash Review item links open the intake form; old pickup-set links open the list filtered to that set (issue #30).
 
 ## Suggested Daily Flow
 

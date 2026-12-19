@@ -421,12 +421,12 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     summary: 'Parking Lot is the single intake page for new used-gear review and accepted arrival-stage handling.',
     modules: [
       'Parking Lot queue: review Pending Review, Awaiting Arrival, Awaiting SKU, and Awaiting Missing Item rows in one place.',
-      'Grouped review flow: shared submission handling for multi-item intake.',
-      'Selected record and group pages: deeper review for grouped intake decisions and accepted arrival-stage handoff work.',
+      'Grouped rows: items that share a Pick Up ID collapse into one pickup set.',
+      'Open Review opens the item on its intake form; a pickup set opens on its first item, whose Pricing section covers the whole set.',
     ],
     workflows: [
       'Start here when a new intake row still needs qualification review.',
-      'Accept qualified rows into arrival-stage statuses inside Parking Lot or route unqualified rows into Trash Review with a reason.',
+      'Open the item to accept it with the Workflow Status dropdown or send it to Trash with a reason.',
     ],
   },
   {
@@ -434,12 +434,11 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     pages: ['parking-lot'],
     summary: 'Accepted arrival-stage rows stay inside Parking Lot until intake handoff is complete.',
     modules: [
-      'Arrival-stage review pages: accepted rows, missing item follow-up, and grouped arrivals.',
-      'Group handoff page: coordinated review for one pickup or submission set.',
-      'Record actions: open Intake or the current operational record.',
+      'Arrival-stage rows: accepted items, missing-item follow-up, and grouped arrivals.',
+      'Each row opens on its intake form, where SKU, Arrival Date and Workflow Status are set.',
     ],
     workflows: [
-      'Use these review pages for arrival handling, SKU assignment, grouped handoff work, and missing-item follow-up.',
+      'Use the intake form for arrival handling, SKU assignment and missing-item follow-up, one item at a time.',
       'Move rows forward into Manual Intake, Workflow Hub, or specialist work instead of leaving accepted items parked in Parking Lot.',
     ],
   },
@@ -449,7 +448,7 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     summary: 'Trash Review is the exception lane for rows that were rejected during intake review.',
     modules: [
       'Trash queue: active rejected rows waiting for recovery or removal.',
-      'Trash record page: restore, re-qualify, or permanently delete one row with context.',
+      'Open Review opens the item on its intake form, which offers Restore and Delete Permanently.',
     ],
     workflows: [
       'Use it when a previously rejected row needs audit, recovery, or final deletion.',
@@ -638,43 +637,6 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
 ];
 
 const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
-  {
-    title: 'Pending Review Record And Group Pages',
-    pages: ['parking-lot'],
-    summary: 'These pages are the deeper intake decision surfaces when the queue row alone is not enough, especially for grouped submissions.',
-    surfaces: [
-      'Selected record page: one intake row with qualification, routing, and next-step context.',
-      'Group review page: shared submission review, Pick Up ID linkage, and allocation for multi-item intake, with an Open Item button for each row.',
-    ],
-    workflows: [
-      'Use them when a single queue row needs deeper qualification work or a grouped submission needs shared pricing and pickup details.',
-      'Statuses are never changed in bulk: accept or trash each item on its own record page, one at a time.',
-    ],
-  },
-  {
-    title: 'Parking Lot Group Handoff Page',
-    pages: ['parking-lot'],
-    summary: 'This page keeps one accepted pickup or submission set together during arrival-stage handoff work.',
-    surfaces: [
-      'Group handoff page: arrival-date and SKU fields for the full set, saved together, plus Open Item and Manual Intake buttons for each row.',
-    ],
-    workflows: [
-      'Use it when multiple accepted rows need coordinated arrival-stage work and the handoff fields can be updated together.',
-      'Save the arrival dates and SKUs here, then open each item to move it to Testing or send it to Trash; statuses are never changed in bulk.',
-    ],
-  },
-  {
-    title: 'Trash Record Page',
-    pages: ['trash-review'],
-    summary: 'The trash record page is the row-level audit and recovery surface for one rejected intake item.',
-    surfaces: [
-      'Trash record page: restore, re-qualify, or permanently delete with grouped context and workflow history visible.',
-    ],
-    workflows: [
-      'Use it when a trash row needs more context than the queue shows before making the recovery decision.',
-      'Make the final restore, re-qualify, or permanent delete action here.',
-    ],
-  },
   {
     title: 'Manual Intake Record Work',
     pages: ['manual-intake'],
