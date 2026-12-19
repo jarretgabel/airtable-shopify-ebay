@@ -76,7 +76,7 @@ if (!url) {
   }
 
   const listings = [
-    { id: 'rec1', fields: { Title: 'McIntosh MC275', 'Workflow Status': 'Approved for Publish', Notes: 'tube amp' } },
+    { id: 'rec1', fields: { Title: 'McIntosh MC275', 'Workflow Status': 'Awaiting Pre-Listing Review', Notes: 'tube amp' } },
     { id: 'rec2', fields: { Title: 'Marantz 2270', 'Workflow Status': 'Listed, eBay' } },
     { id: 'rec3', fields: { Title: 'Pioneer SX-1250', 'Workflow Status': 'Accepted' } },
     { id: 'rec4', fields: { Title: 'Sold', 'Workflow Status': 'Shipped' } },
