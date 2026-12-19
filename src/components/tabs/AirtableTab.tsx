@@ -452,7 +452,9 @@ export function AirtableTab({
                     drafts={grid.drafts}
                     rowErrors={grid.rowErrors}
                     saving={grid.saving}
+                    pasteMessage={grid.pasteMessage}
                     onCellChange={grid.setCell}
+                    onPasteBlock={grid.paste}
                   />
                 </>
               ) : undefined}

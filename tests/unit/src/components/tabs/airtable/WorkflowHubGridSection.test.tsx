@@ -12,6 +12,7 @@ const RECORD = { id: 'rec1', createdTime: '2026-01-01', fields: { SKU: 'SKU-1', 
 
 function renderGrid(overrides: Partial<Parameters<typeof WorkflowHubGridSection>[0]> = {}) {
   const onCellChange = vi.fn();
+  const onPasteBlock = vi.fn();
   render(
     <WorkflowHubGridSection
       records={[RECORD]}
@@ -21,11 +22,13 @@ function renderGrid(overrides: Partial<Parameters<typeof WorkflowHubGridSection>
       drafts={{}}
       rowErrors={{}}
       saving={false}
+      pasteMessage={null}
       onCellChange={onCellChange}
+      onPasteBlock={onPasteBlock}
       {...overrides}
     />,
   );
-  return onCellChange;
+  return Object.assign(onCellChange, { onPasteBlock });
 }
 
 describe('WorkflowHubGridSection', () => {
@@ -48,6 +51,41 @@ describe('WorkflowHubGridSection', () => {
     fireEvent.keyDown(price, { key: 'Escape' });
     expect(onCellChange).toHaveBeenCalledWith(RECORD, 'Price', '900');
     expect(screen.getByRole('alert').textContent).toBe('Save failed.');
+  });
+
+  it('moves focus with arrow keys and Enter, and leaves a text field only from its edge', () => {
+    const second = { ...RECORD, id: 'rec2', fields: { ...RECORD.fields, SKU: 'SKU-2' } };
+    renderGrid({ records: [RECORD, second] });
+    const storage1 = screen.getByLabelText('Storage Location for SKU-1') as HTMLInputElement;
+    storage1.focus();
+
+    fireEvent.keyDown(storage1, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getByLabelText('Storage Location for SKU-2'));
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(storage1);
+
+    storage1.setSelectionRange(1, 1);
+    fireEvent.keyDown(storage1, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(storage1);
+
+    storage1.setSelectionRange(storage1.value.length, storage1.value.length);
+    fireEvent.keyDown(storage1, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByLabelText('Price for SKU-1'));
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Enter' });
+    expect(document.activeElement).toBe(screen.getByLabelText('Price for SKU-2'));
+  });
+
+  it('hands a multi-cell paste to the grid and lets a single value paste normally', () => {
+    const { onPasteBlock } = renderGrid();
+    const storage = screen.getByLabelText('Storage Location for SKU-1');
+
+    fireEvent.paste(storage, { clipboardData: { getData: () => 'Bin 1' } });
+    expect(onPasteBlock).not.toHaveBeenCalled();
+
+    fireEvent.paste(storage, { clipboardData: { getData: () => 'Bin 1\t950\nBin 2\t960' } });
+    expect(onPasteBlock).toHaveBeenCalledWith({ row: 0, col: 0 }, 'Bin 1\t950\nBin 2\t960', [RECORD]);
   });
 
   it('save bar counts changes and calls save and discard', () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
 import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
-import { loadInventoryFieldMetadata } from '@/services/inventoryDirectory';
+import { getInventoryDirectoryItemLabel, getInventoryDirectorySku, loadInventoryFieldMetadata } from '@/services/inventoryDirectory';
 import {
   countWorkflowHubGridDirtyCells,
   getWorkflowHubGridColumns,
@@ -10,7 +10,18 @@ import {
   setWorkflowHubGridCell,
   type WorkflowHubGridDrafts,
 } from '@/services/workflowHubGrid';
+import { parseClipboardGrid, planGridPaste, type GridCellPosition, type GridPastePlan } from '@/services/workflowHubGridInput';
 import type { AirtableRecord } from '@/types/airtable';
+
+function describePaste(plan: GridPastePlan<AirtableRecord>): string {
+  const parts = [`Pasted ${plan.cells.length} ${plan.cells.length === 1 ? 'cell' : 'cells'}.`];
+  if (plan.rejected.length > 0) {
+    const examples = plan.rejected.slice(0, 3).map((cell) => `${cell.fieldName} "${cell.raw}" (${getInventoryDirectorySku(cell.row.fields) || getInventoryDirectoryItemLabel(cell.row.fields) || 'no SKU'})`);
+    parts.push(`Skipped ${plan.rejected.length} that didn't fit: ${examples.join(', ')}${plan.rejected.length > 3 ? ', …' : ''}.`);
+  }
+  if (plan.clipped > 0) parts.push(`${plan.clipped} fell past the edge of this page.`);
+  return parts.join(' ');
+}
 
 /** Grid edit state for Workflow Hub (#31): field metadata, sparse cell drafts, save all with per-row errors. */
 export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: AirtableRecord[]) => void) {
@@ -21,6 +32,7 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [pasteMessage, setPasteMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!enabled || metadata) return;
@@ -42,15 +54,28 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     setSaveMessage(null);
   }, [columns]);
 
+  /** Spreads a block copied from Excel or Sheets over the page, starting at the focused cell. */
+  const paste = useCallback((start: GridCellPosition, text: string, pageRecords: AirtableRecord[]) => {
+    const plan = planGridPaste(start, parseClipboardGrid(text), pageRecords, columns);
+    setDrafts((current) => plan.cells.reduce(
+      (next, cell) => setWorkflowHubGridCell(next, cell.row.id, cell.fieldName, cell.value, getWorkflowHubGridOriginalValues(cell.row, columns)[cell.fieldName]),
+      current,
+    ));
+    setSaveMessage(null);
+    setPasteMessage(describePaste(plan));
+  }, [columns]);
+
   const discard = useCallback(() => {
     setDrafts({});
     setRowErrors({});
     setSaveMessage(null);
+    setPasteMessage(null);
   }, []);
 
   const saveAll = useCallback(async () => {
     setSaving(true);
     setSaveMessage(null);
+    setPasteMessage(null);
     try {
       const { saved, failed } = await saveWorkflowHubGridDrafts(drafts, columns);
       const savedIds = new Set(saved.map((record) => record.id));
@@ -74,7 +99,9 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     dirtyCellCount,
     saving,
     saveMessage,
+    pasteMessage,
     setCell,
+    paste,
     discard,
     saveAll,
   };
