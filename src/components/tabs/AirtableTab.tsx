@@ -337,12 +337,9 @@ export function AirtableTab({
       return null;
     }
 
-    if (nextPath.startsWith('/parking-lot/arrival/')) {
-      return 'Open Parking Lot';
-    }
-
-    if (nextPath.startsWith('/parking-lot/')) {
-      return 'Open Parking Lot Review';
+    // Intake-stage items already have the Edit Intake button, which opens the same page.
+    if (nextPath.startsWith('/manual-intake/')) {
+      return null;
     }
 
     if (nextPath.startsWith('/testing/')) {
@@ -351,10 +348,6 @@ export function AirtableTab({
 
     if (nextPath.startsWith('/photography/')) {
       return 'Open Photography';
-    }
-
-    if (nextPath.startsWith('/trash-review/')) {
-      return 'Open Trash Review';
     }
 
     if (nextPath.startsWith('/listings/')) {

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { IntakeTestResponse } from '@/services/app-api/intake';
+import { buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 
 function formatValue(value: unknown): string {
   if (Array.isArray(value)) return value.join(', ');
@@ -15,9 +16,9 @@ export function IntakeApiTestResult({ result }: { result: IntakeTestResponse }) 
           {result.dryRun ? 'Preview only, nothing saved' : 'Saved to workflow'}
         </span>
         <span className="font-mono text-[0.78rem]">{result.submissionId}</span>
-        {!result.dryRun && result.items.length > 0 ? (
-          <Link to={`/parking-lot/group/${encodeURIComponent(result.submissionId)}`} className="text-[0.82rem] font-semibold text-[var(--chip-info-ink)] underline-offset-2 hover:underline">
-            Open in Pending Review
+        {!result.dryRun && result.items[0]?.recordId ? (
+          <Link to={buildUsedGearManualIntakePath(result.items[0].recordId)} className="text-[0.82rem] font-semibold text-[var(--chip-info-ink)] underline-offset-2 hover:underline">
+            Open in Intake
           </Link>
         ) : null}
       </div>

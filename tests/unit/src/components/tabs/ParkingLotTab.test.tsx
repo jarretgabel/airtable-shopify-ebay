@@ -102,7 +102,7 @@ describe('ParkingLotTab', () => {
     expect(screen.queryByText('Pioneer · SX-1250')).not.toBeInTheDocument();
   });
 
-  it('routes accepted-marker records to the arrival review page', async () => {
+  it('opens a Parking Lot item on its intake form', async () => {
     render(
       <MemoryRouter initialEntries={['/parking-lot']}>
         <ParkingLotTab currentUserName="Taylor Reviewer" />
@@ -119,7 +119,7 @@ describe('ParkingLotTab', () => {
     fireEvent.click(within(row as HTMLTableRowElement).getByLabelText('Open Review'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('location-state')).toHaveTextContent('/parking-lot/arrival/rec-stale-accepted');
+      expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/manual-intake\/rec-stale-accepted$/);
     });
   });
   it('collapses a multi-item submission and shows who submitted it', async () => {

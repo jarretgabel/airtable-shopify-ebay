@@ -2,10 +2,8 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { WorkflowQueuePageTemplate } from '@/components/app/WorkflowQueuePageTemplate';
-import { getParkingLotEffectiveStatus } from '@/components/tabs/airtable/usedGearParkingLotPresentation';
 import { UsedGearParkingLotSection } from '@/components/tabs/airtable/UsedGearParkingLotSection';
-import { isParkingLotArrivalStageStatus, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
-import type { AirtableRecord } from '@/types/airtable';
+import { buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 
 interface ParkingLotTabProps {
   currentUserName: string;
@@ -18,14 +16,6 @@ interface ParkingLotTabProps {
 const WORKFLOW_PARKING_LOT_SEARCH_PARAM = 'workflowParkingLotSearch';
 const WORKFLOW_PARKING_LOT_SORT_PARAM = 'workflowParkingLotSort';
 const WORKFLOW_PARKING_LOT_SOURCE_PARAM = 'workflowParkingLotSource';
-
-function isArrivalStageRecord(record: AirtableRecord): boolean {
-  return isParkingLotArrivalStageStatus(getParkingLotEffectiveStatus(record));
-}
-
-function isArrivalStageGroup(group: UsedGearWorkflowGroup): boolean {
-  return group.records.every((record) => isArrivalStageRecord(record));
-}
 
 export function ParkingLotTab({ currentUserName, onCreateIntakeItem, onOpenFormFeed }: ParkingLotTabProps) {
   const location = useLocation();
@@ -76,14 +66,9 @@ export function ParkingLotTab({ currentUserName, onCreateIntakeItem, onOpenFormF
       <UsedGearParkingLotSection
         currentUserName={currentUserName}
         showSectionIntro={false}
-        onOpenGroupReview={(group) => navigate(
-          `${isArrivalStageGroup(group) ? '/parking-lot/arrival/group' : '/parking-lot/group'}/${encodeURIComponent(group.id)}${location.search}`,
-          { replace: false },
-        )}
-        onOpenReviewRecord={(record) => navigate(
-          `${isArrivalStageRecord(record) ? '/parking-lot/arrival' : '/parking-lot'}/${encodeURIComponent(record.id)}${location.search}`,
-          { replace: false },
-        )}
+        // A pickup set opens on its first item, whose Pricing section covers the whole set (#30).
+        onOpenGroupReview={(group) => group.records[0] && navigate(buildUsedGearManualIntakePath(group.records[0].id))}
+        onOpenReviewRecord={(record) => navigate(buildUsedGearManualIntakePath(record.id))}
         searchTerm={workflowParkingLotSearch}
         onSearchTermChange={(value) => updateQueueSearch(WORKFLOW_PARKING_LOT_SEARCH_PARAM, value, '#used-gear-parking-lot')}
         sortMode={workflowParkingLotSort}

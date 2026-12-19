@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AppTabContent } from '@/app/AppTabContent';
 import type { AppTabContentProps } from '@/app/appTabContentTypes';
 import type { RuntimeFeatureMap } from '@/config/runtimeCapabilities';
@@ -93,18 +94,6 @@ vi.mock('@/components/tabs/JotformTab', () => ({
 
 vi.mock('@/components/tabs/InventoryPriceEditorPage', () => ({
   InventoryPriceEditorPage: ({ recordId }: { recordId: string }) => <div>Inventory price editor {recordId}</div>,
-}));
-
-vi.mock('@/components/tabs/UsedGearParkingLotArrivalGroupPage', () => ({
-  UsedGearParkingLotArrivalGroupPage: ({ groupId }: { groupId: string }) => <div>Parking Lot arrival handoff {groupId}</div>,
-}));
-
-vi.mock('@/components/tabs/UsedGearTrashReviewGroupPage', () => ({
-  UsedGearTrashReviewGroupPage: ({ groupId }: { groupId: string }) => <div>Trash review group {groupId}</div>,
-}));
-
-vi.mock('@/components/tabs/UsedGearParkingLotArrivalRecordPage', () => ({
-  UsedGearParkingLotArrivalRecordPage: ({ recordId }: { recordId: string }) => <div>Parking Lot arrival review {recordId}</div>,
 }));
 
 vi.mock('@/components/tabs/UsedGearManualIntakePage', () => ({
@@ -335,6 +324,11 @@ function buildProps(overrides: Partial<AppTabContentProps> = {}): AppTabContentP
   };
 }
 
+function LocationState() {
+  const location = useLocation();
+  return <div data-testid="location-state">{`${location.pathname}${location.search}`}</div>;
+}
+
 describe('AppTabContent', () => {
   beforeEach(() => {
     mockUseDeferredValue.mockReset();
@@ -536,43 +530,24 @@ describe('AppTabContent', () => {
     expect(await screen.findByText('Inventory price editor rec-price-1')).toBeInTheDocument();
   });
 
-  it('renders the dedicated Parking Lot arrival handoff page for grouped arrival routes', async () => {
+  it.each([
+    ['an old Parking Lot item link', { activeTab: 'parking-lot', jotformReviewRecordId: 'rec-a' }, '/manual-intake/rec-a'],
+    ['an old Parking Lot arrival link', { activeTab: 'parking-lot', parkingLotArrivalRecordId: 'rec-b' }, '/manual-intake/rec-b'],
+    ['an old Trash Review item link', { activeTab: 'trash-review', trashReviewRecordId: 'rec-c' }, '/manual-intake/rec-c'],
+    ['an old Parking Lot pickup-set link', { activeTab: 'parking-lot', jotformReviewGroupId: 'set 1' }, '/parking-lot?workflowParkingLotSearch=set%201'],
+    ['an old Parking Lot arrival set link', { activeTab: 'parking-lot', parkingLotArrivalGroupId: 'set-2' }, '/parking-lot?workflowParkingLotSearch=set-2'],
+    ['an old Trash Review set link', { activeTab: 'trash-review', trashReviewGroupId: 'set-3' }, '/trash-review?workflowTrashSearch=set-3'],
+  ] as const)('redirects %s', async (_label, overrides, expected) => {
     render(
-      <AppTabContent
-        {...buildProps({
-          activeTab: 'parking-lot',
-          parkingLotArrivalGroupId: 'set-1',
-        })}
-      />,
+      <MemoryRouter initialEntries={['/old']}>
+        <Routes>
+          <Route path="/old" element={<AppTabContent {...buildProps(overrides)} />} />
+          <Route path="*" element={<LocationState />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Parking Lot arrival handoff set-1')).toBeInTheDocument();
-  });
-
-  it('renders the dedicated Parking Lot arrival review page for record routes', async () => {
-    render(
-      <AppTabContent
-        {...buildProps({
-          activeTab: 'parking-lot',
-          parkingLotArrivalRecordId: 'rec-lot-two-1',
-        })}
-      />,
-    );
-
-    expect(await screen.findByText('Parking Lot arrival review rec-lot-two-1')).toBeInTheDocument();
-  });
-
-  it('renders the dedicated Trash Review group page for grouped trash routes', async () => {
-    render(
-      <AppTabContent
-        {...buildProps({
-          activeTab: 'trash-review',
-          trashReviewGroupId: 'trash-set-a',
-        })}
-      />,
-    );
-
-    expect(await screen.findByText('Trash review group trash-set-a')).toBeInTheDocument();
+    expect(await screen.findByTestId('location-state')).toHaveTextContent(expected);
   });
 
   it('renders the dedicated Archive page for completed shipped items', async () => {

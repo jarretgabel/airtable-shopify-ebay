@@ -315,7 +315,9 @@ describe('AirtableTab', () => {
       secondaryActionIcon: string;
     };
 
-    expect(props.getNextStepLabel({ id: 'rec-1', fields: { 'Workflow Status': 'Pending Review' } })).toBe('Open Parking Lot Review');
+    // Intake-stage items open through Edit Intake, so they get no separate next-step button.
+    expect(props.getNextStepLabel({ id: 'rec-1', fields: { 'Workflow Status': 'Pending Review' } })).toBeNull();
+    expect(props.getNextStepLabel({ id: 'rec-1', fields: { 'Workflow Status': 'Testing In Progress' } })).toBe('Open Testing');
     props.onOpenNextStep({ id: 'rec-1' });
     expect(onOpenOperationalRecord).toHaveBeenCalledWith('rec-1');
     expect(props.getSecondaryActionLabel({ id: 'rec-1' })).toBe('Edit Intake');

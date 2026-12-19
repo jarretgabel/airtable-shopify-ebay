@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { WorkflowQueuePageTemplate } from '@/components/app/WorkflowQueuePageTemplate';
 import { UsedGearTrashSection, type UsedGearTrashSortMode } from '@/components/tabs/airtable/UsedGearTrashSection';
+import { buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 
 interface UsedGearTrashTabProps {}
 
@@ -38,8 +39,7 @@ export function UsedGearTrashTab({}: UsedGearTrashTabProps) {
     >
       <UsedGearTrashSection
         showSectionIntro={false}
-        onOpenReviewRecord={(recordId) => navigate(`/trash-review/review/${encodeURIComponent(recordId)}${location.search}`, { replace: false })}
-        onOpenGroupReview={(groupId) => navigate(`/trash-review/group/${encodeURIComponent(groupId)}${location.search}`, { replace: false })}
+        onOpenReviewRecord={(recordId) => navigate(buildUsedGearManualIntakePath(recordId))}
         searchTerm={workflowTrashSearch}
         onSearchTermChange={(value) => updateRouteState((params) => {
           if (value.trim()) {

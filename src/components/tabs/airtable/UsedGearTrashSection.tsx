@@ -17,7 +17,8 @@ import type { AirtableRecord } from '@/types/airtable';
 
 interface UsedGearTrashSectionProps {
   onOpenReviewRecord: (recordId: string) => void;
-  onOpenGroupReview: (groupId: string) => void;
+  /** Each item opens on its own; the Trash group page is gone (#30). */
+  onOpenGroupReview?: (groupId: string) => void;
   showSectionIntro?: boolean;
   searchTerm?: string;
   onSearchTermChange?: (value: string) => void;
@@ -374,7 +375,7 @@ export function UsedGearTrashSection({
                 );
               }}
               renderGroupActionCell={(group) => {
-                if (group.items.length === 1) {
+                if (group.items.length === 1 || !onOpenGroupReview) {
                   return <span className="text-xs text-[var(--muted)]">-</span>;
                 }
 
