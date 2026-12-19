@@ -50,7 +50,13 @@ export interface ManualIntakeItemFormValues {
   smokeExposure: string;
 }
 
-export interface ManualIntakeFormValues extends ManualIntakeSharedFormValues, ManualIntakeItemFormValues {}
+/** Review fields shown only when editing a used-gear workflow item (#30); create mode leaves them blank. */
+export interface ManualIntakeReviewFormValues {
+  qualificationNotes: string;
+  storageLocation: string;
+}
+
+export interface ManualIntakeFormValues extends ManualIntakeSharedFormValues, ManualIntakeItemFormValues, ManualIntakeReviewFormValues {}
 
 export type ManualIntakeFormFieldType = 'text' | 'date' | 'currency' | 'textarea' | 'select' | 'searchable-select' | 'file';
 
@@ -126,6 +132,8 @@ export function createManualIntakeFormDefaults(): ManualIntakeFormValues {
   return {
     ...createManualIntakeSharedFormDefaults(),
     ...createManualIntakeItemFormDefaults(),
+    qualificationNotes: '',
+    storageLocation: '',
   };
 }
 

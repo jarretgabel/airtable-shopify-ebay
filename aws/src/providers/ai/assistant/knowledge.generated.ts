@@ -371,7 +371,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "pages": [
    "manual-intake"
   ],
-  "text": "Manual Intake also acts as the row-level edit surface when accepted arrival-stage items need intake-side corrections.\n- Manual intake editor: row-level intake corrections, route changes, and grouped context updates.\n- Use it when the accepted row needs intake-detail correction rather than a new queue-level decision.\n- Keep intake-side notes and route selections aligned before the row continues downstream."
+  "text": "The intake form is where one item gets worked: edit its intake details, review it, accept or move it with the Workflow Status dropdown, or send it to Trash.\n- Manual intake editor: intake details, SKU and Arrival Date, plus a Review section with Qualification Notes (with quick templates) and Storage Location, all saved with Save Intake.\n- Send to Trash card: type a reason and send the item to Trash. Once in Trash, the form offers Restore (back to Pending Review) and Delete Permanently instead.\n- Accept a Quote Request by picking an accepted status in the Workflow Status dropdown; it warns when the item has no price yet (Cost, offer, paid amount or confirmed grand total).\n- To re-qualify a trashed item, Restore it, then pick a Workflow Status."
  },
  {
   "id": "User guide#36",
@@ -500,7 +500,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "id": "Operator guide#51",
   "source": "Operator guide",
   "title": "Create Intake Item (from Parking Lot)",
-  "text": "- Purpose:\n  - create or correct intake rows inside the app when the work did not start from the quote form\n- Modules:\n  - manual intake form\n  - new items are approved on entry and start at Accepted - Awaiting Arrival; move them on with the Workflow Status dropdown\n- Use it for:\n  - phone deals, repeat customers, or accepted arrival-stage edits\n  - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work",
+  "text": "- Purpose:\n  - create or correct intake rows inside the app when the work did not start from the quote form\n- Modules:\n  - manual intake form\n  - new items are approved on entry and start at Accepted - Awaiting Arrival; move them on with the Workflow Status dropdown\n  - when editing an item: Review (Qualification Notes, Storage Location), Send to Trash with a reason, and Restore or Delete Permanently for items in Trash\n- Use it for:\n  - phone deals, repeat customers, or accepted arrival-stage edits\n  - capturing seller-reference notes, grouping IDs, and qualification context cleanly before downstream work",
   "audience": "workflow"
  },
  {

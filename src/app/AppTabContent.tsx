@@ -576,6 +576,7 @@ export function AppTabContent({
               eyebrow="Manual Intake"
               onBackToDirectory={() => navigateToTab('parking-lot')}
               backToDirectoryLabel="Back to Parking Lot"
+              onItemDeleted={() => navigateToTab('parking-lot')}
               onOpenListingDetail={(recordId) => navigateToListingsRecord(recordId)}
             />
           );
@@ -664,6 +665,7 @@ export function AppTabContent({
               eyebrow="Quote Request"
               onBackToDirectory={() => navigateToTab('parking-lot')}
               backToDirectoryLabel="Back to Parking Lot"
+              onItemDeleted={() => navigateToTab('parking-lot')}
               onOpenListingDetail={(recordId) => navigateToListingsRecord(recordId)}
             />
           );
