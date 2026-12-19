@@ -341,7 +341,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "pages": [
    "parking-lot"
   ],
-  "text": "These pages are the deeper intake decision surfaces when the queue row alone is not enough, especially for grouped submissions.\n- Selected record page: one intake row with qualification, routing, and next-step context.\n- Group review page: shared submission review, Pick Up ID linkage, and allocation decisions for multi-item intake.\n- Use them when a single queue row needs deeper qualification work or a grouped submission needs one coordinated decision.\n- Finish the acceptance or trash decision here before the item stays in Parking Lot for arrival-stage handling or moves into Trash Review."
+  "text": "These pages are the deeper intake decision surfaces when the queue row alone is not enough, especially for grouped submissions.\n- Selected record page: one intake row with qualification, routing, and next-step context.\n- Group review page: shared submission review, Pick Up ID linkage, and allocation for multi-item intake, with an Open Item button for each row.\n- Use them when a single queue row needs deeper qualification work or a grouped submission needs shared pricing and pickup details.\n- Statuses are never changed in bulk: accept or trash each item on its own record page, one at a time."
  },
  {
   "id": "User guide#33",
@@ -351,7 +351,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "pages": [
    "parking-lot"
   ],
-  "text": "This page keeps one accepted pickup or submission set together during arrival-stage handoff work.\n- Group handoff page: batch arrival-date and SKU review for the full set, plus direct actions into Manual Intake and the operational record for each row.\n- Use it when multiple accepted rows need coordinated arrival-stage work and the handoff fields can be updated together.\n- Save the batch here, move every ready row into processing together, or route the full set into Trash Review when the whole handoff should stop."
+  "text": "This page keeps one accepted pickup or submission set together during arrival-stage handoff work.\n- Group handoff page: arrival-date and SKU fields for the full set, saved together, plus Open Item and Manual Intake buttons for each row.\n- Use it when multiple accepted rows need coordinated arrival-stage work and the handoff fields can be updated together.\n- Save the arrival dates and SKUs here, then open each item to move it to Testing or send it to Trash; statuses are never changed in bulk."
  },
  {
   "id": "User guide#34",

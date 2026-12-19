@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BackToolbarButton } from '@/components/app/BackToolbarButton';
 import { CompactIconActionButton } from '@/components/app/CompactIconActionButton';
 import { MainPageSectionNav } from '@/components/app/MainPageSectionNav';
 import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { usePageSectionTracking } from '@/components/app/usePageSectionTracking';
-import { UsedGearTrashRouteCard } from '@/components/tabs/UsedGearTrashRouteCard';
 import { DatePickerField } from '@/components/tabs/date-picker-field';
 import { WorkflowRecordPageLayout } from '@/components/app/WorkflowRecordPageLayout';
 import { ErrorSurface, LoadingSurface } from '@/components/app/StateSurfaces';
-import { applyUsedGearWorkflowNoteTemplate } from '@/services/usedGearWorkflowNoteTemplates';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
+import { buildUsedGearParkingLotArrivalReviewPath } from '@/services/usedGearOperationalRouting';
 import {
-  buildParkingLotArrivalReviewFields,
   loadParkingLotArrivalGroup,
-  markPendingReviewUnqualified,
-  moveUsedGearWorkflowRecord,
   saveParkingLotArrivalReviewRecord,
   type UsedGearWorkflowGroup,
 } from '@/services/usedGearQueue';
@@ -23,11 +20,10 @@ import type { AirtableRecord } from '@/types/airtable';
 interface UsedGearParkingLotArrivalGroupPageProps {
   onBackToParkingLot: () => void;
   groupId: string;
-  onOpenTrashReview: () => void;
   onOpenManualIntake: (recordId: string) => void;
 }
 
-type ParkingLotArrivalGroupSectionKey = 'review' | 'trash';
+type ParkingLotArrivalGroupSectionKey = 'review';
 
 interface ParkingLotArrivalGroupRecordEditor {
   arrivalDate: string;
@@ -66,16 +62,14 @@ function sortGroupRecords(records: AirtableRecord[]): AirtableRecord[] {
 export function UsedGearParkingLotArrivalGroupPage({
   groupId,
   onBackToParkingLot,
-  onOpenTrashReview,
   onOpenManualIntake,
 }: UsedGearParkingLotArrivalGroupPageProps) {
   const [group, setGroup] = useState<UsedGearWorkflowGroup | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState<'save' | 'complete' | 'trash' | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [recordEditors, setRecordEditors] = useState<Record<string, ParkingLotArrivalGroupRecordEditor>>({});
-  const [unqualifiedReason, setUnqualifiedReason] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +87,6 @@ export function UsedGearParkingLotArrivalGroupPage({
             arrivalDate: stringFieldValue(record, 'Arrival Date').slice(0, 10),
             sku: stringFieldValue(record, 'SKU'),
           }])));
-          setUnqualifiedReason(stringFieldValue(sortedRecords[0] ?? nextGroup.records[0]!, 'Unqualified Reason'));
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -116,9 +109,10 @@ export function UsedGearParkingLotArrivalGroupPage({
   const records = useMemo(() => group?.records ?? [], [group]);
   const sectionItems = useMemo<Array<{ id: ParkingLotArrivalGroupSectionKey; key: ParkingLotArrivalGroupSectionKey; label: string }>>(() => [
     { id: 'review', key: 'review', label: 'Group Review' },
-    { id: 'trash', key: 'trash', label: 'Trash' },
   ], []);
   const { activeSectionId, scrollToSection } = usePageSectionTracking(sectionItems, 'review');
+  const navigate = useNavigate();
+  const location = useLocation();
   const sectionNav = (
     <MainPageSectionNav
       ariaLabel="Parking Lot arrival-stage group sections"
@@ -129,32 +123,12 @@ export function UsedGearParkingLotArrivalGroupPage({
   );
   const dateButtonClassName = 'inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/20';
   const inputClassName = 'w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20';
-  const readyRecordIds = useMemo(
-    () => records
-      .filter((record) => {
-        const editor = recordEditors[record.id];
-        return Boolean(editor?.arrivalDate.trim() && editor?.sku.trim());
-      })
-      .map((record) => record.id),
-    [recordEditors, records],
-  );
-
-  const refreshGroup = async () => {
-    const nextGroup = await loadParkingLotArrivalGroup(groupId);
-    const sortedRecords = sortGroupRecords(nextGroup.records);
-    setGroup({ ...nextGroup, records: sortedRecords });
-    setRecordEditors(Object.fromEntries(sortedRecords.map((record) => [record.id, {
-      arrivalDate: stringFieldValue(record, 'Arrival Date').slice(0, 10),
-      sku: stringFieldValue(record, 'SKU'),
-    }])));
-  };
-
   const handleSaveReview = async () => {
     if (records.length === 0) {
       return;
     }
 
-    setSaving('save');
+    setSaving(true);
     setError(null);
     setSuccessMessage(null);
 
@@ -176,59 +150,7 @@ export function UsedGearParkingLotArrivalGroupPage({
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to save the Parking Lot review fields for this batch.');
     } finally {
-      setSaving(null);
-    }
-  };
-
-  const handleCompleteReadyItems = async () => {
-    if (readyRecordIds.length === 0) {
-      return;
-    }
-
-    setSaving('complete');
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      // Ready rows save their fields and move to Testing in one write; the server signs off processing and logs the move.
-      await Promise.all(records.map((record) => {
-        const editor = recordEditors[record.id];
-        const reviewInput = { arrivalDate: editor?.arrivalDate ?? '', sku: editor?.sku ?? '' };
-        return readyRecordIds.includes(record.id)
-          ? moveUsedGearWorkflowRecord(record.id, record.fields, 'Testing In Progress', buildParkingLotArrivalReviewFields(reviewInput))
-          : saveParkingLotArrivalReviewRecord(record.id, reviewInput);
-      }));
-
-      try {
-        await refreshGroup();
-        setSuccessMessage(`Moved ${readyRecordIds.length} item${readyRecordIds.length === 1 ? '' : 's'} into processing.`);
-      } catch {
-        onBackToParkingLot();
-      }
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Unable to move the ready Parking Lot items into processing.');
-      setSaving(null);
-      return;
-    }
-
-    setSaving(null);
-  };
-
-  const handleSendGroupToTrash = async () => {
-    if (records.length === 0 || unqualifiedReason.trim().length === 0) {
-      return;
-    }
-
-    setSaving('trash');
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      await Promise.all(records.map((record) => markPendingReviewUnqualified(record.id, unqualifiedReason)));
-      onOpenTrashReview();
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Unable to move this Parking Lot batch into Trash Review.');
-      setSaving(null);
+      setSaving(false);
     }
   };
 
@@ -266,6 +188,7 @@ export function UsedGearParkingLotArrivalGroupPage({
                         <div className="text-lg font-semibold text-[var(--ink)]">{displayInventoryValue(record.fields.Make)} · {displayInventoryValue(record.fields.Model)}</div>
                       </div>
                       <div className="flex flex-wrap gap-1.5 md:justify-end">
+                        <CompactIconActionButton label="Open Item" variant="small-secondary" icon="open" onClick={() => navigate({ pathname: buildUsedGearParkingLotArrivalReviewPath(record.id), search: location.search })} />
                         <CompactIconActionButton label="Open Intake" variant="small-secondary" icon="edit" onClick={() => onOpenManualIntake(record.id)} />
                       </div>
                     </div>
@@ -317,51 +240,20 @@ export function UsedGearParkingLotArrivalGroupPage({
               })}
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-6">
               <SecondaryActionButton
                 className="w-full py-3"
                 onClick={() => {
                   void handleSaveReview();
                 }}
-                disabled={saving !== null}
+                disabled={saving}
               >
-                {saving === 'save' ? 'Saving...' : 'Save Review'}
+                {saving ? 'Saving...' : 'Save Review'}
               </SecondaryActionButton>
-              <button
-                type="button"
-                className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
-                onClick={() => {
-                  void handleCompleteReadyItems();
-                }}
-                disabled={saving !== null || readyRecordIds.length === 0}
-              >
-                {saving === 'complete' ? 'Moving...' : 'Move Ready Items to Testing'}
-              </button>
             </div>
-
-            {readyRecordIds.length === 0 ? (
-              <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Add Arrival Date and SKU to at least one item before moving it out of Parking Lot.</p>
-            ) : readyRecordIds.length < records.length ? (
-              <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Arrival Date and SKU are required before each remaining item can leave Parking Lot.</p>
-            ) : null}
+            <p className="mt-3 m-0 text-sm text-[var(--muted)]">Statuses change one item at a time: use Open Item to move an item to Testing or send it to Trash.</p>
           </div>
         </section>
-
-        <UsedGearTrashRouteCard
-          sectionId="trash"
-          description=""
-          reason={unqualifiedReason}
-          onReasonChange={setUnqualifiedReason}
-          onApplyTemplate={(templateValue) => {
-            setUnqualifiedReason((currentValue) => applyUsedGearWorkflowNoteTemplate(currentValue, templateValue));
-          }}
-          onSubmit={() => {
-            void handleSendGroupToTrash();
-          }}
-          disabled={saving !== null || unqualifiedReason.trim().length === 0}
-          textareaClassName={inputClassName}
-          isSaving={saving === 'trash'}
-        />
     </WorkflowRecordPageLayout>
   );
 }

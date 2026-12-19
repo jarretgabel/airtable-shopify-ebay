@@ -6,10 +6,8 @@ import { CompactIconActionButton } from '@/components/app/CompactIconActionButto
 import { MainPageSectionNav } from '@/components/app/MainPageSectionNav';
 import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { usePageSectionTracking } from '@/components/app/usePageSectionTracking';
-import { UsedGearTrashRouteCard } from '@/components/tabs/UsedGearTrashRouteCard';
 import {
   successInlineBannerClass,
-  tabFormControlBaseClass,
   tabFormControlClass,
   tabFormLabelClass,
   tabSectionSurfaceClass,
@@ -19,44 +17,30 @@ import {
 import { WorkflowRecordPageLayout } from '@/components/app/WorkflowRecordPageLayout';
 import { ErrorSurface, LoadingSurface } from '@/components/app/StateSurfaces';
 import {
-  acceptPendingReviewGroup,
   loadParkingLotArrivalGroup,
   loadPendingReviewGroup,
-  markPendingReviewGroupUnqualified,
   savePendingReviewGroupReview,
-  type UsedGearPendingReviewAcceptedStatus,
   type UsedGearPendingReviewAllocationMode,
   type UsedGearWorkflowGroup,
 } from '@/services/usedGearQueue';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
+import { buildUsedGearPendingReviewPath } from '@/services/usedGearOperationalRouting';
 import { applyUsedGearWorkflowNoteTemplate, getUsedGearWorkflowNoteTemplates } from '@/services/usedGearWorkflowNoteTemplates';
 import type { AirtableRecord } from '@/types/airtable';
 
 interface UsedGearPendingReviewGroupPageProps {
-  currentUserName: string;
   groupId: string;
   onBackToParkingLot: () => void;
-  onOpenTrashReview: () => void;
   onOpenManualIntake: (recordId: string) => void;
 }
 
 interface GroupReviewRecordEditor {
-  acceptedStatus: UsedGearPendingReviewAcceptedStatus;
   qualificationNotes: string;
   offerAmount: string;
   paidAmount: string;
 }
 
-const ACCEPT_ROUTE_OPTIONS: Array<{
-  value: UsedGearPendingReviewAcceptedStatus;
-  label: string;
-}> = [
-  { value: 'Accepted - Awaiting Arrival', label: 'Accepted - Awaiting Arrival' },
-  { value: 'Accepted - Arrived, Awaiting SKU', label: 'Accepted - Arrived, Awaiting SKU' },
-  { value: 'Accepted - Arrived, Awaiting Missing Item', label: 'Accepted - Arrived, Awaiting Missing Item' },
-];
-
-type PendingReviewGroupSectionKey = 'review' | 'grouped-items' | 'trash';
+type PendingReviewGroupSectionKey = 'review' | 'grouped-items';
 
 function NoteTemplateRow({
   onApplyTemplate,
@@ -125,18 +109,10 @@ function sortGroupRecords(records: AirtableRecord[]): AirtableRecord[] {
   });
 }
 
-function acceptedStatusForRecord(record: AirtableRecord): UsedGearPendingReviewAcceptedStatus {
-  const value = stringFieldValue(record, 'Workflow Status');
-  return value === 'Accepted - Arrived, Awaiting SKU' || value === 'Accepted - Arrived, Awaiting Missing Item'
-    ? value
-    : 'Accepted - Awaiting Arrival';
-}
-
 function buildRecordEditors(records: AirtableRecord[]): Record<string, GroupReviewRecordEditor> {
   return Object.fromEntries(records.map((record) => [
     record.id,
     {
-      acceptedStatus: acceptedStatusForRecord(record),
       qualificationNotes: stringFieldValue(record, 'Qualification Notes'),
       offerAmount: stringFieldValue(record, 'Offer Amount'),
       paidAmount: stringFieldValue(record, 'Paid Amount'),
@@ -145,10 +121,8 @@ function buildRecordEditors(records: AirtableRecord[]): Record<string, GroupRevi
 }
 
 export function UsedGearPendingReviewGroupPage({
-  currentUserName,
   groupId,
   onBackToParkingLot,
-  onOpenTrashReview,
   onOpenManualIntake,
 }: UsedGearPendingReviewGroupPageProps) {
   const navigate = useNavigate();
@@ -162,7 +136,6 @@ export function UsedGearPendingReviewGroupPage({
   const [confirmedGrandTotal, setConfirmedGrandTotal] = useState('');
   const [allocationMode, setAllocationMode] = useState<UsedGearPendingReviewAllocationMode>('Equal Split');
   const [allocationNotes, setAllocationNotes] = useState('');
-  const [unqualifiedReason, setUnqualifiedReason] = useState('');
   const [recordEditors, setRecordEditors] = useState<Record<string, GroupReviewRecordEditor>>({});
 
   useEffect(() => {
@@ -181,7 +154,6 @@ export function UsedGearPendingReviewGroupPage({
           setConfirmedGrandTotal(stringFieldValue(sortedRecords[0]!, 'Confirmed Grand Total'));
           setAllocationMode((stringFieldValue(sortedRecords[0]!, 'Allocation Mode') as UsedGearPendingReviewAllocationMode) || 'Equal Split');
           setAllocationNotes(stringFieldValue(sortedRecords[0]!, 'Allocation Notes'));
-          setUnqualifiedReason(stringFieldValue(sortedRecords[0]!, 'Unqualified Reason'));
           setRecordEditors(buildRecordEditors(sortedRecords));
         }
       } catch (loadError) {
@@ -213,25 +185,9 @@ export function UsedGearPendingReviewGroupPage({
   const records = useMemo(() => group?.records ?? [], [group]);
   const parsedGrandTotal = parseCurrency(confirmedGrandTotal);
   const groupNeedsPickupId = records.length > 1 && pickUpId.trim().length === 0;
-  const pricingCoverage = useMemo(() => records.every((record) => {
-    const editor = recordEditors[record.id];
-    if (!editor) {
-      return false;
-    }
-
-    return parseCurrency(editor.offerAmount) !== null
-      || parseCurrency(editor.paidAmount) !== null
-      || parsedGrandTotal !== null;
-  }), [parsedGrandTotal, recordEditors, records]);
-
-  const qualificationCoverage = useMemo(() => records.every((record) => {
-    const editor = recordEditors[record.id];
-    return Boolean(editor && editor.qualificationNotes.trim().length > 0);
-  }), [recordEditors, records]);
   const sectionItems = useMemo<Array<{ id: PendingReviewGroupSectionKey; key: PendingReviewGroupSectionKey; label: string }>>(() => [
     { id: 'review', key: 'review', label: 'Review' },
     { id: 'grouped-items', key: 'grouped-items', label: 'Grouped Items' },
-    { id: 'trash', key: 'trash', label: 'Trash' },
   ], []);
   const { activeSectionId, scrollToSection } = usePageSectionTracking(sectionItems, 'review');
   const sectionNav = (
@@ -252,7 +208,6 @@ export function UsedGearPendingReviewGroupPage({
       const editor = recordEditors[record.id];
       return {
         recordId: record.id,
-        acceptedStatus: editor.acceptedStatus,
         qualificationNotes: editor.qualificationNotes,
         offerAmount: parseCurrency(editor.offerAmount),
         paidAmount: parseCurrency(editor.paidAmount),
@@ -274,41 +229,6 @@ export function UsedGearPendingReviewGroupPage({
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to save the intake review fields for this group.');
     } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleAcceptGroup = async () => {
-    setSaving(true);
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      const reviewInput = buildReviewInput();
-      await savePendingReviewGroupReview(reviewInput);
-      await acceptPendingReviewGroup(reviewInput, currentUserName);
-      onBackToParkingLot();
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Unable to accept the grouped intake review into Parking Lot.');
-      setSaving(false);
-      return;
-    }
-  };
-
-  const handleSendGroupToTrash = async () => {
-    if (records.length === 0 || unqualifiedReason.trim().length === 0) {
-      return;
-    }
-
-    setSaving(true);
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      await markPendingReviewGroupUnqualified(records.map((record) => record.id), unqualifiedReason);
-      onOpenTrashReview();
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Unable to route this grouped intake review into Trash Review.');
       setSaving(false);
     }
   };
@@ -396,32 +316,12 @@ export function UsedGearPendingReviewGroupPage({
                           <div className="mt-2 text-sm text-[var(--ink)]">{displayInventoryValue(record.fields.Make)} · {displayInventoryValue(record.fields.Model)}</div>
                         </div>
                         <div className="flex flex-wrap gap-1.5 md:justify-end">
+                          <CompactIconActionButton label="Open Item" variant="small-secondary" icon="open" onClick={() => navigate({ pathname: buildUsedGearPendingReviewPath(record.id), search: location.search })} />
                           <CompactIconActionButton label="Open Intake" variant="small-secondary" icon="edit" onClick={() => onOpenManualIntake(record.id)} />
                         </div>
                       </div>
 
                       <div className="mt-4 grid gap-4 md:grid-cols-2">
-                        <label className="block">
-                          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Parking Lot Status</span>
-                          <select
-                            aria-label="Parking Lot Status"
-                            className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
-                            value={editor?.acceptedStatus ?? 'Accepted - Awaiting Arrival'}
-                            onChange={(event) => {
-                              const nextValue = event.currentTarget.value as UsedGearPendingReviewAcceptedStatus;
-                              setRecordEditors((currentEditors) => ({
-                                ...currentEditors,
-                                [record.id]: {
-                                  ...currentEditors[record.id],
-                                  acceptedStatus: nextValue,
-                                },
-                              }));
-                            }}
-                          >
-                            {ACCEPT_ROUTE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                          </select>
-                        </label>
-
                         <div className="grid gap-4 sm:grid-cols-2">
                           <label className="block">
                             <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Offer</span>
@@ -507,46 +407,22 @@ export function UsedGearPendingReviewGroupPage({
               </div>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-6">
               <SecondaryActionButton
                 className="w-full py-3"
                 onClick={() => {
                   void handleSaveReview();
                 }}
-                disabled={saving}
+                disabled={saving || groupNeedsPickupId}
               >
                 {saving ? 'Saving...' : 'Save Review'}
               </SecondaryActionButton>
-              <button
-                type="button"
-                className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
-                onClick={() => {
-                  void handleAcceptGroup();
-                }}
-                disabled={saving || groupNeedsPickupId || !pricingCoverage || !qualificationCoverage}
-              >
-                {saving ? 'Saving...' : 'Accept Group With Selected Statuses'}
-              </button>
             </div>
 
-            {groupNeedsPickupId ? <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Multi-item groups require Pick Up ID before acceptance.</p> : null}
-            {!pricingCoverage ? <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Each row needs offer amount, paid amount, or the shared confirmed group total.</p> : null}
+            {groupNeedsPickupId ? <p className="mt-3 m-0 text-sm text-[var(--chip-warning-ink)]">Multi-item groups need a Pick Up ID before saving.</p> : null}
+            <p className="mt-3 m-0 text-sm text-[var(--muted)]">Statuses change one item at a time: use Open Item to accept an item or send it to Trash.</p>
           </div>
         </section>
-
-        <UsedGearTrashRouteCard
-          sectionId="trash"
-          description="Use one shared unqualified reason when the entire grouped intake should stop here and move into Trash Review together."
-          reason={unqualifiedReason}
-          onReasonChange={setUnqualifiedReason}
-          onApplyTemplate={(templateValue) => {
-            setUnqualifiedReason((currentValue) => applyUsedGearWorkflowNoteTemplate(currentValue, templateValue));
-          }}
-          onSubmit={handleSendGroupToTrash}
-          disabled={saving || unqualifiedReason.trim().length === 0}
-          textareaClassName={tabFormControlBaseClass}
-          isSaving={saving}
-        />
     </WorkflowRecordPageLayout>
   );
 }

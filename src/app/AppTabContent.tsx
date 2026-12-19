@@ -619,7 +619,6 @@ export function AppTabContent({
             <UsedGearParkingLotArrivalGroupPage
               groupId={deferredRouteState.parkingLotArrivalGroupId}
               onBackToParkingLot={() => navigateToTab('parking-lot')}
-              onOpenTrashReview={() => navigateToTab('trash-review')}
               onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
             />
           );
@@ -635,10 +634,8 @@ export function AppTabContent({
         if (deferredRouteState.jotformReviewGroupId) {
           return (
             <UsedGearPendingReviewGroupPage
-              currentUserName={currentUserName}
               groupId={deferredRouteState.jotformReviewGroupId}
               onBackToParkingLot={() => navigateToTab('parking-lot')}
-              onOpenTrashReview={() => navigateToTab('trash-review')}
               onOpenManualIntake={(recordId: string) => navigateToManualIntakeForm(recordId)}
             />
           );
@@ -692,7 +689,6 @@ export function AppTabContent({
         if (deferredRouteState.trashReviewGroupId) {
           return (
             <UsedGearTrashReviewGroupPage
-              currentUserName={currentUserName}
               groupId={deferredRouteState.trashReviewGroupId}
               onOpenManualIntake={(recordId) => navigateToManualIntakeForm(recordId)}
             />

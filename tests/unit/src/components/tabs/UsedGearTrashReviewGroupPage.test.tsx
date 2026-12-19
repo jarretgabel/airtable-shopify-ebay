@@ -3,19 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UsedGearTrashReviewGroupPage } from '@/components/tabs/UsedGearTrashReviewGroupPage';
 
 const {
-  hasUsedGearPendingReviewPricingPathMock,
   loadTrashGroupMock,
   navigateMock,
   permanentlyDeleteTrashRecordMock,
-  requalifyTrashRecordMock,
-  restoreTrashRecordMock,
 } = vi.hoisted(() => ({
-  hasUsedGearPendingReviewPricingPathMock: vi.fn(),
   loadTrashGroupMock: vi.fn(),
   navigateMock: vi.fn(),
   permanentlyDeleteTrashRecordMock: vi.fn(),
-  requalifyTrashRecordMock: vi.fn(),
-  restoreTrashRecordMock: vi.fn(),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -28,11 +22,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/services/usedGearQueue', () => ({
-  hasUsedGearPendingReviewPricingPath: hasUsedGearPendingReviewPricingPathMock,
   loadTrashGroup: loadTrashGroupMock,
   permanentlyDeleteTrashRecord: permanentlyDeleteTrashRecordMock,
-  requalifyTrashRecord: requalifyTrashRecordMock,
-  restoreTrashRecord: restoreTrashRecordMock,
 }));
 
 vi.mock('@/services/inventoryDirectory', () => ({
@@ -41,14 +32,9 @@ vi.mock('@/services/inventoryDirectory', () => ({
 
 describe('UsedGearTrashReviewGroupPage', () => {
   beforeEach(() => {
-    hasUsedGearPendingReviewPricingPathMock.mockReset();
     loadTrashGroupMock.mockReset();
     navigateMock.mockReset();
     permanentlyDeleteTrashRecordMock.mockReset();
-    requalifyTrashRecordMock.mockReset();
-    restoreTrashRecordMock.mockReset();
-
-    hasUsedGearPendingReviewPricingPathMock.mockReturnValue(true);
     loadTrashGroupMock.mockResolvedValue({
       id: 'trash-set-a',
       key: 'trash-set-a',
@@ -89,68 +75,20 @@ describe('UsedGearTrashReviewGroupPage', () => {
     });
   });
 
-  it('restores every row in the grouped trash review page back to parking lot', async () => {
-    restoreTrashRecordMock.mockResolvedValue(undefined);
-
+  it('has no group-wide restore or re-qualify, and opens each item on its own page', async () => {
     render(
       <UsedGearTrashReviewGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="trash-set-a"
         onOpenManualIntake={vi.fn()}
       />,
     );
 
-    await screen.findByRole('heading', { name: 'Restore To Parking Lot' });
-    fireEvent.click(screen.getByRole('button', { name: 'Restore To Parking Lot' }));
+    await screen.findByText('Delete From Workflow');
+    expect(screen.queryByRole('button', { name: 'Restore To Parking Lot' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Re-qualify Into Parking Lot' })).not.toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(restoreTrashRecordMock).toHaveBeenCalledWith('rec-trash-1');
-      expect(restoreTrashRecordMock).toHaveBeenCalledWith('rec-trash-2');
-    });
-
-    expect(navigateMock).toHaveBeenCalledWith({
-      pathname: '/parking-lot',
-      search: '?reviewMode=test',
-      hash: '#used-gear-parking-lot',
-    });
-  });
-
-  it('re-qualifies every row in the grouped trash review page into parking lot arrival-stage work', async () => {
-    requalifyTrashRecordMock.mockResolvedValue(undefined);
-
-    render(
-      <UsedGearTrashReviewGroupPage
-        currentUserName="Taylor Reviewer"
-        groupId="trash-set-a"
-        onOpenManualIntake={vi.fn()}
-      />,
-    );
-
-    await screen.findByRole('heading', { name: 'Re-qualify Into Parking Lot' });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Parking Lot Status' }), {
-      target: { value: 'Accepted - Arrived, Awaiting Missing Item' },
-    });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Qualification Notes' }), {
-      target: { value: 'Recovered after shared bench inspection.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Re-qualify Into Parking Lot' }));
-
-    await waitFor(() => {
-      expect(requalifyTrashRecordMock).toHaveBeenCalledWith('rec-trash-1', 'Taylor Reviewer', {
-        acceptedStatus: 'Accepted - Arrived, Awaiting Missing Item',
-        qualificationNotes: 'Recovered after shared bench inspection.',
-      });
-      expect(requalifyTrashRecordMock).toHaveBeenCalledWith('rec-trash-2', 'Taylor Reviewer', {
-        acceptedStatus: 'Accepted - Arrived, Awaiting Missing Item',
-        qualificationNotes: 'Recovered after shared bench inspection.',
-      });
-    });
-
-    expect(navigateMock).toHaveBeenCalledWith({
-      pathname: '/parking-lot',
-      search: '?reviewMode=test',
-      hash: '#used-gear-parking-lot',
-    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Item' })[1]!);
+    expect(navigateMock).toHaveBeenCalledWith({ pathname: '/trash-review/review/rec-trash-2', search: '?reviewMode=test' });
   });
 
   it('deletes every row from the grouped trash review page', async () => {
@@ -158,7 +96,6 @@ describe('UsedGearTrashReviewGroupPage', () => {
 
     render(
       <UsedGearTrashReviewGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="trash-set-a"
         onOpenManualIntake={vi.fn()}
       />,

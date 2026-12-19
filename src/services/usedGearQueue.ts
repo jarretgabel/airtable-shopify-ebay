@@ -410,7 +410,6 @@ export type UsedGearPendingReviewAllocationMode = 'Equal Split' | 'Manual Overri
 
 export interface UsedGearPendingReviewGroupRecordInput {
   recordId: string;
-  acceptedStatus: UsedGearPendingReviewAcceptedStatus;
   qualificationNotes: string;
   offerAmount?: number | null;
   paidAmount?: number | null;
@@ -1096,28 +1095,6 @@ export async function savePendingReviewGroupReview(
   return updatedRecords;
 }
 
-export async function acceptPendingReviewGroup(
-  input: UsedGearPendingReviewGroupReviewInput,
-  userName: string,
-): Promise<AirtableRecord[]> {
-  const normalizedPickUpId = input.pickUpId?.trim() ?? '';
-  if (input.records.length > 1 && !normalizedPickUpId) {
-    throw new Error('Pick Up ID is required before routing a multi-item intake review into Parking Lot.');
-  }
-
-  const acceptedRecords: AirtableRecord[] = [];
-
-  for (const record of input.records) {
-    acceptedRecords.push(await acceptPendingReviewRecord(record.recordId, userName, {
-      acceptedStatus: record.acceptedStatus,
-      qualificationNotes: record.qualificationNotes,
-      pickUpId: normalizedPickUpId || undefined,
-    }));
-  }
-
-  return acceptedRecords;
-}
-
 export async function markPendingReviewUnqualified(recordId: string, reason: string): Promise<AirtableRecord> {
   const normalizedReason = reason.trim();
   if (!normalizedReason) {
@@ -1137,20 +1114,6 @@ export async function markPendingReviewUnqualified(recordId: string, reason: str
   );
 
   return withWorkflow(record);
-}
-
-export async function markPendingReviewGroupUnqualified(recordIds: string[], reason: string): Promise<AirtableRecord[]> {
-  if (recordIds.length === 0) {
-    throw new Error('Pending-review group unqualification requires at least one intake row.');
-  }
-
-  const updatedRecords: AirtableRecord[] = [];
-
-  for (const recordId of recordIds) {
-    updatedRecords.push(await markPendingReviewUnqualified(recordId, reason));
-  }
-
-  return updatedRecords;
 }
 
 export async function restoreTrashRecord(recordId: string): Promise<AirtableRecord> {

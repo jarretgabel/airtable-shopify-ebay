@@ -149,38 +149,15 @@ describe('ParkingLotTab', () => {
     expect(screen.queryByText('2 items submitted')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Collapse pickup set 4020 (2 items)' })).toHaveAttribute('aria-expanded', 'true');
   });
-  it('sends a selected batch and a single row to Trash with one reason', async () => {
-    markPendingReviewUnqualifiedMock.mockReset();
-    markPendingReviewUnqualifiedMock.mockImplementation(async (id: string) => ({ id, createdTime: '', fields: {} }));
-    loadParkingLotQueueMock.mockResolvedValue([
-      { id: 'rec-b1', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSA-50', 'Pick Up ID': '4020', 'Workflow Status': 'Pending Review', 'Workflow Source': 'JotForm' } },
-      { id: 'rec-b2', createdTime: '2026-05-07T00:00:00.000Z', fields: { Make: 'Krell', Model: 'KSP-7B', 'Pick Up ID': '4020', 'Workflow Status': 'Pending Review', 'Workflow Source': 'JotForm' } },
-      { id: 'rec-single', createdTime: '2026-05-08T00:00:00.000Z', fields: { Make: 'Pioneer', Model: 'SX-1250', 'Workflow Status': 'Pending Review', 'Workflow Source': 'Manual Entry' } },
-      { id: 'rec-keep', createdTime: '2026-05-09T00:00:00.000Z', fields: { Make: 'Marantz', Model: '8B', 'Workflow Status': 'Pending Review', 'Workflow Source': 'Manual Entry' } },
-    ]);
-
+  it('has no row checkboxes or bulk Send to Trash', async () => {
     render(
       <MemoryRouter initialEntries={['/parking-lot']}>
         <ParkingLotTab currentUserName="Taylor Reviewer" />
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByLabelText('Select all 2 items in pickup set 4020'));
-    fireEvent.click(screen.getByLabelText('Select Pioneer · SX-1250'));
-    expect(screen.getByText('3 selected')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Send to Trash' }));
-    const submit = screen.getByRole('button', { name: 'Send 3 items to Trash' });
-    expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Unqualified reason'), { target: { value: 'Not a fit' } });
-    fireEvent.click(submit);
-
-    expect(await screen.findByText('Sent 3 items to Trash Review.')).toBeInTheDocument();
-    expect(markPendingReviewUnqualifiedMock.mock.calls.map(([id]) => id).sort()).toEqual(['rec-b1', 'rec-b2', 'rec-single']);
-    expect(markPendingReviewUnqualifiedMock).toHaveBeenCalledWith('rec-single', 'Not a fit');
-    expect(screen.queryByText('2 items submitted')).not.toBeInTheDocument();
-    expect(screen.queryByText('Pioneer · SX-1250')).not.toBeInTheDocument();
-    expect(screen.getByText('Marantz · 8B')).toBeInTheDocument();
-    expect(screen.queryByText(/selected$/)).not.toBeInTheDocument();
+    await screen.findAllByRole('row');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send to Trash' })).not.toBeInTheDocument();
   });
 });

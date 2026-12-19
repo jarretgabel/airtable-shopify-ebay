@@ -3,17 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UsedGearPendingReviewGroupPage } from '@/components/tabs/UsedGearPendingReviewGroupPage';
 
 const {
-  acceptPendingReviewGroupMock,
   loadParkingLotArrivalGroupMock,
   loadPendingReviewGroupMock,
-  markPendingReviewGroupUnqualifiedMock,
   navigateMock,
   savePendingReviewGroupReviewMock,
 } = vi.hoisted(() => ({
-  acceptPendingReviewGroupMock: vi.fn(),
   loadParkingLotArrivalGroupMock: vi.fn(),
   loadPendingReviewGroupMock: vi.fn(),
-  markPendingReviewGroupUnqualifiedMock: vi.fn(),
   navigateMock: vi.fn(),
   savePendingReviewGroupReviewMock: vi.fn(),
 }));
@@ -28,10 +24,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/services/usedGearQueue', () => ({
-  acceptPendingReviewGroup: acceptPendingReviewGroupMock,
   loadParkingLotArrivalGroup: loadParkingLotArrivalGroupMock,
   loadPendingReviewGroup: loadPendingReviewGroupMock,
-  markPendingReviewGroupUnqualified: markPendingReviewGroupUnqualifiedMock,
   savePendingReviewGroupReview: savePendingReviewGroupReviewMock,
 }));
 
@@ -41,10 +35,8 @@ vi.mock('@/services/inventoryDirectory', () => ({
 
 describe('UsedGearPendingReviewGroupPage', () => {
   beforeEach(() => {
-    acceptPendingReviewGroupMock.mockReset();
     loadParkingLotArrivalGroupMock.mockReset();
     loadPendingReviewGroupMock.mockReset();
-    markPendingReviewGroupUnqualifiedMock.mockReset();
     navigateMock.mockReset();
     savePendingReviewGroupReviewMock.mockReset();
 
@@ -116,10 +108,8 @@ describe('UsedGearPendingReviewGroupPage', () => {
 
     render(
       <UsedGearPendingReviewGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="group-42"
         onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={vi.fn()}
         onOpenManualIntake={vi.fn()}
       />,
     );
@@ -137,10 +127,8 @@ describe('UsedGearPendingReviewGroupPage', () => {
 
     render(
       <UsedGearPendingReviewGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="group-42"
         onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={vi.fn()}
         onOpenManualIntake={onOpenManualIntake}
       />,
     );
@@ -154,12 +142,15 @@ describe('UsedGearPendingReviewGroupPage', () => {
     expect(screen.getAllByText('GRP-2').length).toBeGreaterThan(0);
     expect(screen.queryByText('JotForm')).not.toBeInTheDocument();
     expect(screen.queryByText('Manual Entry')).not.toBeInTheDocument();
-    expect(screen.getAllByLabelText('Parking Lot Status').length).toBe(2);
+    expect(screen.queryByLabelText('Parking Lot Status')).not.toBeInTheDocument();
     expect(screen.getAllByLabelText('Offer Amount').length).toBe(2);
     expect(screen.getAllByLabelText('Paid Amount').length).toBe(2);
     expect(screen.getAllByLabelText('Qualification Notes').length).toBe(2);
     expect(screen.getAllByText('Quick templates').length).toBe(2);
     expect(screen.getAllByRole('button', { name: 'Sellable Clean Pass' }).length).toBe(2);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Item' })[1]!);
+    expect(navigateMock).toHaveBeenCalledWith({ pathname: '/parking-lot/rec-group-2', search: '?reviewMode=test' });
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Open Intake' })[0]!);
     fireEvent.click(screen.getAllByRole('button', { name: 'Grouped Intake Ready' })[0]!);
@@ -204,10 +195,8 @@ describe('UsedGearPendingReviewGroupPage', () => {
 
     render(
       <UsedGearPendingReviewGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="group-42"
         onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={vi.fn()}
         onOpenManualIntake={vi.fn()}
       />,
     );
@@ -231,14 +220,12 @@ describe('UsedGearPendingReviewGroupPage', () => {
         records: [
           {
             recordId: 'rec-group-1',
-            acceptedStatus: 'Accepted - Awaiting Arrival',
             qualificationNotes: 'Updated group note',
             offerAmount: 150,
             paidAmount: 90,
           },
           {
             recordId: 'rec-group-2',
-            acceptedStatus: 'Accepted - Arrived, Awaiting SKU',
             qualificationNotes: 'Carry forward note two',
             offerAmount: 200,
             paidAmount: 180,
@@ -248,49 +235,18 @@ describe('UsedGearPendingReviewGroupPage', () => {
     });
   });
 
-  it('uses arrival-stage wording for the grouped acceptance action', async () => {
+  it('has no group-wide status moves', async () => {
     render(
       <UsedGearPendingReviewGroupPage
-        currentUserName="Taylor Reviewer"
         groupId="group-42"
         onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={vi.fn()}
-        onOpenManualIntake={vi.fn()}
-      />,
-    );
-
-    expect(await screen.findByRole('button', { name: 'Accept Group With Selected Statuses' })).toBeInTheDocument();
-  });
-
-  it('routes the full grouped intake into trash review', async () => {
-    const onOpenTrashReview = vi.fn();
-    markPendingReviewGroupUnqualifiedMock.mockResolvedValue([]);
-
-    render(
-      <UsedGearPendingReviewGroupPage
-        currentUserName="Taylor Reviewer"
-        groupId="group-42"
-        onBackToParkingLot={vi.fn()}
-        onOpenTrashReview={onOpenTrashReview}
         onOpenManualIntake={vi.fn()}
       />,
     );
 
     expect((await screen.findAllByText('PICKUP-42')).length).toBeGreaterThan(0);
-
-    fireEvent.change(screen.getByRole('textbox', { name: 'Unqualified Reason' }), {
-      target: { value: 'The full submission should be rejected due to condition and repair exposure.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Send To Trash' }));
-    fireEvent.click((await screen.findByRole('dialog')).querySelector('button[aria-label="Send To Trash"]') ?? screen.getAllByRole('button', { name: 'Send To Trash' })[1]!);
-
-    await waitFor(() => {
-      expect(markPendingReviewGroupUnqualifiedMock).toHaveBeenCalledWith(
-        ['rec-group-1', 'rec-group-2'],
-        'The full submission should be rejected due to condition and repair exposure.',
-      );
-    });
-
-    expect(onOpenTrashReview).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /Accept Group/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send To Trash' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Statuses change one item at a time/)).toBeInTheDocument();
   });
 });

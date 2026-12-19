@@ -4,7 +4,6 @@ import { deleteConfiguredRecord, getConfiguredRecord, getConfiguredRecords, upda
 import { takeDownApprovalRecord } from '@/services/app-api/approval';
 import {
   acceptPendingReviewRecord,
-  acceptPendingReviewGroup,
   assignWorkflowOwner,
   assignWorkflowOwnerBatch,
   clearWorkflowOwner,
@@ -34,7 +33,6 @@ import {
   markWorkflowRefunded,
   markWorkflowReturnReceived,
   markPendingReviewUnqualified,
-  markPendingReviewGroupUnqualified,
   resolveWorkflowRestockDisposition,
   saveWorkflowStaleRecovery,
   saveWorkflowShipmentFollowThrough,
@@ -521,12 +519,10 @@ describe('usedGearQueue', () => {
       records: [
         {
           recordId: 'rec1',
-          acceptedStatus: 'Accepted - Awaiting Arrival',
           qualificationNotes: 'First item approved.',
         },
         {
           recordId: 'rec2',
-          acceptedStatus: 'Accepted - Awaiting Arrival',
           qualificationNotes: 'Second item approved.',
         },
       ],
@@ -593,56 +589,6 @@ describe('usedGearQueue', () => {
       arrivalDate: '   ',
       sku: 'SKU-42',
     })).rejects.toThrow('Arrival Date is required before saving a SKU in Parking Lot.');
-  });
-
-  it('accepts a grouped intake review after validation passes', async () => {
-    mockGetConfiguredRecord
-      .mockResolvedValueOnce({ id: 'rec1', createdTime: 'now', fields: { 'Confirmed Grand Total': 100 } })
-      .mockResolvedValueOnce({ id: 'rec2', createdTime: 'now', fields: { 'Confirmed Grand Total': 100 } });
-    mockUpdateConfiguredRecord
-      .mockResolvedValueOnce({ id: 'rec1', createdTime: 'now', fields: { 'Workflow Status': 'Accepted - Awaiting Arrival' } })
-      .mockResolvedValueOnce({ id: 'rec2', createdTime: 'now', fields: { 'Workflow Status': 'Accepted - Arrived, Awaiting SKU' } });
-
-    const result = await acceptPendingReviewGroup({
-      pickUpId: 'PICKUP-42',
-      confirmedGrandTotal: 100,
-      allocationMode: 'Equal Split',
-      records: [
-        {
-          recordId: 'rec1',
-          acceptedStatus: 'Accepted - Awaiting Arrival',
-          qualificationNotes: 'Approved for pickup.',
-        },
-        {
-          recordId: 'rec2',
-          acceptedStatus: 'Accepted - Arrived, Awaiting SKU',
-          qualificationNotes: 'Already in the shop.',
-        },
-      ],
-    }, 'Taylor Reviewer');
-
-    expect(result).toHaveLength(2);
-    expect(mockUpdateConfiguredRecord).toHaveBeenCalledTimes(2);
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(
-      1,
-      'used-gear-workflow',
-      'rec1',
-      expect.objectContaining({
-        'Pick Up ID': 'PICKUP-42',
-        'Workflow Status': 'Accepted - Awaiting Arrival',
-      }),
-      { typecast: true },
-    );
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(
-      2,
-      'used-gear-workflow',
-      'rec2',
-      expect.objectContaining({
-        'Pick Up ID': 'PICKUP-42',
-        'Workflow Status': 'Accepted - Arrived, Awaiting SKU',
-      }),
-      { typecast: true },
-    );
   });
 
   it('restores an active trash row back to pending review', async () => {
@@ -887,36 +833,6 @@ describe('usedGearQueue', () => {
       'parking-lot',
       'trash-review',
     ]);
-  });
-
-  it('marks all rows in a pending-review group unqualified', async () => {
-    mockUpdateConfiguredRecord
-      .mockResolvedValueOnce({ id: 'rec1', createdTime: 'now', fields: { 'Workflow Status': 'Unqualified' } })
-      .mockResolvedValueOnce({ id: 'rec2', createdTime: 'now', fields: { 'Workflow Status': 'Unqualified' } });
-
-    const records = await markPendingReviewGroupUnqualified(['rec1', 'rec2'], 'Customer declined the revised offer.');
-
-    expect(records).toHaveLength(2);
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(
-      1,
-      'used-gear-workflow',
-      'rec1',
-      expect.objectContaining({
-        'Workflow Status': 'Unqualified',
-        'Unqualified Reason': 'Customer declined the revised offer.',
-      }),
-      { typecast: true },
-    );
-    expect(mockUpdateConfiguredRecord).toHaveBeenNthCalledWith(
-      2,
-      'used-gear-workflow',
-      'rec2',
-      expect.objectContaining({
-        'Workflow Status': 'Unqualified',
-        'Unqualified Reason': 'Customer declined the revised offer.',
-      }),
-      { typecast: true },
-    );
   });
 
   it('assigns workflow ownership on the authoritative row', async () => {
