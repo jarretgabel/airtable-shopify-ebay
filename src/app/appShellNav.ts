@@ -1,8 +1,9 @@
-import { Tab, BUSINESS_TAB_SET, INTAKE_TAB_SET, INVENTORY_PROCESSING_TAB_SET, LISTINGS_TAB_SET, POST_PUBLISH_TAB_SET, UTILITY_TAB_SET, navLabel } from './appNavigation';
+import { Tab, BUSINESS_TAB_SET, INTAKE_TABS, INTAKE_TAB_SET, INVENTORY_PROCESSING_TAB_SET, LISTINGS_TAB_SET, POST_PUBLISH_TAB_SET, UTILITY_TAB_SET, navLabel } from './appNavigation';
 
+const INTAKE_ORDER: readonly Tab[] = INTAKE_TABS;
 const FORM_ONLY_TAB_SET = new Set<Tab>(['testing', 'photos']);
-// Manual Intake, Create Intake Item and JotForm live inside the Parking Lot page now; their record routes still work.
-const HIDDEN_TAB_SET = new Set<Tab>(['workflow-guide-editor', 'jotform-audit', 'market', 'manual-intake', 'create-intake-item', 'jotform']);
+// Manual Intake and Create Intake Item open from Parking Lot; Trash Review is the Trash view of Quote Requests (#30). Their routes still work.
+const HIDDEN_TAB_SET = new Set<Tab>(['workflow-guide-editor', 'jotform-audit', 'market', 'manual-intake', 'create-intake-item', 'trash-review']);
 
 interface NavTab {
   key: Tab;
@@ -55,7 +56,8 @@ export function buildAppFrameNavTabs(input: BuildNavTabsInput): {
 
   const mainTabs = navigableTabs.filter((tab) => !UTILITY_TAB_SET.has(tab) && !BUSINESS_TAB_SET.has(tab) && !LISTINGS_TAB_SET.has(tab) && !POST_PUBLISH_TAB_SET.has(tab) && !INTAKE_TAB_SET.has(tab) && !INVENTORY_PROCESSING_TAB_SET.has(tab) && tab !== 'settings' && tab !== 'users' && tab !== 'notifications');
   const postEbayTabs = navigableTabs.filter((tab) => !UTILITY_TAB_SET.has(tab) && !BUSINESS_TAB_SET.has(tab) && !LISTINGS_TAB_SET.has(tab) && !POST_PUBLISH_TAB_SET.has(tab) && !INTAKE_TAB_SET.has(tab) && !INVENTORY_PROCESSING_TAB_SET.has(tab) && !mainTabs.includes(tab) && tab !== 'settings' && tab !== 'users' && tab !== 'notifications');
-  const intakeTabs = navigableTabs.filter((tab) => INTAKE_TAB_SET.has(tab));
+  // Intake follows the item: Quote Requests, then Parking Lot, then tools.
+  const intakeTabs = navigableTabs.filter((tab) => INTAKE_TAB_SET.has(tab)).sort((left, right) => INTAKE_ORDER.indexOf(left) - INTAKE_ORDER.indexOf(right));
   const listingsTabs = navigableTabs.filter((tab) => LISTINGS_TAB_SET.has(tab));
   const postPublishTabs = navigableTabs.filter((tab) => POST_PUBLISH_TAB_SET.has(tab));
   const inventoryProcessingTabs = navigableTabs.filter((tab) => INVENTORY_PROCESSING_TAB_SET.has(tab));

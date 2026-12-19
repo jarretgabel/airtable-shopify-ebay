@@ -2,10 +2,9 @@ import { useEffect } from 'react';
 import { isCrmPath, isMarketingPath } from './sectionPaths';
 import { Tab, TAB_PATHS, isTab } from './appNavigation';
 
-/** Old intake list pages, now the Parking Lot filtered by source. Their record routes are unchanged. */
+/** The old Manual Intake list, now the Parking Lot filtered by source (manual items start accepted). /jotform is the Quote Requests page again (#30). */
 export const LEGACY_INTAKE_LIST_REDIRECTS: Record<string, string> = {
   '/manual-intake': '/parking-lot?workflowParkingLotSource=Manual+Entry',
-  '/jotform': '/parking-lot?workflowParkingLotSource=JotForm',
 };
 
 interface UseAuthRouteGuardInput {

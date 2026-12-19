@@ -64,7 +64,7 @@ export interface WorkflowGuideContent {
 export const WORKFLOW_ADVANCEMENT_RULES: GuideStep[] = [
   {
     title: 'Parking Lot intake workflow',
-    detail: 'A new intake should only leave Parking Lot after it has a clear qualification decision and qualification notes. Accepted rows stay in Parking Lot for arrival-stage handling; rejected rows move into Trash Review.',
+    detail: 'A quote request should only leave Quote Requests after it has a clear qualification decision and qualification notes. Accepted items move to Parking Lot for arrival-stage handling; rejected items move to the Trash view of Quote Requests.',
   },
   {
     title: 'Parking Lot to specialist work',
@@ -95,7 +95,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
     quickStartSummary: 'You own intake and handoff as well as oversight: clear new intake, keep items moving to the next specialist, then drop into the exact queue or record that needs intervention.',
     quickStartItems: [
       'Start on the dashboard to spot backlog, processing blockers, handoff gaps, and publish blockers.',
-      'Work all new intake in Parking Lot (quote requests and manual entries, filtered by source), use Create Intake Item from there for gear bought outside the quote form, Raw Form Feed for the original submission, and the Workflow Hub for accepted-row lookup and workflow snapshots.',
+      'Qualify new quote requests in Quote Requests (Raw Form Feed shows the original submission), track accepted gear awaiting delivery in Parking Lot (Create Intake Item there adds gear bought outside the quote form, already accepted), and use the Workflow Hub for accepted-row lookup and workflow snapshots.',
       'Clean up notes, confirm the next stage, and move items through the testing and photography queues into Listings, then use Post-Publish for live-listing and post-sale follow-through and Archive for shipped lookup.',
     ],
     flowSummary: 'You need the whole map because your role crosses intake, active workflow, listings, and follow-through.',
@@ -106,7 +106,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       },
       {
         title: 'Review intake and clear routing blockers',
-        detail: 'Parking Lot is where each new row is qualified into the workflow or routed out with a clear reason. Once a row is accepted, open it from Parking Lot to edit the intake details, use Raw Form Feed to verify the original submission, and the Workflow Hub to confirm stage status and open the page that owns the next step.',
+        detail: 'Quote Requests is where each new request is qualified into the workflow or sent to Trash with a clear reason. Once accepted, the item moves to Parking Lot; open it there to edit the intake details or record its arrival, use Raw Form Feed to verify the original submission, and the Workflow Hub to confirm stage status and open the page that owns the next step.',
       },
       {
         title: 'Confirm publish readiness before release',
@@ -145,7 +145,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
     flowSteps: [
       {
         title: 'Track the front door',
-        detail: 'Parking Lot shows what is new, what still needs qualification, and what should not continue.',
+        detail: 'Quote Requests shows what is new and still needs qualification, with rejected requests under its Trash view; Parking Lot shows accepted gear still awaiting delivery.',
       },
       {
         title: 'Keep active work moving between teams',
@@ -303,8 +303,8 @@ export const WORKFLOW_FLOW_STAGES: WorkflowFlowStage[] = [
   },
   {
     title: 'Qualify Or Trash',
-    detail: 'Parking Lot decides whether the item continues into workflow or moves to Trash Review with a reason.',
-    pages: ['parking-lot', 'trash-review'],
+    detail: 'Quote Requests decides whether the item continues into workflow or moves to Trash with a reason.',
+    pages: ['jotform', 'trash-review'],
     tone: 'decision',
     primaryRoles: ['admin', 'owner'],
   },
@@ -392,14 +392,16 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
   {
     title: 'Quote Requests',
     pages: ['jotform', 'jotform-audit'],
-    summary: 'Quote requests from the stereobuyers.com form land in Parking Lot with the source Quote Request. Raw Form Feed is the read-only copy of what the seller submitted.',
+    summary: 'Quote Requests lists every item waiting for review (Pending Review), mostly requests from the stereobuyers.com form. Its Trash view holds rejected requests. Accepted items move to Parking Lot.',
     modules: [
-      'Parking Lot source filter: pick Quote Request to see only form submissions.',
-      'Raw Form Feed (button on Parking Lot): read-only submission feed with raw seller answers and source timestamps.',
+      'Pending Review | Trash switch: the review list, or the items sent to Trash.',
+      'Open Review opens the item on its intake form; a pickup set opens on its first item.',
+      'Raw Form Feed (button on Quote Requests): read-only submission feed with raw seller answers and source timestamps.',
     ],
     workflows: [
-      'Open a quote request from Parking Lot to review or edit it.',
-      'Use Raw Form Feed to verify raw source intake data before or during Parking Lot review.',
+      'Open a request to qualify it: accept it with the Workflow Status dropdown, or send it to Trash with a reason.',
+      'In the Trash view, open an item to Restore it or Delete Permanently.',
+      'Use Raw Form Feed to verify raw source intake data before or during review.',
     ],
   },
   {
@@ -418,15 +420,16 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
   {
     title: 'Parking Lot',
     pages: ['parking-lot'],
-    summary: 'Parking Lot is the single intake page for new used-gear review and accepted arrival-stage handling.',
+    summary: 'Parking Lot holds accepted gear that is still awaiting delivery, its SKU or a missing item. Items waiting for review are in Quote Requests.',
     modules: [
-      'Parking Lot queue: review Pending Review, Awaiting Arrival, Awaiting SKU, and Awaiting Missing Item rows in one place.',
+      'Parking Lot queue: Awaiting Arrival, Awaiting SKU, and Awaiting Missing Item rows.',
       'Grouped rows: items that share a Pick Up ID collapse into one pickup set.',
       'Open Review opens the item on its intake form; a pickup set opens on its first item, whose Pricing section covers the whole set.',
+      'Create Intake Item: add gear bought outside the quote form; it starts here, already accepted.',
     ],
     workflows: [
-      'Start here when a new intake row still needs qualification review.',
-      'Open the item to accept it with the Workflow Status dropdown or send it to Trash with a reason.',
+      'Start here when accepted gear arrives or needs its SKU.',
+      'Open the item to record arrival and SKU, then move it on with the Workflow Status dropdown.',
     ],
   },
   {
@@ -443,11 +446,11 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     ],
   },
   {
-    title: 'Trash Review',
+    title: 'Trash (in Quote Requests)',
     pages: ['trash-review'],
-    summary: 'Trash Review is the exception lane for rows that were rejected during intake review.',
+    summary: 'The Trash view of Quote Requests is the exception lane for rows that were rejected during intake review. Old Trash Review links open it.',
     modules: [
-      'Trash queue: active rejected rows waiting for recovery or removal.',
+      'Trash view: active rejected rows waiting for recovery or removal.',
       'Open Review opens the item on its intake form, which offers Restore and Delete Permanently.',
     ],
     workflows: [
@@ -734,7 +737,7 @@ const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
 const ROLE_START_POINTS: Record<UserRole, RoleStartPoint[]> = {
   admin: [
     { page: 'dashboard', title: 'Check overall pressure first', detail: 'Open Dashboard when you need to spot the queue, stage, or publish issue that deserves attention first.' },
-    { page: 'parking-lot', title: 'Start intake cleanup here', detail: 'Open Parking Lot when the front door is backing up or new submissions need qualification decisions.' },
+    { page: 'jotform', title: 'Start intake cleanup here', detail: 'Open Quote Requests when the front door is backing up or new submissions need qualification decisions.' },
     { page: 'listings', title: 'Open final review here', detail: 'Open Listings when the work is publish readiness, channel prep, or listing-phase blockers.' },
     { page: 'inventory', title: 'Look up accepted work here', detail: 'Open Workflow Hub when the item is accepted and you need its current workflow snapshot or the next owning page.' },
     { page: 'post-publish', title: 'Work live follow-through here', detail: 'Open Post-Publish once the item is already live and now needs stale, sold-ready, shipping, or active post-sale follow-through.' },

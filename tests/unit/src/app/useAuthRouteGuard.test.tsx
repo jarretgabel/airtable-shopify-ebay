@@ -154,15 +154,20 @@ describe('useAuthRouteGuard', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['/manual-intake', '/parking-lot?workflowParkingLotSource=Manual+Entry'],
-    ['/jotform', '/parking-lot?workflowParkingLotSource=JotForm'],
-  ])('redirects the old %s list to the Parking Lot filtered by source', (path, target) => {
+  it('redirects the old Manual Intake list to the Parking Lot filtered by source', () => {
     const navigate = vi.fn();
 
-    render(<GuardHarness normalizedPath={path} navigate={navigate} />);
+    render(<GuardHarness normalizedPath="/manual-intake" navigate={navigate} />);
 
-    expect(navigate).toHaveBeenCalledWith(target, { replace: true });
+    expect(navigate).toHaveBeenCalledWith('/parking-lot?workflowParkingLotSource=Manual+Entry', { replace: true });
+  });
+
+  it('keeps /jotform as the Quote Requests page', () => {
+    const navigate = vi.fn();
+
+    render(<GuardHarness normalizedPath="/jotform" navigate={navigate} />);
+
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it.each(['/manual-intake/rec-1', '/jotform/rec-1'])('keeps the %s record route', (path) => {

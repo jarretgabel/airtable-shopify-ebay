@@ -2,92 +2,76 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { WorkflowQueuePageTemplate } from '@/components/app/WorkflowQueuePageTemplate';
-import { UsedGearParkingLotSection } from '@/components/tabs/airtable/UsedGearParkingLotSection';
-import { buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
-
-interface ParkingLotTabProps {
-  currentUserName: string;
-  /** Opens the manual entry form for gear bought outside the quote form. */
-  onCreateIntakeItem?: () => void;
-  /** Opens the raw quote form feed; omitted when the user cannot open it. */
-  onOpenFormFeed?: () => void;
-}
+import { UsedGearParkingLotSection, type IntakeQueueStage } from '@/components/tabs/airtable/UsedGearParkingLotSection';
+import { buildQuoteRequestPath, buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 
 const WORKFLOW_PARKING_LOT_SEARCH_PARAM = 'workflowParkingLotSearch';
 const WORKFLOW_PARKING_LOT_SORT_PARAM = 'workflowParkingLotSort';
 const WORKFLOW_PARKING_LOT_SOURCE_PARAM = 'workflowParkingLotSource';
 
-export function ParkingLotTab({ currentUserName, onCreateIntakeItem, onOpenFormFeed }: ParkingLotTabProps) {
+interface IntakeQueueListProps {
+  currentUserName: string;
+  stage: IntakeQueueStage;
+}
+
+/** The intake list with its search, sort and source filter kept in the URL. Each item opens on its intake form (#30). */
+export function IntakeQueueList({ currentUserName, stage }: IntakeQueueListProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const searchTerm = params.get(WORKFLOW_PARKING_LOT_SEARCH_PARAM) ?? '';
+  const sortValue = params.get(WORKFLOW_PARKING_LOT_SORT_PARAM);
+  const sortMode = sortValue === 'oldest' || sortValue === 'arrival-date' || sortValue === 'make-model' ? sortValue : 'newest';
+  const sourceValue = params.get(WORKFLOW_PARKING_LOT_SOURCE_PARAM);
+  const sourceFilter = sourceValue === 'JotForm' || sourceValue === 'Manual Entry' ? sourceValue : 'all';
+  // Open items under the list they came from, so Back returns there.
+  const itemPath = stage === 'pending-review' ? buildQuoteRequestPath : buildUsedGearManualIntakePath;
 
-  const workflowParkingLotSearch = useMemo(() => {
-    const params = new URLSearchParams(location.search);
-    return params.get(WORKFLOW_PARKING_LOT_SEARCH_PARAM) ?? '';
-  }, [location.search]);
-  const workflowParkingLotSort = useMemo(() => {
-    const value = new URLSearchParams(location.search).get(WORKFLOW_PARKING_LOT_SORT_PARAM);
-    return value === 'newest' || value === 'oldest' || value === 'arrival-date' || value === 'make-model' ? value : 'newest';
-  }, [location.search]);
-  const workflowParkingLotSource = useMemo(() => {
-    const value = new URLSearchParams(location.search).get(WORKFLOW_PARKING_LOT_SOURCE_PARAM);
-    return value === 'JotForm' || value === 'Manual Entry' ? value : 'all';
-  }, [location.search]);
-
-  const updateIntakeRouteState = (update: (params: URLSearchParams) => void, hash: string) => {
+  /** Sets a URL param, dropping it when it is back to its default. */
+  const setParam = (name: string, value: string, defaultValue: string) => {
     const nextParams = new URLSearchParams(location.search);
-    update(nextParams);
-
+    if (value.trim().length === 0 || value === defaultValue) {
+      nextParams.delete(name);
+    } else {
+      nextParams.set(name, value);
+    }
     const nextSearch = nextParams.toString();
-    navigate({ pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : '', hash }, { replace: true });
+    navigate({ pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : '', hash: '#used-gear-parking-lot' }, { replace: true });
   };
 
-  const updateQueueSearch = (paramName: string, value: string, hash: string) => {
-    updateIntakeRouteState((params) => {
-      if (value.trim().length === 0) {
-        params.delete(paramName);
-      } else {
-        params.set(paramName, value);
-      }
-    }, hash);
-  };
+  return (
+    <UsedGearParkingLotSection
+      currentUserName={currentUserName}
+      stage={stage}
+      showSectionIntro={false}
+      // A pickup set opens on its first item, whose Pricing section covers the whole set.
+      onOpenGroupReview={(group) => group.records[0] && navigate(itemPath(group.records[0].id))}
+      onOpenReviewRecord={(record) => navigate(itemPath(record.id))}
+      searchTerm={searchTerm}
+      onSearchTermChange={(value) => setParam(WORKFLOW_PARKING_LOT_SEARCH_PARAM, value, '')}
+      sortMode={sortMode}
+      onSortModeChange={(value) => setParam(WORKFLOW_PARKING_LOT_SORT_PARAM, value, 'newest')}
+      sourceFilter={sourceFilter}
+      onSourceFilterChange={(value) => setParam(WORKFLOW_PARKING_LOT_SOURCE_PARAM, value, 'all')}
+    />
+  );
+}
 
+interface ParkingLotTabProps {
+  currentUserName: string;
+  /** Opens the manual entry form for gear bought outside the quote form. */
+  onCreateIntakeItem?: () => void;
+}
+
+/** Accepted gear awaiting delivery, SKU or a missing item (#30). Quote Requests holds items still under review. */
+export function ParkingLotTab({ currentUserName, onCreateIntakeItem }: ParkingLotTabProps) {
   return (
     <WorkflowQueuePageTemplate
       eyebrow="Intake"
       title="Parking Lot"
-      actions={onCreateIntakeItem || onOpenFormFeed ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {onCreateIntakeItem ? <SecondaryActionButton onClick={onCreateIntakeItem}>Create Intake Item</SecondaryActionButton> : null}
-          {onOpenFormFeed ? <SecondaryActionButton onClick={onOpenFormFeed}>Raw Form Feed</SecondaryActionButton> : null}
-        </div>
-      ) : undefined}
+      actions={onCreateIntakeItem ? <SecondaryActionButton onClick={onCreateIntakeItem}>Create Intake Item</SecondaryActionButton> : undefined}
     >
-      <UsedGearParkingLotSection
-        currentUserName={currentUserName}
-        showSectionIntro={false}
-        // A pickup set opens on its first item, whose Pricing section covers the whole set (#30).
-        onOpenGroupReview={(group) => group.records[0] && navigate(buildUsedGearManualIntakePath(group.records[0].id))}
-        onOpenReviewRecord={(record) => navigate(buildUsedGearManualIntakePath(record.id))}
-        searchTerm={workflowParkingLotSearch}
-        onSearchTermChange={(value) => updateQueueSearch(WORKFLOW_PARKING_LOT_SEARCH_PARAM, value, '#used-gear-parking-lot')}
-        sortMode={workflowParkingLotSort}
-        onSortModeChange={(value) => updateIntakeRouteState((params) => {
-          if (value === 'newest') {
-            params.delete(WORKFLOW_PARKING_LOT_SORT_PARAM);
-          } else {
-            params.set(WORKFLOW_PARKING_LOT_SORT_PARAM, value);
-          }
-        }, '#used-gear-parking-lot')}
-        sourceFilter={workflowParkingLotSource}
-        onSourceFilterChange={(value) => updateIntakeRouteState((params) => {
-          if (value === 'all') {
-            params.delete(WORKFLOW_PARKING_LOT_SOURCE_PARAM);
-          } else {
-            params.set(WORKFLOW_PARKING_LOT_SOURCE_PARAM, value);
-          }
-        }, '#used-gear-parking-lot')}
-      />
+      <IntakeQueueList currentUserName={currentUserName} stage="accepted" />
     </WorkflowQueuePageTemplate>
   );
 }

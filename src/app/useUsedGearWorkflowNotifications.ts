@@ -115,8 +115,8 @@ function buildNotificationAction(
 
   if (eventKey === 'pendingReview') {
     return {
-      actionLabel: 'Open Parking Lot',
-      onAction: () => navigateToTab('parking-lot'),
+      actionLabel: 'Open Quote Requests',
+      onAction: () => navigateToTab('jotform'),
     };
   }
 
