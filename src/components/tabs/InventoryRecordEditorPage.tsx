@@ -88,7 +88,8 @@ function countPhotographyImages(record: AirtableRecord): string {
     return `${photographyImages.length} item${photographyImages.length === 1 ? '' : 's'}`;
   }
 
-  return countFieldItems(record.fields.Images);
+  // Listing images live only in S3; the Images field may still hold old Airtable links that no longer load.
+  return 'N/A';
 }
 
 function buildSnapshotWorkflowSummary(record: UsedGearOperationalRecordContext['record']): ListingApprovalWorkflowSummaryData {

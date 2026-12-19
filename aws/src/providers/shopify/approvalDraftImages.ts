@@ -1,6 +1,7 @@
 import type { ApprovalFieldMap, ShopifyProduct } from './approvalDraftTypes.js';
 import { getRawField, parseJsonArray } from './approvalDraftFieldUtils.js';
 import { getIncludedWorkflowImages, parseWorkflowImageMetadata } from '../../shared/workflowImages.js';
+import { isHostedWorkflowImageUrl } from '../../shared/contracts/listingImageUrls.js';
 
 function parseImageAltTextList(raw: unknown): string[] {
   if (Array.isArray(raw)) {
@@ -75,7 +76,7 @@ export function buildImages(fields: ApprovalFieldMap): ShopifyProduct['images'] 
       const rawFilename = image.filename ?? image.fileName ?? image.name;
       const filename = typeof rawFilename === 'string' ? rawFilename.trim() : '';
       return { src, filename: filename || undefined, alt: imageAltTexts[index] ?? altFromImage, position };
-    }).filter((image): image is { src: string; alt: string; position: number } => image !== null);
+    }).filter((image): image is { src: string; alt: string; position: number } => image !== null && isHostedWorkflowImageUrl(image.src));
     if (normalizedShopifyImages.length > 0) return normalizedShopifyImages;
   }
 
@@ -84,7 +85,7 @@ export function buildImages(fields: ApprovalFieldMap): ShopifyProduct['images'] 
     'Workflow Image Metadata',
     'workflow_image_metadata_json',
     'workflow_image_metadata',
-  ])));
+  ]))).filter((record) => isHostedWorkflowImageUrl(record.url));
   if (workflowMetadata.length > 0) {
     return workflowMetadata.map((record, index) => ({
       src: record.url,

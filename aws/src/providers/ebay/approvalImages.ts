@@ -1,5 +1,3 @@
-import { normalizeKey, type ApprovalFieldMap } from './approvalShared.js';
-
 export function parseImageUrls(raw: unknown): string[] {
   if (Array.isArray(raw)) {
     return raw.map((item) => {
@@ -61,21 +59,4 @@ export function dedupeCaseInsensitive(values: string[]): string[] {
     seen.add(key);
     return true;
   });
-}
-
-export function collectImageUrlsFromFields(fields: ApprovalFieldMap): string[] {
-  const collected: string[] = [];
-  Object.entries(fields).forEach(([key, value]) => {
-    const normalized = normalizeKey(key);
-    const looksLikeExplicitImageList = normalized.includes('ebayinventoryproductimageurls')
-      || normalized.includes('photourls')
-      || normalized.includes('imageurls')
-      || normalized === 'images'
-      || normalized === 'image'
-      || normalized === 'imagescommaseparated';
-    const looksLikeIndexedImageUrl = (normalized.includes('ebayinventoryproductimageurl') || normalized.includes('imageurl') || normalized.includes('photourl')) && /\d+$/.test(normalized);
-    if (!looksLikeExplicitImageList && !looksLikeIndexedImageUrl) return;
-    collected.push(...parseImageUrls(value));
-  });
-  return dedupeCaseInsensitive(collected);
 }

@@ -66,7 +66,7 @@ test('prepared eBay image URLs override workflow source images', () => {
     'eBay Inventory SKU': 'SKU-EPS-ONLY',
     'Workflow Image Metadata JSON': JSON.stringify([
       {
-        url: 'https://drive.google.com/uc?export=view&id=source-image',
+        url: 'https://staging.example.com/api/media/used-gear-workflow/rec1/source-image',
         includedInListing: true,
       },
     ]),
@@ -87,7 +87,7 @@ test('workflow images remain the fallback when prepared eBay images are absent',
     'eBay Inventory SKU': 'SKU-WORKFLOW-FALLBACK',
     'Workflow Image Metadata JSON': JSON.stringify([
       {
-        url: 'https://drive.google.com/uc?export=view&id=source-image',
+        url: 'https://staging.example.com/api/media/used-gear-workflow/rec1/source-image',
         filename: 'source-processed.jpg',
         includedInListing: true,
       },
@@ -95,7 +95,7 @@ test('workflow images remain the fallback when prepared eBay images are absent',
   });
 
   assert.deepEqual(bundle.inventoryItem.product?.imageUrls, [
-    'https://drive.google.com/uc?export=view&id=source-image',
+    'https://staging.example.com/api/media/used-gear-workflow/rec1/source-image',
   ]);
 });
 
@@ -104,23 +104,23 @@ test('workflow fallback images only include processed images selected for listin
     'eBay Inventory SKU': 'SKU-PROCESSED-IMAGES',
     'Workflow Image Metadata JSON': JSON.stringify([
       {
-        url: 'https://drive.google.com/uc?export=view&id=testing-original',
+        url: 'https://staging.example.com/api/media/used-gear-workflow/rec1/testing-original',
         filename: 'testing-1-original.jpg',
         includedInListing: true,
       },
       {
-        url: 'https://drive.google.com/uc?export=view&id=testing-processed',
+        url: 'https://staging.example.com/api/media/used-gear-workflow/rec1/testing-processed',
         filename: 'testing-1-processed.jpg',
         includedInListing: true,
       },
       {
-        url: 'https://drive.google.com/uc?export=view&id=photos-photo-1',
+        url: 'https://staging.example.com/api/media/used-gear-workflow/rec1/photos-photo-1',
         filename: 'photos-1.jpg',
         sourceStage: 'photos',
         includedInListing: true,
       },
       {
-        url: 'https://drive.google.com/uc?export=view&id=intake',
+        url: 'https://staging.example.com/api/media/used-gear-workflow/rec1/intake',
         filename: 'intake-1-processed.jpg',
         sourceStage: 'intake',
         includedInListing: false,
@@ -129,8 +129,45 @@ test('workflow fallback images only include processed images selected for listin
   });
 
   assert.deepEqual(bundle.inventoryItem.product?.imageUrls, [
-    'https://drive.google.com/uc?export=view&id=testing-processed',
-    'https://drive.google.com/uc?export=view&id=photos-photo-1',
+    'https://staging.example.com/api/media/used-gear-workflow/rec1/testing-processed',
+    'https://staging.example.com/api/media/used-gear-workflow/rec1/photos-photo-1',
+  ]);
+});
+
+test('old Airtable links in Images and other image fields are never published', () => {
+  const airtableImages = JSON.stringify([
+    { id: 'att1', url: 'https://v5.airtableusercontent.com/v3/u/1/dead.jpg', filename: 'dead.jpg' },
+  ]);
+  const withoutWorkflowImages = buildEbayDraftPayloadBundleFromApprovalFields({
+    'eBay Inventory SKU': 'SKU-AIRTABLE-ONLY',
+    Images: airtableImages,
+    'Image URLs': 'https://v5.airtableusercontent.com/v3/u/2/dead.jpg',
+  });
+  assert.deepEqual(withoutWorkflowImages.inventoryItem.product?.imageUrls, []);
+
+  const withWorkflowImages = buildEbayDraftPayloadBundleFromApprovalFields({
+    'eBay Inventory SKU': 'SKU-AIRTABLE-AND-S3',
+    Images: airtableImages,
+    'Workflow Image Metadata JSON': JSON.stringify([
+      { url: '/api/media/used-gear-workflow/rec1/photo-1.jpg', filename: 'photo-1.jpg', sourceStage: 'photos', includedInListing: true },
+      { url: 'https://v5.airtableusercontent.com/v3/u/3/dead.jpg', filename: 'photo-2.jpg', sourceStage: 'photos', includedInListing: true },
+    ]),
+  });
+  assert.deepEqual(withWorkflowImages.inventoryItem.product?.imageUrls, ['/api/media/used-gear-workflow/rec1/photo-1.jpg']);
+});
+
+test('prepared eBay image URLs keep only eBay-hosted and S3 links', () => {
+  const bundle = buildEbayDraftPayloadBundleFromApprovalFields({
+    'eBay Inventory SKU': 'SKU-PREPARED-MIXED',
+    'eBay Inventory Product Image URLs JSON': JSON.stringify([
+      'https://i.ebayimg.com/images/g/first/s-l1600.jpg',
+      'https://v5.airtableusercontent.com/v3/u/1/dead.jpg',
+      'https://staging.example.com/api/media/used-gear-workflow/rec1/photo-2.jpg',
+    ]),
+  });
+  assert.deepEqual(bundle.inventoryItem.product?.imageUrls, [
+    'https://i.ebayimg.com/images/g/first/s-l1600.jpg',
+    'https://staging.example.com/api/media/used-gear-workflow/rec1/photo-2.jpg',
   ]);
 });
 

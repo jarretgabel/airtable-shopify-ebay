@@ -156,10 +156,23 @@ test('blank image alt falls back to the product title, and existing alt is kept'
   const product = buildShopifyDraftProductFromApprovalFields({
     Title: 'McIntosh MC275 Tube Amplifier',
     'Shopify REST Images JSON': JSON.stringify([
-      { src: 'https://cdn.example.com/a.jpg', alt: '' },
-      { src: 'https://cdn.example.com/b.jpg', alt: '' },
-      { src: 'https://cdn.example.com/c.jpg', alt: 'McIntosh MC275 rear panel' },
+      { src: 'https://staging.example.com/api/media/used-gear-workflow/rec1/a.jpg', alt: '' },
+      { src: 'https://staging.example.com/api/media/used-gear-workflow/rec1/b.jpg', alt: '' },
+      { src: 'https://staging.example.com/api/media/used-gear-workflow/rec1/c.jpg', alt: 'McIntosh MC275 rear panel' },
     ]),
   });
   assert.deepEqual(product.images?.map((image) => image.alt), ['McIntosh MC275 Tube Amplifier', 'McIntosh MC275 Tube Amplifier - image 2', 'McIntosh MC275 rear panel']);
+});
+
+test('images come only from S3; old Airtable links are dropped', () => {
+  const product = buildShopifyDraftProductFromApprovalFields({
+    Title: 'Marantz 2238B Receiver',
+    Images: JSON.stringify([{ id: 'att1', url: 'https://v5.airtableusercontent.com/v3/u/1/dead.jpg' }]),
+    'Shopify REST Images JSON': JSON.stringify([{ src: 'https://v5.airtableusercontent.com/v3/u/2/dead.jpg' }]),
+    'Workflow Image Metadata JSON': JSON.stringify([
+      { url: '/api/media/used-gear-workflow/rec1/photo-1.jpg', filename: 'photo-1.jpg', alt: 'Front', sourceStage: 'photos', includedInListing: true },
+      { url: 'https://v5.airtableusercontent.com/v3/u/3/dead.jpg', filename: 'photo-2.jpg', sourceStage: 'photos', includedInListing: true },
+    ]),
+  });
+  assert.deepEqual(product.images?.map((image) => image.src), ['/api/media/used-gear-workflow/rec1/photo-1.jpg']);
 });

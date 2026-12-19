@@ -1,5 +1,6 @@
 import { parseCategoryIds, parseCategoryIdsFromFields } from './approvalCategories.js';
-import { collectImageUrlsFromFields, dedupeCaseInsensitive, parseImageUrls } from './approvalImages.js';
+import { dedupeCaseInsensitive, parseImageUrls } from './approvalImages.js';
+import { isEbayHostedImageUrl, isHostedWorkflowImageUrl } from '../../shared/contracts/listingImageUrls.js';
 import { getField, getRawField, parseInteger, parseKeyFeatureEntries, type ApprovalFieldMap } from './approvalShared.js';
 import { EBAY_APPROVAL_POLICY_FIELD_CANDIDATES } from '../../shared/contracts/ebayApproval.js';
 import {
@@ -395,14 +396,13 @@ export function buildEbayDraftPayloadBundleFromApprovalFields(fields: ApprovalFi
     'workflow_image_metadata_json',
     'workflow_image_metadata',
   ])).filter((record) => record.sourceStage !== 'intake'))).map((record) => record.url);
-  const preparedEbayImageUrls = parseImageUrls(getRawField(fields, ['eBay Inventory Product Image URLs JSON', 'eBay Inventory Product ImageURLs JSON', 'ebay_inventory_product_imageurls_json']));
-  const imageUrls = parseImageUrls(getRawField(fields, ['eBay Inventory Product Image URLs', 'eBay Inventory Product Image URL', 'eBay Inventory Product Image URL 1', 'eBay Inventory Product Image URL 2', 'eBay Inventory Product Image URL 3', 'ebay_inventory_product_imageurls', 'ebay_inventory_product_imageurl', 'ebay_inventory_product_imageurl_1', 'ebay_inventory_product_imageurl_2', 'ebay_inventory_product_imageurl_3', 'Photo URLs (comma-separated)', 'Photo URLs', 'Images (comma-separated)', 'photo_urls', 'Shopify REST Images JSON', 'shopify_rest_images_json', 'Shopify Images JSON', 'shopify_images_json', 'Images', 'images', 'Image URL', 'Image URLs', 'image_url', 'image_urls']));
-  const fallbackImageUrls = collectImageUrlsFromFields(fields);
-  const resolvedImageUrls = preparedEbayImageUrls.length > 0
-    ? dedupeCaseInsensitive(preparedEbayImageUrls)
-    : workflowImageUrls.length > 0
-      ? dedupeCaseInsensitive(workflowImageUrls)
-      : dedupeCaseInsensitive([...imageUrls, ...fallbackImageUrls]);
+  // Listing images come only from S3, or eBay-hosted copies of them uploaded just before publishing.
+  // Other image fields (such as old Airtable attachment links in Images) are never used.
+  const preparedEbayImageUrls = parseImageUrls(getRawField(fields, ['eBay Inventory Product Image URLs JSON', 'eBay Inventory Product ImageURLs JSON', 'ebay_inventory_product_imageurls_json']))
+    .filter((url) => isEbayHostedImageUrl(url) || isHostedWorkflowImageUrl(url));
+  const resolvedImageUrls = dedupeCaseInsensitive(preparedEbayImageUrls.length > 0
+    ? preparedEbayImageUrls
+    : workflowImageUrls.filter(isHostedWorkflowImageUrl));
   const marketplaceId = getField(fields, ['eBay Offer Marketplace ID']) || 'EBAY_US';
   const format = getField(fields, ['eBay Offer Format']) || 'FIXED_PRICE';
   const categoryIdsFromCategoriesField = parseCategoryIds(getRawField(fields, ['Categories', 'categories']));
