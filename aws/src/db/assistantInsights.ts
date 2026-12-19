@@ -1,22 +1,5 @@
 import type { Queryable } from './sellersSummary.js';
 
-export interface FeedbackInput {
-  userId: string;
-  role: string;
-  rating: 'up' | 'down';
-  question: string;
-  answer: string;
-  comment: string;
-  tools: string[];
-}
-
-export async function saveAssistantFeedback(db: Queryable, input: FeedbackInput): Promise<void> {
-  await db.query(
-    `INSERT INTO assistant_feedback (user_id, role, rating, question, answer, comment, tools) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [input.userId, input.role, input.rating, input.question, input.answer, input.comment || null, JSON.stringify(input.tools)],
-  );
-}
-
 export interface AssistantInsights {
   days: number;
   totals: { requests: number; inputTokens: number; outputTokens: number; estimatedCostUsd: number };
