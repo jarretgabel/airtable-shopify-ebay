@@ -6,6 +6,7 @@ import {
   fillWorkflowHubGridColumn,
   getWorkflowHubGridColumns,
   getWorkflowHubGridOriginalValues,
+  pickVisibleWorkflowHubGridColumns,
   saveWorkflowHubGridDrafts,
   setWorkflowHubGridCell,
 } from '@/services/workflowHubGrid';
@@ -106,5 +107,13 @@ describe('workflowHubGrid', () => {
     const drafts = fillWorkflowHubGridColumn({ rec2: { Make: 'Linn' } }, rows, storage, 'Shelf B', columns);
 
     expect(drafts).toEqual({ rec1: { 'Storage Location': 'Shelf B' }, rec2: { Make: 'Linn' } });
+  });
+
+  it('shows the default columns until the user picks, then their pick in grid order', () => {
+    const available = getWorkflowHubGridColumns(METADATA, () => true);
+    const names = (picked: string[] | null) => pickVisibleWorkflowHubGridColumns(available, picked).map((column) => column.field.name);
+
+    expect(names(null)).toEqual(['Make', 'Model', 'Component Type', 'Storage Location', 'Cost']);
+    expect(names(['Cost', 'Make', 'Not A Field'])).toEqual(['Make', 'Cost']);
   });
 });

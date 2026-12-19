@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
 import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
+import { useAuthStore } from '@/stores/auth/authStore';
+import { loadWorkflowHubGridColumnNames, saveWorkflowHubGridColumnNames } from '@/services/workflowHubGridColumnPreference';
 import { getInventoryDirectoryItemLabel, getInventoryDirectorySku, loadInventoryFieldMetadata } from '@/services/inventoryDirectory';
 import {
   countWorkflowHubGridDirtyCells,
   fillWorkflowHubGridColumn,
   getWorkflowHubGridColumns,
   getWorkflowHubGridOriginalValues,
+  pickVisibleWorkflowHubGridColumns,
   saveWorkflowHubGridDrafts,
   setWorkflowHubGridCell,
   type WorkflowHubGridColumn,
@@ -36,6 +39,11 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [pasteMessage, setPasteMessage] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const userId = useAuthStore((state) => state.currentUserId);
+  const [chosenColumnNames, setChosenColumnNames] = useState<string[] | null>(() => loadWorkflowHubGridColumnNames(userId));
+  useEffect(() => {
+    setChosenColumnNames(loadWorkflowHubGridColumnNames(userId));
+  }, [userId]);
 
   useEffect(() => {
     if (!enabled || metadata) return;
@@ -48,25 +56,33 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     return () => { cancelled = true; };
   }, [enabled, metadata]);
 
-  const columns = useMemo(() => getWorkflowHubGridColumns(metadata ?? [], canViewField), [metadata, canViewField]);
+  // Every column the user may see; drafts and saves use these, so a hidden column never drops an edit.
+  const allColumns = useMemo(() => getWorkflowHubGridColumns(metadata ?? [], canViewField), [metadata, canViewField]);
+  const columns = useMemo(() => pickVisibleWorkflowHubGridColumns(allColumns, chosenColumnNames), [allColumns, chosenColumnNames]);
+
+  /** Picks the visible columns (null goes back to the defaults) and remembers them in this browser. */
+  const chooseColumns = useCallback((names: string[] | null) => {
+    setChosenColumnNames(names);
+    saveWorkflowHubGridColumnNames(userId, names);
+  }, [userId]);
   const dirtyCellCount = countWorkflowHubGridDirtyCells(drafts);
 
   const setCell = useCallback((record: AirtableRecord, fieldName: string, value: InventoryDraftValue) => {
-    const original = getWorkflowHubGridOriginalValues(record, columns)[fieldName];
+    const original = getWorkflowHubGridOriginalValues(record, allColumns)[fieldName];
     setDrafts((current) => setWorkflowHubGridCell(current, record.id, fieldName, value, original));
     setSaveMessage(null);
-  }, [columns]);
+  }, [allColumns]);
 
   /** Spreads a block copied from Excel or Sheets over the page, starting at the focused cell. */
   const paste = useCallback((start: GridCellPosition, text: string, pageRecords: AirtableRecord[]) => {
     const plan = planGridPaste(start, parseClipboardGrid(text), pageRecords, columns);
     setDrafts((current) => plan.cells.reduce(
-      (next, cell) => setWorkflowHubGridCell(next, cell.row.id, cell.fieldName, cell.value, getWorkflowHubGridOriginalValues(cell.row, columns)[cell.fieldName]),
+      (next, cell) => setWorkflowHubGridCell(next, cell.row.id, cell.fieldName, cell.value, getWorkflowHubGridOriginalValues(cell.row, allColumns)[cell.fieldName]),
       current,
     ));
     setSaveMessage(null);
     setPasteMessage(describePaste(plan));
-  }, [columns]);
+  }, [allColumns, columns]);
 
   /** Checks or unchecks rows for fill-down; selection is kept by record id across pages and filters. */
   const setRowsSelected = useCallback((recordIds: string[], selected: boolean) => {
@@ -80,10 +96,10 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
   /** Fills one column on the selected rows among `visibleRecords` (rows hidden by the filters are left alone). */
   const fill = useCallback((column: WorkflowHubGridColumn, value: InventoryDraftValue, visibleRecords: AirtableRecord[]) => {
     const targets = visibleRecords.filter((record) => selectedIds.has(record.id));
-    setDrafts((current) => fillWorkflowHubGridColumn(current, targets, column, value, columns));
+    setDrafts((current) => fillWorkflowHubGridColumn(current, targets, column, value, allColumns));
     setSaveMessage(null);
     setPasteMessage(`Set ${column.field.name} on ${targets.length} ${targets.length === 1 ? 'row' : 'rows'}.`);
-  }, [columns, selectedIds]);
+  }, [allColumns, selectedIds]);
 
   const discard = useCallback(() => {
     setDrafts({});
@@ -97,7 +113,7 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     setSaveMessage(null);
     setPasteMessage(null);
     try {
-      const { saved, failed } = await saveWorkflowHubGridDrafts(drafts, columns);
+      const { saved, failed } = await saveWorkflowHubGridDrafts(drafts, allColumns);
       const savedIds = new Set(saved.map((record) => record.id));
       setDrafts((current) => Object.fromEntries(Object.entries(current).filter(([recordId]) => !savedIds.has(recordId))));
       setRowErrors(Object.fromEntries(failed.map((failure) => [failure.recordId, failure.message])));
@@ -108,10 +124,13 @@ export function useWorkflowHubGrid(enabled: boolean, onRecordsSaved: (records: A
     } finally {
       setSaving(false);
     }
-  }, [columns, drafts, onRecordsSaved]);
+  }, [allColumns, drafts, onRecordsSaved]);
 
   return {
     columns,
+    allColumns,
+    chosenColumnNames,
+    chooseColumns,
     loading: enabled && !metadata && !metadataError,
     metadataError,
     drafts,

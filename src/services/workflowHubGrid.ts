@@ -11,10 +11,36 @@ import { enrichUsedGearWorkflowRecord } from '@/services/usedGearWorkflow';
 import type { AirtableRecord } from '@/types/airtable';
 
 /**
- * Fields the Workflow Hub grid can edit (#31), in column order. Workflow Status stays read-only here:
- * status moves keep their confirmation and role rules on the stage forms. Channel prices stay on the listing forms.
+ * Fields the Workflow Hub grid can show and edit (#31, #44), in column order; the hub loads all of them.
+ * Operations fields only: listing copy, channel IDs, buyer and seller contact details and long notes stay
+ * on their forms. Workflow Status stays read-only so status moves keep their confirmation and role rules.
  */
 export const WORKFLOW_HUB_GRID_FIELD_NAMES = [
+  'Make',
+  'Model',
+  'Component Type',
+  'Condition',
+  'Voltage',
+  'Storage Location',
+  'Cost',
+  'Serial Number',
+  'Arrival Date',
+  'Audiogon Rating',
+  'Original Box',
+  'Manual',
+  'Remote',
+  'Power Cable',
+  'Tested',
+  'Testing Time',
+  "Photo'd",
+  'Service Time',
+  'Shipping Weight',
+  'Shipping Dims',
+  'Shipping Method',
+] as const;
+
+/** Columns shown until the user picks their own. */
+export const WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES: readonly string[] = [
   'Make',
   'Model',
   'Component Type',
@@ -22,7 +48,7 @@ export const WORKFLOW_HUB_GRID_FIELD_NAMES = [
   'Cost',
   'Serial Number',
   'Shipping Weight',
-] as const;
+];
 
 export type WorkflowHubGridCellKind = 'text' | 'number' | 'select' | 'date' | 'checkbox';
 
@@ -132,4 +158,13 @@ export function fillWorkflowHubGridColumn(
     (next, record) => setWorkflowHubGridCell(next, record.id, column.field.name, value, getWorkflowHubGridOriginalValues(record, columns)[column.field.name]),
     drafts,
   );
+}
+
+/** The columns to show: the user's pick (kept in grid order) or the defaults; unknown names are ignored. */
+export function pickVisibleWorkflowHubGridColumns(
+  available: WorkflowHubGridColumn[],
+  chosenNames: readonly string[] | null,
+): WorkflowHubGridColumn[] {
+  const chosen = new Set(chosenNames ?? WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES);
+  return available.filter((column) => chosen.has(column.field.name));
 }
