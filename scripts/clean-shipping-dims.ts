@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { getConfiguredRecords, updateConfiguredRecord } from '../aws/src/providers/airtable/sources.js';
+import { getPostgresPool } from '../aws/src/db/pool.js';
+import { getConfiguredRecords, updateConfiguredRecord } from '../aws/src/store/index.js';
 import { planShippingRecord } from '../aws/src/shared/contracts/shippingDimsCleanup.js';
 
 dotenv.config({ path: '.env.local' });
@@ -9,11 +10,12 @@ for (const [key, value] of Object.entries(process.env)) {
   if (key.startsWith('VITE_AIRTABLE_') && !process.env[key.replace('VITE_', '')]) process.env[key.replace('VITE_', '')] = value;
 }
 
+// Reads and writes the Postgres database in DATABASE_URL (the app's data), not Airtable.
 // Usage (default is a read-only report):
-//   npm run airtable:clean-shipping-dims                          report only, writes tmp/shipping-dims-report-*.csv
-//   npm run airtable:clean-shipping-dims -- --apply --limit 5     canary: write the first 5 planned updates
-//   npm run airtable:clean-shipping-dims -- --apply               write all planned updates
-//   npm run airtable:restore-shipping-dims -- <backup> [--apply]  undo (report-only unless --apply)
+//   npm run listings:clean-shipping-dims                          report only, writes tmp/shipping-dims-report-*.csv
+//   npm run listings:clean-shipping-dims -- --apply --limit 5     canary: write the first 5 planned updates
+//   npm run listings:clean-shipping-dims -- --apply               write all planned updates
+//   npm run listings:restore-shipping-dims -- <backup> [--apply]  undo (report-only unless --apply)
 const SOURCE = 'used-gear-workflow';
 const FIELDS = ['Weight', 'Shipping Weight', 'Shipping Dims'];
 const WRITE_DELAY_MS = 250;
@@ -95,11 +97,11 @@ async function main(): Promise<void> {
       await sleep(WRITE_DELAY_MS);
     }
   } finally {
-    console.log(`Wrote and verified ${written} of ${batch.length} records. Undo with: npm run airtable:restore-shipping-dims -- ${backupPath} --apply`);
+    console.log(`Wrote and verified ${written} of ${batch.length} records. Undo with: npm run listings:restore-shipping-dims -- ${backupPath} --apply`);
   }
 }
 
 main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
-});
+}).finally(() => getPostgresPool().end());
