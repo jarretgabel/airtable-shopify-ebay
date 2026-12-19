@@ -40,7 +40,7 @@ function readStringField(record: AirtableRecord, fieldName: string): string {
   return '';
 }
 
-/** Extract the root JotForm API submission ID from the per-slot ID stored in Airtable.
+/** Extract the root JotForm API submission ID from the per-slot ID stored on the record.
  *  New format: `{submissionId}-slot{N}` → `{submissionId}`
  *  Old format: bare submission ID (no slot suffix) → returned as-is. */
 function extractJotFormSubmissionId(slotSubmissionId: string): string {

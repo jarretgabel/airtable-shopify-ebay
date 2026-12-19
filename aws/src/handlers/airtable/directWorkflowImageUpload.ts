@@ -30,7 +30,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
     const action = requirePathParam(event, 'action', 'airtable', 'MISSING_ACTION');
     if (source !== 'used-gear-workflow' && source !== 'inventory-directory') {
-      throw new HttpError(400, 'Unsupported Airtable attachment source', { service: 'airtable', code: 'AIRTABLE_SOURCE_NOT_ALLOWED', retryable: false });
+      throw new HttpError(400, 'Unsupported attachment source', { service: 'airtable', code: 'AIRTABLE_SOURCE_NOT_ALLOWED', retryable: false });
     }
     const body = requireJsonBody<Body>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
     const media = getMediaStoreFromEnv();

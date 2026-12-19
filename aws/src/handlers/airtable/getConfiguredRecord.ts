@@ -19,7 +19,7 @@ function validateSource(value: string): AirtableConfiguredRecordsSource {
     return value;
   }
 
-  throw new HttpError(400, 'Unsupported Airtable configured source', {
+  throw new HttpError(400, 'Unsupported record source', {
     service: 'airtable',
     code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
     retryable: false,

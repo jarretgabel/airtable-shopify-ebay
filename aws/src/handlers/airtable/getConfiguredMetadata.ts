@@ -10,7 +10,7 @@ function validateSource(value: string): AirtableConfiguredMetadataSource {
     return value;
   }
 
-  throw new HttpError(400, 'Unsupported Airtable metadata source', {
+  throw new HttpError(400, 'Unsupported field metadata source', {
     service: 'airtable',
     code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
     retryable: false,

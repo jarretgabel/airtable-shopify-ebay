@@ -32,7 +32,7 @@ This guide is the day-to-day reference for operators using the in-app used-gear 
   - Archive owns shipped lookup and completed-item reference once active handling is done.
   - Listings may still show record context, but it does not own the post-sale workflow.
 - Record model:
-  - keep one authoritative Airtable row per sellable item
+  - keep one authoritative record per sellable item
   - keep `Workflow Status` unchanged through `Shipped`
   - store post-sale outcomes separately from `Workflow Status`
 - Approved phase-1 fields:

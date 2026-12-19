@@ -52,7 +52,7 @@ export interface ListingAttachmentPayload {
   file: string;
 }
 
-/** Every storage backend (Airtable, Postgres, dual-write) implements this. Source-level policy stays in the handlers. */
+/** Every storage backend (today, the Postgres store) implements this. Source-level policy stays in the handlers. */
 export interface ListingStore {
   getRecords(source: ListingSource, options?: ListingReadOptions): Promise<ListingRecord[]>;
   /** Optional: only the Postgres backends can page, sort and filter in the database. */

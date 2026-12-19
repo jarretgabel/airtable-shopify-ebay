@@ -31,7 +31,7 @@ function validateSource(value: string): AirtableConfiguredAttachmentSource {
     return value;
   }
 
-  throw new HttpError(400, 'Unsupported Airtable attachment source', {
+  throw new HttpError(400, 'Unsupported attachment source', {
     service: 'airtable',
     code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
     retryable: false,

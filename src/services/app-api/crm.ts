@@ -42,7 +42,7 @@ export async function listCrmVendors(): Promise<{ ready: boolean; vendors: CrmVe
   }
 }
 
-/** The 646-name brand list from the Shopify vendors table in Airtable, for the brand picker. */
+/** The 646-name brand list from the Shopify vendors table, for the brand picker. */
 export async function listBrandNames(): Promise<string[]> {
   const records = await getConfiguredRecords('shopify-vendors', { fields: ['Name'], maxRecords: 1000 });
   const names = records.map((record) => String(record.fields?.Name ?? '').trim()).filter(Boolean);

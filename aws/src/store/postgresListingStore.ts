@@ -78,7 +78,7 @@ function toListingRecord(row: RecordRow, fields?: string[]): ListingRecord {
   };
 }
 
-// Airtable clears a field when it is written as null; the mirror drops the key to match.
+// Writing null clears a field: the key is dropped from the stored fields.
 function applyFieldPatch(current: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
   const next = { ...current };
   for (const [key, value] of Object.entries(patch)) {

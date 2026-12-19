@@ -349,7 +349,7 @@ function ensureValidUnitCostsInRequest(request: ShopifyUnifiedProductSetRequest)
   };
 }
 
-// A failed or mismatched readback must never fail the publish: the product is already saved and its ID must reach Airtable.
+// A failed or mismatched readback must never fail the publish: the product is already saved and its ID must reach the record.
 async function verifyVariantUnitCosts(productGid: string, request: ShopifyUnifiedProductSetRequest): Promise<string[]> {
   const expected = (request.input.variants ?? []).flatMap((variant) => (
     variant.inventoryItem?.cost === undefined ? [] : [{ sku: variant.sku?.trim() || variant.inventoryItem.sku?.trim() || '', cost: variant.inventoryItem.cost }]
@@ -1248,7 +1248,7 @@ export async function denyVariantOversell(productId: number, variantIds: string[
   throwOnUserErrors(data.productVariantsBulkUpdate.userErrors, 'SHOPIFY_VARIANT_POLICY_FAILED', 'Shopify rejected the inventory policy update.');
 }
 
-// productSet replaces a product's whole tag list and publish re-applies the Airtable quantity, so updating a sold
+// productSet replaces a product's whole tag list and publish re-applies the record's quantity, so updating a sold
 // product could silently remove `sold-archive` and restock it. Relisting must be a deliberate step: remove the tag first.
 async function assertProductNotSoldArchived(request: ShopifyUnifiedProductSetRequest): Promise<void> {
   const identifier = request.identifier?.id;

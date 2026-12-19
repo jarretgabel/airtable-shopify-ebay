@@ -40,7 +40,7 @@ const OPTION_FIELD_NAMES = [
 
 type ManualIntakeOptionSet = Record<ManualIntakeFormOptionFieldName, string[]>;
 
-// "Other (describe in notes)" was added to Original Box after the Airtable schema was cached;
+// "Other (describe in notes)" was added to Original Box after the field schema was cached;
 // seed it here so the UI always shows the option even before a record uses it.
 const ORIGINAL_BOX_SEED_OPTIONS = ['Other (describe in notes)'] as const;
 

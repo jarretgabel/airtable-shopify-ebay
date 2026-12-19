@@ -166,7 +166,7 @@ export function VendorsPage({ currentUserRole }: { currentUserRole: UserRole }) 
         </>
       )}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Read-only preview: adding and editing vendors needs a vendors table (Jarret). The brand picker uses the store's brand list from Airtable.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Read-only preview: adding and editing vendors needs a vendors table (Jarret). The brand picker uses the store's saved brand list.</p>
 
       {drawer?.mode === 'view' ? <VendorPanel vendor={drawer.vendor} onClose={close} onEdit={() => setDrawer({ mode: 'edit', vendor: drawer.vendor })} /> : null}
       {drawer?.mode === 'edit' ? <VendorFormDrawer title={drawer.vendor.name} subtitle="Editing vendor" initial={draftFromVendor(drawer.vendor)} allBrands={brands} onClose={close} /> : null}

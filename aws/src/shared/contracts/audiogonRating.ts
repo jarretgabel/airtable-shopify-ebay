@@ -44,7 +44,7 @@ export function getAudiogonRatingOptions(choices: readonly string[]): string[] {
     const value = [audiogonRatingDescription(rating), `${rating.score}/10`, String(rating.score)]
       .find((candidate) => choices.includes(candidate));
     if (!value) {
-      throw new Error(`Audiogon Rating is missing the ${rating.score}/10 choice in Airtable.`);
+      throw new Error(`Audiogon Rating is missing the ${rating.score}/10 choice in its field options.`);
     }
     return value;
   });
