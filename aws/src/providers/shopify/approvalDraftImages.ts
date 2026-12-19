@@ -1,6 +1,6 @@
 import type { ApprovalFieldMap, ShopifyProduct } from './approvalDraftTypes.js';
 import { getRawField, parseJsonArray } from './approvalDraftFieldUtils.js';
-import { getIncludedWorkflowImages, parseWorkflowImageMetadata } from '../../shared/workflowImages.js';
+import { getPublishableWorkflowImages, parseWorkflowImageMetadata } from '../../shared/workflowImages.js';
 import { isHostedWorkflowImageUrl } from '../../shared/contracts/listingImageUrls.js';
 
 function parseImageAltTextList(raw: unknown): string[] {
@@ -80,7 +80,7 @@ export function buildImages(fields: ApprovalFieldMap): ShopifyProduct['images'] 
     if (normalizedShopifyImages.length > 0) return normalizedShopifyImages;
   }
 
-  const workflowMetadata = getIncludedWorkflowImages(parseWorkflowImageMetadata(getRawField(fields, [
+  const workflowMetadata = getPublishableWorkflowImages(parseWorkflowImageMetadata(getRawField(fields, [
     'Workflow Image Metadata JSON',
     'Workflow Image Metadata',
     'workflow_image_metadata_json',
