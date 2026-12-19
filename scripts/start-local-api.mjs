@@ -165,7 +165,7 @@ function setAwsEnv() {
     process.env[name] = getOptionalEnv(mergedEnv, name);
   }
   // Data layer settings are passed through as-is, so local dev can run on Postgres.
-  for (const name of ['DATA_BACKEND', 'DATA_BACKEND_OVERRIDES', 'DATABASE_URL', 'AIRTABLE_DISABLED', 'AIRTABLE_WRITE_MODE', 'AIRTABLE_OUTBOX_SYNC']) {
+  for (const name of ['DATABASE_URL', 'AIRTABLE_DISABLED']) {
     const value = getOptionalEnv(mergedEnv, name);
     if (value) process.env[name] = value;
   }

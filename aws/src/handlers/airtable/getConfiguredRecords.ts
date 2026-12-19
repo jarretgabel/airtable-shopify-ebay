@@ -18,8 +18,6 @@ import {
   type AirtableConfiguredRecordsSource,
 } from '../../store/index.js';
 import type { ListingReadOptions } from '../../store/listingStore.js';
-import { resolveDataBackend } from '../../store/backend.js';
-import { getOrLoadConfiguredRecordsCache } from '../../providers/airtable/configuredRecordsCache.js';
 import { parseIncludedItemKeys, type IncludedItemKey } from '../../shared/includedItems.js';
 import { redactUserRecords } from './redactUserRecords.js';
 
@@ -263,13 +261,6 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const searchFields = resolveSearchFields(getOptionalQueryParam(event, 'searchFields'));
     const includes = parseIncludes(getOptionalQueryParam(event, 'includes'));
     const fields = resolveRequestedFields(source, subset, getOptionalQueryParam(event, 'fields'));
-    // This in-memory cache is not invalidated by Postgres writes, so it only fronts Airtable.
-    const shouldCacheCombinedSubset = source === 'approval-combined'
-      && resolveDataBackend(source) === 'airtable'
-      && (subset === 'ready-for-publishing' || subset === 'listings-page')
-      && !searchQuery
-      && !includes;
-
     const offset = parseNonNegativeInt(getOptionalQueryParam(event, 'offset'), 'offset');
     const sort = parseSort(getOptionalQueryParam(event, 'sort'));
     const filters = parseFilters(getOptionalQueryParam(event, 'filters'));
@@ -286,32 +277,14 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       return jsonOk(redactUserRecords(source, page.records), { origin, acceptEncoding, etag: { ifNoneMatch }, extraHeaders: { 'x-total-count': String(page.total) } });
     }
 
-    const records = shouldCacheCombinedSubset
-      ? await getOrLoadConfiguredRecordsCache(
-        {
-          source,
-          subset,
-          fields,
-          maxRecords,
-          searchQuery,
-          searchFields,
-        },
-        () => getConfiguredRecords(source, {
-          fields,
-          subset,
-          maxRecords,
-          searchQuery,
-          searchFields,
-        }),
-      )
-      : await getConfiguredRecords(source, {
-        fields,
-        subset,
-        maxRecords,
-        searchQuery,
-        searchFields,
-        includes,
-      });
+    const records = await getConfiguredRecords(source, {
+      fields,
+      subset,
+      maxRecords,
+      searchQuery,
+      searchFields,
+      includes,
+    });
     logInfo('Fetched Airtable configured records', { source, count: records.length });
     return jsonOk(redactUserRecords(source, records), {
       origin,

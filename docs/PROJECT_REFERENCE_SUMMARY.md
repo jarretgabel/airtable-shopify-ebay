@@ -29,6 +29,7 @@
 - Service entry modules are thin; request building, mappers, and constants are in helpers.
 - All API integrations (Airtable, Shopify, eBay) use REST, with request/response validation.
 - Environment variables validated at module boundaries (`src/config/runtimeEnv.ts`).
+- Data: Postgres is the only backend (`aws/src/store/index.ts`). Routes, types and settings named `airtable`/`AIRTABLE_*` still serve Postgres (table IDs are row keys). Airtable is only read by the seed scripts (`db:backfill`, `db:copy-attachments`); `AIRTABLE_DISABLED=true` blocks it at runtime. Writes are logged in `audit_log` and never queued for Airtable.
 
 ### UI Composition
 - Components are focused and orchestration-centric; reusable UI blocks in `src/components/app` or `src/components/tabs`.

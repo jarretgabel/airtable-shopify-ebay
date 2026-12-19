@@ -7,7 +7,7 @@ export interface PostgresReadStoreOptions {
   reader: ListingStore;
   /** Serves reads when the reader fails (unsupported formula, record missing, database down) and anything the reader doesn't own. */
   fallback: ListingStore;
-  /** Serves every write; keeps Airtable as the source of truth and mirrors to Postgres. */
+  /** Serves every write. */
   writer: ListingStore;
   onFallback?: (operation: string, source: ListingSource, error: unknown) => void;
   /** Per-source TTL (ms) for caching successful Postgres reads in this Lambda instance. Any write through this store clears that source. */
@@ -32,7 +32,7 @@ function defaultOnFallback(operation: string, source: ListingSource, error: unkn
   }));
 }
 
-/** Phase 7: reads come from Postgres, writes still go to Airtable first. A failed Postgres read falls back to Airtable, so users never see a Postgres-only failure. */
+/** Reads come from the reader; a failed read is reported and served by the fallback. Writes go to the writer and clear that source's cache. */
 export function createPostgresReadListingStore(options: PostgresReadStoreOptions): ListingStore {
   const { reader, fallback, writer } = options;
   const onFallback = options.onFallback ?? defaultOnFallback;
