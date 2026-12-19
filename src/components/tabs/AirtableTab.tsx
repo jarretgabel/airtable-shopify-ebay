@@ -11,6 +11,7 @@ import { useFeatureSearchRecords } from '@/hooks/useFeatureSearchRecords';
 import { parseIncludedItemKeys, type IncludedItemKey } from '@shared/includedItems';
 import { ListGridViewToggle, type ListGridView } from '@/components/app/ListGridViewToggle';
 import { InventoryDirectoryListSection } from '@/components/tabs/airtable/InventoryDirectoryListSection';
+import { WorkflowHubGridColumnPicker } from '@/components/tabs/airtable/WorkflowHubGridColumnPicker';
 import { WorkflowHubGridFillBar } from '@/components/tabs/airtable/WorkflowHubGridFillBar';
 import { WorkflowHubGridSaveBar, WorkflowHubGridSection } from '@/components/tabs/airtable/WorkflowHubGridSection';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
@@ -438,7 +439,17 @@ export function AirtableTab({
               selectRecordIcon="eye"
               onSelectRecord={onSelectRecord}
               toolbarActions={(
-                <ListGridViewToggle value={directoryView} onChange={handleDirectoryViewChange} disabled={grid.dirtyCellCount > 0} />
+                <>
+                  {directoryView === 'grid' && grid.allColumns.length > 0 ? (
+                    <WorkflowHubGridColumnPicker
+                      available={grid.allColumns}
+                      visible={grid.columns}
+                      disabled={grid.dirtyCellCount > 0}
+                      onChange={grid.chooseColumns}
+                    />
+                  ) : null}
+                  <ListGridViewToggle value={directoryView} onChange={handleDirectoryViewChange} disabled={grid.dirtyCellCount > 0} />
+                </>
               )}
               renderPage={directoryView === 'grid' ? (pagedRecords) => (
                 <>
