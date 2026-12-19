@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import dotenv from 'dotenv';
-import { getConfiguredRecords, updateConfiguredRecord } from '../aws/src/providers/airtable/sources.ts';
+import { getPostgresPool } from '../aws/src/db/pool.ts';
+import { getConfiguredRecords, updateConfiguredRecord } from '../aws/src/store/index.ts';
 
 type WorkflowImageSourceStage = 'intake' | 'testing' | 'photos';
 
@@ -50,10 +51,6 @@ function setMergedEnv() {
     if (typeof value === 'string' && !(key in process.env)) {
       process.env[key] = value;
     }
-  }
-
-  if (!process.env.AIRTABLE_API_KEY && mergedEnv.VITE_AIRTABLE_API_KEY) {
-    process.env.AIRTABLE_API_KEY = mergedEnv.VITE_AIRTABLE_API_KEY;
   }
 
   if (!process.env.AIRTABLE_BASE_ID && mergedEnv.VITE_AIRTABLE_BASE_ID) {
@@ -277,13 +274,20 @@ function buildAltBackfillChanges(metadata: WorkflowImageMetadataRecord[], forceF
   return changes;
 }
 
+// Read in pages: one query for every record's image metadata runs past the pool's query timeout.
+const READ_PAGE_SIZE = 250;
+
 async function loadRecords(recordIdFilter?: string): Promise<Array<{ id: string; fields: Record<string, unknown> }>> {
-  const records = await getConfiguredRecords('used-gear-workflow', {
-    fields: [
-      'SKU',
-      'Workflow Image Metadata JSON',
-    ],
-  });
+  const records: Array<{ id: string; fields: Record<string, unknown> }> = [];
+  for (let offset = 0; ; offset += READ_PAGE_SIZE) {
+    const page = await getConfiguredRecords('used-gear-workflow', {
+      fields: ['SKU', 'Workflow Image Metadata JSON'],
+      maxRecords: READ_PAGE_SIZE,
+      offset,
+    });
+    records.push(...page);
+    if (page.length < READ_PAGE_SIZE) break;
+  }
 
   if (!recordIdFilter) {
     return records;
@@ -422,7 +426,8 @@ async function main() {
   throw new Error('Usage: node --import tsx scripts/backfill-workflow-image-alt-text.ts [plan|apply] [--record recId[,recId2]] [--force true] [--confirm TOKEN]');
 }
 
-main().catch((error) => {
+main().then(() => getPostgresPool().end(), async (error) => {
   console.error(error instanceof Error ? error.message : String(error));
+  await getPostgresPool().end();
   process.exit(1);
 });

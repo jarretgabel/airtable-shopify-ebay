@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import { readFileSync } from 'node:fs';
-import { getConfiguredRecords, updateConfiguredRecord } from '../aws/src/providers/airtable/sources.js';
+import { getPostgresPool } from '../aws/src/db/pool.js';
+import { getConfiguredRecords, updateConfiguredRecord } from '../aws/src/store/index.js';
 import { planShippingRestore, type ShippingOriginal } from '../aws/src/shared/contracts/shippingDimsCleanup.js';
 
 dotenv.config({ path: '.env.local' });
@@ -9,7 +10,8 @@ for (const [key, value] of Object.entries(process.env)) {
   if (key.startsWith('VITE_AIRTABLE_') && !process.env[key.replace('VITE_', '')]) process.env[key.replace('VITE_', '')] = value;
 }
 
-// Usage: npm run airtable:restore-shipping-dims -- <backup.json> [--apply]
+// Reads and writes the Postgres database in DATABASE_URL (the app's data), not Airtable.
+// Usage: npm run listings:restore-shipping-dims -- <backup.json> [--apply]
 // Without --apply it only reports. A record is restored only if it still holds exactly what the cleanup wrote;
 // records edited since are left alone and listed.
 const SOURCE = 'used-gear-workflow';
@@ -19,7 +21,7 @@ const apply = process.argv.includes('--apply');
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main(): Promise<void> {
-  if (!file) throw new Error('Usage: npm run airtable:restore-shipping-dims -- <backup.json> [--apply]');
+  if (!file) throw new Error('Usage: npm run listings:restore-shipping-dims -- <backup.json> [--apply]');
   const originals = JSON.parse(readFileSync(file, 'utf8')) as Array<ShippingOriginal & { id: string }>;
   const wanted = new Set(originals.map((original) => original.id));
   const current = new Map((await getConfiguredRecords(SOURCE, { fields: ['Weight', 'Shipping Weight', 'Shipping Dims'] }))
@@ -58,4 +60,4 @@ async function main(): Promise<void> {
 main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
-});
+}).finally(() => getPostgresPool().end());
