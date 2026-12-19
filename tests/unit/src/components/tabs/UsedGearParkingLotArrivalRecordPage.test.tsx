@@ -125,12 +125,14 @@ describe('UsedGearParkingLotArrivalRecordPage', () => {
     await screen.findByText('Update The Handoff Fields');
     fireEvent.change(screen.getByLabelText('Arrival Date'), { target: { value: '2026-05-12' } });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'SKU-LOT2-1' } });
+    fireEvent.change(screen.getByLabelText('Storage Location'), { target: { value: 'Bin 6' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Review' }));
 
     await waitFor(() => {
       expect(saveParkingLotArrivalReviewRecordMock).toHaveBeenCalledWith('rec-lot-two-1', {
         arrivalDate: '2026-05-12',
         sku: 'SKU-LOT2-1',
+        storageLocation: 'Bin 6',
       });
     });
 

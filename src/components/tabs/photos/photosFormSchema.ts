@@ -1,3 +1,5 @@
+import { STORAGE_LOCATION_FIELD_NAME, STORAGE_LOCATION_HELP, STORAGE_LOCATION_LABEL } from '@/services/storageLocation';
+
 export type PhotosFormOptionFieldName =
   | 'Status'
   | 'Component Type'
@@ -18,6 +20,7 @@ export interface PhotosFormValues {
   powerCable: string;
   additionalItems: string;
   cosmeticConditionNotes: string;
+  storageLocation: string;
   imageFiles: File[];
   photoDate: string;
   status: string;
@@ -50,6 +53,7 @@ export function createPhotosFormDefaults(): PhotosFormValues {
     powerCable: '',
     additionalItems: '',
     cosmeticConditionNotes: '',
+    storageLocation: '',
     imageFiles: [],
     photoDate: new Date().toISOString().slice(0, 10),
     status: "Photo'd",
@@ -133,6 +137,13 @@ export const photosFormFields: PhotosFormFieldDefinition[] = [
     type: 'textarea',
     rows: 4,
     description: 'Cosmetic flaws seen while photographing.',
+  },
+  {
+    name: 'storageLocation',
+    airtableFieldName: STORAGE_LOCATION_FIELD_NAME,
+    label: STORAGE_LOCATION_LABEL,
+    type: 'text',
+    description: STORAGE_LOCATION_HELP,
   },
   {
     name: 'imageFiles',
