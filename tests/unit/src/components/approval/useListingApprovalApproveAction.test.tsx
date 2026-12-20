@@ -118,7 +118,9 @@ describe('useListingApprovalApproveAction', () => {
       await result.current.handlePrimaryAction();
     });
 
-    expect(requestConfirmation).toHaveBeenCalledTimes(1);
+    // This record has no photos, so the no-finished-photos warning (#50) comes first.
+    expect(requestConfirmation).toHaveBeenCalledTimes(2);
+    expect(requestConfirmation).toHaveBeenNthCalledWith(1, expect.objectContaining({ title: 'No finished photos', confirmLabel: 'Approve anyway' }));
     expect(saveRecord).toHaveBeenCalledWith(
       true,
       record,
@@ -140,5 +142,61 @@ describe('useListingApprovalApproveAction', () => {
       tableReference: 'appApproval/viwApproval',
     });
     expect(pushInlineActionNotice).not.toHaveBeenCalledWith('error', 'Approval failed', expect.any(String));
+  });
+
+  describe('no finished photos warning (#50)', () => {
+    function renderApprove(fields: Record<string, unknown>, approvalChannel: 'shopify' | 'ebay', requestConfirmation: ReturnType<typeof vi.fn>) {
+      const saveRecord = vi.fn(async () => true);
+      const { result } = renderHook(() => useListingApprovalApproveAction({
+        selectedRecord: { ...record, fields: { ...record.fields, ...fields } },
+        approvalChannel,
+        actualFieldNames: ['Name'],
+        approvedFieldName: 'Approved',
+        tableReference: 'appApproval/viwApproval',
+        tableName: 'Approval',
+        formValues: {},
+        setFormValue: vi.fn(),
+        saveRecord,
+        createShopifyDraftOnApprove: false,
+        shopifyApprovalPreview: null,
+        loadShopifyApprovalPreviewNow: vi.fn(),
+        syncExistingShopifyListing: vi.fn(),
+        describeShopifyCreateError: vi.fn(),
+        resolveShopifyCategoryId: vi.fn(),
+        upsertShopifyProductWithCollectionFallback: vi.fn(),
+        canUpdateApprovedShopifyListing: false,
+        hasMissingShopifyRequiredFields: false,
+        hasMissingEbayRequiredFields: false,
+        missingShopifyRequiredFieldLabels: [],
+        missingEbayRequiredFieldLabels: [],
+        approvalPublishSource: approvalChannel === 'shopify' ? 'approval-shopify' : 'approval-ebay',
+        onBackToList: vi.fn(),
+        pushInlineActionNotice: vi.fn(),
+        requestConfirmation: requestConfirmation as (request: unknown) => Promise<boolean>,
+      }));
+      return { result, saveRecord };
+    }
+    const metadata = (filename: string, sourceStage: string) => JSON.stringify([{ url: '/api/media/used-gear-workflow/rec/x.jpg', filename, sourceStage, includedInListing: true }]);
+
+    it.each([['shopify', 'Shopify'], ['ebay', 'eBay']] as const)('warns before approving for %s with only originals and does not approve on Go back', async (channel, label) => {
+      const requestConfirmation = vi.fn(async () => false);
+      const { result, saveRecord } = renderApprove({ 'Workflow Image Metadata JSON': metadata('front-original.jpg', 'photos') }, channel, requestConfirmation);
+      await act(async () => { await result.current.handlePrimaryAction(); });
+
+      expect(requestConfirmation).toHaveBeenCalledOnce();
+      expect(requestConfirmation).toHaveBeenNthCalledWith(1, expect.objectContaining({ title: 'No finished photos', confirmLabel: 'Approve anyway' }));
+      expect(requestConfirmation).toHaveBeenNthCalledWith(1, expect.objectContaining({ message: expect.stringContaining(label) }));
+      expect(saveRecord).not.toHaveBeenCalled();
+    });
+
+    it('does not warn when a finished photo is included', async () => {
+      const requestConfirmation = vi.fn(async () => true);
+      const { result, saveRecord } = renderApprove({ 'Workflow Image Metadata JSON': metadata('front.jpg', 'photos') }, 'ebay', requestConfirmation);
+      await act(async () => { await result.current.handlePrimaryAction(); });
+
+      expect(requestConfirmation).toHaveBeenCalledOnce();
+      expect(requestConfirmation).toHaveBeenNthCalledWith(1, expect.objectContaining({ title: 'Approve listing for publishing' }));
+      expect(saveRecord).toHaveBeenCalledOnce();
+    });
   });
 });

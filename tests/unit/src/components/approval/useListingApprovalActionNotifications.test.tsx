@@ -198,7 +198,9 @@ describe('approval action notifications', () => {
       await result.current.runCombinedPush('shopify');
     });
 
-    expect(requestConfirmation).toHaveBeenCalledTimes(1);
+    // This record has no photos, so the no-finished-photos warning (#50) comes first.
+    expect(requestConfirmation).toHaveBeenCalledTimes(2);
+    expect(requestConfirmation).toHaveBeenNthCalledWith(1, expect.objectContaining({ title: 'No finished photos' }));
     expect(requestConfirmation).toHaveBeenCalledWith(expect.objectContaining({
       bullets: expect.arrayContaining([
         'Workflow status: Awaiting Pre-Listing Review',
@@ -357,7 +359,9 @@ describe('approval action notifications', () => {
       await result.current.runCombinedPush('shopify');
     });
 
-    expect(requestConfirmation).toHaveBeenCalledTimes(1);
+    // This record has no photos, so the no-finished-photos warning (#50) comes first.
+    expect(requestConfirmation).toHaveBeenCalledTimes(2);
+    expect(requestConfirmation).toHaveBeenNthCalledWith(1, expect.objectContaining({ title: 'No finished photos' }));
     expect(pushInlineActionNotice).toHaveBeenCalledWith(
       'error',
       'Publish failed',

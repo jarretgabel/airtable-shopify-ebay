@@ -5,6 +5,7 @@ import {
   writeShopifyProductIdToAirtable,
 } from '@/components/approval/listingApprovalShopifyActions';
 import { getApprovalRequiredFieldValidationNotice } from '@/components/approval/listingApprovalActionValidation';
+import { confirmUnfinishedListingPhotos } from '@/components/approval/confirmUnfinishedListingPhotos';
 import { publishApprovalRecord } from '@/services/app-api/approval';
 import { updateRecordFromResolvedSource } from '@/services/app-api/airtable';
 import { resolveCurrentActorName } from '@/services/currentUserAudit';
@@ -123,6 +124,7 @@ export function useListingApprovalApproveAction({
 
     if (canUpdateApprovedShopifyListing) {
       if (!selectedRecord) return;
+      if (!(await confirmUnfinishedListingPhotos(mergedDraftSourceFields ?? selectedRecord.fields, 'update', 'Shopify', requestConfirmation))) return;
       const confirmed = await requestConfirmation({
         title: 'Update approved Shopify listing',
         message: 'Push the current page values into the already approved Shopify product.',
@@ -189,6 +191,8 @@ export function useListingApprovalApproveAction({
     }
 
     if (!selectedRecord) return;
+    const approvalChannelLabel = approvalChannel === 'combined' ? 'Shopify and eBay' : approvalChannel === 'shopify' ? 'Shopify' : 'eBay';
+    if (!(await confirmUnfinishedListingPhotos(mergedDraftSourceFields ?? selectedRecord.fields, 'approve', approvalChannelLabel, requestConfirmation))) return;
     const confirmed = await requestConfirmation({
       title: 'Approve listing for publishing',
       message: 'Mark this record as approved so it can move forward in the publishing workflow.',

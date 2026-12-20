@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { recordTitle } from '@/app/appNavigation';
 import { getPublishRequiredFieldValidationNotice } from '@/components/approval/listingApprovalActionValidation';
+import { confirmUnfinishedListingPhotos } from '@/components/approval/confirmUnfinishedListingPhotos';
 import { publishApprovalRecord } from '@/services/app-api/approval';
 import { getConfiguredRecord, inspectWorkflowImageMetadata, updateConfiguredRecord } from '@/services/app-api/airtable';
 import { uploadImageUrlToEbayHostedPictures } from '@/services/app-api/ebay';
@@ -501,6 +502,9 @@ export function useListingApprovalPublishActions({
       pushInlineActionNotice('warning', validationNotice.title, validationNotice.message);
       return;
     }
+
+    const channelLabel = target === 'both' ? 'Shopify and eBay' : target === 'shopify' ? 'Shopify' : 'eBay';
+    if (!(await confirmUnfinishedListingPhotos(mergedDraftSourceFields ?? selectedRecord.fields, 'publish', channelLabel, requestConfirmation))) return;
 
     const confirmed = await requestConfirmation({
       title: target === 'both' ? 'Publish to both channels' : `Publish to ${target === 'shopify' ? 'Shopify' : 'eBay'}`,
