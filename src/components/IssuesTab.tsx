@@ -6,9 +6,15 @@ import { DashboardSectionPanel, StatTile } from '@/components/dashboard/dashboar
 import { tabFormControlBaseClass } from '@/components/tabs/uiClasses';
 import { PAGE_DEFINITIONS } from '@/auth/pages';
 import { issuesAppApi } from '@/services/app-api';
+import { IssueScreenshotGallery } from '@/components/issues/IssueScreenshotGallery';
+import { IssueScreenshotPicker } from '@/components/issues/IssueScreenshotPicker';
+import { issueButtonClass as buttonClass, issueLabelClass as labelClass } from '@/components/issues/issueClasses';
+import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
+import { useImageDropPaste } from '@/hooks/useImageDropPaste';
+import { MAX_ISSUE_SCREENSHOTS, fileToBase64, validateScreenshots } from '@/services/issueScreenshots';
 import {
   ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_SITES, ISSUE_STATUSES,
-  type Issue, type IssueDetail, type IssueKind, type IssueListResponse, type IssuePerson, type IssuePriority, type IssueSite, type IssueStatus,
+  type Issue, type IssueDetail, type IssueImage, type IssueKind, type IssueListResponse, type IssuePerson, type IssuePriority, type IssueSite, type IssueStatus,
 } from '@/services/app-api/issues';
 
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
@@ -18,57 +24,23 @@ const SITE_LABELS: Record<IssueSite, string> = { rav: 'RAV', stereo_buyers: 'Ste
 const PRIORITY_TONE: Record<IssuePriority, string> = { low: 'text-[var(--muted)]', normal: 'text-[var(--ink)]', high: 'text-[var(--chip-warning-ink)]', urgent: 'text-[var(--chip-danger-ink)]' };
 const STATUS_TONE: Record<IssueStatus, string> = { open: 'text-[var(--chip-info-ink)]', in_progress: 'text-[var(--chip-warning-ink)]', blocked: 'text-[var(--chip-danger-ink)]', resolved: 'text-[var(--chip-success-ink)]', closed: 'text-[var(--muted)]', wont_fix: 'text-[var(--muted)]' };
 const AREA_OPTIONS = Object.values(PAGE_DEFINITIONS).map((page) => page.label);
-const buttonClass = 'rounded-xl border border-[var(--line)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] disabled:opacity-50';
-const labelClass = 'grid gap-1 text-[0.78rem] text-[var(--muted)]';
-
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
-    reader.readAsDataURL(file);
-  });
-}
-
-function validateImages(files: File[]): string | null {
-  const bad = files.find((file) => !/^image\/(jpeg|png|gif|webp)$/.test(file.type));
-  if (bad) return `${bad.name} is not a JPEG, PNG, GIF or WebP image.`;
-  const big = files.find((file) => file.size > MAX_IMAGE_BYTES);
-  return big ? `${big.name} is larger than 4 MB.` : null;
-}
-
-function ImagePicker({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled?: boolean }) {
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="grid gap-2">
-      <label className={labelClass}>Screenshots (optional, up to 8)
-        <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple disabled={disabled} className={tabFormControlBaseClass} onChange={(event) => {
-          const next = [...files, ...Array.from(event.target.files ?? [])].slice(0, 8);
-          event.target.value = '';
-          const problem = validateImages(next);
-          setError(problem);
-          if (!problem) onChange(next);
-        }} />
-      </label>
-      {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
-      {files.length > 0 ? (
-        <ul className="m-0 flex flex-wrap gap-2 p-0 list-none">
-          {files.map((file, index) => (
-            <li key={`${file.name}-${index}`} className="text-[0.78rem]">
-              <img src={URL.createObjectURL(file)} alt={file.name} className="h-16 w-16 rounded object-cover" />
-              <button type="button" className="underline" onClick={() => onChange(files.filter((_, i) => i !== index))}>Remove</button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
+/** Adds up to the limit and says why anything was left out. */
+function addScreenshots(current: number, incoming: File[]): { accepted: File[]; problem: string | null } {
+  const problem = validateScreenshots(incoming);
+  if (problem) return { accepted: [], problem };
+  const room = Math.max(MAX_ISSUE_SCREENSHOTS - current, 0);
+  return { accepted: incoming.slice(0, room), problem: incoming.length > room ? `An issue can have at most ${MAX_ISSUE_SCREENSHOTS} screenshots.` : null };
 }
 
 const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const eventLabel = (value: string) => STATUS_LABELS[value as IssueStatus] ?? SITE_LABELS[value as IssueSite] ?? value;
+function describeEvent(event: IssueDetail['events'][number]): string {
+  if (event.action === 'created') return 'created the issue';
+  if (event.action === 'resolution note') return 'updated the resolution note';
+  if (event.action === 'screenshot added') return `added screenshot ${event.to ?? ''}`.trim();
+  if (event.action === 'screenshot removed') return `removed screenshot ${event.from ?? ''}`.trim();
+  return `changed ${event.action}${event.from || event.to ? ` from ${event.from ? eventLabel(event.from) : 'none'} to ${event.to ? eventLabel(event.to) : 'none'}` : ''}`;
+}
 
 function NewIssueForm({ onCreated }: { onCreated: () => void }) {
   const [kind, setKind] = useState<IssueKind>('bug');
@@ -78,8 +50,15 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
   const [site, setSite] = useState<IssueSite | ''>('');
   const [area, setArea] = useState('');
   const [images, setImages] = useState<File[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const addImages = (incoming: File[]) => {
+    const { accepted, problem } = addScreenshots(images.length, incoming);
+    setImageError(problem);
+    if (accepted.length > 0) setImages([...images, ...accepted]);
+  };
+  const drop = useImageDropPaste({ disabled: saving, onFiles: addImages });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -94,6 +73,7 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
         window.alert(`Issue #${issue.id} was created, but a screenshot failed to upload: ${reason instanceof Error ? reason.message : 'unknown error'}. You can retry from the issue.`);
       }
       setImages([]);
+      setImageError(null);
       setTitle('');
       setDescription('');
       setArea('');
@@ -108,7 +88,7 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
   };
 
   return (
-    <form className="grid gap-3" onSubmit={(event) => { void submit(event); }}>
+    <form className="grid gap-3" onSubmit={(event) => { void submit(event); }} {...drop.handlers}>
       <div className="grid gap-3 sm:grid-cols-4">
         <label className={labelClass}>Site
           <select className={tabFormControlBaseClass} required value={site} onChange={(event) => setSite(event.target.value as IssueSite | '')}>
@@ -137,7 +117,7 @@ function NewIssueForm({ onCreated }: { onCreated: () => void }) {
       <label className={labelClass}>Details
         <textarea className={`${tabFormControlBaseClass} min-h-24`} maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder={kind === 'bug' ? 'What happened, what you expected, and the steps to reproduce it' : 'What is needed and why'} />
       </label>
-      <ImagePicker files={images} onChange={setImages} disabled={saving} />
+      <IssueScreenshotPicker files={images} error={imageError} dragActive={drop.dragActive} disabled={saving} onAdd={addImages} onRemove={(index) => { setImageError(null); setImages(images.filter((_, i) => i !== index)); }} />
       {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
       <div><button type="submit" className={buttonClass} disabled={saving || !title.trim() || !site}>{saving ? 'Submitting…' : 'Submit'}</button></div>
     </form>
@@ -161,9 +141,26 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
     return () => { active = false; };
   }, [id]);
 
-  const run = async (action: () => Promise<{ issue: IssueDetail }>) => {
+  const { requestConfirmation, confirmationModal } = useConfirmationDialog();
+  const addImages = (incoming: File[]) => {
+    const { accepted, problem } = addScreenshots(detail?.images.length ?? 0, incoming);
+    if (problem) setError(problem);
+    if (accepted.length === 0) return;
+    void run(async () => {
+      let result: { issue: IssueDetail } | null = null;
+      for (const file of accepted) result = await issuesAppApi.addIssueImage(id, { filename: file.name, data: await fileToBase64(file) });
+      return result as { issue: IssueDetail };
+    }, problem);
+  };
+  const removeImage = async (image: IssueImage) => {
+    const confirmed = await requestConfirmation({ title: 'Remove screenshot?', message: `${image.filename} will be deleted from this issue. The removal is noted in the history.`, confirmLabel: 'Remove', tone: 'danger' });
+    if (confirmed) void run(() => issuesAppApi.removeIssueImage(id, image.id));
+  };
+  const drop = useImageDropPaste({ disabled: busy || !detail, onFiles: addImages });
+
+  const run = async (action: () => Promise<{ issue: IssueDetail }>, keepError: string | null = null) => {
     setBusy(true);
-    setError(null);
+    setError(keepError);
     try {
       const { issue } = await action();
       setDetail(issue);
@@ -183,7 +180,8 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
   const known = assignees.some((person) => person.email.toLowerCase() === assigneeEmail);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4" {...drop.handlers}>
+      {confirmationModal}
       {detail.description ? <p className="m-0 whitespace-pre-wrap text-sm">{detail.description}</p> : <p className="m-0 text-sm text-[var(--muted)]">No details provided.</p>}
       <p className="m-0 text-[0.78rem] text-[var(--muted)]">
         Submitted by {detail.submittedBy.name} on {dateTime.format(new Date(detail.createdAt))}{detail.source === 'assistant' ? ' via the assistant' : ''}
@@ -228,26 +226,7 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
         </label>
         <div><button type="button" className={buttonClass} disabled={busy || note === (detail.resolutionNote ?? '')} onClick={() => { void run(() => issuesAppApi.updateIssue(id, { resolutionNote: note })); }}>Save note</button></div>
       </div>
-      <div className="grid gap-2">
-        <h4 className="m-0 text-[0.72rem] uppercase tracking-[0.08em] text-[var(--muted)]">Screenshots ({detail.images.length})</h4>
-        {detail.images.length > 0 ? (
-          <ul className="m-0 flex flex-wrap gap-2 p-0 list-none">
-            {detail.images.map((image) => (
-              <li key={image.id}><a href={image.url} target="_blank" rel="noreferrer"><img src={`${image.url}?w=400`} alt={image.filename} className="h-24 w-24 rounded object-cover" /></a></li>
-            ))}
-          </ul>
-        ) : null}
-        {detail.images.length < 8 ? (
-          <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" aria-label="Add a screenshot" disabled={busy} className="text-[0.78rem]" onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (!file) return;
-            const problem = validateImages([file]);
-            if (problem) { window.alert(problem); return; }
-            void run(async () => issuesAppApi.addIssueImage(id, { filename: file.name, data: await fileToBase64(file) }));
-          }} />
-        ) : null}
-      </div>
+      <IssueScreenshotGallery images={detail.images} busy={busy} dragActive={drop.dragActive} onAdd={addImages} onRemove={(image) => { void removeImage(image); }} />
       <div className="grid gap-2">
         <h4 className="m-0 text-[0.72rem] uppercase tracking-[0.08em] text-[var(--muted)]">Comments</h4>
         {detail.comments.length === 0 ? <p className="m-0 text-sm text-[var(--muted)]">No comments yet.</p> : detail.comments.map((item) => (
@@ -264,7 +243,7 @@ function IssueDetailPanel({ id, me, people, onChanged }: { id: number; me: Issue
           {detail.events.map((event) => (
             <li key={event.id}>
               {dateTime.format(new Date(event.createdAt))}: {event.actor.name}{' '}
-              {event.action === 'created' ? 'created the issue' : event.action === 'resolution note' ? 'updated the resolution note' : `changed ${event.action}${event.from || event.to ? ` from ${event.from ? eventLabel(event.from) : 'none'} to ${event.to ? eventLabel(event.to) : 'none'}` : ''}`}
+              {describeEvent(event)}
             </li>
           ))}
         </ul>

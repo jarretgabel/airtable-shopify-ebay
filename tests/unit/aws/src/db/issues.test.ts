@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createIssue, listIssues, updateIssue } from '../../../../../aws/src/db/issues.js';
+import { createIssue, getIssueImage, listIssues, removeIssueImage, updateIssue } from '../../../../../aws/src/db/issues.js';
 import { getAssistantToolDefinitions, runAssistantTool } from '../../../../../aws/src/providers/ai/assistant/tools.js';
 import { resolveAssistantScope } from '../../../../../aws/src/providers/ai/assistant/scope.js';
 
@@ -109,4 +109,28 @@ test('the assistant asks for a site instead of filing an issue without one', asy
   assert.match(result.error ?? '', /Which site/);
   const tool = getAssistantToolDefinitions(scope).find((definition) => definition.name === 'create_issue');
   assert.ok((tool?.input_schema as { required?: string[] }).required?.includes('site'));
+});
+
+test('removing a screenshot deletes only that issue\'s row and logs it in the history', async () => {
+  const calls: Array<{ text: string; values?: unknown[] }> = [];
+  const db = { query: async (text: string, values?: unknown[]) => { calls.push({ text, values }); return { rows: text.startsWith('DELETE FROM issue_images') ? [{ filename: 'grid.png' }] : [] }; } };
+  assert.equal(await removeIssueImage(db, 7, 3, me), true);
+  assert.match(calls[0].text, /DELETE FROM issue_images WHERE id = \$1 AND issue_id = \$2/);
+  assert.deepEqual(calls[0].values, [3, 7]);
+  const event = calls.find((call) => call.text.startsWith('INSERT INTO issue_events'));
+  assert.deepEqual(event?.values, [7, 'Dev', 'dev@x.com', 'screenshot removed', 'grid.png', null]);
+});
+
+test('removing a screenshot that is already gone writes no history', async () => {
+  const calls: string[] = [];
+  const db = { query: async (text: string) => { calls.push(text); return { rows: [] }; } };
+  assert.equal(await removeIssueImage(db, 7, 3, me), false);
+  assert.equal(calls.length, 1);
+});
+
+test('getIssueImage maps the uploader', async () => {
+  const db = { query: async () => ({ rows: [{ id: 3, storage_key: 'issues/7/a.png', filename: 'a.png', content_type: 'image/png', size_bytes: 10, uploaded_by_name: 'Sam', uploaded_by_email: 'sam@x.com', created_at: new Date('2026-12-01T00:00:00Z') }] }) };
+  const image = await getIssueImage(db, 7, 3);
+  assert.equal(image?.key, 'issues/7/a.png');
+  assert.deepEqual(image?.uploadedBy, { name: 'Sam', email: 'sam@x.com' });
 });

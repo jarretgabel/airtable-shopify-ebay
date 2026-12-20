@@ -141,7 +141,7 @@ export async function getIssue(db: Queryable, id: number): Promise<IssueDetail |
   const images = await db.query(`SELECT * FROM issue_images WHERE issue_id = $1 ORDER BY id`, [id]);
   return {
     ...mapIssue({ ...issue.rows[0], image_count: images.rows.length }),
-    images: images.rows.map((row) => ({ id: Number(row.id), key: String(row.storage_key), filename: String(row.filename), contentType: String(row.content_type), sizeBytes: Number(row.size_bytes), uploadedBy: actor(row.uploaded_by_name, row.uploaded_by_email) ?? { name: 'Unknown', email: '' }, createdAt: iso(row.created_at) })),
+    images: images.rows.map(mapImage),
     comments: comments.rows.map((row) => ({ id: Number(row.id), author: actor(row.author_name, row.author_email) ?? { name: 'Unknown', email: '' }, body: String(row.body), createdAt: iso(row.created_at) })),
     events: events.rows.map((row) => ({ id: Number(row.id), actor: actor(row.actor_name, row.actor_email) ?? { name: 'Unknown', email: '' }, action: String(row.action), from: (row.from_value as string | null) ?? null, to: (row.to_value as string | null) ?? null, createdAt: iso(row.created_at) })),
   };
@@ -257,4 +257,22 @@ export async function addIssueImage(db: Queryable, issueId: number, image: { key
   );
   await db.query(`UPDATE issues SET updated_at = now() WHERE id = $1`, [issueId]);
   await addEvent(db, issueId, by, 'screenshot added', null, image.filename);
+}
+
+function mapImage(row: Record<string, unknown>): IssueImage {
+  return { id: Number(row.id), key: String(row.storage_key), filename: String(row.filename), contentType: String(row.content_type), sizeBytes: Number(row.size_bytes), uploadedBy: actor(row.uploaded_by_name, row.uploaded_by_email) ?? { name: 'Unknown', email: '' }, createdAt: iso(row.created_at) };
+}
+
+export async function getIssueImage(db: Queryable, issueId: number, imageId: number): Promise<IssueImage | null> {
+  const result = await db.query(`SELECT * FROM issue_images WHERE id = $1 AND issue_id = $2`, [imageId, issueId]);
+  return result.rows.length === 0 ? null : mapImage(result.rows[0]);
+}
+
+/** Deletes the screenshot's row and logs it in the issue history; false when it was already gone. */
+export async function removeIssueImage(db: Queryable, issueId: number, imageId: number, by: IssueActor): Promise<boolean> {
+  const result = await db.query(`DELETE FROM issue_images WHERE id = $1 AND issue_id = $2 RETURNING filename`, [imageId, issueId]);
+  if (result.rows.length === 0) return false;
+  await db.query(`UPDATE issues SET updated_at = now() WHERE id = $1`, [issueId]);
+  await addEvent(db, issueId, by, 'screenshot removed', String(result.rows[0].filename), null);
+  return true;
 }
