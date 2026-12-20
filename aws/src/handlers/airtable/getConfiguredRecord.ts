@@ -4,7 +4,13 @@ import { getStatusCode, HttpError, toApiErrorBody } from '../../shared/errors.js
 import { getRequestOrigin, jsonError, jsonOk, requirePathParam } from '../../shared/http.js';
 import { logError, logInfo } from '../../shared/logging.js';
 import { getConfiguredRecord, type AirtableConfiguredRecordsSource } from '../../store/index.js';
+import { redactItemRecord } from './redactItemFields.js';
 import { redactUserRecord } from './redactUserRecords.js';
+
+export interface GetConfiguredRecordDependencies {
+  requireRouteAccess?: typeof requireRouteAccess;
+  getConfiguredRecord?: typeof getConfiguredRecord;
+}
 
 function validateSource(value: string): AirtableConfiguredRecordsSource {
   if (
@@ -26,21 +32,28 @@ function validateSource(value: string): AirtableConfiguredRecordsSource {
   });
 }
 
-export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
-  const origin = getRequestOrigin(event);
-  try {
-    await requireRouteAccess(event);
-    const source = validateSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
-    const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
-    const record = await getConfiguredRecord(source, recordId);
+export function createGetHandler(dependencies: GetConfiguredRecordDependencies = {}) {
+  const requireAccess = dependencies.requireRouteAccess ?? requireRouteAccess;
+  const readRecord = dependencies.getConfiguredRecord ?? getConfiguredRecord;
 
-    logInfo('Fetched Airtable configured record', { source, recordId: record.id });
-    return jsonOk(redactUserRecord(source, record), { origin });
-  } catch (error) {
-    logError('Failed to fetch Airtable configured record', error, {
-      source: event.pathParameters?.source || '',
-      recordId: event.pathParameters?.recordId || '',
-    });
-    return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_CONFIGURED_RECORD_FAILED'), { origin });
-  }
+  return async function getConfiguredRecordHandler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+    const origin = getRequestOrigin(event);
+    try {
+      const user = await requireAccess(event);
+      const source = validateSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
+      const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
+      const record = await readRecord(source, recordId);
+
+      logInfo('Fetched Airtable configured record', { source, recordId: record.id });
+      return jsonOk(redactItemRecord(user.role, source, redactUserRecord(source, record)), { origin });
+    } catch (error) {
+      logError('Failed to fetch Airtable configured record', error, {
+        source: event.pathParameters?.source || '',
+        recordId: event.pathParameters?.recordId || '',
+      });
+      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_CONFIGURED_RECORD_FAILED'), { origin });
+    }
+  };
 }
+
+export const handler = createGetHandler();

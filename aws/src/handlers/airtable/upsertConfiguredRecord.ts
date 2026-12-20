@@ -10,6 +10,7 @@ import {
   type AirtableConfiguredWriteSource,
 } from '../../store/index.js';
 import { inspectConfiguredWorkflowImageMetadata, validateConfiguredWorkflowImageMetadata } from '../../providers/airtable/workflowImageMetadataValidation.js';
+import { dropFinanceOnlyWriteFields, redactItemRecord } from './redactItemFields.js';
 import { redactUserRecord } from './redactUserRecords.js';
 
 interface AirtableWriteBody {
@@ -206,12 +207,13 @@ export function createCreateHandler(dependencies: UpsertConfiguredRecordDependen
       const user = await requireAccess(event);
       const source = validateWriteSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
       const body = requireJsonBody<AirtableWriteBody>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
-      const record = await createRecord(source, validateFields(body.fields), {
+      const fields = dropFinanceOnlyWriteFields(user.role, source, validateFields(body.fields));
+      const record = await createRecord(source, fields, {
         typecast: body.typecast === true,
         actor: { name: user.name, email: user.email },
       });
       logInfo('Created Airtable configured record', { source, recordId: record.id });
-      return jsonOk(redactUserRecord(source, record), { origin });
+      return jsonOk(redactItemRecord(user.role, source, redactUserRecord(source, record)), { origin });
     } catch (error) {
       logError('Failed to create Airtable configured record', error, { source: event.pathParameters?.source || '' });
       return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_CREATE_RECORD_FAILED'), { origin });
@@ -259,7 +261,7 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
         return jsonOk(result, { origin });
       }
 
-      const fields = validateFields(body.fields);
+      const fields = dropFinanceOnlyWriteFields(user.role, source, validateFields(body.fields));
       if (source === 'users' && !hasFullAccessRole(user.role)) {
         assertSelfUserUpdateAllowed(user, recordId, fields);
       }
@@ -269,7 +271,7 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
         actor: { name: user.name, email: user.email },
       });
       logInfo('Updated Airtable configured record', { source, recordId: record.id });
-      return jsonOk(redactUserRecord(source, record), { origin });
+      return jsonOk(redactItemRecord(user.role, source, redactUserRecord(source, record)), { origin });
     } catch (error) {
       logError('Failed to update Airtable configured record', error, {
         source: event.pathParameters?.source || '',

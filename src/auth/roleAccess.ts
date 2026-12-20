@@ -1,5 +1,6 @@
 import type { AppPage } from '@/auth/pages';
 import type { UserRole } from '@/stores/auth/authTypes';
+import { FINANCE_ONLY_ITEM_FIELDS } from '@contracts/financeOnlyItemFields';
 
 const TESTER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'inventory', 'testing-queue', 'testing'];
 const PHOTOGRAPHER_PAGES: AppPage[] = ['dashboard', 'issues', 'workflow-guide', 'inventory', 'photography-queue', 'photos', 'imagelab'];
@@ -46,16 +47,8 @@ export function canViewFinance(role: UserRole): boolean {
   return role === 'admin' || role === 'owner' || role === 'developer';
 }
 
-// Item fields only finance roles see: what we paid and who we bought it from.
-export const FINANCE_ONLY_ITEM_FIELDS: readonly string[] = [
-  'Cost',
-  'Purchase Price',
-  'Acquired From',
-  'Seller Email',
-  'Seller Phone',
-  'Seller Zip Code',
-  'Seller Location',
-];
+// Item fields only finance roles see; the API strips the same list for other roles.
+export { FINANCE_ONLY_ITEM_FIELDS };
 
 export function canViewItemField(role: UserRole, fieldName: string): boolean {
   return canViewFinance(role) || !FINANCE_ONLY_ITEM_FIELDS.includes(fieldName);

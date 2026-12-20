@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isStatusVisible, pickVisibleFields, resolveAssistantScope } from '../../../../../../aws/src/providers/ai/assistant/scope.js';
+import { FINANCE_ONLY_ITEM_FIELDS } from '../../../../../../aws/src/shared/contracts/financeOnlyItemFields.js';
 
 test('tester only sees testing items and no finance or seller fields', () => {
   const scope = resolveAssistantScope({ role: 'tester', allowedPages: ['dashboard', 'testing-queue', 'testing'] });
@@ -41,4 +42,16 @@ test('pickVisibleFields flattens { text } values but leaves other objects alone'
   assert.equal(out.SKU, '11750');
   assert.equal(out.Make, 'Bel Canto');
   assert.deepEqual(out.Model, [{ url: 'x' }]);
+});
+
+test('assistant never reads any finance-only item field for testers or photographers (#49)', () => {
+  const hidden = Object.fromEntries(FINANCE_ONLY_ITEM_FIELDS.map((name) => [name, 'x']));
+  for (const role of ['tester', 'photographer'] as const) {
+    for (const allowedPages of [['testing', 'photos'], ['inventory', 'testing-queue', 'photography-queue', 'listings', 'post-publish']]) {
+      const scope = resolveAssistantScope({ role, allowedPages });
+      assert.deepEqual(pickVisibleFields(scope, { Make: 'Naim', ...hidden }), { Make: 'Naim' }, `${role} ${allowedPages.join(',')}`);
+    }
+  }
+  const admin = resolveAssistantScope({ role: 'admin', allowedPages: [] });
+  for (const name of FINANCE_ONLY_ITEM_FIELDS.filter((field) => field !== 'Purchase Price')) assert.ok(admin.fields.includes(name), name);
 });
