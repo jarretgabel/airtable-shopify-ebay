@@ -423,4 +423,43 @@ describe('publish lifecycle writeback', () => {
       { ...metadata[0], ebayHostedImageCache: cache },
     ]);
   });
+
+  describe('no finished photos warning (#50)', () => {
+    const testingOnly = '[{"url":"/api/media/used-gear-workflow/uc?id=photo","filename":"bench-test.jpg","sourceStage":"testing","includedInListing":true}]';
+    const finished = '[{"url":"/api/media/used-gear-workflow/uc?id=photo","filename":"amplifier-processed.jpg","sourceStage":"photos","includedInListing":true}]';
+
+    it.each([['shopify', 'Shopify'], ['ebay', 'eBay'], ['both', 'Shopify and eBay']] as const)('warns before publishing to %s with only testing shots and publishes nothing on Go back', async (target, label) => {
+      const params = createParams();
+      params.mergedDraftSourceFields = { 'Workflow Image Metadata JSON': testingOnly };
+      params.requestConfirmation = vi.fn(async () => false);
+      const { result } = renderHook(() => useListingApprovalPublishActions(params));
+      await act(async () => result.current.runCombinedPush(target));
+
+      expect(params.requestConfirmation).toHaveBeenCalledOnce();
+      expect(vi.mocked(params.requestConfirmation).mock.calls[0][0]).toMatchObject({ title: 'No finished photos', confirmLabel: 'Publish anyway' });
+      expect(vi.mocked(params.requestConfirmation).mock.calls[0][0].message).toContain(`to ${label} `);
+      expect(publishMock).not.toHaveBeenCalled();
+    });
+
+    it('publishes unchanged once the user confirms past the warning', async () => {
+      const params = createParams();
+      params.mergedDraftSourceFields = { 'Workflow Image Metadata JSON': testingOnly };
+      const { result } = renderHook(() => useListingApprovalPublishActions(params));
+      await act(async () => result.current.runCombinedPush('shopify'));
+
+      expect(params.requestConfirmation).toHaveBeenCalledTimes(2);
+      expect(publishMock).toHaveBeenCalledOnce();
+    });
+
+    it('does not warn when a finished photo is included', async () => {
+      const params = createParams();
+      params.mergedDraftSourceFields = { 'Workflow Image Metadata JSON': finished };
+      const { result } = renderHook(() => useListingApprovalPublishActions(params));
+      await act(async () => result.current.runCombinedPush('shopify'));
+
+      expect(params.requestConfirmation).toHaveBeenCalledOnce();
+      expect(vi.mocked(params.requestConfirmation).mock.calls[0][0].title).not.toBe('No finished photos');
+      expect(publishMock).toHaveBeenCalledOnce();
+    });
+  });
 });

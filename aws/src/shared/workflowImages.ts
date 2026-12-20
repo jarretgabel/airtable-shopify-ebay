@@ -1,3 +1,5 @@
+import { isHostedWorkflowImageUrl } from './contracts/listingImageUrls.js';
+
 type WorkflowImageSourceStage = 'intake' | 'testing' | 'photos';
 
 interface WorkflowImageRecord {
@@ -262,4 +264,64 @@ export function getListingWorkflowImages(records: WorkflowImageRecord[]): Workfl
  */
 export function getPublishableWorkflowImages(records: WorkflowImageRecord[]): WorkflowImageRecord[] {
   return getIncludedWorkflowImages(getListingWorkflowImages(records.filter((record) => record.sourceStage !== 'intake')));
+}
+
+const ORIGINAL_FILENAME = /(^|[-_.\s])original([-_.\s]|$)/i;
+
+/**
+ * How a record's listing photos stand (scripts/report-photo-coverage.ts buckets):
+ *   publishable      at least one included, finished (processed or non-original photos-stage) S3 photo
+ *   unfinished-only  publishes, but only testing-stage shots or originals (the publish rule's fallback)
+ *   none-included    has non-intake S3 photos, none marked for the listing
+ *   intake-only      only intake photos (never published)
+ *   no-s3-images     image metadata exists but no link is on S3
+ *   no-images        no image metadata at all
+ */
+export type ListingPhotoBucket = 'publishable' | 'unfinished-only' | 'none-included' | 'intake-only' | 'no-s3-images' | 'no-images';
+
+export interface ListingPhotoCoverage {
+  bucket: ListingPhotoBucket;
+  images: number;
+  s3Images: number;
+  publishable: number;
+  finished: number;
+}
+
+export function classifyListingPhotos(rawMetadata: unknown): ListingPhotoCoverage {
+  const all = parseWorkflowImageMetadata(rawMetadata);
+  const hosted = all.filter((image) => isHostedWorkflowImageUrl(image.url));
+  const nonIntake = hosted.filter((image) => image.sourceStage !== 'intake');
+  const publishable = getPublishableWorkflowImages(hosted);
+  const finished = publishable.filter((image) => isProcessedWorkflowImage(image.filename, image.url)
+    || (image.sourceStage === 'photos' && !ORIGINAL_FILENAME.test(image.filename)));
+  let bucket: ListingPhotoBucket;
+  if (all.length === 0) bucket = 'no-images';
+  else if (hosted.length === 0) bucket = 'no-s3-images';
+  else if (nonIntake.length === 0) bucket = 'intake-only';
+  else if (publishable.length === 0) bucket = 'none-included';
+  else if (finished.length === 0) bucket = 'unfinished-only';
+  else bucket = 'publishable';
+  return { bucket, images: all.length, s3Images: hosted.length, publishable: publishable.length, finished: finished.length };
+}
+
+/** The image metadata on a record or a publish draft, under any of the names it is stored as. */
+export function readWorkflowImageMetadataField(fields: Record<string, unknown>): unknown {
+  return fields['Workflow Image Metadata JSON']
+    ?? fields['Workflow Image Metadata']
+    ?? fields.workflow_image_metadata_json
+    ?? fields.workflow_image_metadata;
+}
+
+const UNFINISHED_PHOTO_REASONS: Record<Exclude<ListingPhotoBucket, 'publishable'>, string> = {
+  'unfinished-only': 'Only testing-stage shots or original photos would be published. No finished photo is included.',
+  'none-included': 'No photo is marked for the listing, so it would publish with no photos.',
+  'intake-only': 'The only photos are intake photos, which are never published, so it would publish with no photos.',
+  'no-s3-images': 'None of its photos are stored in S3, so it would publish with no photos.',
+  'no-images': 'It has no photos, so it would publish with no photos.',
+};
+
+/** Warn, don't block (#50): why a Shopify or eBay publish would go out without a finished photo, or null when it has one. */
+export function getUnfinishedListingPhotoReason(fields: Record<string, unknown>): string | null {
+  const { bucket } = classifyListingPhotos(readWorkflowImageMetadataField(fields));
+  return bucket === 'publishable' ? null : UNFINISHED_PHOTO_REASONS[bucket];
 }

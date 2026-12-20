@@ -2,8 +2,7 @@ import dotenv from 'dotenv';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { getPostgresPool } from '../aws/src/db/pool.js';
 import { getConfiguredRecords } from '../aws/src/store/index.js';
-import { isHostedWorkflowImageUrl } from '../aws/src/shared/contracts/listingImageUrls.js';
-import { getPublishableWorkflowImages, isProcessedWorkflowImage, parseWorkflowImageMetadata } from '../aws/src/shared/workflowImages.js';
+import { classifyListingPhotos, type ListingPhotoBucket } from '../aws/src/shared/workflowImages.js';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config({ path: '.env' });
@@ -14,7 +13,7 @@ for (const [key, value] of Object.entries(process.env)) {
 // Read-only report: which records have no publishable S3 listing photo, grouped by Workflow Status.
 // Reads the Postgres database in DATABASE_URL; writes nothing to it.
 // Usage: npm run listings:photo-coverage   (summary to stdout, per-record CSV in tmp/photo-coverage-*.csv)
-// Buckets:
+// Buckets (classifyListingPhotos in aws/src/shared/workflowImages.ts, also used to warn before publishing):
 //   publishable      at least one included, finished (processed or non-original photos-stage) S3 photo
 //   unfinished-only  publishes, but only testing-stage shots or originals (the publish rule's fallback)
 //   none-included    has non-intake S3 photos, none marked for the listing
@@ -25,10 +24,9 @@ const SOURCE = 'used-gear-workflow';
 const FIELDS = ['SKU', 'Workflow Status', 'Workflow Image Metadata JSON'];
 const READ_PAGE_SIZE = 250;
 const csv = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-const isOriginal = (filename: string) => /(^|[-_.\s])original([-_.\s]|$)/i.test(filename);
 
 type ListingRecord = { id: string; fields: Record<string, unknown> };
-type Bucket = 'publishable' | 'unfinished-only' | 'none-included' | 'intake-only' | 'no-s3-images' | 'no-images';
+type Bucket = ListingPhotoBucket;
 
 async function loadRecords(): Promise<ListingRecord[]> {
   const records: ListingRecord[] = [];
@@ -47,30 +45,13 @@ function skuText(raw: unknown): string {
   return raw == null ? '' : String(raw);
 }
 
-function classify(rawMetadata: unknown) {
-  const all = parseWorkflowImageMetadata(rawMetadata);
-  const hosted = all.filter((image) => isHostedWorkflowImageUrl(image.url));
-  const nonIntake = hosted.filter((image) => image.sourceStage !== 'intake');
-  const publishable = getPublishableWorkflowImages(hosted);
-  const finished = publishable.filter((image) => isProcessedWorkflowImage(image.filename, image.url)
-    || (image.sourceStage === 'photos' && !isOriginal(image.filename)));
-  let bucket: Bucket;
-  if (all.length === 0) bucket = 'no-images';
-  else if (hosted.length === 0) bucket = 'no-s3-images';
-  else if (nonIntake.length === 0) bucket = 'intake-only';
-  else if (publishable.length === 0) bucket = 'none-included';
-  else if (finished.length === 0) bucket = 'unfinished-only';
-  else bucket = 'publishable';
-  return { bucket, images: all.length, s3Images: hosted.length, publishable: publishable.length };
-}
-
 async function main(): Promise<void> {
   const records = await loadRecords();
   const byStatus: Record<string, Partial<Record<Bucket, number>>> = {};
   const rows = ['recordId,sku,workflowStatus,bucket,images,s3Images,publishable'];
   for (const record of records) {
     const status = String(record.fields['Workflow Status'] ?? '') || '(blank)';
-    const result = classify(record.fields['Workflow Image Metadata JSON']);
+    const result = classifyListingPhotos(record.fields['Workflow Image Metadata JSON']);
     const counts = (byStatus[status] ??= {});
     counts[result.bucket] = (counts[result.bucket] ?? 0) + 1;
     rows.push([record.id, skuText(record.fields.SKU), status, result.bucket, result.images, result.s3Images, result.publishable].map(csv).join(','));
