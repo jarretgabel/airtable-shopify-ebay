@@ -19,7 +19,14 @@ import {
 } from '../../store/index.js';
 import type { ListingReadOptions } from '../../store/listingStore.js';
 import { parseIncludedItemKeys, type IncludedItemKey } from '../../shared/includedItems.js';
+import { assertReadOptionsAllowed, redactItemRecords } from './redactItemFields.js';
 import { redactUserRecords } from './redactUserRecords.js';
+
+export interface GetConfiguredRecordsDependencies {
+  requireRouteAccess?: typeof requireRouteAccess;
+  getConfiguredRecords?: typeof getConfiguredRecords;
+  getListingStore?: typeof getListingStore;
+}
 
 const LISTINGS_READINESS_MAX_RECORDS = 1000;
 
@@ -222,79 +229,88 @@ function resolveSearchFields(rawSearchFields: string | undefined): string[] | un
   return Array.from(new Set(fields));
 }
 
-export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
-  const origin = getRequestOrigin(event);
-  try {
-    await requireRouteAccess(event);
-    const source = validateSource(requireQueryParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
-    const summary = getOptionalQueryParam(event, 'summary');
+export function createListHandler(dependencies: GetConfiguredRecordsDependencies = {}) {
+  const requireAccess = dependencies.requireRouteAccess ?? requireRouteAccess;
+  const readRecords = dependencies.getConfiguredRecords ?? getConfiguredRecords;
+  const resolveStore = dependencies.getListingStore ?? getListingStore;
 
-    if (summary === 'queue') {
-      const queueSummary = await getConfiguredRecordsSummary(source);
-      logInfo('Fetched Airtable configured records summary', { source, ...queueSummary });
-      return jsonOk(queueSummary, { origin });
-    }
+  return async function getConfiguredRecordsHandler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+    const origin = getRequestOrigin(event);
+    try {
+      const user = await requireAccess(event);
+      const source = validateSource(requireQueryParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
+      const summary = getOptionalQueryParam(event, 'summary');
 
-    if (summary === 'listings-readiness') {
-      if (source !== 'approval-combined') {
-        throw new HttpError(400, 'listings-readiness is only available for the combined listings source.', { service: 'airtable', code: 'AIRTABLE_SUMMARY_UNSUPPORTED', retryable: false });
+      if (summary === 'queue') {
+        const queueSummary = await getConfiguredRecordsSummary(source);
+        logInfo('Fetched Airtable configured records summary', { source, ...queueSummary });
+        return jsonOk(queueSummary, { origin });
       }
-      // Same projection and rules the Listings page uses, so these totals match what its sections show.
-      const records = await getConfiguredRecords(source, {
-        fields: [...APPROVAL_QUEUE_FIELDS],
-        subset: 'listings-page',
-        maxRecords: LISTINGS_READINESS_MAX_RECORDS,
+
+      if (summary === 'listings-readiness') {
+        if (source !== 'approval-combined') {
+          throw new HttpError(400, 'listings-readiness is only available for the combined listings source.', { service: 'airtable', code: 'AIRTABLE_SUMMARY_UNSUPPORTED', retryable: false });
+        }
+        // Same projection and rules the Listings page uses, so these totals match what its sections show.
+        const records = await readRecords(source, {
+          fields: [...APPROVAL_QUEUE_FIELDS],
+          subset: 'listings-page',
+          maxRecords: LISTINGS_READINESS_MAX_RECORDS,
+        });
+        const requiredFieldNames = getCombinedListingsRequiredFieldNames(records);
+        const readinessSummary = {
+          total: records.length,
+          ready: filterCombinedReadyForPublishingRecords(records, requiredFieldNames).length,
+          needsWork: filterCombinedNeedsFurtherWorkRecords(records, requiredFieldNames).length,
+          listed: filterCombinedActiveListingRecords(records).length,
+        };
+        return jsonOk(readinessSummary, { origin });
+      }
+
+      const subset = validateSubset(getOptionalQueryParam(event, 'subset'));
+      const maxRecords = validateMaxRecords(getOptionalQueryParam(event, 'maxRecords'));
+      const searchQuery = validateSearchQuery(getOptionalQueryParam(event, 'search'));
+      const searchFields = resolveSearchFields(getOptionalQueryParam(event, 'searchFields'));
+      const includes = parseIncludes(getOptionalQueryParam(event, 'includes'));
+      const fields = resolveRequestedFields(source, subset, getOptionalQueryParam(event, 'fields'));
+      const offset = parseNonNegativeInt(getOptionalQueryParam(event, 'offset'), 'offset');
+      const sort = parseSort(getOptionalQueryParam(event, 'sort'));
+      const filters = parseFilters(getOptionalQueryParam(event, 'filters'));
+      const acceptEncoding = event.headers['accept-encoding'] ?? event.headers['Accept-Encoding'] ?? '';
+      const ifNoneMatch = event.headers['if-none-match'] ?? event.headers['If-None-Match'];
+      assertReadOptionsAllowed(user.role, source, { sort, filters, searchFields });
+
+      if (offset !== undefined || sort || filters) {
+        const store = resolveStore(source);
+        if (!store.getRecordsPage) {
+          throw new HttpError(400, 'offset, sort and filters need the Postgres backend for this source.', { service: 'airtable', code: 'AIRTABLE_PAGING_UNSUPPORTED', retryable: false });
+        }
+        const page = await store.getRecordsPage(source, { fields, subset, maxRecords, searchQuery, searchFields, includes, offset, sort, filters });
+        logInfo('Fetched Airtable configured records page', { source, count: page.records.length, total: page.total });
+        return jsonOk(redactItemRecords(user.role, source, redactUserRecords(source, page.records)), { origin, acceptEncoding, etag: { ifNoneMatch }, extraHeaders: { 'x-total-count': String(page.total) } });
+      }
+
+      const records = await readRecords(source, {
+        fields,
+        subset,
+        maxRecords,
+        searchQuery,
+        searchFields,
+        includes,
       });
-      const requiredFieldNames = getCombinedListingsRequiredFieldNames(records);
-      const readinessSummary = {
-        total: records.length,
-        ready: filterCombinedReadyForPublishingRecords(records, requiredFieldNames).length,
-        needsWork: filterCombinedNeedsFurtherWorkRecords(records, requiredFieldNames).length,
-        listed: filterCombinedActiveListingRecords(records).length,
-      };
-      return jsonOk(readinessSummary, { origin });
+      logInfo('Fetched Airtable configured records', { source, count: records.length });
+      return jsonOk(redactItemRecords(user.role, source, redactUserRecords(source, records)), {
+        origin,
+        acceptEncoding: event.headers['accept-encoding'] ?? event.headers['Accept-Encoding'] ?? '',
+        etag: { ifNoneMatch: event.headers['if-none-match'] ?? event.headers['If-None-Match'] },
+      });
+    } catch (error) {
+      logError('Failed to fetch Airtable configured records', error, {
+        source: event.queryStringParameters?.source || '',
+      });
+      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_CONFIGURED_RECORDS_FAILED'), { origin });
     }
-
-    const subset = validateSubset(getOptionalQueryParam(event, 'subset'));
-    const maxRecords = validateMaxRecords(getOptionalQueryParam(event, 'maxRecords'));
-    const searchQuery = validateSearchQuery(getOptionalQueryParam(event, 'search'));
-    const searchFields = resolveSearchFields(getOptionalQueryParam(event, 'searchFields'));
-    const includes = parseIncludes(getOptionalQueryParam(event, 'includes'));
-    const fields = resolveRequestedFields(source, subset, getOptionalQueryParam(event, 'fields'));
-    const offset = parseNonNegativeInt(getOptionalQueryParam(event, 'offset'), 'offset');
-    const sort = parseSort(getOptionalQueryParam(event, 'sort'));
-    const filters = parseFilters(getOptionalQueryParam(event, 'filters'));
-    const acceptEncoding = event.headers['accept-encoding'] ?? event.headers['Accept-Encoding'] ?? '';
-    const ifNoneMatch = event.headers['if-none-match'] ?? event.headers['If-None-Match'];
-
-    if (offset !== undefined || sort || filters) {
-      const store = getListingStore(source);
-      if (!store.getRecordsPage) {
-        throw new HttpError(400, 'offset, sort and filters need the Postgres backend for this source.', { service: 'airtable', code: 'AIRTABLE_PAGING_UNSUPPORTED', retryable: false });
-      }
-      const page = await store.getRecordsPage(source, { fields, subset, maxRecords, searchQuery, searchFields, includes, offset, sort, filters });
-      logInfo('Fetched Airtable configured records page', { source, count: page.records.length, total: page.total });
-      return jsonOk(redactUserRecords(source, page.records), { origin, acceptEncoding, etag: { ifNoneMatch }, extraHeaders: { 'x-total-count': String(page.total) } });
-    }
-
-    const records = await getConfiguredRecords(source, {
-      fields,
-      subset,
-      maxRecords,
-      searchQuery,
-      searchFields,
-      includes,
-    });
-    logInfo('Fetched Airtable configured records', { source, count: records.length });
-    return jsonOk(redactUserRecords(source, records), {
-      origin,
-      acceptEncoding: event.headers['accept-encoding'] ?? event.headers['Accept-Encoding'] ?? '',
-      etag: { ifNoneMatch: event.headers['if-none-match'] ?? event.headers['If-None-Match'] },
-    });
-  } catch (error) {
-    logError('Failed to fetch Airtable configured records', error, {
-      source: event.queryStringParameters?.source || '',
-    });
-    return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_CONFIGURED_RECORDS_FAILED'), { origin });
-  }
+  };
 }
+
+export const handler = createListHandler();
