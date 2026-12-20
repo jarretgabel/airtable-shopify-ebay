@@ -119,3 +119,13 @@ test('status changes are offered to roles that work items, and only proposed, ne
   const dashboardOnly = resolveAssistantScope({ role: 'tester', allowedPages: ['dashboard'] });
   assert.deepEqual(await runAssistantTool(dashboardOnly, 'propose_status_change', { record_id: 'recAAAAAAAAAAAA', status: 'Testing In Progress' }), { error: 'You do not have access to change item statuses.' });
 });
+
+test('issue updates follow the Issues page and never touch assignees', async () => {
+  assert.ok(names('tester', ['testing', 'issues']).includes('propose_issue_update'));
+  assert.ok(names('photographer', ['photos', 'issues']).includes('propose_issue_update'));
+  assert.ok(!names('tester', ['testing']).includes('propose_issue_update'));
+  const tool = getAssistantToolDefinitions(resolveAssistantScope({ role: 'admin', allowedPages: ['issues'] })).find((t) => t.name === 'propose_issue_update');
+  assert.deepEqual(Object.keys(tool?.input_schema.properties ?? {}).sort(), ['issue_id', 'priority', 'resolution_note', 'status']);
+  const scope = resolveAssistantScope({ role: 'tester', allowedPages: ['testing'] });
+  assert.deepEqual(await runAssistantTool(scope, 'propose_issue_update', { issue_id: 1, status: 'closed' }), { error: 'You do not have access to the Issues tracker.' });
+});
