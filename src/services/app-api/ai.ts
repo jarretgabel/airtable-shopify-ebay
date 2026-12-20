@@ -1,4 +1,5 @@
 import type { AssistantStatusChange } from '@contracts/usedGearWorkflowStatuses';
+import type { AssistantIssueUpdate } from '@contracts/issueUpdate';
 import type { EquipmentIdentification } from '@/services/equipmentAI';
 import { isAppApiHttpError } from './errors';
 import { getLambdaAiProviderHint } from './flags';
@@ -227,6 +228,8 @@ export interface AssistantChatResponse {
   draft?: AssistantIntakeDraft;
   /** A status change waiting for the user to press Move. */
   statusChange?: AssistantStatusChange;
+  /** An issue status/priority change waiting for the user to press Save. */
+  issueUpdate?: AssistantIssueUpdate;
 }
 
 export async function sendAssistantMessage(

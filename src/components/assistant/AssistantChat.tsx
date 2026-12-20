@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { aiAppApi } from '@/services/app-api';
 import { IntakeDraftCard } from '@/components/assistant/IntakeDraftCard';
 import { StageDraftCard } from '@/components/assistant/StageDraftCard';
-import { StatusChangeCard } from '@/components/assistant/StatusChangeCard';
+import { AssistantChangeCards } from '@/components/assistant/AssistantChangeCards';
 import { getAssistantSuggestions } from '@/components/assistant/assistantSuggestions';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { useAssistantStore, type AssistantMessage as Message } from '@/stores/assistantStore';
@@ -69,8 +69,8 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
   const addPendingFiles = useAssistantStore((state) => state.addPendingFiles);
   const stageDraft = draft && draft.kind && draft.kind !== 'intake' && draft.recordId ? { ...draft, recordId: draft.recordId } : null;
   const setDraft = useAssistantStore((state) => state.setDraft);
-  const statusChange = useAssistantStore((state) => state.statusChange);
   const setStatusChange = useAssistantStore((state) => state.setStatusChange);
+  const setIssueUpdate = useAssistantStore((state) => state.setIssueUpdate);
   const owned = useAssistantStore((state) => state.ownerId === userId);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -97,6 +97,7 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
       const result = await aiAppApi.sendAssistantMessage(next, location.pathname, draft);
       if (result.draft) setDraft(result.draft);
       setStatusChange(result.statusChange ?? null);
+      setIssueUpdate(result.issueUpdate ?? null);
       setMessages([...next, { role: 'assistant', content: result.reply, tools: result.tools ?? [] }]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The assistant is unavailable.');
@@ -151,7 +152,7 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
       <header className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
         <h2 className="m-0 text-sm font-semibold">Assistant</h2>
         <div className="flex gap-3 text-xs">
-          <button type="button" onClick={() => { setMessages([]); setDraft(null); setStatusChange(null); setError(null); }} className="text-[var(--muted)] hover:text-[var(--ink)]">New chat</button>
+          <button type="button" onClick={() => { setMessages([]); setDraft(null); setStatusChange(null); setIssueUpdate(null); setError(null); }} className="text-[var(--muted)] hover:text-[var(--ink)]">New chat</button>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant" className="text-[var(--muted)] hover:text-[var(--ink)]">Close</button>
         </div>
       </header>
@@ -200,20 +201,7 @@ export function AssistantChat({ userId, role }: { userId: string; role?: UserRol
             }}
           />
         )}
-        {statusChange && (
-          <StatusChangeCard
-            key={`${statusChange.recordId}-${statusChange.to}`}
-            change={statusChange}
-            onCancel={() => {
-              setStatusChange(null);
-              setMessages([...messages, { role: 'assistant', content: `Left ${statusChange.itemTitle} in ${statusChange.from ?? 'its current status'}.` }]);
-            }}
-            onDone={(content) => {
-              setStatusChange(null);
-              setMessages([...messages, { role: 'assistant', content }]);
-            }}
-          />
-        )}
+        <AssistantChangeCards />
         {busy && <p className="m-0 text-[var(--muted)]">Thinking…</p>}
         {error && <p role="alert" className="m-0 text-[var(--error-text)]">{error}</p>}
         <div ref={endRef} />

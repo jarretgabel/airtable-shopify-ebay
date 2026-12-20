@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AssistantStatusChange } from '@contracts/usedGearWorkflowStatuses';
+import type { AssistantIssueUpdate } from '@contracts/issueUpdate';
 import type { AssistantIntakeDraft } from '@/services/app-api/ai';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
@@ -27,6 +28,9 @@ interface AssistantStore {
   /** A status change waiting for the user to press Move; nothing moves without that click. */
   statusChange: AssistantStatusChange | null;
   setStatusChange: (statusChange: AssistantStatusChange | null) => void;
+  /** An issue change waiting for the user to press Save; nothing saves without that click. */
+  issueUpdate: AssistantIssueUpdate | null;
+  setIssueUpdate: (issueUpdate: AssistantIssueUpdate | null) => void;
   /** Images dropped on the chat, waiting to be taken by the active draft card. Not persisted. */
   pendingFiles: File[];
   addPendingFiles: (files: File[]) => void;
@@ -48,24 +52,26 @@ export const useAssistantStore = create<AssistantStore>()(
       draft: null,
       statusChange: null,
       setStatusChange: (statusChange) => set({ statusChange }),
+      issueUpdate: null,
+      setIssueUpdate: (issueUpdate) => set({ issueUpdate }),
       pendingFiles: [],
       addPendingFiles: (files) => set((state) => ({ pendingFiles: [...state.pendingFiles, ...files] })),
       clearPendingFiles: () => set({ pendingFiles: [] }),
       setDraft: (draft) => set(draft ? { draft } : { draft, pendingFiles: [] }),
       setOpen: (open) => {
-        if (open && isIdleExpired(get().lastActiveAt)) set({ messages: [], draft: null, statusChange: null, pendingFiles: [] });
+        if (open && isIdleExpired(get().lastActiveAt)) set({ messages: [], draft: null, statusChange: null, issueUpdate: null, pendingFiles: [] });
         set({ open });
       },
       setMessages: (messages) => set({ messages, lastActiveAt: Date.now() }),
       claim: (userId) => {
-        if (get().ownerId !== userId) set({ ownerId: userId, open: false, messages: [], draft: null, statusChange: null, lastActiveAt: Date.now() });
-        else if (isIdleExpired(get().lastActiveAt)) set({ messages: [], draft: null, statusChange: null });
+        if (get().ownerId !== userId) set({ ownerId: userId, open: false, messages: [], draft: null, statusChange: null, issueUpdate: null, lastActiveAt: Date.now() });
+        else if (isIdleExpired(get().lastActiveAt)) set({ messages: [], draft: null, statusChange: null, issueUpdate: null });
       },
     }),
     {
       name: 'assistant-chat',
       storage: createJSONStorage(() => sessionStorage),
-      partialize: ({ ownerId, open, messages, draft, statusChange, lastActiveAt }) => ({ ownerId, open, messages, draft, statusChange, lastActiveAt }),
+      partialize: ({ ownerId, open, messages, draft, statusChange, issueUpdate, lastActiveAt }) => ({ ownerId, open, messages, draft, statusChange, issueUpdate, lastActiveAt }),
     },
   ),
 );

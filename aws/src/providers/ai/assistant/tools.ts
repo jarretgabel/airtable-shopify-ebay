@@ -24,6 +24,8 @@ import type { AirtableRecord } from '../../airtable/client.js';
 import { INTAKE_DRAFT_FIELDS, PHOTOS_DRAFT_FIELDS, TESTING_DRAFT_FIELDS, type AssistantDraft, type DraftKind } from '../../../shared/contracts/intakeDraft.js';
 import { buildDraft } from './intake.js';
 import { STATUS_CHANGE_TOOL, canChangeStatus, proposeStatusChange } from './statusChange.js';
+import { ISSUE_UPDATE_TOOL, proposeIssueUpdate } from './issueUpdate.js';
+import type { AssistantIssueUpdate } from '../../../shared/contracts/issueUpdate.js';
 import type { AssistantStatusChange } from '../../../shared/contracts/usedGearWorkflowStatuses.js';
 import { searchAllKnowledge } from './knowledge.js';
 import { FEATURE_SEARCH_FIELDS, INCLUDED_ITEM_FIELDS, INCLUDED_ITEM_KEYS, hasIncludedItems, listIncludedItems, parseIncludedItemKeys, type IncludedItemKey } from '../../../shared/includedItems.js';
@@ -220,7 +222,7 @@ export function getAssistantToolDefinitions(scope: AssistantScope) {
     ...(scope.canViewCustomers ? CUSTOMER_TOOLS : []),
     ...(scope.canViewFinance ? FINANCE_TOOLS : []),
     ...(scope.canViewSeo ? SEO_TOOLS : []),
-    ...(canUseIssues(scope) ? ISSUE_TOOLS : []),
+    ...(canUseIssues(scope) ? [...ISSUE_TOOLS, ISSUE_UPDATE_TOOL] : []),
     ...(canDraftIntake(scope) ? [INTAKE_TOOL] : []),
     ...(canDraftAnyStage(scope) ? [STAGE_TOOL] : []),
     ...(canChangeStatus(scope) ? [STATUS_CHANGE_TOOL] : []),
@@ -230,6 +232,7 @@ export function getAssistantToolDefinitions(scope: AssistantScope) {
 export interface AssistantToolContext {
   draft?: AssistantDraft;
   statusChange?: AssistantStatusChange;
+  issueUpdate?: AssistantIssueUpdate;
 }
 
 function requireCustomerAccess(scope: AssistantScope): string | null {
@@ -559,10 +562,15 @@ export async function runAssistantTool(
     }
     case 'search_issues':
     case 'get_issue':
-    case 'create_issue': {
+    case 'create_issue':
+    case 'propose_issue_update': {
       if (!canUseIssues(scope)) return { error: 'You do not have access to the Issues tracker.' };
       if (!process.env.DATABASE_URL?.trim()) return { error: 'Issues need the Postgres database, which is not configured.' };
-      return await runIssueTool(scope, name, input);
+      if (name !== 'propose_issue_update') return await runIssueTool(scope, name, input);
+      const proposal = await proposeIssueUpdate(getPostgresPool(), input);
+      if ('error' in proposal) return proposal;
+      context.issueUpdate = proposal;
+      return { ...proposal, note: 'Shown to the user with Save and Cancel buttons. The issue has NOT changed yet.' };
     }
     case 'get_seo_insights': {
       if (!scope.canViewSeo) return { error: 'You do not have access to the SEO dashboard.' };
