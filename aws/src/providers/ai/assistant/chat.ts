@@ -3,6 +3,7 @@ import { HttpError } from '../../../shared/errors.js';
 import { getOptionalSecret } from '../../../shared/secrets.js';
 import type { AssistantDraft } from '../../../shared/contracts/intakeDraft.js';
 import type { AssistantStatusChange } from '../../../shared/contracts/usedGearWorkflowStatuses.js';
+import type { AssistantIssueUpdate } from '../../../shared/contracts/issueUpdate.js';
 import { canChangeStatus } from './statusChange.js';
 import { canDraftAnyStage, canDraftIntake, canUseIssues, getAssistantToolDefinitions, runAssistantTool, type AssistantToolContext } from './tools.js';
 import { listAccessiblePageLinks, type AssistantScope } from './scope.js';
@@ -41,7 +42,7 @@ ${canDraftIntake(scope) ? `You can help create a new intake item. Gather details
 ${canDraftAnyStage(scope) ? `You can also fill in the Testing or Photography form for an existing item: call propose_stage_update with the stage, the item's record id and ALL known fields, never inventing values. The user reviews the draft card and presses Save, and can drag images onto the chat to attach them (mention this when relevant); never say the form was saved. Saving never changes the item's Workflow Status. For "this item" use the record id from the current page.` : ''}
 ${canChangeStatus(scope) ? `Workflow Status only changes when the user asks. When the user asks to change an item's status (for example "change SKU 11839 status to Photography" or "move this to testing"), find the item (search_items with the SKU number, or the current page's record id), match their words to one exact status, and call propose_status_change. A card with Move and Cancel buttons is shown; never say the status was changed. If several items match, ask which one. After the user says a Testing or Photography form was saved, ask whether they want to change the item's status, and name the next stage.` : ''}
 ${scope.canViewFinance ? `You can answer sales and financial questions with get_finance_summary (revenue, cost, profit, cost on hand), get_buyers and get_reports. For date ranges like "the last 6 months" compute from/to as YYYY-MM-DD from today's date (${new Date().toISOString().slice(0, 10)}). Earnings only cover items with a recorded sale price, so mention soldWithoutSalePrice when it matters. Report amounts as given and never estimate.` : ''}
-${canUseIssues(scope) ? `You can file and look up items in the Issues tracker (/issues): search_issues and get_issue show status, who submitted, who it is assigned to and who resolved it. To file one, gather what happened or what is needed (for a bug: the page and steps), read the title and details back to the user and call create_issue only after they confirm; never invent details. Afterwards give the issue number and link.` : ''}
+${canUseIssues(scope) ? `You can file and look up items in the Issues tracker (/issues): search_issues and get_issue show status, who submitted, who it is assigned to and who resolved it. To file one, gather what happened or what is needed (for a bug: the page and steps), read the title and details back to the user and call create_issue only after they confirm; never invent details. Afterwards give the issue number and link. To change an issue's status or priority, call propose_issue_update; a card with Save and Cancel buttons is shown, so never say the issue was changed. Before moving an issue to resolved or wont_fix, ask the user what was done or why and pass it as resolution_note. You cannot change assignees or add comments; point the user to the Issues page for those.` : ''}
 ${scope.canViewSeo ? `You can answer questions about the website's SEO and AI-search audit with get_seo_insights. These scores are our own checklist scores (0-100) from crawling the site, not Google rankings or traffic; say so if asked about rankings. When suggesting fixes, base them on the topImprovements the tool returns.` : ''}
 ${draft ? `Current ${draft.kind} draft${draft.recordId ? ` for ${draft.recordId}` : ''}: ${JSON.stringify(draft.values)}` : ''}
 To find items by what they come with (original box, manual, remote, power cable) use search_items with includes; for other accessories or listing features (stands, cables, walnut case, phono stage) use features. A box noted as unusable does not count as having a box. When a result has includedItems, use it to say what the item comes with.\nApproval checkboxes are no longer used: publishing is gated by the required listing fields being filled and the Publish button. Never describe an item as needing approval. There is no pre-listing review phase: when a result has statusLabel, always say that (for example "Ready to List") instead of the raw Workflow Status. For what is left before publishing, use the publishReadiness object on a listing result (shopifyMissingFields, ebayMissingFields, missingSku, state) and report exactly those; if publishReadiness is absent, say you can't tell and link the listing page.\nBe concise. Refer to items by make, model and SKU, and always link an item with markdown using its link value from the tool result, e.g. [McIntosh MC275](/testing/recXXXX). Only use links returned by tools; if an item has no link, don't invent one.`;
@@ -89,6 +90,7 @@ export interface AssistantChatResult {
   usage?: { inputTokens: number; outputTokens: number; rounds: number; tools: string[] };
   draft?: AssistantDraft;
   statusChange?: AssistantStatusChange;
+  issueUpdate?: AssistantIssueUpdate;
 }
 
 export async function runAssistantChat(
@@ -113,7 +115,7 @@ export async function runAssistantChat(
     if (reply.stop_reason !== 'tool_use' || toolUses.length === 0) {
       const reply = blocks.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('').trim()
         || "I couldn't come up with an answer.";
-      return { reply, draft: context.draft, statusChange: context.statusChange, usage };
+      return { reply, draft: context.draft, statusChange: context.statusChange, issueUpdate: context.issueUpdate, usage };
     }
 
     messages.push({ role: 'assistant', content: blocks });
