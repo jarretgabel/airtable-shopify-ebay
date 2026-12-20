@@ -8,6 +8,8 @@ export interface MediaStore {
   header(key: string, bytes?: number): Promise<Buffer | null>;
   /** Whole object; null when it does not exist. */
   get(key: string): Promise<Buffer | null>;
+  /** Deletes an object; succeeds when it is already gone. */
+  remove(key: string): Promise<void>;
   /** Server-side copy; the source object is left in place so URLs already published keep working. */
   copy(fromKey: string, toKey: string): Promise<void>;
   /** Short-lived direct download URL for a stored object. */
@@ -74,6 +76,10 @@ export function createS3MediaStore(options: { bucket: string; publicBaseUrl: str
         if (name === 'NoSuchKey' || name === 'NotFound') return null;
         throw error;
       }
+    },
+    async remove(key) {
+      const { DeleteObjectCommand } = await import('@aws-sdk/client-s3');
+      await (await getClient()).send(new DeleteObjectCommand({ Bucket: options.bucket, Key: key }));
     },
     async copy(fromKey, toKey) {
       const { CopyObjectCommand } = await import('@aws-sdk/client-s3');

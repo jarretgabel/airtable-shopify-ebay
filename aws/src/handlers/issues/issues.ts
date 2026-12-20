@@ -1,9 +1,10 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { requireRouteAccess } from '../../shared/access.js';
+import { hasFullAccessRole } from '../../shared/appPages.js';
 import { getPostgresPool } from '../../db/pool.js';
 import {
-  ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_SITES, ISSUE_STATUSES, MAX_ISSUE_IMAGES, addIssueComment, addIssueImage, countIssueImages, createIssue, getIssue, getIssueSummary, listIssuePeople, listIssues, updateIssue,
-  type IssueActor, type IssueKind, type IssuePriority, type IssueSite, type IssueStatus, type IssueUpdate,
+  ISSUE_KINDS, ISSUE_PRIORITIES, ISSUE_SITES, ISSUE_STATUSES, MAX_ISSUE_IMAGES, addIssueComment, addIssueImage, countIssueImages, createIssue, getIssue, getIssueImage, getIssueSummary, listIssuePeople, listIssues, removeIssueImage, updateIssue,
+  type IssueActor, type IssueImage, type IssueKind, type IssuePriority, type IssueSite, type IssueStatus, type IssueUpdate,
 } from '../../db/issues.js';
 import { randomUUID } from 'node:crypto';
 import { getMediaStoreFromEnv } from '../../providers/media/mediaStore.js';
@@ -43,9 +44,14 @@ const IMAGE_TYPES: Array<{ type: string; ext: string; matches: (b: Buffer) => bo
   { type: 'image/webp', ext: 'webp', matches: (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' },
 ];
 
-function withImageUrls<T extends { images: Array<{ key: string }> }>(detail: T) {
+/** The uploader and full-access roles can remove a screenshot (tracker #52). */
+export function canRemoveIssueImage(image: Pick<IssueImage, 'uploadedBy'>, me: IssueActor, role: Parameters<typeof hasFullAccessRole>[0]): boolean {
+  return hasFullAccessRole(role) || (me.email !== '' && image.uploadedBy.email.toLowerCase() === me.email.toLowerCase());
+}
+
+function withImageUrls<T extends { images: IssueImage[] }>(detail: T, canRemove: (image: IssueImage) => boolean) {
   const media = getMediaStoreFromEnv();
-  return { ...detail, images: detail.images.map((image) => ({ ...image, url: media ? media.publicUrl(image.key) : '' })) };
+  return { ...detail, images: detail.images.map((image) => ({ ...image, url: media ? media.publicUrl(image.key) : '', canRemove: canRemove(image) })) };
 }
 
 function issueId(event: APIGatewayProxyEventV2): number {
@@ -64,6 +70,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const db = getPostgresPool();
     const me: IssueActor = { name: user.name, email: user.email };
     const route = event.routeKey;
+    const present = <T extends { images: IssueImage[] }>(detail: T) => withImageUrls(detail, (image) => canRemoveIssueImage(image, me, user.role));
 
     if (route === 'GET /api/issues') {
       const query = event.queryStringParameters ?? {};
@@ -99,7 +106,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     if (route === 'GET /api/issues/{issueId}') {
       const issue = await getIssue(db, issueId(event));
       if (!issue) throw new HttpError(404, 'Issue not found', { service: SERVICE, code: 'ISSUES_NOT_FOUND', retryable: false });
-      return jsonOk({ issue: withImageUrls(issue) }, { origin });
+      return jsonOk({ issue: present(issue) }, { origin });
     }
 
     if (route === 'PATCH /api/issues/{issueId}') {
@@ -115,7 +122,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       }
       const issue = await updateIssue(db, issueId(event), update, me);
       if (!issue) throw new HttpError(404, 'Issue not found', { service: SERVICE, code: 'ISSUES_NOT_FOUND', retryable: false });
-      return jsonOk({ issue: withImageUrls(issue) }, { origin });
+      return jsonOk({ issue: present(issue) }, { origin });
     }
 
     if (route === 'POST /api/issues/{issueId}/comments') {
@@ -123,7 +130,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       if (!(await addIssueComment(db, id, text(body(event).body, 'Comment', 3000, true), me))) {
         throw new HttpError(404, 'Issue not found', { service: SERVICE, code: 'ISSUES_NOT_FOUND', retryable: false });
       }
-      return jsonOk({ issue: withImageUrls((await getIssue(db, id))!) }, { origin });
+      return jsonOk({ issue: present((await getIssue(db, id))!) }, { origin });
     }
 
     if (route === 'POST /api/issues/{issueId}/images') {
@@ -142,7 +149,24 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       const key = `issues/${id}/${randomUUID()}.${kind.ext}`;
       await media.put(key, data, kind.type);
       await addIssueImage(db, id, { key, filename: text(input.filename, 'Filename', 200) || `screenshot.${kind.ext}`, contentType: kind.type, sizeBytes: data.length }, me);
-      return jsonOk({ issue: withImageUrls((await getIssue(db, id))!) }, { origin });
+      return jsonOk({ issue: present((await getIssue(db, id))!) }, { origin });
+    }
+
+    if (route === 'DELETE /api/issues/{issueId}/images/{imageId}') {
+      const id = issueId(event);
+      const imageId = Number(event.pathParameters?.imageId);
+      if (!Number.isInteger(imageId) || imageId < 1) throw badRequest('Image id is not valid');
+      const image = await getIssueImage(db, id, imageId);
+      if (!image) throw new HttpError(404, 'Screenshot not found', { service: SERVICE, code: 'ISSUES_NOT_FOUND', retryable: false });
+      if (!canRemoveIssueImage(image, me, user.role)) {
+        throw new HttpError(403, 'Only the person who added a screenshot, or an admin, owner or developer, can remove it.', { service: SERVICE, code: 'ISSUES_FORBIDDEN', retryable: false });
+      }
+      const media = getMediaStoreFromEnv();
+      if (!media) throw new HttpError(503, 'Image storage is not configured.', { service: SERVICE, code: 'MEDIA_NOT_CONFIGURED', retryable: false });
+      // Storage first: if it fails the row stays and the user can retry; deleting a missing object succeeds.
+      await media.remove(image.key);
+      await removeIssueImage(db, id, imageId, me);
+      return jsonOk({ issue: present((await getIssue(db, id))!) }, { origin });
     }
 
     throw new HttpError(404, 'Not found', { service: SERVICE, code: 'ISSUES_NOT_FOUND', retryable: false });

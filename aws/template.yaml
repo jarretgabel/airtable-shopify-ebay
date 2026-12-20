@@ -1358,6 +1358,9 @@ Resources:
         Image:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/issues/{issueId}/images' }
+        RemoveImage:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: DELETE, Path: '/api/issues/{issueId}/images/{imageId}' }
 
   AiGenerateDescriptionFunction:
     Type: AWS::Serverless::Function

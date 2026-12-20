@@ -1,4 +1,4 @@
-import { getJson, patchJson, postJson } from './http';
+import { deleteJson, getJson, patchJson, postJson } from './http';
 
 export const ISSUE_KINDS = ['bug', 'feature', 'question'] as const;
 export const ISSUE_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
@@ -33,7 +33,11 @@ export interface Issue {
   imageCount: number;
 }
 
-export interface IssueImage { id: number; filename: string; url: string; uploadedBy: IssuePerson; createdAt: string }
+export interface IssueImage {
+  id: number; filename: string; url: string; uploadedBy: IssuePerson; createdAt: string;
+  /** Set by the server: the uploader and full-access roles can remove a screenshot. */
+  canRemove: boolean;
+}
 
 export interface IssueDetail extends Issue {
   images: IssueImage[];
@@ -79,4 +83,8 @@ export function addIssueComment(id: number, body: string): Promise<{ issue: Issu
 
 export function addIssueImage(id: number, image: { filename: string; data: string }): Promise<{ issue: IssueDetail }> {
   return postJson<{ issue: IssueDetail }>(`/api/issues/${id}/images`, image);
+}
+
+export function removeIssueImage(id: number, imageId: number): Promise<{ issue: IssueDetail }> {
+  return deleteJson<{ issue: IssueDetail }>(`/api/issues/${id}/images/${imageId}`);
 }
