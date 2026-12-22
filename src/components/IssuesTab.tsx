@@ -4,18 +4,23 @@ import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { DashboardSectionPanel, StatTile } from '@/components/dashboard/dashboardPrimitives';
 import { issueButtonClass as buttonClass } from '@/components/issues/issueClasses';
+import { IssueBoardView } from '@/components/issues/IssueBoardView';
+import { IssueDetailDrawer } from '@/components/issues/IssueDetailDrawer';
 import { IssueFilters } from '@/components/issues/IssueFilters';
 import { IssueListTable } from '@/components/issues/IssueListTable';
+import { IssueViewSwitch, type IssueView } from '@/components/issues/IssueViewSwitch';
 import { NewIssueForm } from '@/components/issues/NewIssueForm';
 import { useIssuesList } from '@/hooks/issues/useIssuesList';
 
 export function IssuesTab() {
   const [showForm, setShowForm] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [view, setView] = useState<IssueView>('list');
   const { data, error, filters, load } = useIssuesList();
 
   const summary = data?.summary;
   const rows = data?.issues ?? [];
+  const openIssue = rows.find((issue) => issue.id === openId) ?? null;
 
   return (
     <AppPageLayout>
@@ -43,10 +48,20 @@ export function IssuesTab() {
           </DashboardSectionPanel>
 
           <DashboardSectionPanel id="issues-list" title="Issues">
-            <IssueFilters {...filters} />
-            <IssueListTable rows={rows} openId={openId} onToggle={setOpenId} me={data.me} people={data.people} onChanged={() => { void load(); }} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <IssueFilters {...filters} />
+              <IssueViewSwitch value={view} onChange={setView} />
+            </div>
+            {view === 'list' ? (
+              <IssueListTable rows={rows} openId={openId} onToggle={setOpenId} />
+            ) : (
+              <IssueBoardView rows={rows} openId={openId} onToggle={setOpenId} onChanged={() => { void load(); }} />
+            )}
           </DashboardSectionPanel>
         </>
+      ) : null}
+      {data && openIssue ? (
+        <IssueDetailDrawer issue={openIssue} me={data.me} people={data.people} onClose={() => setOpenId(null)} onChanged={() => { void load(); }} />
       ) : null}
     </AppPageLayout>
   );
