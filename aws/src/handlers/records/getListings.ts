@@ -29,7 +29,7 @@ export function createListingsHandler(dependencies: GetListingsDependencies = {}
     const origin = getRequestOrigin(event);
     try {
       const user = await requireAccess(event);
-      const tableName = requireQueryParam(event, 'tableName', 'airtable', 'MISSING_TABLE_NAME');
+      const tableName = requireQueryParam(event, 'tableName', 'records', 'MISSING_TABLE_NAME');
       const view = getOptionalQueryParam(event, 'view');
       const request = validateListingsRequest({ tableName, view });
       // Same item fields as the Workflow Hub, so the same finance-only fields are stripped.
@@ -46,7 +46,7 @@ export function createListingsHandler(dependencies: GetListingsDependencies = {}
         tableName: event.queryStringParameters?.tableName || '',
         view: event.queryStringParameters?.view || '',
       });
-      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_LISTINGS_FAILED'), { origin });
+      return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_GET_LISTINGS_FAILED'), { origin });
     }
   };
 }

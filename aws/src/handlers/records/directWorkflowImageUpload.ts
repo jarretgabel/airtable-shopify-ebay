@@ -26,13 +26,13 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   const origin = getRequestOrigin(event);
   try {
     await requireRouteAccess(event);
-    const source = requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE');
-    const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
-    const action = requirePathParam(event, 'action', 'airtable', 'MISSING_ACTION');
+    const source = requirePathParam(event, 'source', 'records', 'MISSING_SOURCE');
+    const recordId = requirePathParam(event, 'recordId', 'records', 'MISSING_RECORD_ID');
+    const action = requirePathParam(event, 'action', 'records', 'MISSING_ACTION');
     if (source !== 'used-gear-workflow' && source !== 'inventory-directory') {
-      throw new HttpError(400, 'Unsupported attachment source', { service: 'airtable', code: 'AIRTABLE_SOURCE_NOT_ALLOWED', retryable: false });
+      throw new HttpError(400, 'Unsupported attachment source', { service: 'records', code: 'RECORDS_SOURCE_NOT_ALLOWED', retryable: false });
     }
-    const body = requireJsonBody<Body>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
+    const body = requireJsonBody<Body>(event, 'records', 'INVALID_RECORDS_REQUEST_BODY');
     const media = getMediaStoreFromEnv();
     // Clients fall back to the base64 upload when no media store is configured.
     if (!media) return jsonOk({ enabled: false }, { origin });
@@ -55,9 +55,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       logInfo('Renamed workflow image', { source, recordId, key: renamed.id });
       return jsonOk({ enabled: true, renamed }, { origin });
     }
-    return jsonError(404, { message: 'Unknown action', service: 'airtable', code: 'DIRECT_UPLOAD_ACTION_UNKNOWN', retryable: false }, { origin });
+    return jsonError(404, { message: 'Unknown action', service: 'records', code: 'DIRECT_UPLOAD_ACTION_UNKNOWN', retryable: false }, { origin });
   } catch (error) {
     logError('Direct workflow image upload failed', error, { recordId: event.pathParameters?.recordId || '' });
-    return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'DIRECT_WORKFLOW_IMAGE_UPLOAD_FAILED'), { origin });
+    return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'DIRECT_WORKFLOW_IMAGE_UPLOAD_FAILED'), { origin });
   }
 }

@@ -84,8 +84,8 @@ const USED_GEAR_SUBSETS: ReadonlySet<ConfiguredRecordsSubset> = new Set([
 function subsetNotAllowed(subset: ConfiguredRecordsSubset): HttpError {
   const allowedSource = USED_GEAR_SUBSETS.has(subset) ? 'used-gear-workflow' : 'approval-combined';
   return new HttpError(400, `${subset} subset is only supported for ${allowedSource}.`, {
-    service: 'airtable',
-    code: 'AIRTABLE_SUBSET_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SUBSET_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -446,8 +446,8 @@ function assertNoUnknownShopifyPrices(fields: Record<string, unknown>, unknownFi
   ));
   if (unknownPrices.length > 0) {
     throw new HttpError(422, `Unknown field name: ${unknownPrices.map((fieldName) => `"${fieldName}"`).join(', ')}`, {
-      service: 'airtable',
-      code: 'AIRTABLE_UNKNOWN_PRICE_FIELD',
+      service: 'records',
+      code: 'RECORDS_UNKNOWN_PRICE_FIELD',
       retryable: false,
     });
   }

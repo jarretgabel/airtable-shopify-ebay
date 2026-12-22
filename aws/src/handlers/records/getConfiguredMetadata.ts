@@ -11,8 +11,8 @@ function validateSource(value: string): ConfiguredMetadataSource {
   }
 
   throw new HttpError(400, 'Unsupported field metadata source', {
-    service: 'airtable',
-    code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SOURCE_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -21,12 +21,12 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   const origin = getRequestOrigin(event);
   try {
     await requireRouteAccess(event);
-    const source = validateSource(requireQueryParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
+    const source = validateSource(requireQueryParam(event, 'source', 'records', 'MISSING_SOURCE'));
     const fields = await getConfiguredFieldMetadata(source);
     logInfo('Fetched Airtable configured metadata', { source, count: fields.length });
     return jsonOk(fields, { origin });
   } catch (error) {
     logError('Failed to fetch Airtable configured metadata', error, { source: event.queryStringParameters?.source || '' });
-    return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_CONFIGURED_METADATA_FAILED'), { origin });
+    return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_GET_CONFIGURED_METADATA_FAILED'), { origin });
   }
 }

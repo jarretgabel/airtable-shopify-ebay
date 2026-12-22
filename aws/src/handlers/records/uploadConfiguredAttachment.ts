@@ -32,8 +32,8 @@ function validateSource(value: string): ConfiguredAttachmentSource {
   }
 
   throw new HttpError(400, 'Unsupported attachment source', {
-    service: 'airtable',
-    code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SOURCE_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -83,16 +83,16 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   const origin = getRequestOrigin(event);
   try {
     await requireRouteAccess(event);
-    const source = validateSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
-    const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
-    const fieldId = requirePathParam(event, 'fieldId', 'airtable', 'MISSING_FIELD_ID');
-    const body = requireJsonBody<AttachmentBody>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
+    const source = validateSource(requirePathParam(event, 'source', 'records', 'MISSING_SOURCE'));
+    const recordId = requirePathParam(event, 'recordId', 'records', 'MISSING_RECORD_ID');
+    const fieldId = requirePathParam(event, 'fieldId', 'records', 'MISSING_FIELD_ID');
+    const body = requireJsonBody<AttachmentBody>(event, 'records', 'INVALID_RECORDS_REQUEST_BODY');
 
     if (!body.filename?.trim() || !body.file?.trim()) {
       return jsonError(400, {
         message: 'filename and file are required',
-        service: 'airtable',
-        code: 'INVALID_AIRTABLE_ATTACHMENT_PAYLOAD',
+        service: 'records',
+        code: 'INVALID_RECORDS_ATTACHMENT_PAYLOAD',
         retryable: false,
       }, { origin });
     }
@@ -138,6 +138,6 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       recordId: event.pathParameters?.recordId || '',
       fieldId: event.pathParameters?.fieldId || '',
     });
-    return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_UPLOAD_ATTACHMENT_FAILED'), { origin });
+    return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_UPLOAD_ATTACHMENT_FAILED'), { origin });
   }
 }

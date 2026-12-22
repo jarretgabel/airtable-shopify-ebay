@@ -59,7 +59,7 @@ test('validateListingsRequest rejects unsupported table names', () => {
         (error: unknown) => {
           assert.ok(error instanceof HttpError);
           assert.equal(error.statusCode, 400);
-          assert.equal(error.code, 'AIRTABLE_TABLE_NOT_ALLOWED');
+          assert.equal(error.code, 'RECORDS_TABLE_NOT_ALLOWED');
           return true;
         },
       );
@@ -79,7 +79,7 @@ test('validateListingsRequest rejects explicit unsupported view ids', () => {
         (error: unknown) => {
           assert.ok(error instanceof HttpError);
           assert.equal(error.statusCode, 400);
-          assert.equal(error.code, 'AIRTABLE_VIEW_NOT_ALLOWED');
+          assert.equal(error.code, 'RECORDS_VIEW_NOT_ALLOWED');
           return true;
         },
       );

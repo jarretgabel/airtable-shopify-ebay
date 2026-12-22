@@ -74,8 +74,8 @@ describe('app-api airtable', () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({
         message: 'Unsupported tableName',
-        service: 'airtable',
-        code: 'AIRTABLE_TABLE_NOT_ALLOWED',
+        service: 'records',
+        code: 'RECORDS_TABLE_NOT_ALLOWED',
         retryable: false,
       }), {
         status: 400,
@@ -86,8 +86,8 @@ describe('app-api airtable', () => {
     await expect(getListings('tbl123')).rejects.toMatchObject({
       message: 'Failed to load records from tbl123.',
       serviceError: {
-        service: 'airtable',
-        code: 'AIRTABLE_GET_RECORDS_FAILED',
+        service: 'records',
+        code: 'RECORDS_GET_RECORDS_FAILED',
         userMessage: 'Failed to load records from tbl123.',
         retryable: false,
       },
