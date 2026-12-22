@@ -3,15 +3,15 @@ import { createNewShopifyListingRecord } from '@/components/approval/listingAppr
 import {
   createRecordFromResolvedSource,
   getRecordFromResolvedSource,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import { trackWorkflowEvent } from '@/services/workflowAnalytics';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface UseListingApprovalRecordLifecycleParams {
   approvalChannel: 'shopify' | 'ebay' | 'combined';
   allFieldNames: string[];
   approvedFieldName: string;
-  hydrateForm: (record: AirtableRecord, fieldNames: string[], approvedFieldName: string) => void;
+  hydrateForm: (record: ListingRecord, fieldNames: string[], approvedFieldName: string) => void;
   loadListingFormatOptions: (force?: boolean) => Promise<void>;
   loadRecords: (
     tableReference: string,
@@ -22,7 +22,7 @@ interface UseListingApprovalRecordLifecycleParams {
   onSelectRecord: (recordId: string) => void;
   pushInlineActionNotice: (tone: 'success' | 'error', title: string, message: string) => void;
   resetInlineActionNotices: () => void;
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   selectedRecordId: string | null;
   setCreatingShopifyListing: React.Dispatch<React.SetStateAction<boolean>>;
   setEbayCategoryLabelsById: React.Dispatch<React.SetStateAction<Record<string, string>>>;
@@ -93,7 +93,7 @@ export function useListingApprovalRecordLifecycle({
         const fullRecord = await getRecordFromResolvedSource(tableReference, tableName, selectedRecord.id);
         if (cancelled) return;
 
-        const mergedRecord: AirtableRecord = {
+        const mergedRecord: ListingRecord = {
           ...selectedRecord,
           ...fullRecord,
           fields: {
@@ -132,7 +132,7 @@ export function useListingApprovalRecordLifecycle({
     };
   }, [allFieldNames, approvedFieldName, hydrateForm, selectedRecord, tableName, tableReference]);
 
-  function openRecord(record: AirtableRecord) {
+  function openRecord(record: ListingRecord) {
     const hydrateFieldNames = Array.from(new Set([
       ...allFieldNames,
       ...Object.keys(record.fields),

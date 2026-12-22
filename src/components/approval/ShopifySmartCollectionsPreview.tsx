@@ -7,7 +7,7 @@ import {
 } from '@/services/shopifyCollectionRules';
 import { parseShopifyTagList } from '@/services/shopifyTags';
 import { trimShopifyProductType } from '@/services/shopifyTaxonomy';
-import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromAirtable';
+import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromRecords';
 import type { ShopifyCollectionMatch } from '@/services/shopify';
 import {
   detailDisclosureBodyClass,

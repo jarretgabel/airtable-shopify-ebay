@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { BackToolbarButton } from '@/components/app/BackToolbarButton';
 import { WorkflowRecordPageLayout } from '@/components/app/WorkflowRecordPageLayout';
 import { ErrorSurface, LoadingSurface } from '@/components/app/StateSurfaces';
-import { InventoryRecordEditor } from '@/components/tabs/airtable/InventoryRecordEditor';
-import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
+import { InventoryRecordEditor } from '@/components/tabs/records/InventoryRecordEditor';
+import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/records/inventoryDirectoryTypes';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
@@ -15,7 +15,7 @@ import {
   saveInventoryPriceRecord,
 } from '@/services/inventoryPriceEditor';
 import { inventoryDraftValuesEqual } from '@/services/inventoryDirectory';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface InventoryPriceEditorPageProps {
   recordId: string;
@@ -24,7 +24,7 @@ interface InventoryPriceEditorPageProps {
 
 export function InventoryPriceEditorPage({ recordId, onBackToInventoryRecord }: InventoryPriceEditorPageProps) {
   const [fieldMetadata, setFieldMetadata] = useState<InventoryFieldMetadata[]>([]);
-  const [record, setRecord] = useState<AirtableRecord | null>(null);
+  const [record, setRecord] = useState<ListingRecord | null>(null);
   const [draftValues, setDraftValues] = useState<Record<string, InventoryDraftValue>>({});
   const [initialDraftValues, setInitialDraftValues] = useState<Record<string, InventoryDraftValue>>({});
   const [loading, setLoading] = useState(true);
@@ -100,7 +100,7 @@ export function InventoryPriceEditorPage({ recordId, onBackToInventoryRecord }: 
 
     try {
       const updatedRecord = await saveInventoryPriceRecord(record.id, dirtyFieldNames, draftValues, fieldMetadata);
-      const nextRecord: AirtableRecord = {
+      const nextRecord: ListingRecord = {
         ...record,
         ...updatedRecord,
         createdTime: updatedRecord.createdTime ?? record.createdTime,

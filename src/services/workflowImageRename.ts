@@ -1,4 +1,4 @@
-import { renameWorkflowImage, updateConfiguredRecord, type AirtableConfiguredAttachmentSource } from '@/services/app-api/airtable';
+import { renameWorkflowImage, updateConfiguredRecord, type RecordsAttachmentSource } from '@/services/app-api/records';
 import { buildImageFilename, type ImageNamingContext } from '@/services/imageNamingFormatter';
 import { logServiceError } from '@/services/logger';
 import { parseWorkflowImageMetadata, type WorkflowImageMetadataRecord, type WorkflowImageSourceStage } from '@/services/workflowImageMetadata';
@@ -30,7 +30,7 @@ function withIdentity(record: WorkflowImageMetadataRecord, identity: Identity | 
  * An image that cannot be renamed keeps its current name.
  */
 export async function renameImagesForChangedRoles(params: {
-  source: AirtableConfiguredAttachmentSource;
+  source: RecordsAttachmentSource;
   recordId: string;
   stage: WorkflowImageSourceStage;
   rawMetadata: unknown;

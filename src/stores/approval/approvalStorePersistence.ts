@@ -1,5 +1,5 @@
 import { SEO_TITLE_FIELD, fillSeoValuesOnSave } from '@/services/seoOnSave';
-import { updateRecordFromResolvedSource } from '@/services/app-api/airtable';
+import { updateRecordFromResolvedSource } from '@/services/app-api/records';
 import { logServiceInfo } from '@/services/logger';
 import {
   CONDITION_FIELD,

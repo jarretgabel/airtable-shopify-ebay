@@ -3,7 +3,7 @@ import { CompactIconActionButton } from '@/components/app/CompactIconActionButto
 import { IntakeItemsMatrix, type IntakeItemsMatrixColumn } from '@/components/app/IntakeItemsMatrix';
 import { SortableColumnLabel } from '@/components/app/SortableColumnLabel';
 import { displayValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { isReadyForRequiredFields } from '@/components/approval/requiredFieldStatus';
 
 type ApprovalQueueSortMode =
@@ -30,7 +30,7 @@ interface ApprovalReadinessColumn {
 }
 
 interface ApprovalQueueTableProps {
-	records: AirtableRecord[];
+	records: ListingRecord[];
 	approvedFieldName: string;
 	requiredFieldNames: string[];
 	readinessColumns?: ApprovalReadinessColumn[];
@@ -46,9 +46,9 @@ interface ApprovalQueueTableProps {
 	vendorFieldName: string;
 	qtyFieldName: string;
 	qtyColumnLabel?: string;
-	openRecord: (record: AirtableRecord) => void;
+	openRecord: (record: ListingRecord) => void;
 	onSelectRecord?: (recordId: string) => void;
-	onUpdateQty?: (record: AirtableRecord, nextQty: string) => Promise<void>;
+	onUpdateQty?: (record: ListingRecord, nextQty: string) => Promise<void>;
 	sortMode?: ApprovalQueueSortMode;
 	onSortModeChange?: (nextMode: ApprovalQueueSortMode) => void;
 	hasMoreRecords?: boolean;
@@ -60,14 +60,14 @@ interface ApprovalQueueTableProps {
 
 const LISTED_WORKFLOW_STATUSES = new Set(['Listed, Shopify', 'Listed, eBay']);
 
-function getListedChannelStatus(record: AirtableRecord): 'shopify' | 'ebay' | null {
+function getListedChannelStatus(record: ListingRecord): 'shopify' | 'ebay' | null {
 	const workflowStatus = displayValue(record.fields['Workflow Status']).trim();
 	if (workflowStatus === 'Listed, Shopify') return 'shopify';
 	if (workflowStatus === 'Listed, eBay') return 'ebay';
 	return null;
 }
 
-function isApprovedRecord(record: AirtableRecord, approvedFieldName: string, treatListedWorkflowStatusesAsApproved = false): boolean {
+function isApprovedRecord(record: ListingRecord, approvedFieldName: string, treatListedWorkflowStatusesAsApproved = false): boolean {
 	if (treatListedWorkflowStatusesAsApproved) {
 		const workflowStatus = displayValue(record.fields['Workflow Status']).trim();
 		if (LISTED_WORKFLOW_STATUSES.has(workflowStatus)) {
@@ -79,22 +79,22 @@ function isApprovedRecord(record: AirtableRecord, approvedFieldName: string, tre
 	return raw === true || String(raw ?? '').toLowerCase() === 'true' || String(raw ?? '').toLowerCase() === 'yes';
 }
 
-function isApprovedByWorkflowStatus(record: AirtableRecord, approvedWorkflowStatuses: string[]): boolean {
+function isApprovedByWorkflowStatus(record: ListingRecord, approvedWorkflowStatuses: string[]): boolean {
 	if (approvedWorkflowStatuses.length === 0) return false;
 	const workflowStatus = displayValue(record.fields['Workflow Status']).trim();
 	return approvedWorkflowStatuses.includes(workflowStatus);
 }
 
-function hasMissingRequiredField(record: AirtableRecord, requiredFieldNames: string[]): boolean {
+function hasMissingRequiredField(record: ListingRecord, requiredFieldNames: string[]): boolean {
 	return !isReadyForRequiredFields(record.fields, requiredFieldNames);
 }
 
-function getCell(record: AirtableRecord, fieldName: string): string {
+function getCell(record: ListingRecord, fieldName: string): string {
 	if (!fieldName.trim()) return '';
 	return displayValue(record.fields[fieldName]);
 }
 
-function getWorkflowStatusCell(record: AirtableRecord, fieldName: string): string {
+function getWorkflowStatusCell(record: ListingRecord, fieldName: string): string {
 	if (!fieldName.trim()) return '';
 	const rawValue = record.fields[fieldName];
 	if (rawValue === null || rawValue === undefined || rawValue === '') return '';
@@ -182,7 +182,7 @@ export function ApprovalQueueTable({
 		}
 	}, [editingQtyRecordId, records]);
 
-	const startQtyEdit = (record: AirtableRecord) => {
+	const startQtyEdit = (record: ListingRecord) => {
 		setQtyUpdateError(null);
 		setEditingQtyRecordId(record.id);
 		setEditingQtyValue(getCell(record, qtyFieldName));
@@ -195,7 +195,7 @@ export function ApprovalQueueTable({
 		setQtyUpdateError(null);
 	};
 
-	const saveQtyEdit = async (record: AirtableRecord) => {
+	const saveQtyEdit = async (record: ListingRecord) => {
 		if (!onUpdateQty) return;
 
 		setQtyUpdateError(null);
@@ -298,7 +298,7 @@ export function ApprovalQueueTable({
 		/>
 	) : 'Workflow Status';
 
-	const columns: IntakeItemsMatrixColumn<AirtableRecord>[] = [
+	const columns: IntakeItemsMatrixColumn<ListingRecord>[] = [
 		{
 			key: 'title',
 			label: titleColumnLabel,
@@ -315,8 +315,8 @@ export function ApprovalQueueTable({
 					key: 'condition',
 					label: 'Condition',
 					width: '10rem',
-					renderCell: (record: AirtableRecord) => <span className="text-[var(--muted)]">{getCell(record, conditionFieldName)}</span>,
-				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
+					renderCell: (record: ListingRecord) => <span className="text-[var(--muted)]">{getCell(record, conditionFieldName)}</span>,
+				} satisfies IntakeItemsMatrixColumn<ListingRecord>]
 				: []
 		),
 		...(
@@ -325,8 +325,8 @@ export function ApprovalQueueTable({
 					key: 'format',
 					label: 'Format',
 					width: '9rem',
-					renderCell: (record: AirtableRecord) => <span className="text-[var(--muted)]">{getCell(record, formatFieldName)}</span>,
-				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
+					renderCell: (record: ListingRecord) => <span className="text-[var(--muted)]">{getCell(record, formatFieldName)}</span>,
+				} satisfies IntakeItemsMatrixColumn<ListingRecord>]
 				: []
 		),
 		...(
@@ -335,8 +335,8 @@ export function ApprovalQueueTable({
 					key: 'price',
 					label: priceColumnLabel,
 					width: '8rem',
-					renderCell: (record: AirtableRecord) => <span className="text-[var(--muted)]">{getCell(record, priceFieldName)}</span>,
-				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
+					renderCell: (record: ListingRecord) => <span className="text-[var(--muted)]">{getCell(record, priceFieldName)}</span>,
+				} satisfies IntakeItemsMatrixColumn<ListingRecord>]
 				: []
 		),
 		...(
@@ -345,8 +345,8 @@ export function ApprovalQueueTable({
 					key: 'vendor',
 					label: vendorColumnLabel,
 					width: '10rem',
-					renderCell: (record: AirtableRecord) => <span className="text-[var(--muted)]">{getCell(record, vendorFieldName)}</span>,
-				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
+					renderCell: (record: ListingRecord) => <span className="text-[var(--muted)]">{getCell(record, vendorFieldName)}</span>,
+				} satisfies IntakeItemsMatrixColumn<ListingRecord>]
 				: []
 		),
 		...(
@@ -356,7 +356,7 @@ export function ApprovalQueueTable({
 					label: skuColumnLabel,
 					width: '7rem',
 					align: 'center',
-					renderCell: (record: AirtableRecord) => {
+					renderCell: (record: ListingRecord) => {
 						const isEditing = editingQtyRecordId === record.id;
 						const isSavingQty = updatingQtyRecordId === record.id;
 
@@ -417,7 +417,7 @@ export function ApprovalQueueTable({
 							</div>
 						);
 					},
-				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
+				} satisfies IntakeItemsMatrixColumn<ListingRecord>]
 				: []
 		),
 		...readinessColumns.map((column) => ({
@@ -445,7 +445,7 @@ export function ApprovalQueueTable({
 				)
 				: column.label,
 			width: '11rem',
-			renderCell: (record: AirtableRecord) => {
+			renderCell: (record: ListingRecord) => {
 				const listedChannelStatus = showLiveChannelStatusForListedRows ? getListedChannelStatus(record) : null;
 				if (listedChannelStatus) {
 					const isLiveChannel = listedChannelStatus === column.key;
@@ -475,20 +475,20 @@ export function ApprovalQueueTable({
 					</span>
 				);
 			},
-		} satisfies IntakeItemsMatrixColumn<AirtableRecord>)),
+		} satisfies IntakeItemsMatrixColumn<ListingRecord>)),
 		...(
 			workflowStatusFieldName && !hasSingleWorkflowStatus
 				? [{
 					key: 'workflow-status',
 					label: workflowStatusColumnLabel,
 					width: '14rem',
-					renderCell: (record: AirtableRecord) => {
+					renderCell: (record: ListingRecord) => {
 						const status = getWorkflowStatusCell(record, workflowStatusFieldName);
 						return status
 							? <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${workflowStatusClasses(status)}`}>{status}</span>
 							: <span className="inline-flex rounded-full border border-[var(--chip-neutral-border)] bg-[var(--chip-neutral-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--chip-neutral-ink)]">Not Set</span>;
 					},
-				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
+				} satisfies IntakeItemsMatrixColumn<ListingRecord>]
 				: []
 		),
 		...(
@@ -498,7 +498,7 @@ export function ApprovalQueueTable({
 					key: 'approved',
 					label: 'Approved',
 					width: '11rem',
-					renderCell: (record: AirtableRecord) => {
+					renderCell: (record: ListingRecord) => {
 						const approved = approvedWorkflowStatuses.length > 0
 							? isApprovedByWorkflowStatus(record, approvedWorkflowStatuses)
 							: isApprovedRecord(record, approvedFieldName, treatListedWorkflowStatusesAsApproved);
@@ -518,7 +518,7 @@ export function ApprovalQueueTable({
 							</span>
 						);
 					},
-				} satisfies IntakeItemsMatrixColumn<AirtableRecord>]
+				} satisfies IntakeItemsMatrixColumn<ListingRecord>]
 		),
 		{
 			key: 'actions',

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { UsedGearTrashSection, type UsedGearTrashSortMode } from '@/components/tabs/airtable/UsedGearTrashSection';
+import { UsedGearTrashSection, type UsedGearTrashSortMode } from '@/components/tabs/records/UsedGearTrashSection';
 import { buildQuoteRequestPath } from '@/services/usedGearOperationalRouting';
 
 const WORKFLOW_TRASH_SEARCH_PARAM = 'workflowTrashSearch';

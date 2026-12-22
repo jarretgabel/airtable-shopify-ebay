@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getConfiguredFieldMetadata, getConfiguredRecord, updateConfiguredRecord } from '@/services/app-api/airtable';
+import { getConfiguredFieldMetadata, getConfiguredRecord, updateConfiguredRecord } from '@/services/app-api/records';
 import { loadTestingFormOptionSets, loadTestingFormValues, submitTestingForm } from '@/services/testingForm';
 import { loadPhotosFormOptionSets, loadPhotosFormValues, submitPhotosForm } from '@/services/photosForm';
 import { createTestingFormDefaults } from '@/components/tabs/testing/testingFormSchema';
 import { createPhotosFormDefaults } from '@/components/tabs/photos/photosFormSchema';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredFieldMetadata: vi.fn(), getConfiguredRecord: vi.fn(),
   updateConfiguredRecord: vi.fn(), uploadConfiguredAttachment: vi.fn(),
 }));
@@ -25,7 +25,7 @@ const labels = [
   '1/10: Shot - For parts use only.',
 ];
 
-const record = (rating: unknown): AirtableRecord => ({
+const record = (rating: unknown): ListingRecord => ({
   id: 'rec-rating', createdTime: '2026-10-14T00:00:00.000Z',
   fields: {
     SKU: '11750', Make: 'Bel Canto', Model: 'PRe1',

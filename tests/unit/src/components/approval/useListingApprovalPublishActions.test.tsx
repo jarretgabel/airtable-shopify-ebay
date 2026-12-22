@@ -14,7 +14,7 @@ const { publishMock, getRecordMock, updateRecordMock, loadRecordsMock, notifyMoc
   inspectMock: vi.fn(),
 }));
 vi.mock('@/services/app-api/approval', () => ({ publishApprovalRecord: publishMock }));
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredRecord: getRecordMock, updateConfiguredRecord: updateRecordMock,
   inspectWorkflowImageMetadata: inspectMock,
 }));

@@ -28,9 +28,9 @@ import {
   getRecordsFromResolvedSource,
   updateRecordFromResolvedSource,
   type CombinedListingsReadinessSummary,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import { displayValue, useApprovalStore } from '@/stores/approvalStore';
-import { AirtableRecord } from '@/types/airtable';
+import { ListingRecord } from '@/types/records';
 
 type QueueQuickFilter = 'all' | 'pending' | 'ready' | 'needs-fields' | 'approved';
 type QueueExtraFilter = 'all' | 'shopify-active' | 'shopify-draft' | 'shopify-archived' | 'ebay-live' | 'ebay-draft-offer' | 'ebay-approved-to-publish' | 'ebay-stale' | 'workflow-pre-listing-review' | 'workflow-approved-for-publish';
@@ -55,7 +55,7 @@ type CombinedQueueSortMode =
 interface QueueExtraFilterDefinition {
   id: Exclude<QueueExtraFilter, 'all'>;
   label: string;
-  matches: (record: AirtableRecord) => boolean;
+  matches: (record: ListingRecord) => boolean;
 }
 
 const queueFilterButtonClass = 'rounded-lg border px-3.5 py-2 text-[0.82rem] font-semibold transition';
@@ -78,13 +78,13 @@ const COMBINED_QUEUE_SECTION_IDS: Record<CombinedQueueSectionKey, string> = {
 };
 const COMBINED_APPROVED_WORKFLOW_STATUSES = ['Awaiting Pre-Listing Review', 'Listed, Shopify', 'Listed, eBay'];
 
-function isApprovedRecord(record: AirtableRecord, approvedFieldName: string): boolean {
+function isApprovedRecord(record: ListingRecord, approvedFieldName: string): boolean {
   const raw = record.fields[approvedFieldName];
   return raw === true || String(raw ?? '').toLowerCase() === 'true' || String(raw ?? '').toLowerCase() === 'yes';
 }
 
 function buildSearchableRecordText(
-  record: AirtableRecord,
+  record: ListingRecord,
   fieldNames: string[],
 ): string {
   return fieldNames
@@ -106,15 +106,15 @@ function writeStoredFilter(storageKey: string, value: string): void {
   window.localStorage.setItem(storageKey, value);
 }
 
-function normalizeShopifyStatus(record: AirtableRecord, formatFieldName: string): string {
+function normalizeShopifyStatus(record: ListingRecord, formatFieldName: string): string {
   return getRecordFieldText(record, [formatFieldName]).trim().toLowerCase();
 }
 
-function normalizeEbayWorkflowStatus(record: AirtableRecord): string {
+function normalizeEbayWorkflowStatus(record: ListingRecord): string {
   return getRecordFieldText(record, ['Workflow Status']).trim().toLowerCase();
 }
 
-function normalizeEbayOfferStatus(record: AirtableRecord): string {
+function normalizeEbayOfferStatus(record: ListingRecord): string {
   return getRecordFieldText(record, ['eBay Offer Status']).trim().toLowerCase();
 }
 
@@ -127,7 +127,7 @@ function parseSortableNumber(value: unknown): number | null {
 }
 
 function sortCombinedRecords(
-  records: AirtableRecord[],
+  records: ListingRecord[],
   sortMode: CombinedQueueSortMode,
   titleFieldName: string,
   vendorFieldName: string,
@@ -135,7 +135,7 @@ function sortCombinedRecords(
   skuFieldName: string,
   shopifyRequiredFieldNames: string[],
   ebayRequiredFieldNames: string[],
-): AirtableRecord[] {
+): ListingRecord[] {
   if (sortMode === 'default') return records;
 
   const sortedRecords = [...records];
@@ -192,7 +192,7 @@ function sortCombinedRecords(
 
 function buildExtraFilterDefinitions(
   approvalChannel: 'shopify' | 'ebay' | 'combined',
-  records: AirtableRecord[],
+  records: ListingRecord[],
   formatFieldName: string,
 ): QueueExtraFilterDefinition[] {
   if (approvalChannel === 'shopify') {
@@ -269,7 +269,7 @@ function buildExtraFilterDefinitions(
 }
 
 function matchesQuickFilter(
-  record: AirtableRecord,
+  record: ListingRecord,
   approvedFieldName: string,
   requiredFieldNames: string[],
   filter: QueueQuickFilter,
@@ -321,7 +321,7 @@ interface ListingApprovalQueuePanelProps {
   saving: boolean;
   tableReference: string;
   tableName?: string;
-  records: AirtableRecord[];
+  records: ListingRecord[];
   approvedFieldName: string;
   shopifyRequiredFieldNames: string[];
   ebayRequiredFieldNames: string[];
@@ -331,7 +331,7 @@ interface ListingApprovalQueuePanelProps {
   priceFieldName: string;
   vendorFieldName: string;
   qtyFieldName: string;
-  openRecord: (record: AirtableRecord) => void;
+  openRecord: (record: ListingRecord) => void;
   onSelectRecord: (recordId: string) => void;
   createNewShopifyListing: () => Promise<void>;
   loadRecords: (
@@ -407,7 +407,7 @@ export function ListingApprovalQueuePanel({
   const [combinedExhausted, setCombinedExhausted] = useState(false);
   const [readinessRefreshKey, setReadinessRefreshKey] = useState(0);
   const [readinessSummary, setReadinessSummary] = useState<CombinedListingsReadinessSummary | null>(null);
-  const [combinedWorkServerSearchRecords, setCombinedWorkServerSearchRecords] = useState<AirtableRecord[] | null>(null);
+  const [combinedWorkServerSearchRecords, setCombinedWorkServerSearchRecords] = useState<ListingRecord[] | null>(null);
   const [combinedWorkServerSearchLoading, setCombinedWorkServerSearchLoading] = useState(false);
   const [combinedWorkServerSearchError, setCombinedWorkServerSearchError] = useState<string | null>(null);
   const [activeQuickFilter, setActiveQuickFilter] = useState<QueueQuickFilter>(() => readStoredFilter(quickFilterStorageKey, defaultQuickFilterForChannel(approvalChannel), ['all', 'pending', 'ready', 'needs-fields', 'approved'] as const));
@@ -566,7 +566,7 @@ export function ListingApprovalQueuePanel({
   );
   const combinedNeedsFurtherWorkSourceRecords = useMemo(() => {
     if (!isCombinedApproval) {
-      return [] as AirtableRecord[];
+      return [] as ListingRecord[];
     }
 
     if (isCombinedWorkServerSearchEnabled) {
@@ -863,7 +863,7 @@ export function ListingApprovalQueuePanel({
     tableReference,
   ]);
 
-  const updateQueueQuantity = async (record: AirtableRecord, nextQtyRaw: string) => {
+  const updateQueueQuantity = async (record: ListingRecord, nextQtyRaw: string) => {
     if (!qtyFieldName.trim()) {
       throw new Error('Quantity field is not configured for this listing queue.');
     }

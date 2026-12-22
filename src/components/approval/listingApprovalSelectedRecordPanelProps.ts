@@ -1,10 +1,10 @@
 import type { ListingApprovalSelectedRecordPanelProps } from '@/components/approval/ListingApprovalSelectedRecordPanel';
 import type { buildListingApprovalSelectedRecordStatusProps } from '@/components/approval/listingApprovalSelectedRecordStatusProps';
 import type { buildListingApprovalSelectedRecordViewProps } from '@/components/approval/listingApprovalSelectedRecordViewProps';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface BuildListingApprovalSelectedRecordPanelPropsParams {
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   titleFieldName: string;
   eyebrowLabel?: string;
   isApproved: boolean;

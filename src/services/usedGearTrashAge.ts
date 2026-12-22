@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 /** Trash items older than this are hidden from the Trash view by default. Nothing is ever deleted. */
 export const TRASH_HIDE_AFTER_DAYS = 90;
@@ -8,7 +8,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const TRASHED_AT_FIELD = 'Workflow Status Changed At';
 
 /** Whether the item is known to have sat in Trash longer than the hide window. No recorded date means it stays visible. */
-export function isTrashPastHideWindow(record: AirtableRecord, now: number = Date.now()): boolean {
+export function isTrashPastHideWindow(record: ListingRecord, now: number = Date.now()): boolean {
   const raw = record.fields[TRASHED_AT_FIELD];
   const trashedAt = typeof raw === 'string' ? Date.parse(raw) : Number.NaN;
   return Number.isFinite(trashedAt) && now - trashedAt > TRASH_HIDE_AFTER_DAYS * DAY_MS;

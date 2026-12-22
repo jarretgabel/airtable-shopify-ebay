@@ -2,7 +2,7 @@ import {
   createConfiguredRecord,
   getConfiguredFieldMetadata,
   uploadConfiguredAttachment,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
 import type { ProcessingFormOptionFieldName, ProcessingFormValues } from '@/components/tabs/<form-name>/processingFormSchema';

@@ -1,4 +1,4 @@
-import type { DashboardTargetTab, DashboardInsight, DashboardSourceStatus, ShopifyProduct, TrendSummary, AirtableTypeRow, AirtableListing } from '@/components/dashboard/dashboardTabTypes';
+import type { DashboardTargetTab, DashboardInsight, DashboardSourceStatus, ShopifyProduct, TrendSummary, InventoryTypeRow, InventoryListing } from '@/components/dashboard/dashboardTabTypes';
 import type { AppPage } from '@/auth/pages';
 import type { Tab } from '@/app/appNavigation';
 import type { JotFormSubmission } from '@/types/jotform';
@@ -21,7 +21,7 @@ export interface DashboardTabViewModel {
     market: boolean;
   };
   data: {
-    nonEmptyListings: AirtableListing[];
+    nonEmptyListings: InventoryListing[];
     products: ShopifyProduct[];
     jfSubmissions: JotFormSubmission[];
     thisWeekSubs: JotFormSubmission[];
@@ -36,7 +36,7 @@ export interface DashboardTabViewModel {
     componentTypeSummary: Array<[string, number]>;
     airtableBrandSummary: Array<[string, number]>;
     airtableDistributorSummary: Array<[string, { count: number; total: number }]>;
-    airtableTypeTable: AirtableTypeRow[];
+    typeTable: InventoryTypeRow[];
   };
   kpis: {
     acquisitionCost: number;
@@ -52,10 +52,10 @@ export interface DashboardTabViewModel {
     marginTrend: TrendSummary;
     maxDayCount: number;
     airtableInventoryValue: number;
-    uniqueAirtableBrands: number;
-    uniqueAirtableTypes: number;
+    uniqueBrands: number;
+    uniqueTypes: number;
     maxComponentTypeCount: number;
-    maxAirtableBrandCount: number;
+    maxBrandCount: number;
   };
   workflow: {
     accessiblePages: AppPage[];
@@ -135,10 +135,10 @@ export interface EbayTabViewModel {
   };
 }
 
-export interface AirtableTabViewModel {
+export interface RecordsTabViewModel {
   loading: boolean;
   error: Error | null;
-  listings: AirtableListing[];
+  listings: InventoryListing[];
   displayValue: (value: unknown) => string;
   hasValue: (value: unknown) => boolean;
   recordTitle: (fields: Record<string, unknown>) => string;
@@ -189,7 +189,7 @@ export interface UserManagementTabViewModel {
 export interface AppTabContentViewModels {
   dashboard: DashboardTabViewModel;
   ebay: EbayTabViewModel;
-  airtable: AirtableTabViewModel;
+  airtable: RecordsTabViewModel;
   shopify: ShopifyTabViewModel;
   market: MarketTabViewModel;
   jotform: JotformTabViewModel;

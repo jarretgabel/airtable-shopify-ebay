@@ -12,10 +12,10 @@ import { getUsedGearWorkflowPostPublishSnapshot } from '@/services/usedGearWorkf
 import { primaryActionButtonClass } from '@/components/app/buttonStyles';
 import { IntakeSnapshotSection } from '@/components/tabs/IntakeSnapshotSection';
 import { displayValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface ListingApprovalSoldReadyPanelProps {
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   tableReference: string;
   tableName?: string;
   loadRecords: (
@@ -120,7 +120,7 @@ export function ListingApprovalSoldReadyPanel({
   }, [shipNotes, workflowRecord.id]);
 
   const actionOptions = useMemo(() => {
-    const options: Array<{ value: string; label: string; run: () => Promise<AirtableRecord> }> = [];
+    const options: Array<{ value: string; label: string; run: () => Promise<ListingRecord> }> = [];
 
     if (showMarkShipped) {
       options.push({

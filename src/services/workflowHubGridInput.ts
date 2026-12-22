@@ -1,4 +1,4 @@
-import type { InventoryDraftValue } from '@/components/tabs/airtable/inventoryDirectoryTypes';
+import type { InventoryDraftValue } from '@/components/tabs/records/inventoryDirectoryTypes';
 import type { WorkflowHubGridColumn } from '@/services/workflowHubGrid';
 
 /** A cell position within the current grid page: row index into the page's records, column index into the editable columns. */

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorkflowGuideContentFromRecords, buildUserGuideEditableRecords } from '@/services/userGuideContent';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function buildRecord(id: string, fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(id: string, fields: Record<string, unknown>): ListingRecord {
   return {
     id,
     createdTime: '2026-05-27T00:00:00.000Z',

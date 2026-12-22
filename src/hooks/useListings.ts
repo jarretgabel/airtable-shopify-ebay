@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TAB_DATA_TTLS, shouldReuseTabData } from '@/app/tabDataCache';
-import { getListings } from '@/services/app-api/airtable';
-import { AirtableRecord } from '@/types/airtable';
+import { getListings } from '@/services/app-api/records';
+import { ListingRecord } from '@/types/records';
 
 interface UseListingsReturn {
-  listings: AirtableRecord[];
+  listings: ListingRecord[];
   loading: boolean;
   error: Error | null;
   refetch: () => Promise<void>;
 }
 
 export function useListings(tableName: string, viewId?: string, enabled = true): UseListingsReturn {
-  const [listings, setListings] = useState<AirtableRecord[]>([]);
+  const [listings, setListings] = useState<ListingRecord[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
   const [lastLoadedAt, setLastLoadedAt] = useState<number | null>(null);

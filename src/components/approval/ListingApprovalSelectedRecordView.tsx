@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { BackToolbarButton } from '@/components/app/BackToolbarButton';
 import { displayValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface ListingApprovalSelectedRecordViewProps {
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   titleFieldName: string;
   eyebrowLabel?: string;
   showRecordHeader?: boolean;

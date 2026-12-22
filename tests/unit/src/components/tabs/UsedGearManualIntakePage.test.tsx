@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { UsedGearManualIntakePage } from '@/components/tabs/UsedGearManualIntakePage';
 
-vi.mock('@/components/tabs/AirtableEmbeddedForm', () => ({
-  AirtableEmbeddedForm: ({ recordId }: { recordId?: string | null }) => (
+vi.mock('@/components/tabs/RecordsEmbeddedForm', () => ({
+  RecordsEmbeddedForm: ({ recordId }: { recordId?: string | null }) => (
     <div data-testid="airtable-embedded-form" data-record-id={recordId ?? ''}>
       Embedded form
     </div>

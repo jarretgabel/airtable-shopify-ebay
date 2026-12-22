@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useListingApprovalPublishingActions } from '@/components/approval/useListingApprovalPublishingActions';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import type { ShopifyProduct } from '@/types/shopify';
 
 const {
@@ -20,7 +20,7 @@ vi.mock('@/components/approval/useListingApprovalPublishActions', () => ({
   useListingApprovalPublishActions: useListingApprovalPublishActionsMock,
 }));
 
-const record: AirtableRecord = {
+const record: ListingRecord = {
   id: 'rec-wrapper-1',
   createdTime: '2026-04-29T00:00:00.000Z',
   fields: { Name: 'McIntosh MA6900' },

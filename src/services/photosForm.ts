@@ -3,8 +3,8 @@ import {
   getConfiguredFieldMetadata,
   updateConfiguredRecord,
   uploadConfiguredAttachment,
-} from '@/services/app-api/airtable';
-import type { AirtableAttachmentUploadOptions } from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
+import type { RecordsAttachmentUploadOptions } from '@/services/app-api/records';
 import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
 import { createPhotosFormDefaults, type PhotosFormOptionFieldName, type PhotosFormValues } from '@/components/tabs/photos/photosFormSchema';
@@ -17,7 +17,7 @@ import {
   type UsedGearWorkflowStatus,
 } from '@/services/usedGearWorkflow';
 import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import {
   filterWorkflowAttachmentsByStage,
   filterWorkflowImageMetadataByStage,
@@ -183,7 +183,7 @@ function dateOrFallback(value: unknown, fallback: string): string {
   return normalizedValue ? normalizedValue.slice(0, 10) : fallback;
 }
 
-function resolvePhotosSnapshotCost(record: AirtableRecord): string {
+function resolvePhotosSnapshotCost(record: ListingRecord): string {
   const candidates = [
     record.fields.Cost,
     record.fields['Purchase Price'],
@@ -215,7 +215,7 @@ function compactFields(fields: Record<string, unknown>): Record<string, unknown>
   );
 }
 
-function assertApprovedPhotosWorkflowRecord(record: AirtableRecord): void {
+function assertApprovedPhotosWorkflowRecord(record: ListingRecord): void {
   const workflowStatus = getUsedGearWorkflowStatus(record.fields);
 
   if (!workflowStatus || !isAcceptedUsedGearWorkflowStatus(workflowStatus)) {
@@ -239,8 +239,8 @@ async function syncWorkflowImageMetadataForRecord(params: {
   }, { typecast: true });
 }
 
-async function loadConfiguredPhotosRecord(recordId: string): Promise<{ source: PhotosFormRecordSource; record: AirtableRecord }> {
-  let workflowRecord: AirtableRecord;
+async function loadConfiguredPhotosRecord(recordId: string): Promise<{ source: PhotosFormRecordSource; record: ListingRecord }> {
+  let workflowRecord: ListingRecord;
 
   try {
     workflowRecord = await getConfiguredRecord('used-gear-workflow', recordId);
@@ -283,7 +283,7 @@ function extractAttachments(value: unknown): PhotosFormContextAttachment[] {
   });
 }
 
-function buildCustomerReference(record: AirtableRecord): PhotosFormCustomerReference {
+function buildCustomerReference(record: ListingRecord): PhotosFormCustomerReference {
   return {
     cosmeticNotes: extractInventoryScalarValue(record.fields['Customer Cosmetic Notes']),
     functionalNotes: extractInventoryScalarValue(record.fields['Customer Functional Notes']),
@@ -291,7 +291,7 @@ function buildCustomerReference(record: AirtableRecord): PhotosFormCustomerRefer
   };
 }
 
-function buildStageContext(record: AirtableRecord): PhotosFormStageContext {
+function buildStageContext(record: ListingRecord): PhotosFormStageContext {
   const allAttachments = extractAttachments(record.fields[WORKFLOW_IMAGE_ATTACHMENT_FIELD_NAME]);
   const imageMetadata = parseWorkflowImageMetadata(record.fields[WORKFLOW_IMAGE_METADATA_FIELD_NAME]);
   const existingAttachments = imageMetadata.length > 0
@@ -484,7 +484,7 @@ export async function submitPhotosForm(
             currentFilename: file.name,
             phase: 'uploading',
           });
-          const uploadOptions: AirtableAttachmentUploadOptions | undefined = options.imageUploadAssets?.[index]
+          const uploadOptions: RecordsAttachmentUploadOptions | undefined = options.imageUploadAssets?.[index]
             ? {
                 driveArchive: {
                   stage: 'photos',

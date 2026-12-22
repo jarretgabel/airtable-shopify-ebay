@@ -1,8 +1,8 @@
-import { AirtableRecord } from '@/types/airtable';
+import { ListingRecord } from '@/types/records';
 import type { ApprovalFieldKind } from '@/stores/approval/approvalStoreFieldUtils';
 
 export interface ApprovalStore {
-  records: AirtableRecord[];
+  records: ListingRecord[];
   loading: boolean;
   saving: boolean;
   error: string | null;
@@ -14,7 +14,7 @@ export interface ApprovalStore {
 
   setFormValue: (fieldName: string, value: string) => void;
   setDerivedFormValue: (fieldName: string, value: string) => void;
-  hydrateForm: (record: AirtableRecord, allFieldNames: string[], approvedFieldName: string) => void;
+  hydrateForm: (record: ListingRecord, allFieldNames: string[], approvedFieldName: string) => void;
   loadRecords: (
     tableReference: string,
     tableName?: string,
@@ -26,7 +26,7 @@ export interface ApprovalStore {
   loadListingFormatOptions: (force?: boolean) => Promise<void>;
   saveRecord: (
     forceApproved: boolean,
-    selectedRecord: AirtableRecord,
+    selectedRecord: ListingRecord,
     tableReference: string,
     tableName: string | undefined,
     actualFieldNames: string[],

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BackToolbarButton } from '@/components/app/BackToolbarButton';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
-import { AirtableEmbeddedForm } from '@/components/tabs/AirtableEmbeddedForm';
+import { RecordsEmbeddedForm } from '@/components/tabs/RecordsEmbeddedForm';
 import type { ManualIntakeFormLoadResult } from '@/services/manualIntakeForm';
 
 interface UsedGearManualIntakePageProps {
@@ -40,7 +40,7 @@ export function UsedGearManualIntakePage({
         ) : undefined}
       />
 
-      <AirtableEmbeddedForm
+      <RecordsEmbeddedForm
         recordId={recordId}
         onLoadResult={handleLoadResult}
         onCreateSuccess={onCreateSuccess}

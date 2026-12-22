@@ -9,11 +9,11 @@ import {
 } from '@/components/approval/listingApprovalEbayConstants';
 import { createSaveRecordAction } from '@/stores/approval/approvalStorePersistence';
 import { useApprovalStore } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const updateRecordFromResolvedSourceMock = vi.fn();
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   updateRecordFromResolvedSource: (...args: unknown[]) => updateRecordFromResolvedSourceMock(...args),
 }));
 
@@ -34,14 +34,14 @@ describe('listingApprovalEbayFieldPersistence', () => {
   });
 
   it('does not throw when eBay supplemental price save gets only retryable 422 errors', async () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-ebay-1',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: {
         Title: 'Test listing',
         'eBay Offer Format': 'FIXED_PRICE',
       },
-    } as AirtableRecord;
+    } as ListingRecord;
 
     updateRecordFromResolvedSourceMock.mockRejectedValue(
       createAirtable422Error('Field "eBay Offer Price Value" cannot accept the provided value'),
@@ -65,14 +65,14 @@ describe('listingApprovalEbayFieldPersistence', () => {
   });
 
   it('defers an existing eBay price field to the atomic full save', async () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-ebay-2',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: {
         Title: 'Test listing',
         'Ebay Price': 1000,
       },
-    } as AirtableRecord;
+    } as ListingRecord;
 
     await saveEbayApprovalSupplementalFields({
       selectedRecord,
@@ -92,13 +92,13 @@ describe('listingApprovalEbayFieldPersistence', () => {
   });
 
   it('saves generated body HTML to the exact existing Airtable field first', async () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-ebay-body',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: {
         'Ebay Body (HTML)': '<p>Original body</p>',
       },
-    } as AirtableRecord;
+    } as ListingRecord;
 
     updateRecordFromResolvedSourceMock.mockResolvedValue({});
 
@@ -127,7 +127,7 @@ describe('listingApprovalEbayFieldPersistence', () => {
   });
 
   it('migrates legacy editor copy to its Airtable field and completes the full save without internal fields', async () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-ebay-copy',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: { 'Ebay Body (HTML)': '<p>Original body</p>' },

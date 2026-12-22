@@ -16,13 +16,13 @@ import {
   isRemovedCombinedEbayPriceFieldName,
 } from '@/components/approval/listingApprovalFieldHelpers';
 import { buildEbayBodyHtmlFromTemplate } from '@/services/ebayBodyHtml';
-import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromAirtable';
-import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromAirtableProduct';
-import { resolveShopifyBodyHtml } from '@/services/shopifyDraftFromAirtableBody';
+import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromRecords';
+import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromRecordsProduct';
+import { resolveShopifyBodyHtml } from '@/services/shopifyDraftFromRecordsBody';
 import { buildShopifyUnifiedProductSetRequest } from '@/services/shopify';
 import { useApprovalPreview } from '@/hooks/approval/useApprovalPreview';
 import { fromFormValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 function toCombinedPreviewTextValue(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -39,7 +39,7 @@ function toCombinedPreviewTextValue(value: unknown): string {
 function resolveCombinedPreviewFieldValue(
   formValues: Record<string, string>,
   sourceFields: Record<string, unknown> | null | undefined,
-  selectedRecord: AirtableRecord | null,
+  selectedRecord: ListingRecord | null,
   fieldName: string,
 ): string {
   if (!fieldName) return '';
@@ -56,7 +56,7 @@ function resolveCombinedPreviewFieldValue(
 function resolveCombinedShippingMethod(
   formValues: Record<string, string>,
   sourceFields: Record<string, unknown> | null | undefined,
-  selectedRecord: AirtableRecord | null,
+  selectedRecord: ListingRecord | null,
 ): string {
   const readFirstFilled = (fieldNames: string[]): string[] => fieldNames
     .map((fieldName) => Object.prototype.hasOwnProperty.call(formValues, fieldName)
@@ -76,7 +76,7 @@ function resolveCombinedShippingMethod(
 function buildCombinedPreviewSourceFields(
   formValues: Record<string, string>,
   sourceFields: Record<string, unknown> | null | undefined,
-  selectedRecord: AirtableRecord | null,
+  selectedRecord: ListingRecord | null,
 ): Record<string, unknown> {
   const nextFields: Record<string, unknown> = {
     ...(selectedRecord?.fields ?? {}),
@@ -93,7 +93,7 @@ function buildCombinedPreviewSourceFields(
 function resolveEbayDescriptionPreviewValue(params: {
   formValues: Record<string, string>;
   sourceFields: Record<string, unknown> | null | undefined;
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   combinedDescriptionFieldName: string;
 }): string {
   return resolveCombinedPreviewFieldValue(
@@ -111,7 +111,7 @@ function resolveEbayAboutPreviewValue(formValues: Record<string, string>): strin
 interface UseListingApprovalPreviewStateParams {
   approvalChannel: 'shopify' | 'ebay' | 'combined';
   isCombinedApproval: boolean;
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   fieldKinds: Record<string, 'boolean' | 'number' | 'json' | 'text'>;
   formValues: Record<string, string>;
   setDerivedFormValue: (fieldName: string, value: string) => void;

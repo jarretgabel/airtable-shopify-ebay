@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getConfiguredRecords = vi.fn();
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredRecords: (...args: unknown[]) => getConfiguredRecords(...args),
   createConfiguredRecord: vi.fn(),
 }));

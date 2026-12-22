@@ -4,10 +4,10 @@ import {
   getConfiguredFieldMetadata,
   getConfiguredRecord,
   getConfiguredRecords,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import { getInventoryDirectoryStorageLocation, loadInventoryDirectory, loadInventoryRecord } from '@/services/inventoryDirectory';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredFieldMetadata: vi.fn(),
   getConfiguredRecord: vi.fn(),
   getConfiguredRecords: vi.fn(),

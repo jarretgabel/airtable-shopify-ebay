@@ -1,4 +1,4 @@
-import { deleteConfiguredRecord, getConfiguredRecord, getConfiguredRecords, updateConfiguredRecord } from '@/services/app-api/airtable';
+import { deleteConfiguredRecord, getConfiguredRecord, getConfiguredRecords, updateConfiguredRecord } from '@/services/app-api/records';
 import {
   takeDownApprovalRecord,
   type ApprovalTakeDownTarget,
@@ -21,7 +21,7 @@ import {
   type UsedGearWorkflowRestockDisposition,
   type UsedGearWorkflowStaleRecoveryStatus,
 } from '@/services/usedGearWorkflowLifecycle';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '@contracts/usedGearPostPublish';
 import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
@@ -308,7 +308,7 @@ function normalizeWorkflowNotificationOwner(value: unknown): string {
 }
 
 function shouldIncludeWorkflowNotificationRecord(
-  record: AirtableRecord,
+  record: ListingRecord,
   options?: LoadUsedGearWorkflowNotificationSummaryOptions,
 ): boolean {
   const currentUserName = options?.currentUserName?.trim() ?? '';
@@ -342,13 +342,13 @@ export function createEmptyUsedGearWorkflowPostPublishSummary(): UsedGearWorkflo
   };
 }
 
-function getNotificationGroupId(record: AirtableRecord): string | null {
+function getNotificationGroupId(record: ListingRecord): string | null {
   const group = groupKeyForRecord(record);
   return group.description === 'Single record' ? null : group.key;
 }
 
 function buildNotificationTarget(
-  record: AirtableRecord,
+  record: ListingRecord,
   destinationTab: UsedGearWorkflowNotificationTarget['destinationTab'],
   sectionId: string,
   groupParamName?: 'workflowPendingReviewGroup' | 'workflowProgressGroup' | 'workflowParkingLotGroup' | 'workflowTestingQueueGroup' | 'workflowPhotographyQueueGroup' | 'workflowPreListingQueueGroup',
@@ -387,21 +387,21 @@ export interface UsedGearWorkflowGroup {
   key: string;
   label: string;
   description: string;
-  records: AirtableRecord[];
+  records: ListingRecord[];
 }
 
 export interface UsedGearOperationalRecordContext {
-  record: AirtableRecord;
+  record: ListingRecord;
   group: UsedGearWorkflowGroup | null;
 }
 
 export type UsedGearPendingReviewAllocationMode = 'Equal Split' | 'Manual Override';
 
-function withWorkflow(record: AirtableRecord): AirtableRecord {
+function withWorkflow(record: ListingRecord): ListingRecord {
   return enrichUsedGearWorkflowRecord(record);
 }
 
-function getTrimmedFieldValue(record: AirtableRecord, fieldName: string): string {
+function getTrimmedFieldValue(record: ListingRecord, fieldName: string): string {
   const value = record.fields[fieldName];
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -429,7 +429,7 @@ export function normalizeNullableCurrency(value: number | null | undefined): num
   return Math.round(value * 100) / 100;
 }
 
-async function loadUsedGearOperationalRecords(options?: { includeOptionalReadFields?: boolean; excludeImageMetadata?: boolean; subset?: 'workflow-progress' | 'parking-lot-arrival'; extraFields?: readonly string[] }): Promise<AirtableRecord[]> {
+async function loadUsedGearOperationalRecords(options?: { includeOptionalReadFields?: boolean; excludeImageMetadata?: boolean; subset?: 'workflow-progress' | 'parking-lot-arrival'; extraFields?: readonly string[] }): Promise<ListingRecord[]> {
   const requiredFields = options?.excludeImageMetadata
     ? USED_GEAR_WORKFLOW_REQUIRED_RECORD_FIELDS.filter((fieldName) => fieldName !== WORKFLOW_IMAGE_METADATA_FIELD)
     : [...USED_GEAR_WORKFLOW_REQUIRED_RECORD_FIELDS];
@@ -481,7 +481,7 @@ async function updateWorkflowRecordWithUnknownFieldFallback(
   recordId: string,
   fields: Record<string, unknown>,
   options: { typecast?: boolean; timeoutMs?: number } = {},
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const writableFields = { ...fields };
 
   while (true) {
@@ -520,7 +520,7 @@ function normalizePostSaleAmount(value: number | null | undefined): number | nul
 async function updateWorkflowOwnerFields(
   recordId: string,
   fields: Record<string, unknown>,
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const record = await updateConfiguredRecord(
     'used-gear-workflow',
     recordId,
@@ -560,7 +560,7 @@ export function distributeUsedGearPendingReviewTotal(total: number, count: numbe
   });
 }
 
-function groupKeyForRecord(record: AirtableRecord): { key: string; label: string; description: string } {
+function groupKeyForRecord(record: ListingRecord): { key: string; label: string; description: string } {
   const pickupId = getTrimmedFieldValue(record, 'Pick Up ID');
   if (pickupId) {
     return {
@@ -577,7 +577,7 @@ function groupKeyForRecord(record: AirtableRecord): { key: string; label: string
   };
 }
 
-export async function loadPendingReviewQueue(): Promise<AirtableRecord[]> {
+export async function loadPendingReviewQueue(): Promise<ListingRecord[]> {
   const records = await getConfiguredRecords('used-gear-workflow', {
     subset: 'pending-review',
     fields: [...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS],
@@ -596,7 +596,7 @@ export function isParkingLotStatus(status: string | null | undefined): boolean {
   return Boolean(status && USED_GEAR_PARKING_LOT_STATUSES.has(status));
 }
 
-export async function loadParkingLotQueue(): Promise<AirtableRecord[]> {
+export async function loadParkingLotQueue(): Promise<ListingRecord[]> {
   const records = await getConfiguredRecords('used-gear-workflow', {
     subset: 'parking-lot',
     fields: [...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS],
@@ -609,7 +609,7 @@ export async function loadParkingLotQueue(): Promise<AirtableRecord[]> {
 
 export async function loadWorkflowHubDirectory(
   featureSearch?: { keywords?: string; includes?: IncludedItemKey[] },
-): Promise<AirtableRecord[]> {
+): Promise<ListingRecord[]> {
   const keywords = featureSearch?.keywords?.trim() ?? '';
   const records = await getConfiguredRecords('used-gear-workflow', {
     // The grid view (#31) edits these in place, so the hub loads them with the list fields.
@@ -621,7 +621,7 @@ export async function loadWorkflowHubDirectory(
   return records.map(withWorkflow);
 }
 
-export async function loadUsedGearOperationalRecordBySku(sku: string): Promise<AirtableRecord> {
+export async function loadUsedGearOperationalRecordBySku(sku: string): Promise<ListingRecord> {
   const normalizedSku = sku.trim().toLowerCase();
   if (!normalizedSku) {
     throw new Error('SKU is required.');
@@ -642,7 +642,7 @@ export async function loadUsedGearOperationalRecordBySku(sku: string): Promise<A
   return record;
 }
 
-export async function loadTrashQueue(): Promise<AirtableRecord[]> {
+export async function loadTrashQueue(): Promise<ListingRecord[]> {
   const records = await getConfiguredRecords('used-gear-workflow', {
     subset: 'trash-review',
     fields: [...USED_GEAR_TRASH_QUEUE_FIELDS],
@@ -658,7 +658,7 @@ export async function loadTrashQueue(): Promise<AirtableRecord[]> {
 }
 
 /** Saves only Storage Location (internal; never part of a Shopify or eBay payload). */
-export async function saveUsedGearStorageLocation(recordId: string, storageLocation: string): Promise<AirtableRecord> {
+export async function saveUsedGearStorageLocation(recordId: string, storageLocation: string): Promise<ListingRecord> {
   const record = await updateConfiguredRecord(
     'used-gear-workflow',
     recordId,
@@ -670,7 +670,7 @@ export async function saveUsedGearStorageLocation(recordId: string, storageLocat
 }
 
 /** `extraFields` adds fields to the read, e.g. the Testing grid's columns (#46). */
-export async function loadWorkflowProgressQueue(extraFields: readonly string[] = []): Promise<AirtableRecord[]> {
+export async function loadWorkflowProgressQueue(extraFields: readonly string[] = []): Promise<ListingRecord[]> {
   const records = await loadUsedGearOperationalRecords({ excludeImageMetadata: true, subset: 'workflow-progress', extraFields });
 
   return records
@@ -681,7 +681,7 @@ export async function loadWorkflowProgressQueue(extraFields: readonly string[] =
     });
 }
 
-export async function loadWorkflowPostPublishQueue(): Promise<AirtableRecord[]> {
+export async function loadWorkflowPostPublishQueue(): Promise<ListingRecord[]> {
   const records = await getConfiguredRecords('used-gear-workflow', {
     subset: 'post-publish',
     fields: [...USED_GEAR_POST_PUBLISH_FIELDS],
@@ -696,7 +696,7 @@ export async function loadWorkflowPostPublishQueue(): Promise<AirtableRecord[]> 
 }
 
 export function summarizeUsedGearWorkflowPostPublishQueue(
-  records: AirtableRecord[],
+  records: ListingRecord[],
   currentUserName?: string,
 ): UsedGearWorkflowPostPublishSummary {
   const normalizedCurrentUserName = currentUserName?.trim().toLowerCase() ?? '';
@@ -746,7 +746,7 @@ export function summarizeUsedGearWorkflowPostPublishQueue(
   }, createEmptyUsedGearWorkflowPostPublishSummary());
 }
 
-export async function loadUsedGearOperationalRecord(recordId: string): Promise<AirtableRecord> {
+export async function loadUsedGearOperationalRecord(recordId: string): Promise<ListingRecord> {
   const record = await getConfiguredRecord('used-gear-workflow', recordId);
   return withWorkflow(record);
 }
@@ -847,7 +847,7 @@ export async function loadUsedGearWorkflowNotificationCounts(): Promise<UsedGear
   return (await loadUsedGearWorkflowNotificationSummary()).counts;
 }
 
-export function groupUsedGearWorkflowRecords(records: AirtableRecord[]): UsedGearWorkflowGroup[] {
+export function groupUsedGearWorkflowRecords(records: ListingRecord[]): UsedGearWorkflowGroup[] {
   const groups = new Map<string, UsedGearWorkflowGroup>();
 
   records.forEach((record) => {
@@ -871,7 +871,7 @@ export function groupUsedGearWorkflowRecords(records: AirtableRecord[]): UsedGea
   return Array.from(groups.values()).sort((left, right) => left.label.localeCompare(right.label));
 }
 
-export async function markPendingReviewUnqualified(recordId: string, reason: string): Promise<AirtableRecord> {
+export async function markPendingReviewUnqualified(recordId: string, reason: string): Promise<ListingRecord> {
   const normalizedReason = reason.trim();
   if (!normalizedReason) {
     throw new Error('Unqualified reason is required.');
@@ -892,7 +892,7 @@ export async function markPendingReviewUnqualified(recordId: string, reason: str
   return withWorkflow(record);
 }
 
-export async function restoreTrashRecord(recordId: string): Promise<AirtableRecord> {
+export async function restoreTrashRecord(recordId: string): Promise<ListingRecord> {
   const record = await updateConfiguredRecord(
     'used-gear-workflow',
     recordId,
@@ -931,7 +931,7 @@ export async function saveUsedGearWorkflowStageSignoff(
   stage: UsedGearWorkflowStage,
   userName: string,
   signedAt = new Date().toISOString(),
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const normalizedUserName = userName.trim();
   if (!normalizedUserName) {
     throw new Error('Stage signoff requires the current user name.');
@@ -951,7 +951,7 @@ export async function saveUsedGearWorkflowStageSignoff(
   return withWorkflow(record);
 }
 
-export async function assignWorkflowOwner(recordId: string, ownerName: string): Promise<AirtableRecord> {
+export async function assignWorkflowOwner(recordId: string, ownerName: string): Promise<ListingRecord> {
   const normalizedOwnerName = normalizeOwnerName(ownerName);
 
   return updateWorkflowOwnerFields(recordId, {
@@ -960,20 +960,20 @@ export async function assignWorkflowOwner(recordId: string, ownerName: string): 
   });
 }
 
-export async function clearWorkflowOwner(recordId: string): Promise<AirtableRecord> {
+export async function clearWorkflowOwner(recordId: string): Promise<ListingRecord> {
   return updateWorkflowOwnerFields(recordId, {
     'Workflow Owner': null,
     'Workflow Owner Assigned At': null,
   });
 }
 
-export async function assignWorkflowOwnerBatch(recordIds: string[], ownerName: string): Promise<AirtableRecord[]> {
+export async function assignWorkflowOwnerBatch(recordIds: string[], ownerName: string): Promise<ListingRecord[]> {
   if (recordIds.length === 0) {
     throw new Error('Assigning workflow ownership requires at least one row.');
   }
 
   const normalizedOwnerName = normalizeOwnerName(ownerName);
-  const updatedRecords: AirtableRecord[] = [];
+  const updatedRecords: ListingRecord[] = [];
 
   for (const recordId of recordIds) {
     updatedRecords.push(await assignWorkflowOwner(recordId, normalizedOwnerName));
@@ -982,12 +982,12 @@ export async function assignWorkflowOwnerBatch(recordIds: string[], ownerName: s
   return updatedRecords;
 }
 
-export async function clearWorkflowOwnerBatch(recordIds: string[]): Promise<AirtableRecord[]> {
+export async function clearWorkflowOwnerBatch(recordIds: string[]): Promise<ListingRecord[]> {
   if (recordIds.length === 0) {
     throw new Error('Clearing workflow ownership requires at least one row.');
   }
 
-  const updatedRecords: AirtableRecord[] = [];
+  const updatedRecords: ListingRecord[] = [];
 
   for (const recordId of recordIds) {
     updatedRecords.push(await clearWorkflowOwner(recordId));
@@ -999,7 +999,7 @@ export async function clearWorkflowOwnerBatch(recordIds: string[]): Promise<Airt
 export async function setUsedGearWorkflowStatus(
   recordId: string,
   status: UsedGearWorkflowStatus,
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const record = await updateWorkflowRecordWithUnknownFieldFallback(
     recordId,
     {
@@ -1020,7 +1020,7 @@ export async function moveUsedGearWorkflowRecord(
   currentFields: Record<string, unknown>,
   status: UsedGearWorkflowStatus,
   extraFields: Record<string, unknown> = {},
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const record = await updateConfiguredRecord(
     'used-gear-workflow',
     recordId,
@@ -1031,7 +1031,7 @@ export async function moveUsedGearWorkflowRecord(
   return withWorkflow(record);
 }
 
-export function getUsedGearWorkflowPrimaryAction(record: AirtableRecord): string {
+export function getUsedGearWorkflowPrimaryAction(record: ListingRecord): string {
   const status = getUsedGearWorkflowStatus(record.fields);
   switch (status) {
     case ACCEPTED_AWAITING_ARRIVAL_STATUS:
@@ -1058,7 +1058,7 @@ export function getUsedGearWorkflowPrimaryAction(record: AirtableRecord): string
   }
 }
 
-export async function markWorkflowListingStale(recordId: string): Promise<AirtableRecord> {
+export async function markWorkflowListingStale(recordId: string): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.status !== LISTED_SHOPIFY_STATUS && snapshot.status !== LISTED_EBAY_STATUS && snapshot.status !== STALE_LISTING_SHOPIFY_STATUS && snapshot.status !== STALE_LISTING_EBAY_STATUS)) {
@@ -1083,7 +1083,7 @@ export async function markWorkflowListingStale(recordId: string): Promise<Airtab
 export async function saveWorkflowStaleRecovery(
   recordId: string,
   { staleRecoveryStatus, staleRecoveryNotes }: SaveUsedGearWorkflowStaleRecoveryInput,
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.status !== STALE_LISTING_SHOPIFY_STATUS && snapshot.status !== STALE_LISTING_EBAY_STATUS)) {
@@ -1109,7 +1109,7 @@ export async function saveWorkflowStaleRecovery(
   return withWorkflow(record);
 }
 
-export async function markWorkflowRelisted(recordId: string): Promise<AirtableRecord> {
+export async function markWorkflowRelisted(recordId: string): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.status !== STALE_LISTING_SHOPIFY_STATUS && snapshot.status !== STALE_LISTING_EBAY_STATUS)) {
@@ -1134,7 +1134,7 @@ export async function markWorkflowRelisted(recordId: string): Promise<AirtableRe
   return withWorkflow(record);
 }
 
-export async function moveWorkflowBackToReadyForPublish(recordId: string): Promise<AirtableRecord> {
+export async function moveWorkflowBackToReadyForPublish(recordId: string): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.bucket !== 'active-listing' && snapshot.bucket !== 'stale-listing')) {
@@ -1176,7 +1176,7 @@ export async function moveWorkflowBackToReadyForPublish(recordId: string): Promi
 export async function takeDownWorkflowMarketplaceListingAndMoveBack(
   recordId: string,
   target: ApprovalTakeDownTarget,
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const targets: ApprovalTakeDownTarget[] = target === 'both' ? ['ebay', 'shopify'] : [target];
   const failedMessages: string[] = [];
 
@@ -1203,7 +1203,7 @@ export async function takeDownWorkflowMarketplaceListingAndMoveBack(
   return await moveWorkflowBackToReadyForPublish(recordId);
 }
 
-export async function markWorkflowSoldReadyToShip(recordId: string): Promise<AirtableRecord> {
+export async function markWorkflowSoldReadyToShip(recordId: string): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.bucket !== 'active-listing' && snapshot.bucket !== 'stale-listing')) {
@@ -1224,21 +1224,21 @@ export async function markWorkflowSoldReadyToShip(recordId: string): Promise<Air
   return withWorkflow(record);
 }
 
-function assertPostSaleMutationAllowed(currentRecord: AirtableRecord, desiredOutcome: UsedGearWorkflowPostSaleOutcome): void {
+function assertPostSaleMutationAllowed(currentRecord: ListingRecord, desiredOutcome: UsedGearWorkflowPostSaleOutcome): void {
   const currentOutcome = getUsedGearWorkflowPostSaleOutcome(currentRecord.fields);
   if (currentOutcome && currentOutcome !== desiredOutcome) {
     throw new Error('This operational row already has a different post-sale outcome recorded.');
   }
 }
 
-function assertPostSaleDispositionAllowed(currentRecord: AirtableRecord): void {
+function assertPostSaleDispositionAllowed(currentRecord: ListingRecord): void {
   const currentOutcome = getUsedGearWorkflowPostSaleOutcome(currentRecord.fields);
   if (!currentOutcome) {
     throw new Error('A post-sale outcome is required before recording a restock disposition.');
   }
 }
 
-export async function markWorkflowCancelled(recordId: string): Promise<AirtableRecord> {
+export async function markWorkflowCancelled(recordId: string): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.bucket !== 'sold-ready' && snapshot.bucket !== 'shipped')) {
@@ -1259,7 +1259,7 @@ export async function markWorkflowCancelled(recordId: string): Promise<AirtableR
   return withWorkflow(record);
 }
 
-export async function markWorkflowRefunded(recordId: string, input: SaveUsedGearWorkflowRefundInput = {}): Promise<AirtableRecord> {
+export async function markWorkflowRefunded(recordId: string, input: SaveUsedGearWorkflowRefundInput = {}): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.bucket !== 'sold-ready' && snapshot.bucket !== 'shipped')) {
@@ -1283,7 +1283,7 @@ export async function markWorkflowRefunded(recordId: string, input: SaveUsedGear
   return withWorkflow(record);
 }
 
-export async function markWorkflowPartialRefund(recordId: string, input: SaveUsedGearWorkflowRefundInput = {}): Promise<AirtableRecord> {
+export async function markWorkflowPartialRefund(recordId: string, input: SaveUsedGearWorkflowRefundInput = {}): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.bucket !== 'sold-ready' && snapshot.bucket !== 'shipped')) {
@@ -1307,7 +1307,7 @@ export async function markWorkflowPartialRefund(recordId: string, input: SaveUse
   return withWorkflow(record);
 }
 
-export async function markWorkflowReturnReceived(recordId: string): Promise<AirtableRecord> {
+export async function markWorkflowReturnReceived(recordId: string): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || snapshot.bucket !== 'shipped') {
@@ -1333,7 +1333,7 @@ export async function markWorkflowReturnReceived(recordId: string): Promise<Airt
 export async function resolveWorkflowRestockDisposition(
   recordId: string,
   input: SaveUsedGearWorkflowDispositionInput,
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(currentRecord);
   if (!snapshot || (snapshot.bucket !== 'sold-ready' && snapshot.bucket !== 'shipped')) {
@@ -1365,7 +1365,7 @@ export async function resolveWorkflowRestockDisposition(
 export async function saveWorkflowShipmentFollowThrough(
   recordId: string,
   { shipmentFollowThroughNotes }: SaveUsedGearWorkflowShipmentFollowThroughInput,
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const currentStatus = getUsedGearWorkflowStatus(currentRecord.fields);
   if (currentStatus !== SOLD_READY_TO_SHIP_STATUS && currentStatus !== SHIPPED_STATUS) {
@@ -1384,12 +1384,12 @@ export async function saveWorkflowShipmentFollowThrough(
   return withWorkflow(record);
 }
 
-export async function markWorkflowRowsSoldReadyToShip(recordIds: string[]): Promise<AirtableRecord[]> {
+export async function markWorkflowRowsSoldReadyToShip(recordIds: string[]): Promise<ListingRecord[]> {
   if (recordIds.length === 0) {
     throw new Error('At least one operational row must be selected to mark sold ready.');
   }
 
-  const updatedRecords: AirtableRecord[] = [];
+  const updatedRecords: ListingRecord[] = [];
 
   for (const recordId of recordIds) {
     updatedRecords.push(await markWorkflowSoldReadyToShip(recordId));
@@ -1398,7 +1398,7 @@ export async function markWorkflowRowsSoldReadyToShip(recordIds: string[]): Prom
   return updatedRecords;
 }
 
-export async function markWorkflowShipped(recordId: string): Promise<AirtableRecord> {
+export async function markWorkflowShipped(recordId: string): Promise<ListingRecord> {
   const currentRecord = await loadUsedGearOperationalRecord(recordId);
   const currentStatus = getUsedGearWorkflowStatus(currentRecord.fields);
   if (currentStatus !== SOLD_READY_TO_SHIP_STATUS) {
@@ -1419,12 +1419,12 @@ export async function markWorkflowShipped(recordId: string): Promise<AirtableRec
   return withWorkflow(record);
 }
 
-export async function markWorkflowRowsShipped(recordIds: string[]): Promise<AirtableRecord[]> {
+export async function markWorkflowRowsShipped(recordIds: string[]): Promise<ListingRecord[]> {
   if (recordIds.length === 0) {
     throw new Error('At least one operational row must be selected to mark shipped.');
   }
 
-  const updatedRecords: AirtableRecord[] = [];
+  const updatedRecords: ListingRecord[] = [];
 
   for (const recordId of recordIds) {
     updatedRecords.push(await markWorkflowShipped(recordId));

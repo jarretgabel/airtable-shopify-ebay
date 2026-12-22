@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { updateRecordFromResolvedSource } from '@/services/app-api/airtable';
+import { updateRecordFromResolvedSource } from '@/services/app-api/records';
 import { toFormValue } from '@/stores/approvalStore';
 import {
   EBAY_BODY_HTML_FIELD_CANDIDATES,
@@ -11,10 +11,10 @@ import {
   EBAY_PRICE_FIELD_CANDIDATES,
   EBAY_TESTING_NOTES_FIELD_CANDIDATES,
 } from './listingApprovalEbayConstants';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface SaveEbayApprovalFieldsParams {
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   tableReference: string;
   tableName?: string;
   formValues: Record<string, string>;
@@ -63,7 +63,7 @@ const RETURN_POLICY_FIELD_CANDIDATES = [
   'return_policy_id',
 ] as const;
 
-function buildExistingFieldLookup(selectedRecord: AirtableRecord): Map<string, string> {
+function buildExistingFieldLookup(selectedRecord: ListingRecord): Map<string, string> {
   return new Map(
     Object.keys(selectedRecord.fields).map((fieldName) => [fieldName.toLowerCase(), fieldName]),
   );
@@ -146,7 +146,7 @@ async function trySaveEbayField({
 }: {
   candidates: string[];
   rawValue: string;
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   tableReference: string;
   tableName?: string;
   options?: { typecast?: boolean; coerceNumber?: boolean; tolerateRetryableFailure?: boolean };

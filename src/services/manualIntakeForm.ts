@@ -4,7 +4,7 @@ import {
   getConfiguredFieldMetadata,
   updateConfiguredRecord,
   uploadConfiguredAttachment,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import {
   buildUsedGearIntakeBaseFields,
   trimToUndefined,
@@ -18,7 +18,7 @@ import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
 import { hasUsedGearPendingReviewPricingPath } from '@/services/usedGearQueue';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const INVENTORY_IMAGE_ATTACHMENT_FIELD_ID = 'fldMXp0EaUHGglU8M';
 const WORKFLOW_IMAGE_ATTACHMENT_FIELD_ID = 'fld1zIzmZEciQECah';
@@ -82,7 +82,7 @@ async function uploadManualIntakeImages(source: ManualIntakeRecordSource, record
   }
 }
 
-async function loadConfiguredManualIntakeRecord(recordId: string): Promise<{ source: ManualIntakeRecordSource; record: AirtableRecord }> {
+async function loadConfiguredManualIntakeRecord(recordId: string): Promise<{ source: ManualIntakeRecordSource; record: ListingRecord }> {
   try {
     const workflowRecord = await getConfiguredRecord('used-gear-workflow', recordId);
     return { source: 'used-gear-workflow', record: workflowRecord };

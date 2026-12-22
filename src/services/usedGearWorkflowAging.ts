@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { getUsedGearWorkflowPostPublishSnapshot } from '@/services/usedGearWorkflowLifecycle';
 
@@ -51,11 +51,11 @@ export function formatUsedGearAgeDays(days: number | null, pendingLabel = 'Pendi
   return `${days}d`;
 }
 
-export function getPendingReviewAgeDays(record: AirtableRecord, nowMs = Date.now()): number | null {
+export function getPendingReviewAgeDays(record: ListingRecord, nowMs = Date.now()): number | null {
   return getAgeDaysFromTimestamp(record.createdTime, nowMs);
 }
 
-export function buildPendingReviewQueueAgingSummary(records: AirtableRecord[], nowMs = Date.now()): UsedGearQueueAgingSummary {
+export function buildPendingReviewQueueAgingSummary(records: ListingRecord[], nowMs = Date.now()): UsedGearQueueAgingSummary {
   const ageDays = records.map((record) => getPendingReviewAgeDays(record, nowMs));
   return {
     alertCount: ageDays.filter((days) => days !== null && days >= USED_GEAR_PENDING_REVIEW_ALERT_DAYS).length,
@@ -63,7 +63,7 @@ export function buildPendingReviewQueueAgingSummary(records: AirtableRecord[], n
   };
 }
 
-function getProgressStageStartedAt(record: AirtableRecord): string | null {
+function getProgressStageStartedAt(record: ListingRecord): string | null {
   // Logged moves are exact, including skipped stages and moves back; older records fall back to stage signoffs.
   const changedAt = record.fields['Workflow Status Changed At'];
   if (typeof changedAt === 'string' && changedAt.trim()) {
@@ -95,11 +95,11 @@ function getProgressStageStartedAt(record: AirtableRecord): string | null {
   return record.createdTime;
 }
 
-export function getWorkflowProgressAgeDays(record: AirtableRecord, nowMs = Date.now()): number | null {
+export function getWorkflowProgressAgeDays(record: ListingRecord, nowMs = Date.now()): number | null {
   return getAgeDaysFromTimestamp(getProgressStageStartedAt(record), nowMs);
 }
 
-export function buildWorkflowProgressQueueAgingSummary(records: AirtableRecord[], nowMs = Date.now()): UsedGearQueueAgingSummary {
+export function buildWorkflowProgressQueueAgingSummary(records: ListingRecord[], nowMs = Date.now()): UsedGearQueueAgingSummary {
   const ageDays = records.map((record) => getWorkflowProgressAgeDays(record, nowMs));
   return {
     alertCount: ageDays.filter((days) => days !== null && days >= USED_GEAR_PROGRESS_ALERT_DAYS).length,
@@ -107,7 +107,7 @@ export function buildWorkflowProgressQueueAgingSummary(records: AirtableRecord[]
   };
 }
 
-export function buildPostPublishQueueAgingSummary(records: AirtableRecord[], nowMs = Date.now()): UsedGearPostPublishAgingSummary {
+export function buildPostPublishQueueAgingSummary(records: ListingRecord[], nowMs = Date.now()): UsedGearPostPublishAgingSummary {
   const snapshots = records
     .map((record) => getUsedGearWorkflowPostPublishSnapshot(record, nowMs))
     .filter((snapshot): snapshot is NonNullable<ReturnType<typeof getUsedGearWorkflowPostPublishSnapshot>> => snapshot !== null);

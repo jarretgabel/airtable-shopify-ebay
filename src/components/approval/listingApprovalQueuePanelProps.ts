@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { ListingApprovalQueuePanel } from '@/components/approval/ListingApprovalQueuePanel';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 type ListingApprovalQueuePanelProps = ComponentProps<typeof ListingApprovalQueuePanel>;
 
@@ -13,7 +13,7 @@ interface BuildListingApprovalQueuePanelPropsParams {
   saving: boolean;
   tableReference: string;
   tableName?: string;
-  records: AirtableRecord[];
+  records: ListingRecord[];
   approvedFieldName: string;
   shopifyRequiredFieldNames: string[];
   ebayRequiredFieldNames: string[];
@@ -23,7 +23,7 @@ interface BuildListingApprovalQueuePanelPropsParams {
   priceFieldName: string;
   vendorFieldName: string;
   qtyFieldName: string;
-  openRecord: (record: AirtableRecord) => void;
+  openRecord: (record: ListingRecord) => void;
   onSelectRecord: (recordId: string) => void;
   createNewShopifyListing: () => Promise<void>;
   loadRecords: (

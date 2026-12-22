@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ListingApprovalSelectedRecordPanel } from '@/components/approval/ListingApprovalSelectedRecordPanel';
 import type { ListingApprovalWorkflowSummaryData } from '@/components/approval/ListingApprovalWorkflowSummary';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 vi.mock('@/components/approval/ListingApprovalSelectedRecordView', () => ({
   ListingApprovalSelectedRecordView: ({ editor, alerts, actions }: { editor: ReactNode; alerts: ReactNode; actions: ReactNode }) => (
@@ -30,7 +30,7 @@ vi.mock('@/components/approval/ListingApprovalRecordActions', () => ({
   ListingApprovalRecordActions: () => <div>Actions</div>,
 }));
 
-function buildSelectedRecord(workflowStatus = 'Awaiting Pre-Listing Review'): AirtableRecord {
+function buildSelectedRecord(workflowStatus = 'Awaiting Pre-Listing Review'): ListingRecord {
   return {
     id: 'rec-listing-1',
     createdTime: '2026-05-15T00:00:00.000Z',

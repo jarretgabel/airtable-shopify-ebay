@@ -1,4 +1,4 @@
-import type { AirtableConfiguredRecordsSource } from '../airtable/sources.js';
+import type { ConfiguredRecordsSource } from '../records/sources.js';
 import { getConfiguredRecord } from '../../store/index.js';
 import type {
   ApprovalEbayBodyPreviewInput as EbayBodyPreviewInput,
@@ -68,7 +68,7 @@ export function buildEbayApprovalPreviewFromFields(
 }
 
 export async function buildEbayApprovalPreviewFromSource(params: {
-  source: AirtableConfiguredRecordsSource;
+  source: ConfiguredRecordsSource;
   recordId: string;
   fields?: ApprovalFieldMap;
   bodyPreview?: EbayBodyPreviewInput;

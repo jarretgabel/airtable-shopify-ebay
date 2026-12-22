@@ -49,12 +49,12 @@ export interface DashboardMetrics {
   maxDayCount: number;
   topBrands: Array<[string, number]>;
   airtableInventoryValue: number;
-  uniqueAirtableBrands: number;
-  uniqueAirtableTypes: number;
+  uniqueBrands: number;
+  uniqueTypes: number;
   componentTypeSummary: Array<[string, number]>;
   airtableBrandSummary: Array<[string, number]>;
   airtableDistributorSummary: Array<[string, { count: number; total: number }]>;
-  airtableTypeTable: Array<{
+  typeTable: Array<{
     type: string;
     count: number;
     brandCount: number;
@@ -62,6 +62,6 @@ export interface DashboardMetrics {
     totalPrice: number;
   }>;
   maxComponentTypeCount: number;
-  maxAirtableBrandCount: number;
+  maxBrandCount: number;
   insights: DashboardInsight[];
 }

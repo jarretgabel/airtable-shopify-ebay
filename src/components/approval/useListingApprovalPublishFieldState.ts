@@ -18,12 +18,12 @@ import {
   SHOPIFY_PRODUCT_CATEGORY_FIELD_CANDIDATES,
   SHOPIFY_TITLE_FIELD_CANDIDATES,
 } from '@/components/approval/listingApprovalShopifyConstants';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface UseListingApprovalPublishFieldStateParams {
   allFieldNames: string[];
   approvalChannel: 'shopify' | 'ebay' | 'combined';
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
 }
 
 export function useListingApprovalPublishFieldState({

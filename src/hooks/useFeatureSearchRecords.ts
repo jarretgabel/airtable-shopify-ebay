@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { IncludedItemKey } from '@shared/includedItems';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 export interface FeatureSearchCriteria {
   keywords: string;
@@ -10,7 +10,7 @@ export interface FeatureSearchCriteria {
 export interface FeatureSearchState {
   /** True while a keyword or "comes with" filter is set; callers then show `records` instead of their loaded rows. */
   active: boolean;
-  records: AirtableRecord[] | null;
+  records: ListingRecord[] | null;
   loading: boolean;
   error: string | null;
 }
@@ -20,12 +20,12 @@ const DEBOUNCE_MS = 350;
 /** Runs `load` on the server whenever the criteria change (debounced), dropping stale responses. */
 export function useFeatureSearchRecords(
   criteria: FeatureSearchCriteria,
-  load: (criteria: FeatureSearchCriteria) => Promise<AirtableRecord[]>,
+  load: (criteria: FeatureSearchCriteria) => Promise<ListingRecord[]>,
 ): FeatureSearchState {
   const keywords = criteria.keywords.trim();
   const includesKey = criteria.includes.join(',');
   const active = keywords.length > 0 || includesKey.length > 0;
-  const [records, setRecords] = useState<AirtableRecord[] | null>(null);
+  const [records, setRecords] = useState<ListingRecord[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

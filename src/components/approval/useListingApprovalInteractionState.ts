@@ -1,10 +1,10 @@
 import { useApprovalInlineNotices } from '@/hooks/approval/useApprovalInlineNotices';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface UseListingApprovalInteractionStateParams {
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   hasUnsavedChanges: boolean;
   saving: boolean;
   approving: boolean;

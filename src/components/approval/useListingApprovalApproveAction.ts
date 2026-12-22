@@ -7,11 +7,11 @@ import {
 import { getApprovalRequiredFieldValidationNotice } from '@/components/approval/listingApprovalActionValidation';
 import { confirmUnfinishedListingPhotos } from '@/components/approval/confirmUnfinishedListingPhotos';
 import { publishApprovalRecord } from '@/services/app-api/approval';
-import { updateRecordFromResolvedSource } from '@/services/app-api/airtable';
+import { updateRecordFromResolvedSource } from '@/services/app-api/records';
 import { resolveCurrentActorName } from '@/services/currentUserAudit';
 import { getProduct as getShopifyProduct } from '@/services/app-api/shopify';
 import { trackWorkflowEvent } from '@/services/workflowAnalytics';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import type { UseListingApprovalRecordActionsParams } from './listingApprovalRecordActionTypes';
 
 type ApproveActionParams = Pick<UseListingApprovalRecordActionsParams,
@@ -43,7 +43,7 @@ type ApproveActionParams = Pick<UseListingApprovalRecordActionsParams,
   | 'approvalPublishSource'
 >;
 
-function resolveExistingFieldName(fieldCandidates: string[], selectedRecord: AirtableRecord, actualFieldNames: string[]): string | null {
+function resolveExistingFieldName(fieldCandidates: string[], selectedRecord: ListingRecord, actualFieldNames: string[]): string | null {
   const availableFieldNames = new Map<string, string>();
 
   Object.keys(selectedRecord.fields).forEach((fieldName) => {
@@ -64,7 +64,7 @@ function resolveExistingFieldName(fieldCandidates: string[], selectedRecord: Air
   return null;
 }
 
-function buildApprovalSystemFieldValues(selectedRecord: AirtableRecord, actualFieldNames: string[]): Record<string, string> {
+function buildApprovalSystemFieldValues(selectedRecord: ListingRecord, actualFieldNames: string[]): Record<string, string> {
   const actorName = resolveCurrentActorName();
   const approvedAt = new Date().toISOString();
   const fieldValues: Record<string, string> = {};

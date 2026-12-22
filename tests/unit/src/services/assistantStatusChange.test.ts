@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/services/app-api/airtable', () => ({ getConfiguredRecord: vi.fn() }));
+vi.mock('@/services/app-api/records', () => ({ getConfiguredRecord: vi.fn() }));
 vi.mock('@/services/usedGearQueue', () => ({ moveUsedGearWorkflowRecord: vi.fn() }));
 
-import { getConfiguredRecord } from '@/services/app-api/airtable';
+import { getConfiguredRecord } from '@/services/app-api/records';
 import { applyAssistantStatusChange } from '@/services/assistantStatusChange';
 import { moveUsedGearWorkflowRecord } from '@/services/usedGearQueue';
 

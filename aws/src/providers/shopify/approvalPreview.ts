@@ -1,4 +1,4 @@
-import type { AirtableConfiguredRecordsSource } from '../airtable/sources.js';
+import type { ConfiguredRecordsSource } from '../records/sources.js';
 import { getConfiguredRecord } from '../../store/index.js';
 import type {
   ShopifyApprovalCategoryResolution,
@@ -144,7 +144,7 @@ export function buildShopifyApprovalPreviewFromFields(fields: ApprovalFieldMap):
 }
 
 export async function buildShopifyApprovalPreviewFromSource(params: {
-  source: AirtableConfiguredRecordsSource;
+  source: ConfiguredRecordsSource;
   recordId: string;
   fields?: ApprovalFieldMap;
 }): Promise<ShopifyApprovalPreview> {

@@ -1,4 +1,4 @@
-import { getConfiguredRecords } from '@/services/app-api/airtable';
+import { getConfiguredRecords } from '@/services/app-api/records';
 import {
   buildPendingReviewQueueAgingSummary,
   buildPostPublishQueueAgingSummary,
@@ -10,7 +10,7 @@ import {
   type UsedGearWorkflowStatus,
 } from '@/services/usedGearWorkflow';
 import { getUsedGearWorkflowPostPublishSnapshot } from '@/services/usedGearWorkflowLifecycle';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const USED_GEAR_WORKFLOW_ANALYTICS_FIELDS = [
   'Workflow Status',
@@ -186,14 +186,14 @@ export function createEmptyUsedGearWorkflowAnalyticsSnapshot(): UsedGearWorkflow
 }
 
 export function buildUsedGearWorkflowAnalyticsSnapshot(
-  records: AirtableRecord[],
+  records: ListingRecord[],
   nowMs = Date.now(),
   currentUserName = '',
 ): UsedGearWorkflowAnalyticsSnapshot {
   const snapshot = createEmptyUsedGearWorkflowAnalyticsSnapshot();
-  const pendingReviewRecords: AirtableRecord[] = [];
-  const progressRecords: AirtableRecord[] = [];
-  const postPublishRecords: AirtableRecord[] = [];
+  const pendingReviewRecords: ListingRecord[] = [];
+  const progressRecords: ListingRecord[] = [];
+  const postPublishRecords: ListingRecord[] = [];
   const normalizedCurrentUserName = currentUserName.trim().toLowerCase();
 
   records.forEach((record) => {

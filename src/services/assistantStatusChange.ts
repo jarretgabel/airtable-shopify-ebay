@@ -1,5 +1,5 @@
 import type { AssistantStatusChange } from '@contracts/usedGearWorkflowStatuses';
-import { getConfiguredRecord } from '@/services/app-api/airtable';
+import { getConfiguredRecord } from '@/services/app-api/records';
 import { moveUsedGearWorkflowRecord } from '@/services/usedGearQueue';
 import { resolveUsedGearOperationalPath } from '@/services/usedGearOperationalRouting';
 import { getUsedGearWorkflowStatus, USED_GEAR_WORKFLOW_STATUS_FIELD } from '@/services/usedGearWorkflow';

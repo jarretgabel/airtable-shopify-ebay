@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { publishUsedGearStageHandoffNotification } from '@/services/usedGearWorkflowHandoffNotifier';
 import type { AppUser } from '@/stores/auth/authTypes';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 function makeUser(): AppUser {
   return {
@@ -29,7 +29,7 @@ function makeUser(): AppUser {
   };
 }
 
-function makeRecord(id: string, fields: Record<string, unknown>): AirtableRecord {
+function makeRecord(id: string, fields: Record<string, unknown>): ListingRecord {
   return {
     id,
     createdTime: '2026-05-08T00:00:00.000Z',

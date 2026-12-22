@@ -9,7 +9,7 @@ export interface TrendSummary {
   text: string;
 }
 
-export interface AirtableListing {
+export interface InventoryListing {
   id: string;
   createdTime: string;
   fields: Record<string, unknown>;
@@ -28,7 +28,7 @@ export interface ShopifyProduct {
   variants?: ShopifyVariant[];
 }
 
-export interface AirtableTypeRow {
+export interface InventoryTypeRow {
   type: string;
   count: number;
   brandCount: number;
@@ -86,7 +86,7 @@ export interface DashboardTabProps {
   atLoading: boolean;
   spLoading: boolean;
   jfLoading: boolean;
-  nonEmptyListings: AirtableListing[];
+  nonEmptyListings: InventoryListing[];
   products: ShopifyProduct[];
   jfSubmissions: JotFormSubmission[];
   thisWeekSubs: JotFormSubmission[];
@@ -110,14 +110,14 @@ export interface DashboardTabProps {
   topBrands: Array<[string, number]>;
   now: number;
   airtableInventoryValue: number;
-  uniqueAirtableBrands: number;
-  uniqueAirtableTypes: number;
+  uniqueBrands: number;
+  uniqueTypes: number;
   componentTypeSummary: Array<[string, number]>;
   airtableBrandSummary: Array<[string, number]>;
   airtableDistributorSummary: Array<[string, { count: number; total: number }]>;
-  airtableTypeTable: AirtableTypeRow[];
+  typeTable: InventoryTypeRow[];
   maxComponentTypeCount: number;
-  maxAirtableBrandCount: number;
+  maxBrandCount: number;
   insights: DashboardInsight[];
   accessiblePages: AppPage[];
   approvalLoading: boolean;

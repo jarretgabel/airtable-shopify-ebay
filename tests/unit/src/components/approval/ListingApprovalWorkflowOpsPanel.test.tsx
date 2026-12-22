@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingApprovalWorkflowOpsPanel } from '@/components/approval/ListingApprovalWorkflowOpsPanel';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const {
   loadUsedGearOperationalRecordContextMock,
@@ -22,7 +22,7 @@ const {
 vi.mock('@/services/app-api/shopify', () => ({ getProduct: getProductMock }));
 vi.mock('@/services/app-api/ebay', () => ({ getOffer: getOfferMock }));
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   updateRecordFromResolvedSource: updateRecordFromResolvedSourceMock,
 }));
 
@@ -39,7 +39,7 @@ vi.mock('@/services/usedGearQueue', async () => {
   };
 });
 
-function buildRecord(overrides: Record<string, unknown> = {}): AirtableRecord {
+function buildRecord(overrides: Record<string, unknown> = {}): ListingRecord {
   return {
     id: 'rec-workflow-1',
     createdTime: '2026-05-01T00:00:00.000Z',

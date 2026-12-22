@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
+import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/records/inventoryDirectoryTypes';
 import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { WORKFLOW_HUB_GRID_CONFIG, type WorkflowGridConfig } from '@/services/workflowGridConfig';
@@ -17,9 +17,9 @@ import {
   type WorkflowHubGridDrafts,
 } from '@/services/workflowHubGrid';
 import { parseClipboardGrid, planGridPaste, type GridCellPosition, type GridPastePlan } from '@/services/workflowHubGridInput';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function describePaste(plan: GridPastePlan<AirtableRecord>): string {
+function describePaste(plan: GridPastePlan<ListingRecord>): string {
   const parts = [`Pasted ${plan.cells.length} ${plan.cells.length === 1 ? 'cell' : 'cells'}.`];
   if (plan.rejected.length > 0) {
     const examples = plan.rejected.slice(0, 3).map((cell) => `${cell.fieldName} "${cell.raw}" (${getInventoryDirectorySku(cell.row.fields) || getInventoryDirectoryItemLabel(cell.row.fields) || 'no SKU'})`);
@@ -32,7 +32,7 @@ function describePaste(plan: GridPastePlan<AirtableRecord>): string {
 /** Grid edit state (#31, #46): field metadata, sparse cell drafts, save all with per-row errors. `config` picks the page's fields. */
 export function useWorkflowHubGrid(
   enabled: boolean,
-  onRecordsSaved: (records: AirtableRecord[]) => void,
+  onRecordsSaved: (records: ListingRecord[]) => void,
   config: WorkflowGridConfig = WORKFLOW_HUB_GRID_CONFIG,
 ) {
   const { fieldNames, defaultFieldNames, columnPreferenceKey } = config;
@@ -73,14 +73,14 @@ export function useWorkflowHubGrid(
   }, [userId, columnPreferenceKey]);
   const dirtyCellCount = countWorkflowHubGridDirtyCells(drafts);
 
-  const setCell = useCallback((record: AirtableRecord, fieldName: string, value: InventoryDraftValue) => {
+  const setCell = useCallback((record: ListingRecord, fieldName: string, value: InventoryDraftValue) => {
     const original = getWorkflowHubGridOriginalValues(record, allColumns)[fieldName];
     setDrafts((current) => setWorkflowHubGridCell(current, record.id, fieldName, value, original));
     setSaveMessage(null);
   }, [allColumns]);
 
   /** Spreads a block copied from Excel or Sheets over the page, starting at the focused cell. */
-  const paste = useCallback((start: GridCellPosition, text: string, pageRecords: AirtableRecord[]) => {
+  const paste = useCallback((start: GridCellPosition, text: string, pageRecords: ListingRecord[]) => {
     const plan = planGridPaste(start, parseClipboardGrid(text), pageRecords, columns);
     setDrafts((current) => plan.cells.reduce(
       (next, cell) => setWorkflowHubGridCell(next, cell.row.id, cell.fieldName, cell.value, getWorkflowHubGridOriginalValues(cell.row, allColumns)[cell.fieldName]),
@@ -100,7 +100,7 @@ export function useWorkflowHubGrid(
   }, []);
 
   /** Fills one column on the selected rows among `visibleRecords` (rows hidden by the filters are left alone). */
-  const fill = useCallback((column: WorkflowHubGridColumn, value: InventoryDraftValue, visibleRecords: AirtableRecord[]) => {
+  const fill = useCallback((column: WorkflowHubGridColumn, value: InventoryDraftValue, visibleRecords: ListingRecord[]) => {
     const targets = visibleRecords.filter((record) => selectedIds.has(record.id));
     setDrafts((current) => fillWorkflowHubGridColumn(current, targets, column, value, allColumns));
     setSaveMessage(null);

@@ -1,7 +1,7 @@
 import type { publishApprovalRecord } from '@/services/app-api/approval';
 import type { ConfirmationRequest } from '@/hooks/useConfirmationDialog';
 import type { UsedGearWorkflowListingReadiness } from '@/services/usedGearWorkflowListingReadiness';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import type { ShopifyProduct } from '@/types/shopify';
 
 export type InlineNoticeTone = 'success' | 'warning' | 'error' | 'info';
@@ -18,7 +18,7 @@ export interface ShopifyApprovalPreviewShape {
 }
 
 export interface UseListingApprovalRecordActionsParams {
-  selectedRecord?: AirtableRecord;
+  selectedRecord?: ListingRecord;
   approvalChannel: 'shopify' | 'ebay' | 'combined';
   allFieldNames: string[];
   approvedFieldName: string;
@@ -28,10 +28,10 @@ export interface UseListingApprovalRecordActionsParams {
   formValues: Record<string, string>;
   setFormValue: (fieldName: string, value: string) => void;
   setDerivedFormValue?: (fieldName: string, value: string) => void;
-  hydrateForm: (record: AirtableRecord, fieldNames: string[], approvedFieldName: string) => void;
+  hydrateForm: (record: ListingRecord, fieldNames: string[], approvedFieldName: string) => void;
   saveRecord: (
     shouldApprove: boolean,
-    record: AirtableRecord,
+    record: ListingRecord,
     tableReference: string,
     tableName: string | undefined,
     allFieldNames: string[],

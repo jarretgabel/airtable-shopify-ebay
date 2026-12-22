@@ -1,6 +1,6 @@
 import { getUsedGearWorkflowListingReadiness } from '@/services/usedGearWorkflowListingReadiness';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { extractReadableValue } from '@/utils/valueDisplay';
 
 export const USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES = new Set<UsedGearWorkflowStatus>([
@@ -19,7 +19,7 @@ const LISTING_SKU_FIELD_CANDIDATES = [
   'Variant SKU',
 ] as const;
 
-export function getUsedGearWorkflowListingSku(record: AirtableRecord): string {
+export function getUsedGearWorkflowListingSku(record: ListingRecord): string {
   for (const fieldName of LISTING_SKU_FIELD_CANDIDATES) {
     const value = extractReadableValue(record.fields[fieldName]);
     if (value) {
@@ -30,7 +30,7 @@ export function getUsedGearWorkflowListingSku(record: AirtableRecord): string {
   return '';
 }
 
-export function isUsedGearWorkflowListingSurfaceEligible(record: AirtableRecord): boolean {
+export function isUsedGearWorkflowListingSurfaceEligible(record: ListingRecord): boolean {
   const status = getUsedGearWorkflowStatus(record.fields);
   if (!status || !USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES.has(status)) {
     return false;
@@ -39,7 +39,7 @@ export function isUsedGearWorkflowListingSurfaceEligible(record: AirtableRecord)
   return getUsedGearWorkflowListingReadiness(record).missingRequirements.length === 0;
 }
 
-export function buildUsedGearWorkflowListingSkuSet(records: AirtableRecord[]): Set<string> {
+export function buildUsedGearWorkflowListingSkuSet(records: ListingRecord[]): Set<string> {
   const skuSet = new Set<string>();
 
   records.forEach((record) => {

@@ -1,6 +1,6 @@
 import type { AppUser, UsedGearWorkflowNotificationEvent } from '@/stores/auth/authTypes';
 import type { NotificationTone } from '@/stores/notificationStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import {
   buildUsedGearConcurrentStageSignoffs,
   deriveUsedGearNextTeams,
@@ -20,14 +20,14 @@ interface UsedGearStageHandoffNotification {
 interface BuildUsedGearStageHandoffNotificationParams {
   completedStage: UsedGearCompletedStage;
   currentUser: AppUser | null;
-  record: AirtableRecord;
+  record: ListingRecord;
 }
 
 function getTrimmedString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function getOperationalRecordLabel(record: AirtableRecord): string {
+function getOperationalRecordLabel(record: ListingRecord): string {
   const sku = getTrimmedString(record.fields.SKU);
   const make = getTrimmedString(record.fields.Make);
   const model = getTrimmedString(record.fields.Model);

@@ -68,8 +68,8 @@ interface DashboardOverviewSectionProps {
   approvalApproved?: number;
   approvalTotal?: number;
   approvalUnavailableReason?: string | null;
-  uniqueAirtableBrands?: number;
-  uniqueAirtableTypes?: number;
+  uniqueBrands?: number;
+  uniqueTypes?: number;
   ebayPublishedCount?: number;
   ebayDraftCount?: number;
   ebayTotal?: number;

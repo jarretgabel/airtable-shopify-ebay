@@ -4,9 +4,9 @@ import {
   buildPostPublishQueueAgingSummary,
   buildWorkflowProgressQueueAgingSummary,
 } from '@/services/usedGearWorkflowAging';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function buildRecord(overrides: Partial<AirtableRecord>): AirtableRecord {
+function buildRecord(overrides: Partial<ListingRecord>): ListingRecord {
   return {
     id: 'rec-aging-1',
     createdTime: '2026-05-01T00:00:00.000Z',

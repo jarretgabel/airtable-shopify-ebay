@@ -7,7 +7,7 @@ import type {
   ApprovalPublishTarget,
   ApprovalTakeDownExecutionResult,
   ApprovalTakeDownTarget,
-  AirtableConfiguredRecordsSource,
+  ConfiguredRecordsSource,
 } from '@contracts/approval';
 import { isAppApiHttpError } from './errors';
 import { postJson } from './http';
@@ -58,7 +58,7 @@ export async function normalizeApprovalRecord(
 }
 
 export async function publishApprovalRecord(
-  source: AirtableConfiguredRecordsSource,
+  source: ConfiguredRecordsSource,
   recordId: string,
   target: ApprovalPublishTarget,
   options: {

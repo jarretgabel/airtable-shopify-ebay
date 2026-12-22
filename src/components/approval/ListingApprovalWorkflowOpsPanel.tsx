@@ -28,17 +28,17 @@ import {
   tabTemplatePillClass,
   warningInlineBannerClass,
 } from '@/components/tabs/uiClasses';
-import { updateRecordFromResolvedSource } from '@/services/app-api/airtable';
+import { updateRecordFromResolvedSource } from '@/services/app-api/records';
 import { getProduct } from '@/services/app-api/shopify';
 import { getOffer } from '@/services/app-api/ebay';
-import { resolveConfiguredRecordsSource } from '@/services/app-api/airtableSources';
+import { resolveConfiguredRecordsSource } from '@/services/app-api/recordsSources';
 import { displayValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const lifecycleSummaryCardClass = 'rounded-xl border border-[var(--line)] bg-[var(--panel)]/60 px-4 py-3';
 
 interface ListingApprovalWorkflowOpsPanelProps {
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   tableReference: string;
   tableName?: string;
   loadRecords: (
@@ -47,7 +47,7 @@ interface ListingApprovalWorkflowOpsPanelProps {
     force?: boolean,
     options?: { combinedMaxRecords?: number },
   ) => Promise<void>;
-  onMovedBackToReady?: (updatedRecord: AirtableRecord) => void;
+  onMovedBackToReady?: (updatedRecord: ListingRecord) => void;
   publishing?: boolean;
 }
 
@@ -276,7 +276,7 @@ export function ListingApprovalWorkflowOpsPanel({
     setShipmentFollowThroughDraftNotes(shipmentFollowThroughNotes);
   }, [shipmentFollowThroughNotes, workflowRecord.id]);
 
-  const runAction = async (action: () => Promise<AirtableRecord>) => {
+  const runAction = async (action: () => Promise<ListingRecord>) => {
     setSaving(true);
     setError(null);
 

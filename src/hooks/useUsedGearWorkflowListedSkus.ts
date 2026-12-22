@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getConfiguredRecords } from '@/services/app-api/airtable';
+import { getConfiguredRecords } from '@/services/app-api/records';
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { extractReadableValue } from '@/utils/valueDisplay';
 

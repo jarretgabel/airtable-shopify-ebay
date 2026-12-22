@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useListingApprovalPublishState } from '@/components/approval/useListingApprovalPublishState';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-const record: AirtableRecord = {
+const record: ListingRecord = {
   id: 'rec_listing_1',
   createdTime: '2025-01-01T00:00:00.000Z',
   fields: {

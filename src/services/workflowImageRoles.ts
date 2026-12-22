@@ -1,4 +1,4 @@
-import { createConfiguredRecord, getConfiguredRecords } from '@/services/app-api/airtable';
+import { createConfiguredRecord, getConfiguredRecords } from '@/services/app-api/records';
 import { WORKFLOW_IMAGE_ROLE_OPTIONS, type WorkflowImageRole } from '@/services/workflowImageMetadata';
 
 const SHARED_ROLE_NAME_FIELD = 'Name';

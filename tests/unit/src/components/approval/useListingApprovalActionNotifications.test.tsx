@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useListingApprovalPublishActions } from '@/components/approval/useListingApprovalPublishActions';
 import { useListingApprovalSaveActions } from '@/components/approval/useListingApprovalSaveActions';
 import { useNotificationStore } from '@/stores/notificationStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const {
   publishApprovalRecordMock,
@@ -29,7 +29,7 @@ vi.mock('@/services/workflowAnalytics', () => ({
   trackWorkflowEvent: trackWorkflowEventMock,
 }));
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   updateConfiguredRecord: updateConfiguredRecordMock,
   getConfiguredRecord: getConfiguredRecordMock,
 }));
@@ -60,7 +60,7 @@ vi.mock('@/stores/approvalStore', () => ({
   },
 }));
 
-const record: AirtableRecord = {
+const record: ListingRecord = {
   id: 'rec-notify-1',
   createdTime: '2026-04-29T00:00:00.000Z',
   fields: {

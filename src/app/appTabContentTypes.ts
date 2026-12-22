@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import type { JotFormSubmission } from '@/types/jotform';
 import type { HiFiSharkListing } from '@/types/hifishark';
 import type { EbayInventoryItem, EbayOffer } from '@/services/ebay/types';
@@ -72,7 +72,7 @@ export interface AppTabContentProps {
   aiProvider: 'github' | 'openai' | 'backend' | 'none';
   usersCount: number;
   adminCount: number;
-  nonEmptyListings: AirtableRecord[];
+  nonEmptyListings: ListingRecord[];
   displayValue: (value: unknown) => string;
   hasValue: (value: unknown) => boolean;
   recordTitle: (fields: Record<string, unknown>) => string;

@@ -1,23 +1,23 @@
 import type {
-  AirtableConfiguredAttachmentSource,
-  AirtableConfiguredMetadataSource,
-  AirtableConfiguredRecordsSource,
-  AirtableConfiguredRecordsSubset,
-  AirtableConfiguredRecordsSummary,
-  AirtableConfiguredWriteSource,
-} from '../providers/airtable/sources.js';
+  ConfiguredAttachmentSource,
+  ConfiguredMetadataSource,
+  ConfiguredRecordsSource,
+  ConfiguredRecordsSubset,
+  ConfiguredRecordsSummary,
+  ConfiguredWriteSource,
+} from '../providers/records/sources.js';
 import type { AirtableMetadataField, AirtableRecord } from '../providers/airtable/client.js';
 import type { IncludedItemKey } from '../shared/includedItems.js';
 import type { WorkflowStatusActor } from '../db/workflowStatusEvents.js';
 
-export type ListingSource = AirtableConfiguredRecordsSource;
-export type ListingWriteSource = AirtableConfiguredWriteSource;
-export type ListingMetadataSource = AirtableConfiguredMetadataSource;
-export type ListingAttachmentSource = AirtableConfiguredAttachmentSource;
-export type ListingSubset = AirtableConfiguredRecordsSubset;
+export type ListingSource = ConfiguredRecordsSource;
+export type ListingWriteSource = ConfiguredWriteSource;
+export type ListingMetadataSource = ConfiguredMetadataSource;
+export type ListingAttachmentSource = ConfiguredAttachmentSource;
+export type ListingSubset = ConfiguredRecordsSubset;
 export type ListingRecord = AirtableRecord;
 export type ListingFieldMetadata = AirtableMetadataField;
-export type ListingRecordsSummary = AirtableConfiguredRecordsSummary;
+export type ListingRecordsSummary = ConfiguredRecordsSummary;
 
 export interface ListingReadOptions {
   fields?: string[];

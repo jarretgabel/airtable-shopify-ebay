@@ -3,8 +3,8 @@ import {
   getConfiguredFieldMetadata,
   updateConfiguredRecord,
   uploadConfiguredAttachment,
-} from '@/services/app-api/airtable';
-import type { AirtableAttachmentUploadOptions } from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
+import type { RecordsAttachmentUploadOptions } from '@/services/app-api/records';
 import { logServiceError } from '@/services/logger';
 import { createServiceError, type ServiceError } from '@/services/serviceErrors';
 import { createTestingFormDefaults, type TestingFormOptionFieldName, type TestingFormValues } from '@/components/tabs/testing/testingFormSchema';
@@ -17,7 +17,7 @@ import {
   type UsedGearWorkflowStatus,
 } from '@/services/usedGearWorkflow';
 import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import {
   filterWorkflowAttachmentsByStage,
   filterWorkflowImageMetadataByStage,
@@ -202,7 +202,7 @@ function compactFields(fields: Record<string, unknown>): Record<string, unknown>
   );
 }
 
-function assertApprovedTestingWorkflowRecord(record: AirtableRecord): void {
+function assertApprovedTestingWorkflowRecord(record: ListingRecord): void {
   const workflowStatus = getUsedGearWorkflowStatus(record.fields);
 
   if (!workflowStatus || !isAcceptedUsedGearWorkflowStatus(workflowStatus)) {
@@ -226,7 +226,7 @@ async function syncWorkflowImageMetadataForRecord(params: {
   }, { typecast: true });
 }
 
-async function loadConfiguredTestingRecord(recordId: string): Promise<{ source: TestingFormRecordSource; record: AirtableRecord }> {
+async function loadConfiguredTestingRecord(recordId: string): Promise<{ source: TestingFormRecordSource; record: ListingRecord }> {
   const workflowRecord = await getConfiguredRecord('used-gear-workflow', recordId);
   assertApprovedTestingWorkflowRecord(workflowRecord);
   return { source: 'used-gear-workflow', record: workflowRecord };
@@ -261,7 +261,7 @@ function extractAttachments(value: unknown): TestingFormContextAttachment[] {
   });
 }
 
-function buildStageContext(record: AirtableRecord): TestingFormStageContext {
+function buildStageContext(record: ListingRecord): TestingFormStageContext {
   const attachments = Array.isArray(record.fields[WORKFLOW_IMAGE_ATTACHMENT_FIELD_NAME])
     ? record.fields[WORKFLOW_IMAGE_ATTACHMENT_FIELD_NAME] as Array<Record<string, unknown>>
     : [];
@@ -314,7 +314,7 @@ function buildStageContext(record: AirtableRecord): TestingFormStageContext {
   };
 }
 
-function buildCustomerReference(record: AirtableRecord): TestingFormCustomerReference {
+function buildCustomerReference(record: ListingRecord): TestingFormCustomerReference {
   return {
     cosmeticNotes: extractInventoryScalarValue(record.fields['Customer Cosmetic Notes']),
     functionalNotes: extractInventoryScalarValue(record.fields['Customer Functional Notes']),
@@ -513,7 +513,7 @@ export async function submitTestingForm(
           currentFilename: file.name,
           phase: 'uploading',
         });
-        const uploadOptions: AirtableAttachmentUploadOptions | undefined = options.imageUploadAssets?.[index]
+        const uploadOptions: RecordsAttachmentUploadOptions | undefined = options.imageUploadAssets?.[index]
           ? {
               driveArchive: {
                 stage: 'testing',

@@ -4,10 +4,10 @@ import { getStatusCode, toApiErrorBody } from '../../shared/errors.js';
 import { getRequestOrigin, jsonError, jsonOk, requireJsonBody } from '../../shared/http.js';
 import { logError, logInfo } from '../../shared/logging.js';
 import { publishApprovalListingToShopify } from '../../providers/shopify/approvalPublish.js';
-import type { AirtableConfiguredRecordsSource } from '../../store/index.js';
+import type { ConfiguredRecordsSource } from '../../store/index.js';
 
 interface PublishApprovalListingBody {
-  source?: AirtableConfiguredRecordsSource;
+  source?: ConfiguredRecordsSource;
   recordId?: string;
   productIdFieldName?: string;
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildListingApprovalSelectedRecordViewProps } from '@/components/approval/listingApprovalSelectedRecordViewProps';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function buildRecord(fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(fields: Record<string, unknown>): ListingRecord {
   return {
     id: 'rec-listing-view-props-1',
     createdTime: '2026-05-18T00:00:00.000Z',

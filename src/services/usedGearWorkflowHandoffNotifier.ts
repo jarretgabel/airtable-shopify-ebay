@@ -1,6 +1,6 @@
 import type { AppUser } from '@/stores/auth/authTypes';
 import type { NotificationTone } from '@/stores/notificationStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import {
   buildUsedGearStageHandoffNotification,
   type UsedGearCompletedStage,
@@ -18,7 +18,7 @@ interface UpsertNotificationInput {
 interface PublishUsedGearStageHandoffNotificationParams {
   currentUser: AppUser | null;
   completedStage: UsedGearCompletedStage;
-  record: AirtableRecord;
+  record: ListingRecord;
   onOpenOperationalRecord: (recordId: string) => void;
   upsertByKey: (key: string, input: UpsertNotificationInput) => string;
 }

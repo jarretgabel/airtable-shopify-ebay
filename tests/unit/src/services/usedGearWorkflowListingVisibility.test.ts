@@ -4,9 +4,9 @@ import {
   getUsedGearWorkflowListingSku,
   isUsedGearWorkflowListingSurfaceEligible,
 } from '@/services/usedGearWorkflowListingVisibility';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function buildRecord(id: string, fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(id: string, fields: Record<string, unknown>): ListingRecord {
   return {
     id,
     createdTime: '2026-05-07T00:00:00.000Z',

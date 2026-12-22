@@ -18,7 +18,7 @@ import type { UsedGearWorkflowPostPublishBucket } from '@/services/usedGearWorkf
 import { getUsedGearWorkflowPostPublishSnapshot } from '@/services/usedGearWorkflowLifecycle';
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { buildUsedGearWorkflowTimeline } from '@/services/usedGearWorkflowTimeline';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface InventoryRecordEditorPageProps {
   recordId: string;
@@ -81,7 +81,7 @@ function countFieldItems(value: unknown): string {
   return value.length === 0 ? 'N/A' : `${value.length} item${value.length === 1 ? '' : 's'}`;
 }
 
-function countPhotographyImages(record: AirtableRecord): string {
+function countPhotographyImages(record: ListingRecord): string {
   const parsedMetadata = parseWorkflowImageMetadata(record.fields['Workflow Image Metadata JSON']);
   const photographyImages = filterWorkflowImageMetadataByStage(parsedMetadata, 'photos');
   if (photographyImages.length > 0) {

@@ -1,5 +1,5 @@
-import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromAirtable';
-import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromAirtable';
+import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromRecords';
+import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromRecords';
 
 // Storage Location (#34) is internal: where an item sits in the office. It must never reach a marketplace.
 const LOCATION = 'Palette 3 ZZ-STORAGE-MARKER';

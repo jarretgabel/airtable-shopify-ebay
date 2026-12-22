@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { UsedGearWorkflowQueueTab } from '@/components/tabs/UsedGearWorkflowQueueTab';
 
-vi.mock('@/components/tabs/airtable/UsedGearWorkflowProgressSection', () => ({
+vi.mock('@/components/tabs/records/UsedGearWorkflowProgressSection', () => ({
   UsedGearWorkflowProgressSection: ({
     queueMode,
     searchTerm,

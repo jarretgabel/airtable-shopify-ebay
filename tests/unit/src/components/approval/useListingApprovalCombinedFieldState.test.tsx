@@ -7,13 +7,13 @@ import {
   shouldIncludeSharedListingRecordFieldName,
   shouldIncludeShopifyListingRecordFieldName,
 } from '@/components/approval/listingApprovalFieldHelpers';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 vi.mock('@/components/approval/useListingApprovalCombinedFieldSync', () => ({
   useListingApprovalCombinedFieldSync: vi.fn(),
 }));
 
-function buildRecord(fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(fields: Record<string, unknown>): ListingRecord {
   return {
     id: 'rec-combined-test',
     createdTime: '2026-05-11T00:00:00.000Z',
@@ -21,7 +21,7 @@ function buildRecord(fields: Record<string, unknown>): AirtableRecord {
   };
 }
 
-function renderCombinedFieldState(record: AirtableRecord) {
+function renderCombinedFieldState(record: ListingRecord) {
   return renderHook(() => useListingApprovalCombinedFieldState({
     records: [record],
     selectedRecordId: record.id,
@@ -37,7 +37,7 @@ function renderCombinedFieldState(record: AirtableRecord) {
   }));
 }
 
-function renderCombinedFieldStateWithFormValues(record: AirtableRecord, formValues: Record<string, string>) {
+function renderCombinedFieldStateWithFormValues(record: ListingRecord, formValues: Record<string, string>) {
   return renderHook(() => useListingApprovalCombinedFieldState({
     records: [record],
     selectedRecordId: record.id,

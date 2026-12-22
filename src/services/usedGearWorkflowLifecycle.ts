@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 
 export const USED_GEAR_STALE_THRESHOLD_DAYS = 45;
@@ -137,7 +137,7 @@ export function getUsedGearWorkflowLifecycleStatusLabel(
 }
 
 export function getUsedGearWorkflowPostPublishSnapshot(
-  record: AirtableRecord,
+  record: ListingRecord,
   nowMs = Date.now(),
   staleThresholdDays = USED_GEAR_STALE_THRESHOLD_DAYS,
 ): UsedGearWorkflowPostPublishSnapshot | null {

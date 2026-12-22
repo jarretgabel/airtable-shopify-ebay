@@ -1,4 +1,4 @@
-import { getConfiguredRecords } from './airtable';
+import { getConfiguredRecords } from './records';
 import { AppApiHttpError } from './errors';
 import { getJson } from './http';
 import type { CrmContactRow } from './dashboard';

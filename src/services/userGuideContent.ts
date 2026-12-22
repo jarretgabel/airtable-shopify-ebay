@@ -10,9 +10,9 @@ import {
   type WorkflowFlowStage,
   type WorkflowGuideContent,
 } from '@/components/tabs/workflowGuideContent';
-import { getConfiguredRecords, updateConfiguredRecord } from '@/services/app-api/airtable';
+import { getConfiguredRecords, updateConfiguredRecord } from '@/services/app-api/records';
 import type { UserRole } from '@/stores/auth/authTypes';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 export type UserGuideContentType = 'role-guide' | 'workflow-rule' | 'workflow-stage' | 'page-guide' | 'record-guide' | 'role-start-point';
 
@@ -176,7 +176,7 @@ function stripNamePrefix(value: string, prefix: string, fallback: string): strin
   return strippedValue || fallback;
 }
 
-function buildGuideStep(record: AirtableRecord | null, fallback: GuideStep): GuideStep {
+function buildGuideStep(record: ListingRecord | null, fallback: GuideStep): GuideStep {
   const fields = record?.fields ?? {};
   return {
     title: readStringField(fields, 'Summary', fallback.title),
@@ -191,7 +191,7 @@ function buildQuickAnswers(fields: Record<string, unknown>, fallback: QuickAnswe
   }));
 }
 
-function buildRoleGuide(record: AirtableRecord | null, fallback: RoleGuide): RoleGuide {
+function buildRoleGuide(record: ListingRecord | null, fallback: RoleGuide): RoleGuide {
   const fields = record?.fields ?? {};
   return {
     roleSummary: readStringField(fields, 'Role Summary', fallback.roleSummary),
@@ -207,7 +207,7 @@ function buildRoleGuide(record: AirtableRecord | null, fallback: RoleGuide): Rol
   };
 }
 
-function buildPageGuideCard(record: AirtableRecord | null, fallback: PageGuideCard): PageGuideCard {
+function buildPageGuideCard(record: ListingRecord | null, fallback: PageGuideCard): PageGuideCard {
   const fields = record?.fields ?? {};
   const pages = readPages(fields);
   return {
@@ -219,7 +219,7 @@ function buildPageGuideCard(record: AirtableRecord | null, fallback: PageGuideCa
   };
 }
 
-function buildRecordGuideCard(record: AirtableRecord | null, fallback: RecordGuideCard): RecordGuideCard {
+function buildRecordGuideCard(record: ListingRecord | null, fallback: RecordGuideCard): RecordGuideCard {
   const fields = record?.fields ?? {};
   const pages = readPages(fields);
   return {
@@ -231,7 +231,7 @@ function buildRecordGuideCard(record: AirtableRecord | null, fallback: RecordGui
   };
 }
 
-function buildWorkflowStage(record: AirtableRecord | null, fallback: WorkflowFlowStage): WorkflowFlowStage {
+function buildWorkflowStage(record: ListingRecord | null, fallback: WorkflowFlowStage): WorkflowFlowStage {
   const fields = record?.fields ?? {};
   const pages = normalizeWorkflowStagePages(readPages(fields), fallback);
   const primaryRoles = readRoles(fields, 'Primary Role');
@@ -247,7 +247,7 @@ function buildWorkflowStage(record: AirtableRecord | null, fallback: WorkflowFlo
   };
 }
 
-function buildRoleStartPoint(record: AirtableRecord | null, fallback: RoleStartPoint): RoleStartPoint {
+function buildRoleStartPoint(record: ListingRecord | null, fallback: RoleStartPoint): RoleStartPoint {
   const fields = record?.fields ?? {};
   const pages = readPages(fields);
   return {
@@ -257,7 +257,7 @@ function buildRoleStartPoint(record: AirtableRecord | null, fallback: RoleStartP
   };
 }
 
-function buildEditableFieldValues(record: AirtableRecord, contentType: UserGuideContentType): Record<string, string> {
+function buildEditableFieldValues(record: ListingRecord, contentType: UserGuideContentType): Record<string, string> {
   const values: Record<string, string> = {};
   for (const field of USER_GUIDE_EDITABLE_FIELDS[contentType]) {
     values[field.name] = readStringField(record.fields, field.name);
@@ -276,7 +276,7 @@ export function getUserGuideEditableFields(contentType: UserGuideContentType): U
   return USER_GUIDE_EDITABLE_FIELDS[contentType];
 }
 
-export function buildWorkflowGuideContentFromRecords(records: AirtableRecord[]): WorkflowGuideContent {
+export function buildWorkflowGuideContentFromRecords(records: ListingRecord[]): WorkflowGuideContent {
   const recordsByKey = new Map(
     records
       .map((record) => [readStringField(record.fields, 'Content Key'), record] as const)
@@ -306,7 +306,7 @@ function isRetiredRoleContentKey(contentKey: string): boolean {
   return (prefix === 'role-guide' || prefix === 'role-start-point') && !USER_ROLE_SET.has(role as UserRole);
 }
 
-export function buildUserGuideEditableRecords(records: AirtableRecord[]): UserGuideEditableRecord[] {
+export function buildUserGuideEditableRecords(records: ListingRecord[]): UserGuideEditableRecord[] {
   return records
     .map((record) => {
       const contentType = normalizeContentType(readStringField(record.fields, 'Content Type'), 'workflow-rule');

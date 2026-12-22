@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 export { USED_GEAR_WORKFLOW_STATUSES } from '@contracts/usedGearWorkflowStatuses';
 import { USED_GEAR_WORKFLOW_STATUSES } from '@contracts/usedGearWorkflowStatuses';
@@ -148,7 +148,7 @@ export function enrichUsedGearWorkflowFields(fields: Record<string, unknown>): R
   };
 }
 
-export function enrichUsedGearWorkflowRecord(record: AirtableRecord): AirtableRecord {
+export function enrichUsedGearWorkflowRecord(record: ListingRecord): ListingRecord {
   return {
     ...record,
     fields: enrichUsedGearWorkflowFields(record.fields),

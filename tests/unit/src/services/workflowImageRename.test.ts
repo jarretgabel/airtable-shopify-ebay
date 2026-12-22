@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renameImagesForChangedRoles } from '@/services/workflowImageRename';
-import { renameWorkflowImage, updateConfiguredRecord } from '@/services/app-api/airtable';
+import { renameWorkflowImage, updateConfiguredRecord } from '@/services/app-api/records';
 import type { WorkflowImageMetadataRecord } from '@/services/workflowImageMetadata';
 
-vi.mock('@/services/app-api/airtable', () => ({ renameWorkflowImage: vi.fn(), updateConfiguredRecord: vi.fn() }));
+vi.mock('@/services/app-api/records', () => ({ renameWorkflowImage: vi.fn(), updateConfiguredRecord: vi.fn() }));
 
 const ctx = { brand: 'EMT', model: 'JSD', productType: 'MC Cartridge', companyName: 'Resolution AV' };
 const original: WorkflowImageMetadataRecord = {

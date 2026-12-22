@@ -11,7 +11,7 @@ import type {
   ShopifyApprovalTaxonomyCategoryMatch as ShopifyTaxonomyCategoryMatch,
   ShopifyApprovalTaxonomyCategoryAttribute as ShopifyTaxonomyCategoryAttribute,
 } from '@contracts/shopifyApproval';
-import type { AirtableConfiguredRecordsSource } from './airtableSources';
+import type { ConfiguredRecordsSource } from './recordsSources';
 import type { ShopifyShippingInspection, ShopifyShippingUpdate } from '@contracts/shopifyShipping';
 import type { ShopifyProductsResponse } from '@/types/shopify';
 import { isAppApiHttpError } from './errors';
@@ -159,7 +159,7 @@ export async function upsertExistingProductWithCollectionsInSingleMutation(
 }
 
 export async function publishApprovalListingToShopify(
-  source: AirtableConfiguredRecordsSource,
+  source: ConfiguredRecordsSource,
   recordId: string,
   productIdFieldName = 'Shopify REST Product ID',
 ): Promise<ShopifyApprovalPublishResult> {

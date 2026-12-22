@@ -1,5 +1,5 @@
-import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
-import { updateConfiguredRecord } from '@/services/app-api/airtable';
+import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/records/inventoryDirectoryTypes';
+import { updateConfiguredRecord } from '@/services/app-api/records';
 import {
   buildInventoryDraftValues,
   buildInventoryWritePayload,
@@ -9,7 +9,7 @@ import {
 } from '@/services/inventoryDirectory';
 import { enrichUsedGearWorkflowRecord } from '@/services/usedGearWorkflow';
 import { WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES, WORKFLOW_HUB_GRID_FIELD_NAMES } from '@/services/workflowGridConfig';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 export { WORKFLOW_HUB_GRID_DEFAULT_FIELD_NAMES, WORKFLOW_HUB_GRID_FIELD_NAMES } from '@/services/workflowGridConfig';
 
@@ -24,7 +24,7 @@ export interface WorkflowHubGridColumn {
 export type WorkflowHubGridDrafts = Record<string, Record<string, InventoryDraftValue>>;
 
 export interface WorkflowHubGridSaveResult {
-  saved: AirtableRecord[];
+  saved: ListingRecord[];
   failed: Array<{ recordId: string; message: string }>;
 }
 
@@ -55,7 +55,7 @@ export function getWorkflowHubGridColumns(
 }
 
 export function getWorkflowHubGridOriginalValues(
-  record: AirtableRecord,
+  record: ListingRecord,
   columns: WorkflowHubGridColumn[],
 ): Record<string, InventoryDraftValue> {
   return buildInventoryDraftValues(record, columns.map((column) => column.field));
@@ -80,7 +80,7 @@ export function countWorkflowHubGridDirtyCells(drafts: WorkflowHubGridDrafts): n
   return Object.values(drafts).reduce((total, row) => total + Object.keys(row).length, 0);
 }
 
-async function saveRow(recordId: string, row: Record<string, InventoryDraftValue>, columns: WorkflowHubGridColumn[]): Promise<AirtableRecord> {
+async function saveRow(recordId: string, row: Record<string, InventoryDraftValue>, columns: WorkflowHubGridColumn[]): Promise<ListingRecord> {
   const payload = buildInventoryWritePayload(Object.keys(row), row, columns.map((column) => column.field));
   const record = await updateConfiguredRecord('used-gear-workflow', recordId, payload, { typecast: true });
   return enrichUsedGearWorkflowRecord(record);
@@ -113,7 +113,7 @@ export async function saveWorkflowHubGridDrafts(
 /** Sets one column to the same value on every given row (fill-down, #44); rows already holding that value drop their draft. */
 export function fillWorkflowHubGridColumn(
   drafts: WorkflowHubGridDrafts,
-  records: AirtableRecord[],
+  records: ListingRecord[],
   column: WorkflowHubGridColumn,
   value: InventoryDraftValue,
   columns: WorkflowHubGridColumn[],

@@ -8,7 +8,7 @@ import {
   resolveWorkflowStatusAfterPublish,
   USED_GEAR_STALE_THRESHOLD_DAYS,
 } from '@/services/usedGearWorkflowLifecycle';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 describe('usedGearWorkflowLifecycle', () => {
   it('labels both live channels without changing the canonical workflow status', () => {
@@ -25,7 +25,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('derives stale-listing queue membership once a listed row crosses the threshold', () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-listed',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -45,7 +45,7 @@ describe('usedGearWorkflowLifecycle', () => {
   it.each(['Listed, Shopify', 'Listed, eBay'])('keeps the exact 45-day boundary for %s', (status) => {
     const listedAt = Date.parse('2026-09-01T12:00:00.000Z');
     const boundary = listedAt + 45 * 24 * 60 * 60 * 1000;
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-boundary',
       createdTime: '2026-09-01T12:00:00.000Z',
       fields: { 'Workflow Status': status, 'Listed At': '2026-09-01T12:00:00.000Z' },
@@ -55,7 +55,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('keeps sold-ready and shipped rows in their dedicated lifecycle buckets', () => {
-    const soldReady: AirtableRecord = {
+    const soldReady: ListingRecord = {
       id: 'rec-sold',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -63,7 +63,7 @@ describe('usedGearWorkflowLifecycle', () => {
         'Sold Ready To Ship At': '2026-05-06T00:00:00.000Z',
       },
     };
-    const shipped: AirtableRecord = {
+    const shipped: ListingRecord = {
       id: 'rec-shipped',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -77,7 +77,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('reads shipment follow-through fields from sold-ready rows', () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-shipment-notes',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -95,7 +95,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('reads stale recovery fields from the operational row', () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-stale',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -118,7 +118,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('reads phase-1 post-sale fields from the operational row without changing workflow status', () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-post-sale',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -150,7 +150,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('marks isPostSaleResolved when both outcome and restock disposition are set', () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-resolved',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -168,7 +168,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('does not mark isPostSaleResolved when outcome is set but disposition is missing', () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-pending-disposition',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -186,7 +186,7 @@ describe('usedGearWorkflowLifecycle', () => {
   });
 
   it('rejects unknown post-sale values', () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       id: 'rec-invalid-post-sale',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
