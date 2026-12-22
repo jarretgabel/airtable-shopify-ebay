@@ -2,9 +2,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApprovalFormFieldsSupplementalEditors } from '@/components/approval/ApprovalFormFieldsSupplementalEditors';
-import { inspectWorkflowImageMetadata, type InspectWorkflowImageMetadataResponse } from '@/services/app-api/airtable';
+import { inspectWorkflowImageMetadata, type InspectWorkflowImageMetadataResponse } from '@/services/app-api/records';
 
-vi.mock('@/services/app-api/airtable', () => ({ inspectWorkflowImageMetadata: vi.fn() }));
+vi.mock('@/services/app-api/records', () => ({ inspectWorkflowImageMetadata: vi.fn() }));
 
 const valid = '/api/media/used-gear-workflow/uc?id=valid-photo';
 const invalid = '/api/media/used-gear-workflow/uc?id=invalid-photo';

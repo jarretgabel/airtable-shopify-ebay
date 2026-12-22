@@ -1,7 +1,7 @@
 import type { EbayApprovalPreviewResult, EbayApprovalPushResult, EbayPublishSetup } from './ebayApproval.js';
 import type { ShopifyApprovalPreviewResult, ShopifyApprovalPublishResult } from './shopifyApproval.js';
 
-export type AirtableConfiguredRecordsSource =
+export type ConfiguredRecordsSource =
   | 'users'
   | 'user-guide'
   | 'inventory-directory'
@@ -67,7 +67,7 @@ export interface ApprovalNormalizeResult {
 
 export interface ApprovalPublishRequestBody {
   target?: ApprovalPublishTarget;
-  source?: AirtableConfiguredRecordsSource;
+  source?: ConfiguredRecordsSource;
   recordId?: string;
   productIdFieldName?: string;
   publishSetup?: EbayPublishSetup;
@@ -76,7 +76,7 @@ export interface ApprovalPublishRequestBody {
 
 export interface ApprovalPublishRequest {
   target: ApprovalPublishTarget;
-  source: AirtableConfiguredRecordsSource;
+  source: ConfiguredRecordsSource;
   recordId: string;
   productIdFieldName?: string;
   publishSetup?: EbayPublishSetup;
@@ -135,7 +135,7 @@ export interface ContractValidationSuccess<TValue> {
 
 export type ContractValidationResult<TValue> = ContractValidationFailure | ContractValidationSuccess<TValue>;
 
-const CONFIGURED_RECORD_SOURCES = new Set<AirtableConfiguredRecordsSource>([
+const CONFIGURED_RECORD_SOURCES = new Set<ConfiguredRecordsSource>([
   'users',
   'user-guide',
   'inventory-directory',
@@ -319,7 +319,7 @@ export function validateApprovalNormalizeRequestBody(body: ApprovalNormalizeRequ
 }
 
 export function validateApprovalPublishRequestBody(body: ApprovalPublishRequestBody): ContractValidationResult<ApprovalPublishRequest> {
-  if (!isApprovalTarget(body.target) || !isNonEmptyString(body.source) || !CONFIGURED_RECORD_SOURCES.has(body.source as AirtableConfiguredRecordsSource) || !isNonEmptyString(body.recordId)) {
+  if (!isApprovalTarget(body.target) || !isNonEmptyString(body.source) || !CONFIGURED_RECORD_SOURCES.has(body.source as ConfiguredRecordsSource) || !isNonEmptyString(body.recordId)) {
     return failure('target, source, and recordId are required');
   }
 
@@ -338,7 +338,7 @@ export function validateApprovalPublishRequestBody(body: ApprovalPublishRequestB
 
   return success({
     target: body.target,
-    source: body.source as AirtableConfiguredRecordsSource,
+    source: body.source as ConfiguredRecordsSource,
     recordId: body.recordId,
     ...(body.productIdFieldName ? { productIdFieldName: body.productIdFieldName } : {}),
     ...(body.fields ? { fields: body.fields } : {}),

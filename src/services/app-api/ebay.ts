@@ -15,8 +15,8 @@ import type {
 } from '@/services/ebay/types';
 import type { EbayApprovalPreviewResult } from '@contracts/ebayApproval';
 import type { EbayHostedImageCache } from '@contracts/ebayImages';
-import type { EbayDraftPayloadBundle } from '@/services/ebayDraftFromAirtable';
-import type { AirtableConfiguredRecordsSource } from './airtableSources';
+import type { EbayDraftPayloadBundle } from '@/services/ebayDraftFromRecords';
+import type { ConfiguredRecordsSource } from './recordsSources';
 import { isAppApiHttpError } from './errors';
 import { getJson, postJson } from './http';
 
@@ -243,7 +243,7 @@ export async function pushApprovalBundleToEbay(
 }
 
 export async function publishApprovalRecordToEbay(
-  source: AirtableConfiguredRecordsSource,
+  source: ConfiguredRecordsSource,
   recordId: string,
   publishSetup?: EbayPublishSetup,
 ): Promise<EbayApprovalPushResult> {

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestingFormTab } from '@/components/tabs/TestingFormTab';
 import { AUDIOGON_RATINGS, audiogonRatingDescription } from '@contracts/audiogonRating';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredWorkflowImagePreview: vi.fn(async () => ({ dataUrl: 'data:image/jpeg;base64,/9j/2Q==' })),
 }));
 

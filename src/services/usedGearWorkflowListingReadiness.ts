@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const TITLE_FIELD_CANDIDATES = [
   'Shopify REST Title',
@@ -32,7 +32,7 @@ export const PRICE_FIELD_CANDIDATES = [
   'Price',
 ] as const;
 
-type AirtableFields = AirtableRecord['fields'];
+type AirtableFields = ListingRecord['fields'];
 
 function getTrimmedFieldValue(fields: AirtableFields, fieldName: string): string {
   const value = fields[fieldName];
@@ -92,7 +92,7 @@ export interface UsedGearWorkflowListingReadinessBlocker {
   actionTarget: UsedGearWorkflowListingReadinessActionTarget;
 }
 
-export function getUsedGearWorkflowListingReadiness(record: AirtableRecord): UsedGearWorkflowListingReadiness {
+export function getUsedGearWorkflowListingReadiness(record: ListingRecord): UsedGearWorkflowListingReadiness {
   const titleMatch = findFirstFieldValue(record.fields, TITLE_FIELD_CANDIDATES);
   const descriptionMatch = findFirstFieldValue(record.fields, DESCRIPTION_FIELD_CANDIDATES);
   const priceMatch = findFirstFieldValue(record.fields, PRICE_FIELD_CANDIDATES);
@@ -123,7 +123,7 @@ export function getUsedGearWorkflowListingReadiness(record: AirtableRecord): Use
   };
 }
 
-export function assertUsedGearWorkflowReadyForPublish(record: AirtableRecord) {
+export function assertUsedGearWorkflowReadyForPublish(record: ListingRecord) {
   const readiness = getUsedGearWorkflowListingReadiness(record);
   if (readiness.missingRequirements.length > 0) {
     throw new Error(readiness.missingRequirements[0]);

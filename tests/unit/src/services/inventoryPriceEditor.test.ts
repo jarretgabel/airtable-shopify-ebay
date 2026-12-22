@@ -3,14 +3,14 @@ import {
   getConfiguredFieldMetadata,
   getConfiguredRecord,
   updateConfiguredRecord,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import {
   loadInventoryPriceFieldMetadata,
   loadInventoryPriceRecord,
   saveInventoryPriceRecord,
 } from '@/services/inventoryPriceEditor';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredFieldMetadata: vi.fn(),
   getConfiguredRecord: vi.fn(),
   updateConfiguredRecord: vi.fn(),

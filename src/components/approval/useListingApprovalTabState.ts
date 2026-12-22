@@ -11,13 +11,13 @@ import { useListingApprovalFieldNames } from '@/components/approval/useListingAp
 import { useListingApprovalRecordActions } from '@/components/approval/useListingApprovalRecordActions';
 import { useListingApprovalRecordLifecycle } from '@/components/approval/useListingApprovalRecordLifecycle';
 import { checkOptionalEnv } from '@/config/runtimeEnv';
-import { getRecordFromResolvedSource } from '@/services/app-api/airtable';
+import { getRecordFromResolvedSource } from '@/services/app-api/records';
 import { getProduct as getShopifyProduct } from '@/services/app-api/shopify';
 import { getUsedGearWorkflowListingReadiness } from '@/services/usedGearWorkflowListingReadiness';
 import {
   useApprovalStore,
 } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface UseListingApprovalTabStateParams {
   viewModel: ApprovalTabViewModel;
@@ -29,7 +29,7 @@ interface UseListingApprovalTabStateParams {
 }
 
 interface UseListingApprovalTabStateResult {
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   selectedRecordPanelProps: ListingApprovalSelectedRecordPanelProps | null;
   queuePanelProps: ReturnType<typeof buildListingApprovalQueuePanelProps>;
   confirmationModal: ReactNode;
@@ -127,7 +127,7 @@ export function useListingApprovalTabState({
   const [bodyHtmlPreview, setBodyHtmlPreview] = useState('');
   const [selectedEbayTemplateId, setSelectedEbayTemplateId] = useState<EbayListingTemplateId>('classic');
   const [ebayCategoryLabelsById, setEbayCategoryLabelsById] = useState<Record<string, string>>({});
-  const [directSelectedRecord, setDirectSelectedRecord] = useState<AirtableRecord | null>(null);
+  const [directSelectedRecord, setDirectSelectedRecord] = useState<ListingRecord | null>(null);
   const [directSelectedRecordLoading, setDirectSelectedRecordLoading] = useState(false);
   const [selectedRecordLookupSettledId, setSelectedRecordLookupSettledId] = useState<string | null>(null);
   const [shopifyServiceListingUrl, setShopifyServiceListingUrl] = useState<string | null>(null);
@@ -205,7 +205,7 @@ export function useListingApprovalTabState({
     const loadDirectRecord = async () => {
       setDirectSelectedRecordLoading(true);
       try {
-        let record: AirtableRecord | null = null;
+        let record: ListingRecord | null = null;
 
         for (let attempt = 0; attempt < 2; attempt += 1) {
           try {

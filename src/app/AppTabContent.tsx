@@ -3,7 +3,7 @@ import { Suspense, lazy, useDeferredValue } from 'react';
 import { Navigate } from 'react-router-dom';
 import { buildQuoteRequestPath, buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 import {
-  buildAirtableTabViewModel,
+  buildRecordsTabViewModel,
   buildApprovalTabViewModel,
   buildDashboardTabViewModel,
   buildEbayTabViewModel,
@@ -35,7 +35,7 @@ const ShopifySnapshotRecordPage = lazy(async () => ({ default: (await import('@/
 const ShopifyListingsDirectoryTab = lazy(async () => ({ default: (await import('@/components/approval/ShopifyListingsDirectoryTab')).ShopifyListingsDirectoryTab }));
 const ListingApprovalShippedRecordPage = lazy(async () => ({ default: (await import('@/components/approval/ListingApprovalShippedRecordPage')).ListingApprovalShippedRecordPage }));
 const UserManagementTab = lazy(async () => ({ default: (await import('@/components/UserManagementTab')).UserManagementTab }));
-const AirtableTab = lazy(async () => ({ default: (await import('@/components/tabs/AirtableTab')).AirtableTab }));
+const RecordsTab = lazy(async () => ({ default: (await import('@/components/tabs/RecordsTab')).RecordsTab }));
 const WorkflowSnapshotPage = lazy(async () => ({ default: (await import('@/components/tabs/WorkflowSnapshotPage')).WorkflowSnapshotPage }));
 const InventoryPriceEditorPage = lazy(async () => ({ default: (await import('../components/tabs/InventoryPriceEditorPage')).InventoryPriceEditorPage }));
 const ParkingLotTab = lazy(async () => ({ default: (await import('@/components/tabs/ParkingLotTab')).ParkingLotTab }));
@@ -452,8 +452,8 @@ export function AppTabContent({
             />
           )
           : (
-            <AirtableTab
-              viewModel={buildAirtableTabViewModel({
+            <RecordsTab
+              viewModel={buildRecordsTabViewModel({
                 atLoading,
                 atError,
                 nonEmptyListings,

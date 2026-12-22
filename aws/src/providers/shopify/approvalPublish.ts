@@ -1,4 +1,4 @@
-import type { AirtableConfiguredRecordsSource } from '../airtable/sources.js';
+import type { ConfiguredRecordsSource } from '../records/sources.js';
 import { fillSeoFieldsForPublish } from './seoFill.js';
 import { getConfiguredRecord, updateConfiguredRecord } from '../../store/index.js';
 import type { ShopifyApprovalPublishResult, ShopifyApprovalPreviewResult as ShopifyApprovalPreview } from '../../shared/contracts/shopifyApproval.js';
@@ -26,7 +26,7 @@ import { resolveCategoryId, resolveProductCategory } from './approvalPreviewFiel
 import { buildShopifyTaxonomyChoiceMetafields, getSelectedColorTaxonomyValueIds, parseShopifyTaxonomyAttributes, findShopifyTaxonomyAttributesValue } from './taxonomyAttributes.js';
 
 interface PublishApprovalListingParams {
-  source: AirtableConfiguredRecordsSource;
+  source: ConfiguredRecordsSource;
   recordId: string;
   productIdFieldName?: string;
   fields?: Record<string, unknown>;

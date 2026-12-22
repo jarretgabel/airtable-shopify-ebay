@@ -1,4 +1,4 @@
-import { updateConfiguredRecord } from '@/services/app-api/airtable';
+import { updateConfiguredRecord } from '@/services/app-api/records';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import {
   distributeUsedGearPendingReviewTotal,
@@ -7,7 +7,7 @@ import {
   normalizeNullableCurrency,
   type UsedGearPendingReviewAllocationMode,
 } from '@/services/usedGearQueue';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 /** One item's prices inside its pickup set, as the intake form shows them (#30). */
 export interface PickupSetPricingItem {
@@ -46,7 +46,7 @@ export function parsePickupSetAmount(value: string): number | null {
   return value.trim() && Number.isFinite(parsed) ? normalizeNullableCurrency(parsed) : null;
 }
 
-function toItem(record: AirtableRecord): PickupSetPricingItem {
+function toItem(record: ListingRecord): PickupSetPricingItem {
   return {
     recordId: record.id,
     title: getUsedGearRecordItemTitle(record.fields, record.id),

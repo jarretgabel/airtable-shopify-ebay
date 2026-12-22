@@ -19,7 +19,7 @@ import type { InlineNoticeTone } from '@/components/approval/listingApprovalReco
 import { errorSurfaceClass } from '@/components/tabs/uiClasses';
 import { checkOptionalEnv } from '@/config/runtimeEnv';
 import { getUsedGearWorkflowListingReadiness } from '@/services/usedGearWorkflowListingReadiness';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 function getSelectedRecordEyebrowLabel(approvalChannel: 'shopify' | 'ebay' | 'combined'): string {
   switch (approvalChannel) {
@@ -100,9 +100,9 @@ const WORKFLOW_LIFECYCLE_FIELD_NAMES = [
 ] as const;
 
 function mergeDerivedWorkflowLifecycleFields(
-  record: AirtableRecord,
+  record: ListingRecord,
   formValues: Record<string, string>,
-): AirtableRecord {
+): ListingRecord {
   const fields = { ...record.fields };
 
   WORKFLOW_LIFECYCLE_FIELD_NAMES.forEach((fieldName) => {
@@ -115,7 +115,7 @@ function mergeDerivedWorkflowLifecycleFields(
 }
 
 interface BuildListingApprovalTabPanelsParams {
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   approvalChannel: 'shopify' | 'ebay' | 'combined';
   isCombinedApproval: boolean;
   approvedFieldName: string;
@@ -208,7 +208,7 @@ interface BuildListingApprovalTabPanelsParams {
   creatingShopifyListing: boolean;
   tableReference: string;
   tableName?: string;
-  records: AirtableRecord[];
+  records: ListingRecord[];
   formatFieldName: string;
   hasExistingEbayOfferId: boolean;
   shopifyAdminListingUrl: string | null;
@@ -218,7 +218,7 @@ interface BuildListingApprovalTabPanelsParams {
   priceFieldName: string;
   vendorFieldName: string;
   qtyFieldName: string;
-  openRecord: (record: AirtableRecord) => void;
+  openRecord: (record: ListingRecord) => void;
   onSelectRecord: (recordId: string) => void;
   createNewShopifyListing: () => Promise<void>;
   loadRecords: (

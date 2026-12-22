@@ -4,9 +4,9 @@ import {
   buildListingApprovalPublishResultNotification,
   buildListingApprovalSaveResultNotification,
 } from '@/components/approval/listingApprovalResultSummary';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-const record: AirtableRecord = {
+const record: ListingRecord = {
   id: 'rec-summary-1',
   createdTime: '2026-04-29T00:00:00.000Z',
   fields: {

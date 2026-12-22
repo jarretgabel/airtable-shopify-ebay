@@ -1,5 +1,5 @@
 import { formatAnswer } from '@/services/jotform';
-import { AirtableRecord } from '@/types/airtable';
+import { ListingRecord } from '@/types/records';
 import { JotFormSubmission } from '@/types/jotform';
 import { isWithinWindow, parseCurrencyAmount, parseDateValue } from '@/hooks/dashboard/metricUtils';
 import type { ShopifyProductFull } from '@/hooks/dashboard/metricsTypes';
@@ -46,12 +46,12 @@ export interface ValueMetrics {
 }
 
 export interface AirtableDistributionMetrics {
-  uniqueAirtableBrands: number;
-  uniqueAirtableTypes: number;
+  uniqueBrands: number;
+  uniqueTypes: number;
   componentTypeSummary: Array<[string, number]>;
   airtableBrandSummary: Array<[string, number]>;
   airtableDistributorSummary: Array<[string, { count: number; total: number }]>;
-  airtableTypeTable: Array<{
+  typeTable: Array<{
     type: string;
     count: number;
     brandCount: number;
@@ -59,7 +59,7 @@ export interface AirtableDistributionMetrics {
     totalPrice: number;
   }>;
   maxComponentTypeCount: number;
-  maxAirtableBrandCount: number;
+  maxBrandCount: number;
 }
 
 export function createMetricWindows(now: number): MetricWindows {
@@ -148,7 +148,7 @@ export function sliceProducts(products: ShopifyProductFull[], windows: MetricWin
 }
 
 export function computeValueMetrics(
-  nonEmptyListings: AirtableRecord[],
+  nonEmptyListings: ListingRecord[],
   products: ShopifyProductFull[],
   slices: ProductSlices,
   windows: MetricWindows,
@@ -228,14 +228,14 @@ export function computeValueMetrics(
   };
 }
 
-export function computeAirtableDistributionMetrics(nonEmptyListings: AirtableRecord[]): AirtableDistributionMetrics {
-  const uniqueAirtableBrands = new Set(
+export function computeAirtableDistributionMetrics(nonEmptyListings: ListingRecord[]): AirtableDistributionMetrics {
+  const uniqueBrands = new Set(
     nonEmptyListings
       .map((listing) => String(listing.fields.Brand ?? '').trim())
       .filter(Boolean),
   ).size;
 
-  const uniqueAirtableTypes = new Set(
+  const uniqueTypes = new Set(
     nonEmptyListings
       .map((listing) => String(listing.fields['Component Type'] ?? '').trim())
       .filter(Boolean),
@@ -276,7 +276,7 @@ export function computeAirtableDistributionMetrics(nonEmptyListings: AirtableRec
     .sort((a, b) => b[1].count - a[1].count)
     .slice(0, 8);
 
-  const airtableTypeTable = Object.entries(
+  const typeTable = Object.entries(
     nonEmptyListings.reduce<Record<string, { count: number; total: number; brands: Set<string> }>>((acc, listing) => {
       const type = String(listing.fields['Component Type'] ?? 'Uncategorized').trim() || 'Uncategorized';
       const brand = String(listing.fields.Brand ?? '').trim();
@@ -301,13 +301,13 @@ export function computeAirtableDistributionMetrics(nonEmptyListings: AirtableRec
     }));
 
   return {
-    uniqueAirtableBrands,
-    uniqueAirtableTypes,
+    uniqueBrands,
+    uniqueTypes,
     componentTypeSummary,
     airtableBrandSummary,
     airtableDistributorSummary,
-    airtableTypeTable,
+    typeTable,
     maxComponentTypeCount: Math.max(...componentTypeSummary.map(([, count]) => count), 1),
-    maxAirtableBrandCount: Math.max(...airtableBrandSummary.map(([, count]) => count), 1),
+    maxBrandCount: Math.max(...airtableBrandSummary.map(([, count]) => count), 1),
   };
 }

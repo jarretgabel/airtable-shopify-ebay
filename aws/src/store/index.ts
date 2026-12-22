@@ -1,6 +1,6 @@
 import { getMediaStoreFromEnv } from '../providers/media/mediaStore.js';
 import { getPostgresPool } from '../db/pool.js';
-import { resolveConfiguredSourceTable } from '../providers/airtable/sources.js';
+import { resolveConfiguredSourceTable } from '../providers/records/sources.js';
 import { createPostgresListingStore } from './postgresListingStore.js';
 import { createPostgresFirstListingStore } from './postgresFirstListingStore.js';
 import { createPostgresReadListingStore } from './postgresReadListingStore.js';
@@ -16,13 +16,13 @@ import type {
 } from './listingStore.js';
 
 export type {
-  AirtableConfiguredAttachmentSource,
-  AirtableConfiguredMetadataSource,
-  AirtableConfiguredRecordsSource,
-  AirtableConfiguredRecordsSubset,
-  AirtableConfiguredRecordsSummary,
-  AirtableConfiguredWriteSource,
-} from '../providers/airtable/sources.js';
+  ConfiguredAttachmentSource,
+  ConfiguredMetadataSource,
+  ConfiguredRecordsSource,
+  ConfiguredRecordsSubset,
+  ConfiguredRecordsSummary,
+  ConfiguredWriteSource,
+} from '../providers/records/sources.js';
 export type { ListingStore } from './listingStore.js';
 
 let postgresStore: ListingStore | undefined;

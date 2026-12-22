@@ -7,10 +7,10 @@ import type {
 import type { DrawerRequiredStatus } from '@/components/approval/listingApprovalCombinedSectionTypes';
 import { shouldIncludeListingRecordFieldName } from '@/components/approval/listingApprovalFieldHelpers';
 import { toFormValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface BuildListingApprovalSelectedRecordViewPropsParams {
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   approvalChannel: 'shopify' | 'ebay' | 'combined';
   isCombinedApproval: boolean;
   approvedFieldName: string;

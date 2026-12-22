@@ -4,10 +4,10 @@ import type { EbayListingTemplateId } from '@/components/approval/listingApprova
 import { useListingApprovalCombinedFieldState } from '@/components/approval/useListingApprovalCombinedFieldState';
 import { useListingApprovalPreviewState } from '@/components/approval/useListingApprovalPreviewState';
 import { useListingApprovalPublishState } from '@/components/approval/useListingApprovalPublishState';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface UseListingApprovalDerivedStateParams {
-  records: AirtableRecord[];
+  records: ListingRecord[];
   selectedRecordId: ApprovalTabViewModel['selectedRecordId'];
   actualFieldNames: string[];
   allFieldNames: string[];

@@ -5,10 +5,10 @@ import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
 import { moveUsedGearWorkflowRecord } from '@/services/usedGearQueue';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface ListingWorkflowStatusSectionProps {
-  record: AirtableRecord;
+  record: ListingRecord;
   hasUnsavedChanges: boolean;
   disabled: boolean;
 }

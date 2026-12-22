@@ -5,7 +5,7 @@ import {
   deleteConfiguredRecord,
   getConfiguredRecords,
   updateConfiguredRecord,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import { sendPlainTextEmail } from '@/services/app-api/gmail';
 import {
   createNotificationPreferencesForRole,

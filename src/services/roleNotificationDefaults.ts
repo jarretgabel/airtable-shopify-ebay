@@ -2,7 +2,7 @@ import {
   createConfiguredRecord,
   getConfiguredRecords,
   updateConfiguredRecord,
-} from '@/services/app-api/airtable';
+} from '@/services/app-api/records';
 import {
   createDefaultUserNotificationPreferences,
   USED_GEAR_WORKFLOW_NOTIFICATION_EVENT_OPTIONS,

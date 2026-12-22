@@ -1,10 +1,10 @@
 import { StorageLocationInput } from '@/components/tabs/StorageLocationInput';
 import { tabFormSecondaryActionClass, tabFormHelpClass, tabSectionSurfaceClass, warningInlineBannerClass } from '@/components/tabs/uiClasses';
 import { useStorageLocationSave } from '@/hooks/useStorageLocationSave';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface ListingStorageLocationSectionProps {
-  record: AirtableRecord;
+  record: ListingRecord;
   disabled: boolean;
 }
 

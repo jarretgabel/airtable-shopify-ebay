@@ -12,7 +12,7 @@ import {
   resolveConfiguredSourceTable,
   resolveSubsetStatuses,
   getApprovedFieldCandidates,
-} from '../providers/airtable/sources.js';
+} from '../providers/records/sources.js';
 import { USED_GEAR_POST_PUBLISH_FIELDS } from '../shared/contracts/usedGearPostPublish.js';
 import type {
   ListingFieldMetadata,

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingApprovalQueuePanel } from '@/components/approval/ListingApprovalQueuePanel';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function buildRecord(id: string, fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(id: string, fields: Record<string, unknown>): ListingRecord {
   return {
     id,
     createdTime: '2026-05-08T00:00:00.000Z',

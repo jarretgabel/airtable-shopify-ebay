@@ -8,7 +8,7 @@ import {
   POST_PUBLISH_SECTION_DEFINITIONS,
   UsedGearWorkflowPostPublishSection,
   type UsedGearWorkflowPostPublishSortMode,
-} from '@/components/tabs/airtable/UsedGearWorkflowPostPublishSection';
+} from '@/components/tabs/records/UsedGearWorkflowPostPublishSection';
 import type { UsedGearWorkflowPostPublishBucket } from '@/services/usedGearWorkflowLifecycle';
 
 interface PostPublishQueueTabProps {

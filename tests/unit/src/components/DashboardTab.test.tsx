@@ -12,8 +12,8 @@ vi.mock('@/components/dashboard/DashboardOverviewInsightsSection', () => ({
   DashboardInsightsSection: () => <div>Insights section</div>,
 }));
 
-vi.mock('@/components/dashboard/DashboardAirtableSection', () => ({
-  DashboardAirtableSection: ({ errorMessage }: { errorMessage?: string | null }) => <div>Airtable section:{errorMessage ?? 'ok'}</div>,
+vi.mock('@/components/dashboard/DashboardRecordsSection', () => ({
+  DashboardRecordsSection: ({ errorMessage }: { errorMessage?: string | null }) => <div>Airtable section:{errorMessage ?? 'ok'}</div>,
 }));
 
 vi.mock('@/components/dashboard/DashboardEbaySection', () => ({
@@ -69,7 +69,7 @@ function buildViewModel(): DashboardTabViewModel {
       componentTypeSummary: [],
       airtableBrandSummary: [],
       airtableDistributorSummary: [],
-      airtableTypeTable: [],
+      typeTable: [],
     },
     kpis: {
       acquisitionCost: 0,
@@ -85,10 +85,10 @@ function buildViewModel(): DashboardTabViewModel {
       marginTrend: { direction: 'flat', text: 'Flat' },
       maxDayCount: 0,
       airtableInventoryValue: 0,
-      uniqueAirtableBrands: 0,
-      uniqueAirtableTypes: 0,
+      uniqueBrands: 0,
+      uniqueTypes: 0,
       maxComponentTypeCount: 0,
-      maxAirtableBrandCount: 0,
+      maxBrandCount: 0,
     },
     workflow: {
       accessiblePages: ['dashboard', 'inventory', 'shopify'],

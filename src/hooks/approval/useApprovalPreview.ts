@@ -8,7 +8,7 @@ import {
 import type { EbayApprovalPreviewResult } from '@/services/app-api/ebay';
 import type { ShopifyApprovalPreviewResult } from '@/services/app-api/shopify';
 import type { ApprovalFieldKind } from '@/stores/approval/approvalStoreFieldUtils';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 function toPreviewTextValue(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -25,7 +25,7 @@ function toPreviewTextValue(value: unknown): string {
 function resolveCombinedPreviewValue(
   formValues: Record<string, string>,
   sourceFields: Record<string, unknown> | null | undefined,
-  selectedRecord: AirtableRecord | null,
+  selectedRecord: ListingRecord | null,
   fieldName: string,
 ): string {
   if (!fieldName) return '';
@@ -42,7 +42,7 @@ function resolveCombinedPreviewValue(
 function resolveShippingMethod(
   formValues: Record<string, string>,
   sourceFields: Record<string, unknown> | null | undefined,
-  selectedRecord: AirtableRecord | null,
+  selectedRecord: ListingRecord | null,
 ): string {
   const readFirstFilled = (fieldNames: string[]): string[] => fieldNames
     .map((fieldName) => Object.prototype.hasOwnProperty.call(formValues, fieldName)
@@ -62,7 +62,7 @@ function resolveShippingMethod(
 function resolveEbayDescriptionPreviewValue(
   formValues: Record<string, string>,
   sourceFields: Record<string, unknown> | null | undefined,
-  selectedRecord: AirtableRecord | null,
+  selectedRecord: ListingRecord | null,
   combinedDescriptionFieldName: string,
 ): string {
   return resolveCombinedPreviewValue(formValues, sourceFields, selectedRecord, combinedDescriptionFieldName);
@@ -91,7 +91,7 @@ function stableSerialize(value: unknown): string {
 
 interface UseApprovalPreviewParams {
   approvalChannel: 'shopify' | 'ebay' | 'combined';
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   fieldKinds: Record<string, ApprovalFieldKind>;
   formValues: Record<string, string>;
   setDerivedFormValue: (fieldName: string, value: string) => void;

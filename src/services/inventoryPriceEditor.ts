@@ -1,5 +1,5 @@
-import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
-import { getConfiguredFieldMetadata, getConfiguredRecord, updateConfiguredRecord, type AirtableMetadataField } from '@/services/app-api/airtable';
+import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/records/inventoryDirectoryTypes';
+import { getConfiguredFieldMetadata, getConfiguredRecord, updateConfiguredRecord, type ListingFieldMetadata } from '@/services/app-api/records';
 import {
   buildInventoryDraftValues,
   getInventoryEditableFields,
@@ -9,7 +9,7 @@ import {
 } from '@/services/inventoryDirectory';
 import { enrichUsedGearWorkflowRecord } from '@/services/usedGearWorkflow';
 import { PRICE_FIELD_CANDIDATES } from '@/services/usedGearWorkflowListingReadiness';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const INVENTORY_PRICE_FIELD_ORDER: string[] = [...PRICE_FIELD_CANDIDATES];
 const INVENTORY_PRICE_FIELD_NAMES = new Set<string>(INVENTORY_PRICE_FIELD_ORDER);
@@ -35,7 +35,7 @@ function dedupeOptions(values: string[]): string[] {
   return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
 }
 
-function normalizeField(field: AirtableMetadataField): InventoryFieldMetadata {
+function normalizeField(field: ListingFieldMetadata): InventoryFieldMetadata {
   return {
     id: field.id,
     name: field.name,
@@ -67,7 +67,7 @@ export async function loadInventoryPriceFieldMetadata(): Promise<InventoryFieldM
   );
 }
 
-export async function loadInventoryPriceRecord(recordId: string): Promise<AirtableRecord> {
+export async function loadInventoryPriceRecord(recordId: string): Promise<ListingRecord> {
   const record = await getConfiguredRecord('used-gear-workflow', recordId);
   return enrichUsedGearWorkflowRecord(record);
 }
@@ -77,7 +77,7 @@ export async function saveInventoryPriceRecord(
   fieldNames: string[],
   draftValues: Record<string, InventoryDraftValue>,
   fields: InventoryFieldMetadata[],
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const metadataByName = new Map(fields.map((field) => [field.name, field]));
   const payload = fieldNames.reduce<Record<string, unknown>>((acc, fieldName) => {
     const field = metadataByName.get(fieldName);

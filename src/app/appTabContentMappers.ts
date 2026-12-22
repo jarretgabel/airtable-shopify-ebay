@@ -1,6 +1,6 @@
 import type { AppTabContentProps } from '@/app/appTabContentTypes';
 import type {
-  AirtableTabViewModel,
+  RecordsTabViewModel,
   ApprovalTabViewModel,
   DashboardTabViewModel,
   EbayTabViewModel,
@@ -9,7 +9,7 @@ import type {
   ShopifyTabViewModel,
   UserManagementTabViewModel,
 } from '@/app/appTabViewModels';
-import { buildEbaySnapshotFromAirtable } from '@/services/ebaySnapshotFromAirtable';
+import { buildEbaySnapshotFromAirtable } from '@/services/ebaySnapshotFromRecords';
 import {
   buildUsedGearWorkflowListingSkuSet,
 } from '@/services/usedGearWorkflowListingVisibility';
@@ -196,7 +196,7 @@ export function buildDashboardTabViewModel(input: AppTabInput): DashboardTabView
       componentTypeSummary: metrics.componentTypeSummary,
       airtableBrandSummary: metrics.airtableBrandSummary,
       airtableDistributorSummary: metrics.airtableDistributorSummary,
-      airtableTypeTable: metrics.airtableTypeTable,
+      typeTable: metrics.typeTable,
     },
     kpis: {
       acquisitionCost: metrics.acquisitionCost,
@@ -212,10 +212,10 @@ export function buildDashboardTabViewModel(input: AppTabInput): DashboardTabView
       marginTrend: metrics.marginTrend,
       maxDayCount: metrics.maxDayCount,
       airtableInventoryValue: metrics.airtableInventoryValue,
-      uniqueAirtableBrands: metrics.uniqueAirtableBrands,
-      uniqueAirtableTypes: metrics.uniqueAirtableTypes,
+      uniqueBrands: metrics.uniqueBrands,
+      uniqueTypes: metrics.uniqueTypes,
       maxComponentTypeCount: metrics.maxComponentTypeCount,
-      maxAirtableBrandCount: metrics.maxAirtableBrandCount,
+      maxBrandCount: metrics.maxBrandCount,
     },
     workflow: {
       accessiblePages: input.accessiblePages,
@@ -284,7 +284,7 @@ export function buildDashboardTabViewModel(input: AppTabInput): DashboardTabView
   };
 }
 
-export function buildAirtableTabViewModel(input: AirtableInput): AirtableTabViewModel {
+export function buildRecordsTabViewModel(input: AirtableInput): RecordsTabViewModel {
   return {
     loading: input.atLoading,
     error: input.atError,

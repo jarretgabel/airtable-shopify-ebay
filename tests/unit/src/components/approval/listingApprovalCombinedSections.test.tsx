@@ -12,7 +12,7 @@ import type {
   ListingApprovalCombinedSharedSectionProps,
   ListingApprovalCombinedShopifySectionProps,
 } from '@/components/approval/listingApprovalCombinedSectionTypes';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const {
   approvalFormFieldsSpy,
@@ -67,7 +67,7 @@ vi.mock('@/services/app-api/ebay', () => ({
   }),
 }));
 
-function buildRecord(): AirtableRecord {
+function buildRecord(): ListingRecord {
   return {
     id: 'rec-combined-1',
     createdTime: '2026-04-30T00:00:00.000Z',

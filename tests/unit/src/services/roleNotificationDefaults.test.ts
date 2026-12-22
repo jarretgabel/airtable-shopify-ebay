@@ -10,7 +10,7 @@ const {
   updateConfiguredRecordMock: vi.fn(),
 }));
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   createConfiguredRecord: createConfiguredRecordMock,
   getConfiguredRecords: getConfiguredRecordsMock,
   updateConfiguredRecord: updateConfiguredRecordMock,

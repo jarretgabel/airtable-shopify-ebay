@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useListingApprovalApproveAction } from '@/components/approval/useListingApprovalApproveAction';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const { trackWorkflowEventMock } = vi.hoisted(() => ({
   trackWorkflowEventMock: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('@/services/workflowAnalytics', () => ({
   trackWorkflowEvent: trackWorkflowEventMock,
 }));
 
-const record: AirtableRecord = {
+const record: ListingRecord = {
   id: 'rec-approve-1',
   createdTime: '2026-04-29T00:00:00.000Z',
   fields: {

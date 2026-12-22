@@ -1,15 +1,15 @@
 import { displayInventoryValue } from '@/services/inventoryDirectory';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function getSnapshotIncludesValue(record: AirtableRecord): unknown {
+function getSnapshotIncludesValue(record: ListingRecord): unknown {
   return record.fields['Customer Inclusion Notes'] || record.fields['Internal Inclusion Notes'];
 }
 
-function getSnapshotCostValue(record: AirtableRecord): unknown {
+function getSnapshotCostValue(record: ListingRecord): unknown {
   return record.fields.Cost ?? record.fields['Purchase Price'];
 }
 
-export function buildUsedGearIntakeSnapshot(record: AirtableRecord) {
+export function buildUsedGearIntakeSnapshot(record: ListingRecord) {
   return {
     fields: [
       { label: 'Cost', value: displayInventoryValue(getSnapshotCostValue(record)) },

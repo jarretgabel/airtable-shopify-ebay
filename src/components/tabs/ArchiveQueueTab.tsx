@@ -3,7 +3,7 @@ import {
   ARCHIVE_OVERVIEW_SECTION_ID,
   ARCHIVE_SECTION_DEFINITIONS,
   UsedGearWorkflowPostPublishSection,
-} from '@/components/tabs/airtable/UsedGearWorkflowPostPublishSection';
+} from '@/components/tabs/records/UsedGearWorkflowPostPublishSection';
 
 interface ArchiveQueueTabProps {
   currentUserName: string;

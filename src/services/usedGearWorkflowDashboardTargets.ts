@@ -3,7 +3,7 @@ import {
   loadPendingReviewQueue,
   loadWorkflowProgressQueue,
 } from '@/services/usedGearQueue';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 export interface UsedGearWorkflowDashboardTargetGroup {
   id: string | null;
@@ -28,7 +28,7 @@ export function createEmptyUsedGearWorkflowDashboardTargets(): UsedGearWorkflowD
   };
 }
 
-function getOldestGroup(records: AirtableRecord[]): UsedGearWorkflowDashboardTargetGroup {
+function getOldestGroup(records: ListingRecord[]): UsedGearWorkflowDashboardTargetGroup {
   const groups = groupUsedGearWorkflowRecords(records);
 
   if (groups.length === 0) {
@@ -57,8 +57,8 @@ function getOldestGroup(records: AirtableRecord[]): UsedGearWorkflowDashboardTar
 }
 
 export function buildUsedGearWorkflowDashboardTargets(
-  pendingReviewRecords: AirtableRecord[],
-  progressRecords: AirtableRecord[],
+  pendingReviewRecords: ListingRecord[],
+  progressRecords: ListingRecord[],
 ): UsedGearWorkflowDashboardTargets {
   return {
     pendingReviewOldestGroup: getOldestGroup(pendingReviewRecords),

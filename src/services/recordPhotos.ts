@@ -1,12 +1,12 @@
 import { findWorkflowImageAttachmentFieldName, findWorkflowImageMetadataFieldName, parseWorkflowImageAttachments } from '@/components/approval/workflowListingImageHelpers';
 import { getImageVariantUrl } from '@/services/imageVariantUrl';
 import { getIncludedWorkflowImageMetadata, parseWorkflowImageMetadata } from '@/services/workflowImageMetadata';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface RawAttachment { url?: unknown; thumbnails?: { large?: { url?: unknown }; full?: { url?: unknown } } }
 
 /** All photos on a record: hosted workflow images (small copy when available) or attachment thumbnails. */
-export function getRecordPhotoUrls(record: AirtableRecord, width: 400 | 800 = 400): string[] {
+export function getRecordPhotoUrls(record: ListingRecord, width: 400 | 800 = 400): string[] {
   const fieldNames = Object.keys(record.fields);
   // Listing photos recorded in the workflow image metadata come first: the photographer's chosen set, in order.
   const metadataField = findWorkflowImageMetadataFieldName(fieldNames);
@@ -27,6 +27,6 @@ export function getRecordPhotoUrls(record: AirtableRecord, width: 400 | 800 = 40
     .filter((url): url is string => typeof url === 'string' && /^https:\/\//.test(url));
 }
 
-export function getRecordThumbnailUrl(record: AirtableRecord, width: 400 | 800 = 400): string | null {
+export function getRecordThumbnailUrl(record: ListingRecord, width: 400 | 800 = 400): string | null {
   return getRecordPhotoUrls(record, width)[0] ?? null;
 }

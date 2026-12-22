@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 export interface UsedGearWorkflowTimelineEntry {
   id: string;
@@ -30,7 +30,7 @@ function buildEntry(
   };
 }
 
-export function buildUsedGearWorkflowTimeline(record: AirtableRecord): UsedGearWorkflowTimelineEntry[] {
+export function buildUsedGearWorkflowTimeline(record: ListingRecord): UsedGearWorkflowTimelineEntry[] {
   const fields = record.fields;
 
   return [

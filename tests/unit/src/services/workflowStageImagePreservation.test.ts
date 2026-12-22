@@ -3,7 +3,7 @@ import { createTestingFormDefaults } from '@/components/tabs/testing/testingForm
 import { createPhotosFormDefaults } from '@/components/tabs/photos/photosFormSchema';
 import { parseWorkflowImageMetadata } from '@/services/workflowImageMetadata';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredRecord: vi.fn(),
   getConfiguredFieldMetadata: vi.fn(),
   updateConfiguredRecord: vi.fn(),
@@ -11,7 +11,7 @@ vi.mock('@/services/app-api/airtable', () => ({
 }));
 vi.mock('@/services/currentUserAudit', () => ({ resolveCurrentActorName: () => 'Reviewer' }));
 
-import { getConfiguredRecord, updateConfiguredRecord, uploadConfiguredAttachment } from '@/services/app-api/airtable';
+import { getConfiguredRecord, updateConfiguredRecord, uploadConfiguredAttachment } from '@/services/app-api/records';
 import { submitTestingForm } from '@/services/testingForm';
 import { submitPhotosForm } from '@/services/photosForm';
 

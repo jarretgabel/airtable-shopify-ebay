@@ -11,7 +11,7 @@ import {
   type WorkflowListingImageAttachment,
 } from './workflowListingImageHelpers';
 import { getListingWorkflowImageMetadata, parseWorkflowImageMetadata, serializeWorkflowImageMetadata } from '@/services/workflowImageMetadata';
-import { inspectWorkflowImageMetadata } from '@/services/app-api/airtable';
+import { inspectWorkflowImageMetadata } from '@/services/app-api/records';
 import { sharedIconActionButtonClass } from '@/components/tabs/uiClasses';
 
 const EbayAttributesEditor = lazy(async () => ({

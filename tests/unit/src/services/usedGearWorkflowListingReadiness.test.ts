@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { assertUsedGearWorkflowReadyForPublish, getUsedGearWorkflowListingReadiness } from '@/services/usedGearWorkflowListingReadiness';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function buildRecord(fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(fields: Record<string, unknown>): ListingRecord {
   return {
     id: 'rec-readiness-1',
     createdTime: '2026-05-07T00:00:00.000Z',

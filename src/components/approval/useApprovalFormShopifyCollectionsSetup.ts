@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { buildShopifyCollectionIdsFromApprovalFields } from '@/services/shopifyDraftFromAirtable';
+import { buildShopifyCollectionIdsFromApprovalFields } from '@/services/shopifyDraftFromRecords';
 import {
   SHOPIFY_COLLECTION_IDS_PREVIEW_FIELD,
   getShopifySingleCollectionFieldIndex,

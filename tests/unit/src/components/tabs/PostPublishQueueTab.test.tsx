@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PostPublishQueueTab } from '@/components/tabs/PostPublishQueueTab';
 
-vi.mock('@/components/tabs/airtable/UsedGearWorkflowPostPublishSection', () => ({
+vi.mock('@/components/tabs/records/UsedGearWorkflowPostPublishSection', () => ({
   POST_PUBLISH_OVERVIEW_SECTION_ID: 'used-gear-post-publish',
   POST_PUBLISH_SECTION_DEFINITIONS: [
     { key: 'active-listing', id: 'used-gear-post-publish-active-listing', title: 'Active Listings' },

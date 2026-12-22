@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSaveRecordAction } from '@/stores/approval/approvalStorePersistence';
 import type { ApprovalStore } from '@/stores/approval/approvalStoreTypes';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const { updateRecordFromResolvedSourceMock, logServiceInfoMock } = vi.hoisted(() => ({
   updateRecordFromResolvedSourceMock: vi.fn(),
   logServiceInfoMock: vi.fn(),
 }));
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   updateRecordFromResolvedSource: updateRecordFromResolvedSourceMock,
 }));
 
@@ -56,7 +56,7 @@ function createGeneric400Error(message = 'Bad request') {
   };
 }
 
-function buildRecord(fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(fields: Record<string, unknown>): ListingRecord {
   return {
     id: 'rec-approval-save-1',
     createdTime: '2026-04-29T00:00:00.000Z',

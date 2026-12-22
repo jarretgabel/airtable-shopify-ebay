@@ -1,4 +1,4 @@
-import { AirtableRecord } from '@/types/airtable';
+import { ListingRecord } from '@/types/records';
 import { JotFormSubmission } from '@/types/jotform';
 import { DashboardInsight, DashboardInsightSeverity, ShopifyProductFull } from './metricsTypes';
 import { parseDateValue } from './metricUtils';
@@ -11,7 +11,7 @@ interface InsightInput {
   recentArchivedProducts: ShopifyProductFull[];
   priorArchivedProducts: ShopifyProductFull[];
   airtableBrandSummary: Array<[string, number]>;
-  nonEmptyListings: AirtableRecord[];
+  nonEmptyListings: ListingRecord[];
   workflowStaleListingCount: number;
   workflowStaleListingUnassignedCount: number;
   workflowSoldReadyCount: number;

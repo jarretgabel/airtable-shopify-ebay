@@ -16,7 +16,7 @@ import { ListingStorageLocationSection } from '@/components/approval/ListingStor
 import type { buildListingApprovalSelectedRecordStatusProps } from '@/components/approval/listingApprovalSelectedRecordStatusProps';
 import type { buildListingApprovalSelectedRecordViewProps } from '@/components/approval/listingApprovalSelectedRecordViewProps';
 import { displayValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const ApprovalFormFields = lazy(async () => ({ default: (await import('@/components/approval/ApprovalFormFields')).ApprovalFormFields }));
 const ListingApprovalCombinedSections = lazy(async () => ({ default: (await import('@/components/approval/ListingApprovalCombinedSections')).ListingApprovalCombinedSections }));
@@ -61,7 +61,7 @@ function ApprovalEditorFallback({ onVisibleChange }: { onVisibleChange?: (visibl
 }
 
 export interface ListingApprovalSelectedRecordPanelProps {
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   titleFieldName: string;
   eyebrowLabel?: string;
   isApproved: boolean;

@@ -5,7 +5,7 @@ import type {
   EbayApprovalPayloadPreviewData,
   ShopifyApprovalPayloadPreviewData,
 } from '@/components/approval/ListingApprovalRecordPayloadPanels';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 type ApprovalFormFieldsProps = ComponentProps<typeof ApprovalFormFields>;
 
@@ -15,7 +15,7 @@ export interface DrawerRequiredStatus {
 }
 
 export interface CombinedSectionCommonProps {
-  selectedRecord: AirtableRecord;
+  selectedRecord: ListingRecord;
   approvedFieldName: string;
   formValues: ApprovalFormFieldsProps['formValues'];
   fieldKinds: ApprovalFormFieldsProps['fieldKinds'];

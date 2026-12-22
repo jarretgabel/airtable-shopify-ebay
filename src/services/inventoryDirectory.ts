@@ -1,14 +1,14 @@
-import type { InventoryDirectoryData, InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
+import type { InventoryDirectoryData, InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/records/inventoryDirectoryTypes';
 import {
   getConfiguredFieldMetadata,
   getConfiguredRecord,
   getConfiguredRecords,
   updateConfiguredRecord,
-  type AirtableConfiguredMetadataSource,
-  type AirtableMetadataField,
-} from '@/services/app-api/airtable';
+  type RecordsMetadataSource,
+  type ListingFieldMetadata,
+} from '@/services/app-api/records';
 import { enrichUsedGearWorkflowRecord } from '@/services/usedGearWorkflow';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { displayReadableValue, extractReadableValue } from '@/utils/valueDisplay';
 
 const INVENTORY_DIRECTORY_LIST_FIELD_NAMES = [
@@ -139,7 +139,7 @@ function sortFields(fields: InventoryFieldMetadata[]): InventoryFieldMetadata[] 
   });
 }
 
-function normalizeField(field: AirtableMetadataField): InventoryFieldMetadata {
+function normalizeField(field: ListingFieldMetadata): InventoryFieldMetadata {
   return {
     id: field.id,
     name: field.name,
@@ -150,7 +150,7 @@ function normalizeField(field: AirtableMetadataField): InventoryFieldMetadata {
 }
 
 export async function loadInventoryFieldMetadata(
-  source: AirtableConfiguredMetadataSource = 'inventory-directory',
+  source: RecordsMetadataSource = 'inventory-directory',
 ): Promise<InventoryFieldMetadata[]> {
   const fields = await getConfiguredFieldMetadata(source);
   return sortFields(fields.map(normalizeField));
@@ -173,7 +173,7 @@ export function inventoryFieldSupportsNumericInput(field: InventoryFieldMetadata
 }
 
 export function buildInventoryDraftValues(
-  record: AirtableRecord | null,
+  record: ListingRecord | null,
   fields: InventoryFieldMetadata[],
 ): Record<string, InventoryDraftValue> {
   if (!record) return {};
@@ -287,7 +287,7 @@ export async function loadInventoryDirectory(): Promise<InventoryDirectoryData> 
   return { records: records.map(enrichUsedGearWorkflowRecord), fields: [] };
 }
 
-export async function loadInventoryRecord(recordId: string): Promise<AirtableRecord> {
+export async function loadInventoryRecord(recordId: string): Promise<ListingRecord> {
   const record = await getConfiguredRecord('inventory-directory', recordId);
   return enrichUsedGearWorkflowRecord(record);
 }
@@ -344,7 +344,7 @@ export async function saveInventoryRecord(
   fieldNames: string[],
   draftValues: Record<string, InventoryDraftValue>,
   fields: InventoryFieldMetadata[],
-): Promise<AirtableRecord> {
+): Promise<ListingRecord> {
   const record = await updateConfiguredRecord(
     'inventory-directory',
     recordId,

@@ -4,7 +4,7 @@ import { getStatusCode, HttpError, toApiErrorBody } from '../../shared/errors.js
 import { getRequestOrigin, jsonError, jsonOk, readIntegerQueryParam, requirePathParam } from '../../shared/http.js';
 import { logError } from '../../shared/logging.js';
 import { getPostgresPool } from '../../db/pool.js';
-import { resolveConfiguredSourceTable } from '../../providers/airtable/sources.js';
+import { resolveConfiguredSourceTable } from '../../providers/records/sources.js';
 import { readAuditLog } from '../../store/auditLog.js';
 
 const SOURCES = new Set([

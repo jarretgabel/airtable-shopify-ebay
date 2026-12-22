@@ -1,8 +1,8 @@
-import { resolveConfiguredRecordsSource, type AirtableConfiguredRecordsSource } from '@/services/app-api/airtableSources';
-import type { AirtableRecord } from '@/types/airtable';
+import { resolveConfiguredRecordsSource, type ConfiguredRecordsSource } from '@/services/app-api/recordsSources';
+import type { ListingRecord } from '@/types/records';
 import type { ShopifyProduct } from '@/types/shopify';
 
-type ApprovalPublishSource = Extract<AirtableConfiguredRecordsSource, 'approval-shopify' | 'approval-combined' | 'approval-ebay'>;
+type ApprovalPublishSource = Extract<ConfiguredRecordsSource, 'approval-shopify' | 'approval-combined' | 'approval-ebay'>;
 
 export interface ShopifyApprovalNotice {
   tone: 'info' | 'success' | 'warning' | 'error';
@@ -38,8 +38,8 @@ export async function createNewShopifyListingRecord(params: {
     nextTableName: string | undefined,
     fields: Record<string, string>,
     options: { typecast: boolean },
-  ) => Promise<AirtableRecord>;
-}): Promise<AirtableRecord> {
+  ) => Promise<ListingRecord>;
+}): Promise<ListingRecord> {
   const { defaultTitle, tableReference, tableName, titleCandidates } = params;
   const { createRecord } = dependencies;
 
@@ -49,7 +49,7 @@ export async function createNewShopifyListingRecord(params: {
       .filter((fieldName) => fieldName.length > 0),
   ));
 
-  let createdRecord: AirtableRecord | null = null;
+  let createdRecord: ListingRecord | null = null;
   let lastError: unknown = null;
 
   for (const titleField of normalizedTitleCandidates) {
@@ -136,7 +136,7 @@ export async function writeShopifyProductIdToAirtable(
 export async function updateApprovedShopifyListing(
   params: {
     existingProductId: string;
-    record: AirtableRecord;
+    record: ListingRecord;
     sourceFields?: Record<string, unknown>;
   },
   dependencies: {
@@ -179,7 +179,7 @@ export async function ensureShopifyDraftBeforeApproval(
     existingProductId: string;
     productIdFieldName: string;
     createPayload: ShopifyProduct;
-    record: AirtableRecord;
+    record: ListingRecord;
     sourceFields?: Record<string, unknown>;
     collectionIds: string[];
     tableReference?: string;

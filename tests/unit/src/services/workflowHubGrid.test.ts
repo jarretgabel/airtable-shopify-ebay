@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InventoryFieldMetadata } from '@/components/tabs/airtable/inventoryDirectoryTypes';
-import { updateConfiguredRecord } from '@/services/app-api/airtable';
+import type { InventoryFieldMetadata } from '@/components/tabs/records/inventoryDirectoryTypes';
+import { updateConfiguredRecord } from '@/services/app-api/records';
 import {
   countWorkflowHubGridDirtyCells,
   fillWorkflowHubGridColumn,
@@ -11,9 +11,9 @@ import {
   setWorkflowHubGridCell,
 } from '@/services/workflowHubGrid';
 import { PHOTOGRAPHY_GRID_CONFIG, TESTING_GRID_CONFIG } from '@/services/workflowGridConfig';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getConfiguredFieldMetadata: vi.fn(),
   getConfiguredRecord: vi.fn(),
   getConfiguredRecords: vi.fn(),
@@ -35,7 +35,7 @@ const METADATA = [
   field('Serial Number', 'singleLineText', false),
 ];
 
-const record = (id: string, fields: Record<string, unknown>): AirtableRecord => ({ id, createdTime: '2026-01-01', fields });
+const record = (id: string, fields: Record<string, unknown>): ListingRecord => ({ id, createdTime: '2026-01-01', fields });
 
 describe('workflowHubGrid', () => {
   beforeEach(() => mockUpdate.mockReset());

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   createConfiguredRecord: vi.fn(),
   getConfiguredRecord: vi.fn(),
   getConfiguredFieldMetadata: vi.fn(),
@@ -24,11 +24,11 @@ vi.mock('@/services/inventoryDirectory', () => ({
   },
 }));
 
-import { createConfiguredRecord, getConfiguredRecord, updateConfiguredRecord, uploadConfiguredAttachment } from '@/services/app-api/airtable';
+import { createConfiguredRecord, getConfiguredRecord, updateConfiguredRecord, uploadConfiguredAttachment } from '@/services/app-api/records';
 import { createManualIntakeFormDefaults, manualIntakeFormFields, todayIsoDate, type ManualIntakeFormValues } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
 import { loadManualIntakeFormValues, submitManualIntakeForm } from '@/services/manualIntakeForm';
 
-function buildRecord(fields: Record<string, unknown>): AirtableRecord {
+function buildRecord(fields: Record<string, unknown>): ListingRecord {
   return {
     id: 'recIncoming123',
     createdTime: '2026-05-05T12:00:00.000Z',

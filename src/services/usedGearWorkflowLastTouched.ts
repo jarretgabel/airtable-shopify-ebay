@@ -1,4 +1,4 @@
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { getUsedGearWorkflowPostPublishSnapshot } from '@/services/usedGearWorkflowLifecycle';
 
 export interface UsedGearWorkflowLastTouchedSummary {
@@ -99,7 +99,7 @@ function createStatusMoveCandidate(
   );
 }
 
-export function buildPendingReviewLastTouchedSummary(record: AirtableRecord): UsedGearWorkflowLastTouchedSummary {
+export function buildPendingReviewLastTouchedSummary(record: ListingRecord): UsedGearWorkflowLastTouchedSummary {
   const workflowOwner = getTrimmedString(record.fields['Workflow Owner']);
 
   return chooseLatest([
@@ -112,7 +112,7 @@ export function buildPendingReviewLastTouchedSummary(record: AirtableRecord): Us
   ], 'Operational row created', 'Open Review', 'review-record', record.createdTime);
 }
 
-export function buildWorkflowProgressLastTouchedSummary(record: AirtableRecord): UsedGearWorkflowLastTouchedSummary {
+export function buildWorkflowProgressLastTouchedSummary(record: ListingRecord): UsedGearWorkflowLastTouchedSummary {
   const workflowOwner = getTrimmedString(record.fields['Workflow Owner']);
   const acceptedBy = getTrimmedString(record.fields['Accepted By']);
   const processingSignedBy = getTrimmedString(record.fields['Processing Signed By']);
@@ -160,7 +160,7 @@ export function buildWorkflowProgressLastTouchedSummary(record: AirtableRecord):
   ], 'Operational row created', 'Open Stage Review', 'operational-record', record.createdTime);
 }
 
-export function buildPostPublishLastTouchedSummary(record: AirtableRecord): UsedGearWorkflowLastTouchedSummary {
+export function buildPostPublishLastTouchedSummary(record: ListingRecord): UsedGearWorkflowLastTouchedSummary {
   const snapshot = getUsedGearWorkflowPostPublishSnapshot(record);
   const workflowOwner = getTrimmedString(record.fields['Workflow Owner']);
   const staleRecoveryStatus = getTrimmedString(record.fields['Stale Recovery Status']);

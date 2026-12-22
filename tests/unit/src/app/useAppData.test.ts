@@ -241,7 +241,7 @@ describe('useAppData', () => {
       componentTypeSummary: [],
       airtableBrandSummary: [],
       airtableDistributorSummary: [],
-      airtableTypeTable: [],
+      typeTable: [],
       acquisitionCost: 0,
       inventoryValue: 0,
       avgAskPrice: 0,
@@ -255,10 +255,10 @@ describe('useAppData', () => {
       marginTrend: { direction: 'flat', text: 'Flat' },
       maxDayCount: 0,
       airtableInventoryValue: 0,
-      uniqueAirtableBrands: 0,
-      uniqueAirtableTypes: 0,
+      uniqueBrands: 0,
+      uniqueTypes: 0,
       maxComponentTypeCount: 0,
-      maxAirtableBrandCount: 0,
+      maxBrandCount: 0,
     });
   });
 

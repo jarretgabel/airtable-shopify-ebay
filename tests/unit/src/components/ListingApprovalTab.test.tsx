@@ -3,12 +3,12 @@ import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingApprovalTab } from '@/components/ListingApprovalTab';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import type { ApprovalStore } from '@/stores/approval/approvalStoreTypes';
 import * as approvalStoreModule from '@/stores/approvalStore';
 
 const { defaultRecord, normalizeApprovalRecordMock, getRecordFromResolvedSourceMock } = vi.hoisted(() => {
-  const record: AirtableRecord = {
+  const record: ListingRecord = {
     id: 'rec-approval-1',
     createdTime: '2026-04-28T00:00:00.000Z',
     fields: {
@@ -161,7 +161,7 @@ vi.mock('@/stores/approvalStore', async () => {
 
   let approvalStoreSetState: ApprovalStoreSetState | null = null;
 
-  const createApprovalStoreState = (record: AirtableRecord): ApprovalStore => ({
+  const createApprovalStoreState = (record: ListingRecord): ApprovalStore => ({
     records: [record],
     loading: false,
     saving: false,
@@ -212,11 +212,11 @@ vi.mock('@/stores/approvalStore', async () => {
     displayValue: (value: unknown) => String(value ?? ''),
     fromFormValue: (value: string) => value,
     toFormValue: (value: unknown) => String(value ?? ''),
-    __resetApprovalStoreMock: (record: AirtableRecord = defaultRecord) => approvalStore.setState(createApprovalStoreState(record), true),
+    __resetApprovalStoreMock: (record: ListingRecord = defaultRecord) => approvalStore.setState(createApprovalStoreState(record), true),
   };
 });
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   createRecordFromResolvedSource: vi.fn(),
   getRecordFromResolvedSource: getRecordFromResolvedSourceMock,
   updateRecordFromResolvedSource: vi.fn(),
@@ -276,7 +276,7 @@ const render = (ui: ReactElement) => baseRender(ui, { wrapper: MemoryRouter });
 
 describe('ListingApprovalTab', () => {
   beforeEach(() => {
-    (approvalStoreModule as typeof approvalStoreModule & { __resetApprovalStoreMock: (record?: AirtableRecord) => void }).__resetApprovalStoreMock(defaultRecord);
+    (approvalStoreModule as typeof approvalStoreModule & { __resetApprovalStoreMock: (record?: ListingRecord) => void }).__resetApprovalStoreMock(defaultRecord);
     getRecordFromResolvedSourceMock.mockReset();
     normalizeApprovalRecordMock.mockReset();
 

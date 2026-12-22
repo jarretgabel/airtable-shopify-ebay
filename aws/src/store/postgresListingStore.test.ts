@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { applyMigrations, loadMigrations } from '../db/migrator.js';
 import { HttpError } from '../shared/errors.js';
-import { summarizeConfiguredRecords } from '../providers/airtable/sources.js';
+import { summarizeConfiguredRecords } from '../providers/records/sources.js';
 import { createPostgresListingStore } from './postgresListingStore.js';
 import { runListingStoreContract } from './listingStore.contract.js';
 import type { ListingStore } from './listingStore.js';

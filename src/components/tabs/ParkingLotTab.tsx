@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { WorkflowQueuePageTemplate } from '@/components/app/WorkflowQueuePageTemplate';
-import { UsedGearParkingLotSection, type IntakeQueueStage } from '@/components/tabs/airtable/UsedGearParkingLotSection';
+import { UsedGearParkingLotSection, type IntakeQueueStage } from '@/components/tabs/records/UsedGearParkingLotSection';
 import { buildQuoteRequestPath, buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
 
 const WORKFLOW_PARKING_LOT_SEARCH_PARAM = 'workflowParkingLotSearch';

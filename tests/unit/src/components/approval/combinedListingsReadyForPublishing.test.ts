@@ -6,9 +6,9 @@ import {
   getCombinedListingsRequiredFieldNames,
   getCombinedReadyForPublishingCount,
 } from '@/components/approval/combinedListingsReadyForPublishing';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function createRecord(id: string, fields: Record<string, unknown>): AirtableRecord {
+function createRecord(id: string, fields: Record<string, unknown>): ListingRecord {
   return {
     id,
     createdTime: '2024-01-01T00:00:00.000Z',
@@ -18,7 +18,7 @@ function createRecord(id: string, fields: Record<string, unknown>): AirtableReco
 
 describe('combinedListingsReadyForPublishing', () => {
   it('matches the listings page ready, active, and needs-work splits', () => {
-    const records: AirtableRecord[] = [
+    const records: ListingRecord[] = [
       createRecord('ready', {
         'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'Stereo Receiver',
@@ -66,7 +66,7 @@ describe('combinedListingsReadyForPublishing', () => {
   });
 
   it('moves awaiting pre-listing review rows to ready once a SKU is assigned', () => {
-    const records: AirtableRecord[] = [
+    const records: ListingRecord[] = [
       createRecord('awaiting-no-sku', {
         'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'Receiver Missing SKU',
@@ -89,7 +89,7 @@ describe('combinedListingsReadyForPublishing', () => {
   });
 
   it('requires a SKU for approved rows to appear in needs-further-work', () => {
-    const records: AirtableRecord[] = [
+    const records: ListingRecord[] = [
       createRecord('approved-no-sku', {
         'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'Needs copy edits',
@@ -112,7 +112,7 @@ describe('combinedListingsReadyForPublishing', () => {
   });
 
   it('requires a SKU for approved rows to appear in ready-for-publishing', () => {
-    const records: AirtableRecord[] = [
+    const records: ListingRecord[] = [
       createRecord('approved-no-sku', {
         'Workflow Status': 'Awaiting Pre-Listing Review',
         'Item Title': 'No SKU Yet',

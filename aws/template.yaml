@@ -1064,7 +1064,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/getListings.handler
+      Handler: src/handlers/records/getListings.handler
       Events:
         ApiEvent:
           Type: HttpApi
@@ -1079,7 +1079,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/getConfiguredRecords.handler
+      Handler: src/handlers/records/getConfiguredRecords.handler
       Events:
         ApiEvent:
           Type: HttpApi
@@ -1094,7 +1094,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/getConfiguredRecord.handler
+      Handler: src/handlers/records/getConfiguredRecord.handler
       Events:
         ApiEvent:
           Type: HttpApi
@@ -1124,7 +1124,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/getConfiguredMetadata.handler
+      Handler: src/handlers/records/getConfiguredMetadata.handler
       Events:
         ApiEvent:
           Type: HttpApi
@@ -1139,7 +1139,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/upsertConfiguredRecord.createHandler
+      Handler: src/handlers/records/upsertConfiguredRecord.createHandler
       Policies:
         - !If
           - CreatePostgres
@@ -1160,7 +1160,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/upsertConfiguredRecord.updateHandler
+      Handler: src/handlers/records/upsertConfiguredRecord.updateHandler
       Policies:
         - !If
           - CreatePostgres
@@ -1181,7 +1181,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/deleteConfiguredRecord.handler
+      Handler: src/handlers/records/deleteConfiguredRecord.handler
       Events:
         ApiEvent:
           Type: HttpApi
@@ -1196,7 +1196,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/uploadConfiguredAttachment.handler
+      Handler: src/handlers/records/uploadConfiguredAttachment.handler
       Timeout: 30
       Policies:
         - !If
@@ -1218,7 +1218,7 @@ Resources:
       BuildMethod: esbuild
     Properties:
       CodeUri: .
-      Handler: src/handlers/airtable/directWorkflowImageUpload.handler
+      Handler: src/handlers/records/directWorkflowImageUpload.handler
       Timeout: 15
       Policies:
         - !If

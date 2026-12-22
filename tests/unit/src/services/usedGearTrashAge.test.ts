@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { isTrashPastHideWindow } from '@/services/usedGearTrashAge';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 const NOW = Date.parse('2026-12-18T12:00:00.000Z');
-const record = (trashedAt?: unknown): AirtableRecord => ({
+const record = (trashedAt?: unknown): ListingRecord => ({
   id: 'rec', createdTime: '2025-01-01T00:00:00.000Z',
   fields: trashedAt === undefined ? {} : { 'Workflow Status Changed At': trashedAt },
 });

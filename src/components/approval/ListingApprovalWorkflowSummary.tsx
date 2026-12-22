@@ -19,7 +19,7 @@ import {
   workflowSecondaryActionClass,
   workflowTimelineTooltipBaseClass,
 } from '@/components/tabs/uiClasses';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 export interface ListingApprovalWorkflowSummaryData {
   workflowStatus: string;
@@ -381,7 +381,7 @@ function getTimelineCompletionGuidance(entryId: UsedGearWorkflowTimelineEntry['i
   }
 }
 
-export function buildListingApprovalWorkflowSummaryData(record: AirtableRecord): ListingApprovalWorkflowSummaryData | null {
+export function buildListingApprovalWorkflowSummaryData(record: ListingRecord): ListingApprovalWorkflowSummaryData | null {
   const workflowStatus = getUsedGearWorkflowStatus(record.fields);
   if (!workflowStatus) {
     return null;

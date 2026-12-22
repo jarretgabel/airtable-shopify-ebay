@@ -1,7 +1,7 @@
 import { recordTitle } from '@/app/appNavigation';
 import type { ApprovalPublishExecutionResult, ApprovalPublishTarget } from '@/services/app-api/approval';
 import type { NotificationTone } from '@/stores/notificationStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface ApprovalResultNotification {
   key: string;
@@ -11,7 +11,7 @@ interface ApprovalResultNotification {
 }
 
 interface SaveResultNotificationParams {
-  record: AirtableRecord;
+  record: ListingRecord;
   approvalChannel: 'shopify' | 'ebay' | 'combined';
   changedFieldCount: number;
   succeeded: boolean;
@@ -19,7 +19,7 @@ interface SaveResultNotificationParams {
 }
 
 interface PublishResultNotificationParams {
-  record: AirtableRecord;
+  record: ListingRecord;
   target: ApprovalPublishTarget;
   result: ApprovalPublishExecutionResult;
 }
@@ -106,7 +106,7 @@ export function buildListingApprovalPublishResultNotification({
 }
 
 export function buildListingApprovalPublishErrorNotification(
-  record: AirtableRecord,
+  record: ListingRecord,
   target: ApprovalPublishTarget,
   errorMessage: string,
 ): ApprovalResultNotification {

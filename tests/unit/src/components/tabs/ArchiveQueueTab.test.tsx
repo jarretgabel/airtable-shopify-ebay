@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ArchiveQueueTab } from '@/components/tabs/ArchiveQueueTab';
 
-vi.mock('@/components/tabs/airtable/UsedGearWorkflowPostPublishSection', () => ({
+vi.mock('@/components/tabs/records/UsedGearWorkflowPostPublishSection', () => ({
   ARCHIVE_OVERVIEW_SECTION_ID: 'used-gear-archive',
   ARCHIVE_SECTION_DEFINITIONS: [
     { key: 'shipped', id: 'used-gear-post-publish-shipped', title: 'Completed Shipments' },

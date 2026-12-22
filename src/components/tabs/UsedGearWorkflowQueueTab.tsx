@@ -3,17 +3,17 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import type { ListGridView } from '@/components/app/ListGridViewToggle';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
-import { WorkflowGridPanel, WorkflowGridToolbar } from '@/components/tabs/airtable/WorkflowGridPanel';
+import { WorkflowGridPanel, WorkflowGridToolbar } from '@/components/tabs/records/WorkflowGridPanel';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
 import { useUnsavedChangesPrompt } from '@/hooks/useUnsavedChangesPrompt';
 import { useWorkflowHubGrid } from '@/hooks/useWorkflowHubGrid';
 import { PHOTOGRAPHY_GRID_CONFIG, TESTING_GRID_CONFIG, WORKFLOW_HUB_GRID_CONFIG, type WorkflowGridConfig } from '@/services/workflowGridConfig';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import {
   UsedGearWorkflowProgressSection,
   type UsedGearWorkflowProgressQueueMode,
   type UsedGearWorkflowProgressSortMode,
-} from '@/components/tabs/airtable/UsedGearWorkflowProgressSection';
+} from '@/components/tabs/records/UsedGearWorkflowProgressSection';
 
 export interface UsedGearWorkflowQueueTabProps {
   queueMode: Exclude<UsedGearWorkflowProgressQueueMode, 'all'>;
@@ -98,8 +98,8 @@ export function UsedGearWorkflowQueueTab({
   const sortMode = useMemo(() => parseSortMode(location.search, config.sortParamName), [config.sortParamName, location.search]);
   const view: ListGridView = config.grid && new URLSearchParams(location.search).get(config.grid.viewParamName) === 'grid' ? 'grid' : 'list';
   // Rows saved from the grid replace the loaded copy until the queue refreshes.
-  const [savedRecords, setSavedRecords] = useState<Record<string, AirtableRecord>>({});
-  const handleRecordsSaved = useCallback((saved: AirtableRecord[]) => {
+  const [savedRecords, setSavedRecords] = useState<Record<string, ListingRecord>>({});
+  const handleRecordsSaved = useCallback((saved: ListingRecord[]) => {
     setSavedRecords((current) => ({ ...current, ...Object.fromEntries(saved.map((record) => [record.id, record])) }));
   }, []);
   // Hooks can't be conditional, so a queue without a grid gets an idle Workflow Hub config that never loads.

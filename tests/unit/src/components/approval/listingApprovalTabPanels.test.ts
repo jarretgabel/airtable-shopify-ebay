@@ -44,9 +44,9 @@ vi.mock('@/services/usedGearWorkflowListingReadiness', () => ({
 }));
 
 import { buildListingApprovalTabPanels } from '@/components/approval/listingApprovalTabPanels';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-function createBaseParams(selectedRecord: AirtableRecord | null): Parameters<typeof buildListingApprovalTabPanels>[0] {
+function createBaseParams(selectedRecord: ListingRecord | null): Parameters<typeof buildListingApprovalTabPanels>[0] {
   return {
     selectedRecord,
     approvalChannel: 'combined' as const,
@@ -161,7 +161,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('threads workflow summary into the selected-record panel for combined approval rows', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-workflow-1',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -204,7 +204,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('threads derived post-publish fields into the lifecycle panel immediately', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-workflow-1',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -227,7 +227,7 @@ describe('buildListingApprovalTabPanels', () => {
 
     const workflowDetails = result.selectedRecordPanelProps?.workflowDetails;
     expect(isValidElement(workflowDetails)).toBe(true);
-    if (!isValidElement<{ selectedRecord: AirtableRecord }>(workflowDetails)) {
+    if (!isValidElement<{ selectedRecord: ListingRecord }>(workflowDetails)) {
       throw new Error('Expected workflow lifecycle panel element.');
     }
 
@@ -245,7 +245,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('hides stale marketplace links immediately after returning to Ready', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-taken-down',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -272,7 +272,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('clears the cached listing date when a takedown returns the record to Ready', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-takedown-date',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: { 'Workflow Status': 'Listed, Shopify', 'Listed At': '2026-05-07T12:00:00.000Z' },
@@ -288,7 +288,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('opens unfiltered Seller Hub and the current listing after republishing', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-republished',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -315,7 +315,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('keeps marketplace links hidden before publishing even when old eBay IDs remain', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-ready',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -339,7 +339,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('omits eBay links when marketplace IDs are missing', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-no-ebay',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -357,7 +357,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('omits workflow summary when the selected row is not a workflow-backed combined record', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-non-workflow-1',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -376,7 +376,7 @@ describe('buildListingApprovalTabPanels', () => {
   });
 
   it('maps channel-specific eyebrow labels into selected-record panel props', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'rec-channel-1',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: { Name: 'Luxman L-509Z' },

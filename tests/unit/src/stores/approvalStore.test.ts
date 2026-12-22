@@ -1,10 +1,10 @@
-import { getRecordsFromResolvedSource, updateRecordFromResolvedSource } from '@/services/app-api/airtable';
+import { getRecordsFromResolvedSource, updateRecordFromResolvedSource } from '@/services/app-api/records';
 import { mapShippingServiceToFields, SHIPPING_SERVICE_FIELD } from '@/stores/approvalStore';
 import { fromFormValueForField, getDropdownOptions } from '@/stores/approval/approvalStoreFieldUtils';
 import { useApprovalStore } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   getRecordsFromResolvedSource: vi.fn(),
   updateRecordFromResolvedSource: vi.fn(),
 }));
@@ -14,7 +14,7 @@ vi.mock('@/services/app-api/ebay', () => ({
   getOffersForInventorySkus: vi.fn(),
 }));
 
-vi.mock('@/services/shopifyDraftFromAirtable', () => ({
+vi.mock('@/services/shopifyDraftFromRecords', () => ({
   buildShopifyCollectionIdsFromApprovalFields: vi.fn(() => []),
 }));
 
@@ -22,7 +22,7 @@ vi.mock('@/services/logger', () => ({
   logServiceInfo: vi.fn(),
 }));
 
-function createRecord(): AirtableRecord {
+function createRecord(): ListingRecord {
   return {
     id: 'recApproval1',
     createdTime: '2026-04-27T00:00:00.000Z',
@@ -55,7 +55,7 @@ describe('approvalStore saveRecord approve-only', () => {
   });
 
   it('saves an initially blank Shopify Price and restores it from the queue after reload', async () => {
-    const record: AirtableRecord = {
+    const record: ListingRecord = {
       ...createRecord(),
       fields: {
         'Item Title': 'Proceed HPA 2',
@@ -165,7 +165,7 @@ describe('approvalStore saveRecord approve-only', () => {
   });
 
   it('hydrates workflow-derived listing values into blank approval fields', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'recWorkflow1',
       createdTime: '2026-05-07T00:00:00.000Z',
       fields: {
@@ -191,7 +191,7 @@ describe('approvalStore saveRecord approve-only', () => {
   });
 
   it('mirrors canonical price values into eBay price alias fields during hydrate', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'recPriceMirror1',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: {
@@ -213,7 +213,7 @@ describe('approvalStore saveRecord approve-only', () => {
   });
 
   it('mirrors Shopify Type into the visible Type field during hydrate', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'recShopifyTypeMirror1',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: {
@@ -251,7 +251,7 @@ describe('approvalStore saveRecord approve-only', () => {
   });
 
   it('hydrates the shipping services editor from prefixed Airtable service fields', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'recEbayShippingServiceHydrate1',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: {
@@ -286,7 +286,7 @@ describe('approvalStore saveRecord approve-only', () => {
   });
 
   it('mirrors Buy It Now Price into the visible eBay offer price field during hydrate', () => {
-    const selectedRecord: AirtableRecord = {
+    const selectedRecord: ListingRecord = {
       id: 'recBuyItNowPriceMirror1',
       createdTime: '2026-05-08T00:00:00.000Z',
       fields: {

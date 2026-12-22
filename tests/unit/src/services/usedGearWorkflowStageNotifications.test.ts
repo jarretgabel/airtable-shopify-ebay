@@ -4,7 +4,7 @@ import {
   type UsedGearCompletedStage,
 } from '@/services/usedGearWorkflowStageNotifications';
 import type { AppUser } from '@/stores/auth/authTypes';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 function makeUser(overrides?: Partial<AppUser>): AppUser {
   return {
@@ -33,7 +33,7 @@ function makeUser(overrides?: Partial<AppUser>): AppUser {
   };
 }
 
-function makeRecord(fields: Record<string, unknown>): AirtableRecord {
+function makeRecord(fields: Record<string, unknown>): ListingRecord {
   return {
     id: 'rec-stage-1',
     createdTime: '2026-05-08T00:00:00.000Z',
@@ -48,7 +48,7 @@ function makeRecord(fields: Record<string, unknown>): AirtableRecord {
 
 function buildNotification(
   completedStage: UsedGearCompletedStage,
-  record: AirtableRecord,
+  record: ListingRecord,
   user: AppUser,
 ) {
   return buildUsedGearStageHandoffNotification({

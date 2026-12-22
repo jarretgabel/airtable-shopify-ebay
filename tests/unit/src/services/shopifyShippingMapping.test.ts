@@ -1,4 +1,4 @@
-import { buildShopifyDraftProductFromApprovalFields as frontendProduct } from '@/services/shopifyDraftFromAirtable';
+import { buildShopifyDraftProductFromApprovalFields as frontendProduct } from '@/services/shopifyDraftFromRecords';
 import { buildShopifyUnifiedProductSetRequest as frontendRequest } from '@/services/shopify';
 const product = frontendProduct;
 const request = (fields: Record<string, unknown>, existingProductId?: number) =>

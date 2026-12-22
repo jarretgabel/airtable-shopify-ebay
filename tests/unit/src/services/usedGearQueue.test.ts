@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteConfiguredRecord, getConfiguredRecord, getConfiguredRecords, updateConfiguredRecord } from '@/services/app-api/airtable';
+import { deleteConfiguredRecord, getConfiguredRecord, getConfiguredRecords, updateConfiguredRecord } from '@/services/app-api/records';
 import { takeDownApprovalRecord } from '@/services/app-api/approval';
 import {
   assignWorkflowOwner,
@@ -42,7 +42,7 @@ import {
   takeDownWorkflowMarketplaceListingAndMoveBack,
 } from '@/services/usedGearQueue';
 
-vi.mock('@/services/app-api/airtable', () => ({
+vi.mock('@/services/app-api/records', () => ({
   deleteConfiguredRecord: vi.fn(),
   getConfiguredRecord: vi.fn(),
   getConfiguredRecords: vi.fn(),

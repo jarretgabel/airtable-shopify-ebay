@@ -15,7 +15,7 @@ import {
   SHIPPING_SERVICE_FIELD,
   toFormValue,
 } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
 interface UseListingApprovalPublishStateParams {
   allFieldNames: string[];
@@ -23,7 +23,7 @@ interface UseListingApprovalPublishStateParams {
   formValues: Record<string, string>;
   initialFormValues: Record<string, string>;
   mergedDraftSourceFields: Record<string, unknown> | null | undefined;
-  selectedRecord: AirtableRecord | null;
+  selectedRecord: ListingRecord | null;
   combinedSharedFieldNames: string[];
   combinedShopifyOnlyFieldNames: string[];
   combinedEbayOnlyFieldNames: string[];

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { AirtableRecord } from '@/types/airtable';
+import { ListingRecord } from '@/types/records';
 import { JotFormSubmission } from '@/types/jotform';
 import { buildDashboardInsights } from '@/hooks/dashboard/insights';
 import { getTrendSummary } from '@/hooks/dashboard/metricUtils';
@@ -20,7 +20,7 @@ export type {
 } from '@/hooks/dashboard/metricsTypes';
 
 export function useDashboardMetrics(
-  nonEmptyListings: AirtableRecord[],
+  nonEmptyListings: ListingRecord[],
   products: ShopifyProductFull[],
   jfSubmissions: JotFormSubmission[],
   workflowPostPublishSummary?: UsedGearWorkflowPostPublishSummary,
@@ -78,14 +78,14 @@ export function useDashboardMetrics(
       maxDayCount: submissions.maxDayCount,
       topBrands: submissions.topBrands,
       airtableInventoryValue: values.airtableInventoryValue,
-      uniqueAirtableBrands: airtable.uniqueAirtableBrands,
-      uniqueAirtableTypes: airtable.uniqueAirtableTypes,
+      uniqueBrands: airtable.uniqueBrands,
+      uniqueTypes: airtable.uniqueTypes,
       componentTypeSummary: airtable.componentTypeSummary,
       airtableBrandSummary: airtable.airtableBrandSummary,
       airtableDistributorSummary: airtable.airtableDistributorSummary,
-      airtableTypeTable: airtable.airtableTypeTable,
+      typeTable: airtable.typeTable,
       maxComponentTypeCount: airtable.maxComponentTypeCount,
-      maxAirtableBrandCount: airtable.maxAirtableBrandCount,
+      maxBrandCount: airtable.maxBrandCount,
       insights,
     };
   }, [jfSubmissions, nonEmptyListings, products, workflowPostPublishSummary]);

@@ -38,11 +38,11 @@ import {
   isWorkflowOnlyListingFieldName,
 } from '@/components/approval/listingApprovalFieldHelpers';
 import { CONDITION_FIELD, toFormValue } from '@/stores/approvalStore';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 import { useListingApprovalCombinedFieldSync } from '@/components/approval/useListingApprovalCombinedFieldSync';
 
 interface UseListingApprovalCombinedFieldStateParams {
-  records: AirtableRecord[];
+  records: ListingRecord[];
   selectedRecordId: ApprovalTabViewModel['selectedRecordId'];
   actualFieldNames: string[];
   allFieldNames: string[];

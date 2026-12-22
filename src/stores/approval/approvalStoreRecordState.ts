@@ -6,10 +6,10 @@ import {
 } from '@/components/approval/listingApprovalEbayConstants';
 import { SHOPIFY_PRODUCT_CATEGORY_FIELD_CANDIDATES } from '@/components/approval/listingApprovalShopifyConstants';
 import { APPROVAL_QUEUE_FIELDS } from '@shared/approvalQueueFields';
-import { getRecordsFromResolvedSource } from '@/services/app-api/airtable';
-import { resolveConfiguredRecordsSource } from '@/services/app-api/airtableSources';
+import { getRecordsFromResolvedSource } from '@/services/app-api/records';
+import { resolveConfiguredRecordsSource } from '@/services/app-api/recordsSources';
 import { getInventoryItems, getOffersForInventorySkus } from '@/services/app-api/ebay';
-import { buildShopifyCollectionIdsFromApprovalFields } from '@/services/shopifyDraftFromAirtable';
+import { buildShopifyCollectionIdsFromApprovalFields } from '@/services/shopifyDraftFromRecords';
 import {
   CONDITION_FIELD,
   FALLBACK_LISTING_FORMAT_OPTIONS,

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { TAB_DATA_TTLS, shouldReuseTabData } from '@/app/tabDataCache';
 import { checkOptionalEnv } from '@/config/runtimeEnv';
-import { getRecordsSummaryFromResolvedSource } from '@/services/app-api/airtable';
+import { getRecordsSummaryFromResolvedSource } from '@/services/app-api/records';
 
 interface ApprovalSummaryStoreState {
   enabled: boolean;

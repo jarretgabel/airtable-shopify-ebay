@@ -10,7 +10,7 @@ import {
   SHOPIFY_PRODUCT_CATEGORY_FIELD_CANDIDATES,
   SHOPIFY_TITLE_FIELD_CANDIDATES,
 } from '@/components/approval/listingApprovalShopifyConstants';
-import { getConfiguredRecords } from '@/services/app-api/airtable';
+import { getConfiguredRecords } from '@/services/app-api/records';
 
 const READY_COUNT_MAX_RECORDS = 150;
 

@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AirtableRecord } from '@/types/airtable';
+import type { ListingRecord } from '@/types/records';
 
-vi.mock('@/services/app-api/airtable', () => ({ updateConfiguredRecord: vi.fn() }));
+vi.mock('@/services/app-api/records', () => ({ updateConfiguredRecord: vi.fn() }));
 vi.mock('@/services/usedGearQueue', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/usedGearQueue')>()),
   loadUsedGearOperationalRecordContext: vi.fn(),
 }));
 
-import { updateConfiguredRecord } from '@/services/app-api/airtable';
+import { updateConfiguredRecord } from '@/services/app-api/records';
 import { loadUsedGearOperationalRecordContext } from '@/services/usedGearQueue';
 import { loadPickupSetPricing, parsePickupSetAmount, savePickupSetPricing } from '@/services/usedGearPickupSetPricing';
 
-const record = (id: string, fields: Record<string, unknown>): AirtableRecord => ({ id, createdTime: '', fields });
+const record = (id: string, fields: Record<string, unknown>): ListingRecord => ({ id, createdTime: '', fields });
 
 describe('usedGearPickupSetPricing', () => {
   beforeEach(() => {
