@@ -35,7 +35,9 @@ const {
 
 vi.mock('@/config/runtimeEnv', () => ({
   requireEnv: vi.fn(() => 'Inventory'),
+  requireOneOfEnv: vi.fn(() => 'Inventory'),
   checkOptionalEnv: vi.fn(() => ''),
+  checkOptionalEnvOneOf: vi.fn(() => ''),
 }));
 
 vi.mock('@/config/runtimeCapabilities', () => ({

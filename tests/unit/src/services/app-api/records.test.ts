@@ -44,7 +44,7 @@ describe('app-api airtable', () => {
       status: 200, headers: { 'content-type': 'application/json' },
     }));
     await expect(inspectWorkflowImageMetadata('rec-images')).resolves.toEqual(result);
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records/approval-combined/rec-images',
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records/approval-combined/rec-images',
       expect.objectContaining({
         method: 'PATCH',
         credentials: 'include',
@@ -62,7 +62,7 @@ describe('app-api airtable', () => {
 
     const result = await getListings('tbl123', { view: 'viw123' });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/listings?tableName=tbl123&view=viw123', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/listings?tableName=tbl123&view=viw123', {
       cache: 'no-store',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -104,7 +104,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredRecords('inventory-directory');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=inventory-directory', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=inventory-directory', {
       cache: 'no-cache',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -122,7 +122,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredRecords('inventory-directory', { fields: ['SKU', 'Status'] });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=inventory-directory&fields=SKU%2CStatus', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=inventory-directory&fields=SKU%2CStatus', {
       cache: 'no-cache',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -140,7 +140,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredRecords('approval-combined', { subset: 'ready-for-publishing' });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=approval-combined&subset=ready-for-publishing', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=approval-combined&subset=ready-for-publishing', {
       cache: 'no-cache',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -158,7 +158,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredRecords('approval-combined', { subset: 'listings-page' });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=approval-combined&subset=listings-page', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=approval-combined&subset=listings-page', {
       cache: 'no-cache',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -178,7 +178,7 @@ describe('app-api airtable', () => {
       fields: ['Workflow Status', 'Listed At'],
     })).toEqual(records);
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/airtable/configured-records?source=used-gear-workflow&fields=Workflow+Status%2CListed+At&subset=post-publish',
+      '/api/records/configured-records?source=used-gear-workflow&fields=Workflow+Status%2CListed+At&subset=post-publish',
       { cache: 'no-cache', credentials: 'include', headers: { Accept: 'application/json' } },
     );
   });
@@ -193,7 +193,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredRecords('approval-combined', { subset: 'listings-page', maxRecords: 150 });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=approval-combined&subset=listings-page&maxRecords=150', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=approval-combined&subset=listings-page&maxRecords=150', {
       cache: 'no-cache',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -211,7 +211,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredRecordsSummary('approval-ebay');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=approval-ebay&summary=queue', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=approval-ebay&summary=queue', {
       cache: 'no-store',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -229,7 +229,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredRecord('inventory-directory', 'recInv1');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records/inventory-directory/recInv1', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records/inventory-directory/recInv1', {
       cache: 'no-store',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -262,7 +262,7 @@ describe('app-api airtable', () => {
     const updated = await updateConfiguredRecord('users', 'user2', { Name: 'Updated' }, { typecast: true });
     await deleteConfiguredRecord('users', 'user2');
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/airtable/configured-records/users', {
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/records/configured-records/users', {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -271,7 +271,7 @@ describe('app-api airtable', () => {
       },
       body: JSON.stringify({ fields: { Name: 'User' }, typecast: true }),
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/airtable/configured-records/users/user2', {
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/records/configured-records/users/user2', {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -280,7 +280,7 @@ describe('app-api airtable', () => {
       },
       body: JSON.stringify({ fields: { Name: 'Updated' }, typecast: true }),
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/airtable/configured-records/users/user2', {
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/records/configured-records/users/user2', {
       method: 'DELETE',
       credentials: 'include',
       headers: {
@@ -309,7 +309,7 @@ describe('app-api airtable', () => {
     const created = await createConfiguredRecord('inventory-directory', { SKU: 'ABC' }, { typecast: true });
     const updated = await updateConfiguredRecord('inventory-directory', 'recInv1', { SKU: 'XYZ' }, { typecast: true });
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/airtable/configured-records/inventory-directory', {
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/records/configured-records/inventory-directory', {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -318,7 +318,7 @@ describe('app-api airtable', () => {
       },
       body: JSON.stringify({ fields: { SKU: 'ABC' }, typecast: true }),
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/airtable/configured-records/inventory-directory/recInv1', {
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/records/configured-records/inventory-directory/recInv1', {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -343,7 +343,7 @@ describe('app-api airtable', () => {
       'Workflow Status': 'Accepted - Awaiting Arrival',
     }, { typecast: true });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records/used-gear-workflow/recWorkflow1', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records/used-gear-workflow/recWorkflow1', {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -392,7 +392,7 @@ describe('app-api airtable', () => {
       { typecast: true },
     );
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/airtable/configured-records/approval-shopify', {
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/records/configured-records/approval-shopify', {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -401,7 +401,7 @@ describe('app-api airtable', () => {
       },
       body: JSON.stringify({ fields: { Title: 'Draft' }, typecast: true }),
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/airtable/configured-records/approval-shopify/recApproval1', {
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/records/configured-records/approval-shopify/recApproval1', {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -428,7 +428,7 @@ describe('app-api airtable', () => {
 
     const records = await getRecordsFromResolvedSource('appShopify/viwShopify', undefined);
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=approval-shopify', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=approval-shopify', {
       cache: 'no-cache',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -450,7 +450,7 @@ describe('app-api airtable', () => {
 
     const result = await getRecordsSummaryFromResolvedSource('appShopify/viwShopify', undefined);
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=approval-shopify&summary=queue', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=approval-shopify&summary=queue', {
       cache: 'no-store',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -477,7 +477,7 @@ describe('app-api airtable', () => {
 
     const records = await getRecordsFromResolvedSource('appShared/tblShared/viwShared', 'tblShared');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records?source=approval-combined', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records?source=approval-combined', {
       cache: 'no-cache',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -500,7 +500,7 @@ describe('app-api airtable', () => {
 
     await deleteRecordFromResolvedSource('appShopify/viwShopify', 'tblShopifyApproval', 'recApproval1');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-records/approval-shopify/recApproval1', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-records/approval-shopify/recApproval1', {
       method: 'DELETE',
       credentials: 'include',
       headers: {
@@ -519,7 +519,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredFieldMetadata('inventory-directory');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-metadata?source=inventory-directory', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-metadata?source=inventory-directory', {
       cache: 'no-store',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -537,7 +537,7 @@ describe('app-api airtable', () => {
 
     const result = await getConfiguredFieldMetadata('used-gear-workflow');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/airtable/configured-metadata?source=used-gear-workflow', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/records/configured-metadata?source=used-gear-workflow', {
       cache: 'no-store',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -558,7 +558,7 @@ describe('app-api airtable', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/api/airtable/configured-attachments/inventory-directory/rec123/fldMXp0EaUHGglU8M');
+    expect(url).toBe('/api/records/configured-attachments/inventory-directory/rec123/fldMXp0EaUHGglU8M');
     expect(init.method).toBe('POST');
     expect(init.credentials).toBe('include');
     expect(init.headers).toEqual({

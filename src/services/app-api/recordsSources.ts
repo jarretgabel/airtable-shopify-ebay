@@ -1,4 +1,4 @@
-import { checkOptionalEnv } from '@/config/runtimeEnv';
+import { checkOptionalEnvOneOf } from '@/config/runtimeEnv';
 
 export const DEFAULT_USERS_TABLE_NAME = 'j2Gt9USORo6Vi5';
 export const DEFAULT_COMBINED_LISTINGS_TABLE_NAME = 'tbl0K0nFQL64jQMx8';
@@ -19,8 +19,8 @@ export type ConfiguredRecordsSource =
   | 'workflow-image-roles';
 
 export function getUsersTableReference(): { reference?: string; tableName: string } {
-  const envReference = checkOptionalEnv('VITE_AIRTABLE_USERS_TABLE_REF');
-  const envTableName = checkOptionalEnv('VITE_AIRTABLE_USERS_TABLE_NAME');
+  const envReference = checkOptionalEnvOneOf(['VITE_RECORDS_USERS_TABLE_REF', 'VITE_AIRTABLE_USERS_TABLE_REF']);
+  const envTableName = checkOptionalEnvOneOf(['VITE_RECORDS_USERS_TABLE_NAME', 'VITE_AIRTABLE_USERS_TABLE_NAME']);
 
   if (envReference && !envReference.includes('/')) {
     return { tableName: envReference };
@@ -38,8 +38,8 @@ export function getConfiguredRecordsSourceDefinition(source: ConfiguredRecordsSo
 } {
   if (source === 'user-guide') {
     return {
-      reference: checkOptionalEnv('VITE_AIRTABLE_USER_GUIDE_TABLE_REF'),
-      tableName: checkOptionalEnv('VITE_AIRTABLE_USER_GUIDE_TABLE_NAME') || 'tblquB9pdwSRXsI7c',
+      reference: checkOptionalEnvOneOf(['VITE_RECORDS_USER_GUIDE_TABLE_REF', 'VITE_AIRTABLE_USER_GUIDE_TABLE_REF']),
+      tableName: checkOptionalEnvOneOf(['VITE_RECORDS_USER_GUIDE_TABLE_NAME', 'VITE_AIRTABLE_USER_GUIDE_TABLE_NAME']) || 'tblquB9pdwSRXsI7c',
     };
   }
 
@@ -49,49 +49,49 @@ export function getConfiguredRecordsSourceDefinition(source: ConfiguredRecordsSo
 
   if (source === 'approval-ebay') {
     return {
-      reference: checkOptionalEnv('VITE_AIRTABLE_APPROVAL_TABLE_REF'),
-      tableName: checkOptionalEnv('VITE_AIRTABLE_APPROVAL_TABLE_NAME') || '',
+      reference: checkOptionalEnvOneOf(['VITE_RECORDS_APPROVAL_TABLE_REF', 'VITE_AIRTABLE_APPROVAL_TABLE_REF']),
+      tableName: checkOptionalEnvOneOf(['VITE_RECORDS_APPROVAL_TABLE_NAME', 'VITE_AIRTABLE_APPROVAL_TABLE_NAME']) || '',
     };
   }
 
   if (source === 'approval-shopify') {
     return {
-      reference: checkOptionalEnv('VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF'),
-      tableName: checkOptionalEnv('VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME') || '',
+      reference: checkOptionalEnvOneOf(['VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_REF', 'VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF']),
+      tableName: checkOptionalEnvOneOf(['VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_NAME', 'VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME']) || '',
     };
   }
 
   if (source === 'approval-combined') {
     return {
-      reference: checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
-      tableName: checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME') || '',
+      reference: checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF']),
+      tableName: checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME']) || '',
     };
   }
 
   if (source === 'shopify-vendors') {
     return {
-      reference: checkOptionalEnv('VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF') || DEFAULT_SHOPIFY_VENDORS_TABLE_REF,
-      tableName: checkOptionalEnv('VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME') || DEFAULT_SHOPIFY_VENDORS_TABLE_NAME,
+      reference: checkOptionalEnvOneOf(['VITE_RECORDS_SHOPIFY_VENDORS_TABLE_REF', 'VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF']) || DEFAULT_SHOPIFY_VENDORS_TABLE_REF,
+      tableName: checkOptionalEnvOneOf(['VITE_RECORDS_SHOPIFY_VENDORS_TABLE_NAME', 'VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME']) || DEFAULT_SHOPIFY_VENDORS_TABLE_NAME,
     };
   }
 
   if (source === 'workflow-image-roles') {
     return {
-      reference: checkOptionalEnv('VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_REF') || DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_REF,
-      tableName: checkOptionalEnv('VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_NAME') || DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_NAME,
+      reference: checkOptionalEnvOneOf(['VITE_RECORDS_WORKFLOW_IMAGE_ROLES_TABLE_REF', 'VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_REF']) || DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_REF,
+      tableName: checkOptionalEnvOneOf(['VITE_RECORDS_WORKFLOW_IMAGE_ROLES_TABLE_NAME', 'VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_NAME']) || DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_NAME,
     };
   }
 
   if (source === 'used-gear-workflow') {
     return {
-      reference: checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
-      tableName: checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME') || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
+      reference: checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF']),
+      tableName: checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME']) || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
     };
   }
 
   return {
-    reference: checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
-    tableName: checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME') || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
+    reference: checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF']),
+    tableName: checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME']) || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
   };
 }
 

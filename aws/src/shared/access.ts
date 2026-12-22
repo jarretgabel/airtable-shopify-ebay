@@ -51,8 +51,8 @@ function requireAdmin(user: AuthenticatedUser): void {
 }
 
 function isConfiguredRecordsListPath(event: APIGatewayProxyEventV2): boolean {
-  const path = event.rawPath || event.requestContext?.http?.path || '';
-  return path.replace(/\/+$/, '') === '/api/airtable/configured-records';
+  const path = (event.rawPath || event.requestContext?.http?.path || '').replace(/\/+$/, '');
+  return path === '/api/airtable/configured-records' || path === '/api/records/configured-records';
 }
 
 function resolveAirtableRequirement(event: APIGatewayProxyEventV2): RouteAccessRequirement {
@@ -109,11 +109,14 @@ export function resolveRouteAccessRequirement(event: APIGatewayProxyEventV2): Ro
     return { anyPage: ['jotform'] };
   }
 
-  if (path.startsWith('/api/airtable/configured-') || path.startsWith('/api/airtable/configured-records/')) {
+  if (
+    path.startsWith('/api/airtable/configured-') || path.startsWith('/api/airtable/configured-records/')
+    || path.startsWith('/api/records/configured-') || path.startsWith('/api/records/configured-records/')
+  ) {
     return resolveAirtableRequirement(event);
   }
 
-  if (path === '/api/airtable/listings') {
+  if (path === '/api/airtable/listings' || path === '/api/records/listings') {
     return { anyPage: ['inventory'] };
   }
 

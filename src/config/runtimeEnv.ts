@@ -9,46 +9,38 @@ function getProcessEnvVar(name: string): string | undefined {
 }
 import { hasRuntimeConfigValue, readRuntimeConfigValue, type PublicRuntimeConfig } from '@/config/runtimeConfig';
 
+function readBundledEnvVar(name: keyof PublicRuntimeConfig): string | undefined {
+  return typeof import.meta !== 'undefined' && import.meta.env && import.meta.env[name as string] !== undefined
+    ? import.meta.env[name as string]
+    : getProcessEnvVar(name as string);
+}
+
 const bundledEnvValues: Partial<Record<keyof PublicRuntimeConfig, string>> = {
-  VITE_AIRTABLE_TABLE_NAME: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_TABLE_NAME !== undefined
-    ? import.meta.env.VITE_AIRTABLE_TABLE_NAME
-    : getProcessEnvVar('VITE_AIRTABLE_TABLE_NAME'),
-  VITE_AIRTABLE_VIEW_ID: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_VIEW_ID !== undefined
-    ? import.meta.env.VITE_AIRTABLE_VIEW_ID
-    : getProcessEnvVar('VITE_AIRTABLE_VIEW_ID'),
-  VITE_AI_PROVIDER: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AI_PROVIDER !== undefined
-    ? import.meta.env.VITE_AI_PROVIDER
-    : getProcessEnvVar('VITE_AI_PROVIDER'),
-  VITE_AIRTABLE_USERS_TABLE_REF: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_USERS_TABLE_REF !== undefined
-    ? import.meta.env.VITE_AIRTABLE_USERS_TABLE_REF
-    : getProcessEnvVar('VITE_AIRTABLE_USERS_TABLE_REF'),
-  VITE_AIRTABLE_USERS_TABLE_NAME: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_USERS_TABLE_NAME !== undefined
-    ? import.meta.env.VITE_AIRTABLE_USERS_TABLE_NAME
-    : getProcessEnvVar('VITE_AIRTABLE_USERS_TABLE_NAME'),
-  VITE_AIRTABLE_APPROVAL_TABLE_REF: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_APPROVAL_TABLE_REF !== undefined
-    ? import.meta.env.VITE_AIRTABLE_APPROVAL_TABLE_REF
-    : getProcessEnvVar('VITE_AIRTABLE_APPROVAL_TABLE_REF'),
-  VITE_AIRTABLE_APPROVAL_TABLE_NAME: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_APPROVAL_TABLE_NAME !== undefined
-    ? import.meta.env.VITE_AIRTABLE_APPROVAL_TABLE_NAME
-    : getProcessEnvVar('VITE_AIRTABLE_APPROVAL_TABLE_NAME'),
-  VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF !== undefined
-    ? import.meta.env.VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF
-    : getProcessEnvVar('VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF'),
-  VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME !== undefined
-    ? import.meta.env.VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME
-    : getProcessEnvVar('VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME'),
-  VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF !== undefined
-    ? import.meta.env.VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF
-    : getProcessEnvVar('VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF'),
-  VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME !== undefined
-    ? import.meta.env.VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME
-    : getProcessEnvVar('VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME'),
-  VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF !== undefined
-    ? import.meta.env.VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF
-    : getProcessEnvVar('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
-  VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME !== undefined
-    ? import.meta.env.VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME
-    : getProcessEnvVar('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME'),
+  VITE_AIRTABLE_TABLE_NAME: readBundledEnvVar('VITE_AIRTABLE_TABLE_NAME'),
+  VITE_RECORDS_TABLE_NAME: readBundledEnvVar('VITE_RECORDS_TABLE_NAME'),
+  VITE_AIRTABLE_VIEW_ID: readBundledEnvVar('VITE_AIRTABLE_VIEW_ID'),
+  VITE_RECORDS_VIEW_ID: readBundledEnvVar('VITE_RECORDS_VIEW_ID'),
+  VITE_AI_PROVIDER: readBundledEnvVar('VITE_AI_PROVIDER'),
+  VITE_AIRTABLE_USERS_TABLE_REF: readBundledEnvVar('VITE_AIRTABLE_USERS_TABLE_REF'),
+  VITE_RECORDS_USERS_TABLE_REF: readBundledEnvVar('VITE_RECORDS_USERS_TABLE_REF'),
+  VITE_AIRTABLE_USERS_TABLE_NAME: readBundledEnvVar('VITE_AIRTABLE_USERS_TABLE_NAME'),
+  VITE_RECORDS_USERS_TABLE_NAME: readBundledEnvVar('VITE_RECORDS_USERS_TABLE_NAME'),
+  VITE_AIRTABLE_APPROVAL_TABLE_REF: readBundledEnvVar('VITE_AIRTABLE_APPROVAL_TABLE_REF'),
+  VITE_RECORDS_APPROVAL_TABLE_REF: readBundledEnvVar('VITE_RECORDS_APPROVAL_TABLE_REF'),
+  VITE_AIRTABLE_APPROVAL_TABLE_NAME: readBundledEnvVar('VITE_AIRTABLE_APPROVAL_TABLE_NAME'),
+  VITE_RECORDS_APPROVAL_TABLE_NAME: readBundledEnvVar('VITE_RECORDS_APPROVAL_TABLE_NAME'),
+  VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF: readBundledEnvVar('VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF'),
+  VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_REF: readBundledEnvVar('VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_REF'),
+  VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME: readBundledEnvVar('VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME'),
+  VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_NAME: readBundledEnvVar('VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_NAME'),
+  VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF: readBundledEnvVar('VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF'),
+  VITE_RECORDS_SHOPIFY_VENDORS_TABLE_REF: readBundledEnvVar('VITE_RECORDS_SHOPIFY_VENDORS_TABLE_REF'),
+  VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME: readBundledEnvVar('VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME'),
+  VITE_RECORDS_SHOPIFY_VENDORS_TABLE_NAME: readBundledEnvVar('VITE_RECORDS_SHOPIFY_VENDORS_TABLE_NAME'),
+  VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF: readBundledEnvVar('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
+  VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF: readBundledEnvVar('VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF'),
+  VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME: readBundledEnvVar('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME'),
+  VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME: readBundledEnvVar('VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME'),
   VITE_APP_API_BASE_URL: typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_APP_API_BASE_URL !== undefined
     ? import.meta.env.VITE_APP_API_BASE_URL
     : getProcessEnvVar('VITE_APP_API_BASE_URL'),
@@ -101,6 +93,14 @@ export function requireOneOfEnv(names: string[]): string {
 
 export function checkOptionalEnv(name: string): string {
   return readEnv(name);
+}
+
+export function checkOptionalEnvOneOf(names: string[]): string {
+  for (const name of names) {
+    const value = readEnv(name);
+    if (value) return value;
+  }
+  return '';
 }
 
 export function logMissingOptionalEnv(names: string[]): void {

@@ -1072,6 +1072,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: GET
             Path: /api/airtable/listings
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: GET
+            Path: /api/records/listings
 
   AirtableGetConfiguredRecordsFunction:
     Type: AWS::Serverless::Function
@@ -1087,6 +1093,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: GET
             Path: /api/airtable/configured-records
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: GET
+            Path: /api/records/configured-records
 
   AirtableGetConfiguredRecordFunction:
     Type: AWS::Serverless::Function
@@ -1102,6 +1114,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: GET
             Path: /api/airtable/configured-records/{source}/{recordId}
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: GET
+            Path: /api/records/configured-records/{source}/{recordId}
 
   AuditGetRecordHistoryFunction:
     Type: AWS::Serverless::Function
@@ -1132,6 +1150,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: GET
             Path: /api/airtable/configured-metadata
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: GET
+            Path: /api/records/configured-metadata
 
   AirtableCreateConfiguredRecordFunction:
     Type: AWS::Serverless::Function
@@ -1153,6 +1177,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: POST
             Path: /api/airtable/configured-records/{source}
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /api/records/configured-records/{source}
 
   AirtableUpdateConfiguredRecordFunction:
     Type: AWS::Serverless::Function
@@ -1174,6 +1204,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: PATCH
             Path: /api/airtable/configured-records/{source}/{recordId}
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: PATCH
+            Path: /api/records/configured-records/{source}/{recordId}
 
   AirtableDeleteConfiguredRecordFunction:
     Type: AWS::Serverless::Function
@@ -1189,6 +1225,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: DELETE
             Path: /api/airtable/configured-records/{source}/{recordId}
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: DELETE
+            Path: /api/records/configured-records/{source}/{recordId}
 
   AirtableUploadConfiguredAttachmentFunction:
     Type: AWS::Serverless::Function
@@ -1211,6 +1253,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: POST
             Path: /api/airtable/configured-attachments/{source}/{recordId}/{fieldId}
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /api/records/configured-attachments/{source}/{recordId}/{fieldId}
 
   AirtableDirectWorkflowImageUploadFunction:
     Type: AWS::Serverless::Function
@@ -1233,6 +1281,12 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: POST
             Path: /api/airtable/configured-attachments/{source}/{recordId}/direct-upload/{action}
+        RecordsApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /api/records/configured-attachments/{source}/{recordId}/direct-upload/{action}
 
   MediaGetFunction:
     Type: AWS::Serverless::Function
