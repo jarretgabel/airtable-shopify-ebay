@@ -21,7 +21,7 @@ export interface PostgresFirstStoreOptions {
 
 interface RecordRow {
   fields: Record<string, unknown>;
-  airtable_created_at: Date | null;
+  source_created_at: Date | null;
   synced_at: Date;
 }
 
@@ -65,7 +65,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
     // Airtable silently drops unknown fields in this app (see the unknown-field fallback), so do the same,
     // but fail closed when there is no field metadata to check against.
     const known = await pool.query<{ name: string; type: string; options: FieldMeta['options'] }>(
-      'SELECT name, type, options FROM airtable_fields WHERE base_id = $1 AND table_id = $2',
+      'SELECT name, type, options FROM source_fields WHERE base_id = $1 AND table_id = $2',
       [baseId, tableId],
     );
     if (known.rows.length === 0) {
@@ -150,7 +150,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
       }
       const { baseId, tableId } = resolveTable(source);
       const meta = await pool.query<{ name: string; type: string }>(
-        'SELECT name, type FROM airtable_fields WHERE base_id = $1 AND table_id = $2 AND field_id = $3',
+        'SELECT name, type FROM source_fields WHERE base_id = $1 AND table_id = $2 AND field_id = $3',
         [baseId, tableId, fieldId],
       );
       if (meta.rows[0]?.type !== 'multipleAttachments') {
@@ -166,7 +166,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
       await media.put(key, body, payload.contentType);
       await inTransaction(source, recordId, async (client) => {
         const current = await client.query<RecordRow>(
-          `SELECT fields, airtable_created_at, synced_at FROM records
+          `SELECT fields, source_created_at, synced_at FROM records
            WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL FOR UPDATE`,
           [baseId, tableId, recordId],
         );
@@ -201,9 +201,9 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         await assertSkuAllowed(client, baseId, tableId, recordId, writable);
         const stamped = applyLastModifiedStamps({}, writable);
         const created = await client.query<RecordRow>(
-          `INSERT INTO records (base_id, table_id, record_id, fields, airtable_created_at, synced_at)
+          `INSERT INTO records (base_id, table_id, record_id, fields, source_created_at, synced_at)
            VALUES ($1, $2, $3, $4::jsonb, now(), now())
-           RETURNING fields, airtable_created_at, synced_at`,
+           RETURNING fields, source_created_at, synced_at`,
           [baseId, tableId, recordId, JSON.stringify(applyFieldPatch({}, stamped.mirror))],
         );
         await recordChange(client, { source, baseId, tableId, recordId, fields: stamped.outbox, typecast: Boolean(writeOptions?.typecast), op: 'create' });
@@ -211,7 +211,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         const metadata = findWorkflowImageMetadataPatch(writable);
         if (metadata) await syncWorkflowImages(client, baseId, recordId, metadata.value);
         const row = created.rows[0];
-        return { id: recordId, fields: row.fields, createdTime: (row.airtable_created_at ?? row.synced_at).toISOString() };
+        return { id: recordId, fields: row.fields, createdTime: (row.source_created_at ?? row.synced_at).toISOString() };
       });
     },
 
@@ -237,7 +237,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
       try {
         await client.query('BEGIN');
         const current = await client.query<RecordRow>(
-          `SELECT fields, airtable_created_at, synced_at FROM records
+          `SELECT fields, source_created_at, synced_at FROM records
            WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL FOR UPDATE`,
           [baseId, tableId, recordId],
         );
@@ -254,7 +254,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         const updated = await client.query<RecordRow>(
           `UPDATE records SET fields = $4::jsonb, synced_at = now()
            WHERE base_id = $1 AND table_id = $2 AND record_id = $3
-           RETURNING fields, airtable_created_at, synced_at`,
+           RETURNING fields, source_created_at, synced_at`,
           [baseId, tableId, recordId, JSON.stringify(merged)],
         );
         if (Object.keys(stamped.outbox).length > 0) {
@@ -265,7 +265,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         if (metadata) await syncWorkflowImages(client, baseId, recordId, metadata.value);
         await client.query('COMMIT');
         const row = updated.rows[0];
-        return { id: recordId, fields: row.fields, createdTime: (row.airtable_created_at ?? row.synced_at).toISOString() };
+        return { id: recordId, fields: row.fields, createdTime: (row.source_created_at ?? row.synced_at).toISOString() };
       } catch (error) {
         try {
           await client.query('ROLLBACK');

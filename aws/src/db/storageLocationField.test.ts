@@ -36,7 +36,7 @@ if (url) {
     });
 
     test('registers Storage Location only on the table with Workflow Status', async () => {
-      const rows = await client.query(`SELECT table_id, type FROM airtable_fields WHERE name = 'Storage Location'`);
+      const rows = await client.query(`SELECT table_id, type FROM source_fields WHERE name = 'Storage Location'`);
       assert.deepEqual(rows.rows, [{ table_id: 'tblWorkflow', type: 'singleLineText' }]);
     });
   });

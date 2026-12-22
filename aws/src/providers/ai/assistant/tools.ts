@@ -262,9 +262,9 @@ function stripSellerAmounts<T extends { totals?: unknown; items?: unknown }>(sco
   return { ...history, totals, items };
 }
 
-function withItemLinks<T extends { recordId?: string | null; airtableRecordId?: string | null }>(scope: AssistantScope, items: T[]) {
+function withItemLinks<T extends { recordId?: string | null; sourceRecordId?: string | null }>(scope: AssistantScope, items: T[]) {
   return items.map((item) => {
-    const id = item.recordId ?? item.airtableRecordId;
+    const id = item.recordId ?? item.sourceRecordId;
     const link = id ? resolveItemLink(scope, id, undefined) : undefined;
     return link ? { ...item, link } : item;
   });

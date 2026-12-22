@@ -20,14 +20,14 @@ if (url) {
       await client.query(`CREATE SCHEMA ${schema}`);
       await client.query(`SET search_path TO ${schema}`);
       await applyMigrations(client, await loadMigrations(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../db/migrations')));
-      await client.query(`INSERT INTO items (airtable_record_id, make, cost, workflow_status) VALUES
+      await client.query(`INSERT INTO items (source_record_id, make, cost, workflow_status) VALUES
         ('r1', 'McIntosh', 100, 'Shipped'), ('r2', 'McIntosh', 50, 'Shipped'), ('r3', 'Marantz', 20, 'Pending Review'),
         ('r4', NULL, 10, 'Shipped')`);
-      await client.query(`INSERT INTO items (airtable_record_id, make, workflow_status, deleted_at) VALUES ('r5', 'Gone', 'Shipped', now())`);
+      await client.query(`INSERT INTO items (source_record_id, make, workflow_status, deleted_at) VALUES ('r5', 'Gone', 'Shipped', now())`);
       await client.query(`INSERT INTO item_status_history (item_id, status, changed_at)
         SELECT id, s.status, s.at::timestamptz FROM items, (VALUES
           ('Pending Review', '2026-01-01'), ('Testing In Progress', '2026-01-03'), ('Shipped', '2026-01-07')) AS s(status, at)
-        WHERE airtable_record_id = 'r1'`);
+        WHERE source_record_id = 'r1'`);
     });
 
     after(async () => {

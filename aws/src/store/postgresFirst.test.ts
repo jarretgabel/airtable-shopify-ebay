@@ -45,8 +45,8 @@ if (!url) {
     client.release();
     const baseId = `appTEST${randomBytes(4).toString('hex')}`;
     const tableId = 'tblTEST';
-    await pool.query('INSERT INTO airtable_fields (base_id, table_id, field_id, name, type) VALUES ($1,$2,$3,$4,$5),($1,$2,$6,$7,$5)', [baseId, tableId, 'f1', 'Title', 'singleLineText', 'f2', 'Body']);
-    await pool.query(`INSERT INTO records (base_id, table_id, record_id, fields, airtable_created_at) VALUES ($1,$2,'rec1','{"Title":"a","Body":"b"}'::jsonb, now())`, [baseId, tableId]);
+    await pool.query('INSERT INTO source_fields (base_id, table_id, field_id, name, type) VALUES ($1,$2,$3,$4,$5),($1,$2,$6,$7,$5)', [baseId, tableId, 'f1', 'Title', 'singleLineText', 'f2', 'Body']);
+    await pool.query(`INSERT INTO records (base_id, table_id, record_id, fields, source_created_at) VALUES ($1,$2,'rec1','{"Title":"a","Body":"b"}'::jsonb, now())`, [baseId, tableId]);
     const resolveTable = () => ({ baseId, tableId });
     const reader = createPostgresListingStore({ pool, resolveTable });
     const store = createPostgresFirstListingStore({ pool, resolveTable, reader });
@@ -58,7 +58,7 @@ if (!url) {
         await pool.query('DELETE FROM write_outbox WHERE base_id = $1', [baseId]);
         await pool.query('DELETE FROM audit_log WHERE base_id = $1', [baseId]);
         await pool.query('DELETE FROM records WHERE base_id = $1', [baseId]);
-        await pool.query('DELETE FROM airtable_fields WHERE base_id = $1', [baseId]);
+        await pool.query('DELETE FROM source_fields WHERE base_id = $1', [baseId]);
         await pool.end();
       },
     };
@@ -84,7 +84,7 @@ if (!url) {
   test('postgres-first: saving workflow image metadata also fills workflow_images, and an update replaces the rows', async () => {
     const h = await harness();
     try {
-      await h.pool.query(`INSERT INTO airtable_fields (base_id, table_id, field_id, name, type) VALUES ($1,'tblTEST','f3','Workflow Image Metadata JSON','multilineText')`, [h.baseId]);
+      await h.pool.query(`INSERT INTO source_fields (base_id, table_id, field_id, name, type) VALUES ($1,'tblTEST','f3','Workflow Image Metadata JSON','multilineText')`, [h.baseId]);
       const entry = (url: string, sortOrder: number) => ({ url, filename: 'a.jpg', alt: '', sortOrder, sourceStage: 'photos', includedInListing: true });
       await h.store.updateRecord('user-guide', 'rec1', { 'Workflow Image Metadata JSON': JSON.stringify([entry('u1', 0), entry('u2', 1)]) });
       assert.equal((await h.pool.query('SELECT 1 FROM workflow_images WHERE base_id = $1', [h.baseId])).rowCount, 2);
@@ -99,7 +99,7 @@ if (!url) {
   test('postgres-first: invalid select and number values are rejected up front and nothing is queued', async () => {
     const h = await harness();
     try {
-      await h.pool.query(`INSERT INTO airtable_fields (base_id, table_id, field_id, name, type, options) VALUES ($1,'tblTEST','f4','Grade','singleSelect','{"choices":[{"name":"A"}]}'::jsonb)`, [h.baseId]);
+      await h.pool.query(`INSERT INTO source_fields (base_id, table_id, field_id, name, type, options) VALUES ($1,'tblTEST','f4','Grade','singleSelect','{"choices":[{"name":"A"}]}'::jsonb)`, [h.baseId]);
       await assert.rejects(h.store.updateRecord('user-guide', 'rec1', { Grade: 'Z' }), (e) => e instanceof HttpError && e.statusCode === 422);
       await assert.rejects(h.store.createRecord('user-guide', { Title: 't', Grade: 'Z' }), (e) => e instanceof HttpError && e.statusCode === 422);
       assert.equal((await h.pool.query('SELECT 1 FROM write_outbox WHERE base_id = $1', [h.baseId])).rowCount, 0);
@@ -129,7 +129,7 @@ if (!url) {
   test('postgres-first: every item needs its own SKU, even inside a pickup group', async () => {
     const h = await harness();
     try {
-      await h.pool.query(`INSERT INTO airtable_fields (base_id, table_id, field_id, name, type) VALUES ($1,'tblTEST','f5','SKU','singleLineText'),($1,'tblTEST','f6','Pick Up ID','singleLineText')`, [h.baseId]);
+      await h.pool.query(`INSERT INTO source_fields (base_id, table_id, field_id, name, type) VALUES ($1,'tblTEST','f5','SKU','singleLineText'),($1,'tblTEST','f6','Pick Up ID','singleLineText')`, [h.baseId]);
       await h.store.updateRecord('user-guide', 'rec1', { SKU: '100', 'Pick Up ID': 'P1' });
       const conflict = (e: unknown) => e instanceof HttpError && e.statusCode === 422;
       await assert.rejects(h.store.createRecord('user-guide', { Title: 'b', SKU: '100', 'Pick Up ID': 'P1' }), conflict);
@@ -159,7 +159,7 @@ if (!url) {
   }
 
   async function withImagesField(h: Awaited<ReturnType<typeof harness>>) {
-    await h.pool.query('INSERT INTO airtable_fields (base_id, table_id, field_id, name, type) VALUES ($1, $2, $3, $4, $5)', [h.baseId, 'tblTEST', 'fldImg', 'Images', 'multipleAttachments']);
+    await h.pool.query('INSERT INTO source_fields (base_id, table_id, field_id, name, type) VALUES ($1, $2, $3, $4, $5)', [h.baseId, 'tblTEST', 'fldImg', 'Images', 'multipleAttachments']);
   }
 
   test('postgres-first: an upload goes to S3, is recorded on the record, queues no Airtable write, and survives a later update', async () => {

@@ -10,12 +10,12 @@ import { normalizeListings, type MirrorRecord } from './normalizeApply.js';
 const url = process.env.POSTGRES_TEST_URL;
 
 const records: MirrorRecord[] = [
-  { recordId: 'rec1', airtableCreatedAt: '2026-01-01T00:00:00.000Z', deletedAt: null, fields: {
+  { recordId: 'rec1', sourceCreatedAt: '2026-01-01T00:00:00.000Z', deletedAt: null, fields: {
     'Seller Email': 'a@x.com', 'Seller Phone': '111', Make: 'Marantz', 'Workflow Status': 'Listed',
     'eBay Listing ID': '1', 'Accepted At': '2026-05-03T14:00:00.000Z', Images: [{ id: 'att1' }] } },
-  { recordId: 'rec2', airtableCreatedAt: '2026-02-01T00:00:00.000Z', deletedAt: null, fields: {
+  { recordId: 'rec2', sourceCreatedAt: '2026-02-01T00:00:00.000Z', deletedAt: null, fields: {
     'Seller Email': 'A@x.com', 'Seller Phone': '222', Make: 'Luxman', 'Shopify REST Product ID': '9' } },
-  { recordId: 'rec3', airtableCreatedAt: '2026-03-01T00:00:00.000Z', deletedAt: null, fields: { Make: 'NoEmail' } },
+  { recordId: 'rec3', sourceCreatedAt: '2026-03-01T00:00:00.000Z', deletedAt: null, fields: { Make: 'NoEmail' } },
 ];
 
 if (url) {

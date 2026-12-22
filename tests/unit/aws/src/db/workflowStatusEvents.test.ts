@@ -74,8 +74,8 @@ function fakeStore(fields: Record<string, unknown>) {
   const client = {
     query: async (text: string, values: unknown[] = []) => {
       statements.push({ text, values });
-      if (text.startsWith('SELECT fields')) return { rows: [{ fields, airtable_created_at: new Date(AT), synced_at: new Date(AT) }] };
-      if (text.startsWith('UPDATE records')) return { rows: [{ fields: JSON.parse(String(values[3])), airtable_created_at: new Date(AT), synced_at: new Date(AT) }] };
+      if (text.startsWith('SELECT fields')) return { rows: [{ fields, source_created_at: new Date(AT), synced_at: new Date(AT) }] };
+      if (text.startsWith('UPDATE records')) return { rows: [{ fields: JSON.parse(String(values[3])), source_created_at: new Date(AT), synced_at: new Date(AT) }] };
       return { rows: [] };
     },
     release: () => undefined,

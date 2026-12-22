@@ -45,14 +45,14 @@ export async function getSellersSummary(
 
   const top = await db.query(
     `SELECT c.email, c.location, c.mailing_list_opt_in, count(i.id)::int AS item_count,
-            max(coalesce(i.arrival_date, i.airtable_created_at::date))::text AS last_item_date
+            max(coalesce(i.arrival_date, i.source_created_at::date))::text AS last_item_date
      FROM contacts c
      LEFT JOIN items i ON i.seller_contact_id = c.id AND i.deleted_at IS NULL
      WHERE ($2::text IS NULL OR c.email ILIKE $2 OR c.name ILIKE $2 OR c.location ILIKE $2)
      GROUP BY c.id
-     HAVING ($3::date IS NULL OR max(coalesce(i.arrival_date, i.airtable_created_at::date)) >= $3::date)
-        AND ($4::date IS NULL OR max(coalesce(i.arrival_date, i.airtable_created_at::date)) <= $4::date)
-     ORDER BY item_count DESC, max(coalesce(i.arrival_date, i.airtable_created_at::date)) DESC NULLS LAST, c.email
+     HAVING ($3::date IS NULL OR max(coalesce(i.arrival_date, i.source_created_at::date)) >= $3::date)
+        AND ($4::date IS NULL OR max(coalesce(i.arrival_date, i.source_created_at::date)) <= $4::date)
+     ORDER BY item_count DESC, max(coalesce(i.arrival_date, i.source_created_at::date)) DESC NULLS LAST, c.email
      LIMIT $1`,
     [rowLimit, searchPattern, filters.from || null, filters.to || null],
   );

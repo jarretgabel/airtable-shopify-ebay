@@ -14,14 +14,17 @@ test('archive: moves only old untouched Shipped rows, keeps SKU/images consisten
   try {
     await client.query(`CREATE SCHEMA ${schema}`);
     await client.query(`SET search_path TO ${schema}`);
-    await client.query(`CREATE TABLE records (base_id text, table_id text, record_id text, fields jsonb NOT NULL, airtable_created_at timestamptz,
-      synced_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz, airtable_record_id text,
+    await client.query(`CREATE TABLE records (base_id text, table_id text, record_id text, fields jsonb NOT NULL, source_created_at timestamptz,
+      synced_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz, source_record_id text,
       workflow_status text GENERATED ALWAYS AS (fields->>'Workflow Status') STORED, sku text GENERATED ALWAYS AS (fields->>'SKU') STORED)`);
     await client.query(`CREATE TABLE audit_log (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), base_id text, table_id text, record_id text)`);
     await client.query(`CREATE TABLE write_outbox (id bigserial PRIMARY KEY, base_id text, table_id text, record_id text, status text)`);
     await client.query(`CREATE TABLE workflow_images (LIKE public.workflow_images INCLUDING DEFAULTS)`);
     const migration = (await import('node:fs')).readFileSync(new URL('../../db/migrations/0012_fk_and_archive.sql', import.meta.url), 'utf8');
     await client.query(migration);
+    // Migration 0012 creates records_archive with the pre-#48-phase-4 column names; rename to match current code.
+    await client.query('ALTER TABLE records_archive RENAME COLUMN airtable_record_id TO source_record_id');
+    await client.query('ALTER TABLE records_archive RENAME COLUMN airtable_created_at TO source_created_at');
 
     const old = "now() - interval '400 days'";
     const meta = JSON.stringify([{ url: 'https://x/api/media/used-gear-workflow/old/a.jpg', filename: 'a.jpg', sourceStage: 'photos' }]);
