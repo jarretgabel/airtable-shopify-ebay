@@ -18,6 +18,14 @@ export function validateScreenshots(files: File[]): string | null {
   return big ? `${big.name} is larger than 4 MB.` : null;
 }
 
+/** Adds up to the limit and says why anything was left out. */
+export function addScreenshots(current: number, incoming: File[]): { accepted: File[]; problem: string | null } {
+  const problem = validateScreenshots(incoming);
+  if (problem) return { accepted: [], problem };
+  const room = Math.max(MAX_ISSUE_SCREENSHOTS - current, 0);
+  return { accepted: incoming.slice(0, room), problem: incoming.length > room ? `An issue can have at most ${MAX_ISSUE_SCREENSHOTS} screenshots.` : null };
+}
+
 const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
 
 /**
