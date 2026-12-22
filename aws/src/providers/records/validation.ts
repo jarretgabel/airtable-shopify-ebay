@@ -14,24 +14,24 @@ export function validateListingsRequest(input: AirtableListingsRequest): Airtabl
 
   if (tableName !== allowedTableName) {
     throw new HttpError(400, 'Unsupported tableName', {
-      service: 'airtable',
-      code: 'AIRTABLE_TABLE_NOT_ALLOWED',
+      service: 'records',
+      code: 'RECORDS_TABLE_NOT_ALLOWED',
       retryable: false,
     });
   }
 
   if (requestedView && allowedView && requestedView !== allowedView) {
     throw new HttpError(400, 'Unsupported view', {
-      service: 'airtable',
-      code: 'AIRTABLE_VIEW_NOT_ALLOWED',
+      service: 'records',
+      code: 'RECORDS_VIEW_NOT_ALLOWED',
       retryable: false,
     });
   }
 
   if (requestedView && !allowedView) {
     throw new HttpError(400, 'Unsupported view', {
-      service: 'airtable',
-      code: 'AIRTABLE_VIEW_NOT_ALLOWED',
+      service: 'records',
+      code: 'RECORDS_VIEW_NOT_ALLOWED',
       retryable: false,
     });
   }

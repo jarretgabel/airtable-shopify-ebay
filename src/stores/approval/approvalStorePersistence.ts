@@ -1106,7 +1106,7 @@ export function createSaveRecordAction(set: ApprovalStoreSet, get: ApprovalStore
           }
 
           logServiceInfo(
-            'airtable',
+            'records',
             `Partial save for record ${selectedRecord.id}: updated ${updatedFields.length} fields, skipped ${skippedFields.length} invalid fields`,
             {
               updatedFields,

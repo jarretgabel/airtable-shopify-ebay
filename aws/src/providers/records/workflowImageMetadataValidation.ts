@@ -41,7 +41,7 @@ function parseMetadataRecords(value: unknown): WorkflowImageMetadataRecord[] {
   if (Array.isArray(value)) {
     if (value.some((entry) => !entry || typeof entry !== 'object' || Array.isArray(entry))) {
       throw new HttpError(400, 'Workflow image metadata contains an invalid record.', {
-        service: 'airtable',
+        service: 'records',
         code: 'WORKFLOW_IMAGE_METADATA_INVALID',
         retryable: false,
       });
@@ -53,7 +53,7 @@ function parseMetadataRecords(value: unknown): WorkflowImageMetadataRecord[] {
   }
   if (typeof value !== 'string') {
     throw new HttpError(400, 'Workflow image metadata must be stored as a JSON array.', {
-      service: 'airtable',
+      service: 'records',
       code: 'WORKFLOW_IMAGE_METADATA_INVALID',
       retryable: false,
     });
@@ -65,7 +65,7 @@ function parseMetadataRecords(value: unknown): WorkflowImageMetadataRecord[] {
     parsed = JSON.parse(value);
   } catch {
     throw new HttpError(400, 'Workflow image metadata is not valid JSON and cannot be checked.', {
-      service: 'airtable',
+      service: 'records',
       code: 'WORKFLOW_IMAGE_METADATA_INVALID',
       retryable: false,
     });
@@ -73,14 +73,14 @@ function parseMetadataRecords(value: unknown): WorkflowImageMetadataRecord[] {
 
   if (!Array.isArray(parsed)) {
     throw new HttpError(400, 'Workflow image metadata must be a JSON array.', {
-      service: 'airtable',
+      service: 'records',
       code: 'WORKFLOW_IMAGE_METADATA_INVALID',
       retryable: false,
     });
   }
   if (parsed.some((entry) => !entry || typeof entry !== 'object' || Array.isArray(entry))) {
     throw new HttpError(400, 'Workflow image metadata contains an invalid record.', {
-      service: 'airtable',
+      service: 'records',
       code: 'WORKFLOW_IMAGE_METADATA_INVALID',
       retryable: false,
     });
@@ -179,7 +179,7 @@ async function readWorkflowImageInspection(
   const metadataFieldName = findMetadataFieldName(record.fields);
   if (!metadataFieldName) {
     throw new HttpError(400, 'This record has no workflow image metadata field to validate.', {
-      service: 'airtable',
+      service: 'records',
       code: 'WORKFLOW_IMAGE_METADATA_FIELD_MISSING',
       retryable: false,
     });

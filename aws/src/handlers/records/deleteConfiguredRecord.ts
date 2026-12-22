@@ -26,8 +26,8 @@ function validateWriteSource(value: string): ConfiguredWriteSource {
   }
 
   throw new HttpError(400, 'Unsupported record write source', {
-    service: 'airtable',
-    code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SOURCE_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -40,8 +40,8 @@ export function createDeleteHandler(dependencies: DeleteConfiguredRecordDependen
     const origin = getRequestOrigin(event);
     try {
       const user = await requireAccess(event);
-      const source = validateWriteSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
-      const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
+      const source = validateWriteSource(requirePathParam(event, 'source', 'records', 'MISSING_SOURCE'));
+      const recordId = requirePathParam(event, 'recordId', 'records', 'MISSING_RECORD_ID');
       // Permanently deleting an item (Trash review) is for full-access roles; testers and photographers cannot.
       if (isItemSource(source) && !hasFullAccessRole(user.role)) {
         throw new HttpError(403, 'A full-access role is required to delete items.', {
@@ -58,7 +58,7 @@ export function createDeleteHandler(dependencies: DeleteConfiguredRecordDependen
         source: event.pathParameters?.source || '',
         recordId: event.pathParameters?.recordId || '',
       });
-      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_DELETE_RECORD_FAILED'), { origin });
+      return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_DELETE_RECORD_FAILED'), { origin });
     }
   };
 }

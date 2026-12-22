@@ -112,8 +112,8 @@ function validateSource(value: string): ConfiguredRecordsSource {
   }
 
   throw new HttpError(400, 'Unsupported record source', {
-    service: 'airtable',
-    code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SOURCE_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -130,8 +130,8 @@ function validateSubset(value: string | undefined): ConfiguredRecordsSubset | un
   if (value === 'trash-review') return value;
 
   throw new HttpError(400, 'Unsupported record subset', {
-    service: 'airtable',
-    code: 'AIRTABLE_SUBSET_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SUBSET_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -142,8 +142,8 @@ function validateMaxRecords(value: string | undefined): number | undefined {
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed) || parsed < 1 || parsed > 1000) {
     throw new HttpError(400, 'maxRecords must be an integer between 1 and 1000.', {
-      service: 'airtable',
-      code: 'AIRTABLE_MAX_RECORDS_INVALID',
+      service: 'records',
+      code: 'RECORDS_MAX_RECORDS_INVALID',
       retryable: false,
     });
   }
@@ -155,7 +155,7 @@ function parseNonNegativeInt(value: string | undefined, name: string): number | 
   if (!value) return undefined;
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed) || parsed < 0 || String(parsed) !== value.trim()) {
-    throw new HttpError(400, `${name} must be a non-negative integer.`, { service: 'airtable', code: 'AIRTABLE_PAGING_INVALID', retryable: false });
+    throw new HttpError(400, `${name} must be a non-negative integer.`, { service: 'records', code: 'RECORDS_PAGING_INVALID', retryable: false });
   }
   return parsed;
 }
@@ -165,14 +165,14 @@ function parseSort(value: string | undefined): ListingReadOptions['sort'] {
   const desc = value.startsWith('-');
   const field = (desc ? value.slice(1) : value).trim();
   if (!field || field.length > 120) {
-    throw new HttpError(400, 'sort must be a field name, optionally prefixed with "-" for descending.', { service: 'airtable', code: 'AIRTABLE_SORT_INVALID', retryable: false });
+    throw new HttpError(400, 'sort must be a field name, optionally prefixed with "-" for descending.', { service: 'records', code: 'RECORDS_SORT_INVALID', retryable: false });
   }
   return { field, direction: desc ? 'desc' : 'asc' };
 }
 
 function parseFilters(value: string | undefined): ListingReadOptions['filters'] {
   if (!value) return undefined;
-  const invalid = () => new HttpError(400, 'filters must be a JSON object of field to string or string array.', { service: 'airtable', code: 'AIRTABLE_FILTERS_INVALID', retryable: false });
+  const invalid = () => new HttpError(400, 'filters must be a JSON object of field to string or string array.', { service: 'records', code: 'RECORDS_FILTERS_INVALID', retryable: false });
   let parsed: unknown;
   try {
     parsed = JSON.parse(value);
@@ -195,7 +195,7 @@ function parseIncludes(value: string | undefined): IncludedItemKey[] | undefined
   if (!value) return undefined;
   const { keys, unknown } = parseIncludedItemKeys(value);
   if (unknown.length > 0) {
-    throw new HttpError(400, `includes has unknown items: ${unknown.slice(0, 5).join(', ')}. Use box, manual, remote or powerCable.`, { service: 'airtable', code: 'AIRTABLE_INCLUDES_INVALID', retryable: false });
+    throw new HttpError(400, `includes has unknown items: ${unknown.slice(0, 5).join(', ')}. Use box, manual, remote or powerCable.`, { service: 'records', code: 'RECORDS_INCLUDES_INVALID', retryable: false });
   }
   return keys.length > 0 ? keys : undefined;
 }
@@ -207,8 +207,8 @@ function validateSearchQuery(value: string | undefined): string | undefined {
   if (!trimmed) return undefined;
   if (trimmed.length > 120) {
     throw new HttpError(400, 'search must be 120 characters or fewer.', {
-      service: 'airtable',
-      code: 'AIRTABLE_SEARCH_INVALID',
+      service: 'records',
+      code: 'RECORDS_SEARCH_INVALID',
       retryable: false,
     });
   }
@@ -238,7 +238,7 @@ export function createListHandler(dependencies: GetConfiguredRecordsDependencies
     const origin = getRequestOrigin(event);
     try {
       const user = await requireAccess(event);
-      const source = validateSource(requireQueryParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
+      const source = validateSource(requireQueryParam(event, 'source', 'records', 'MISSING_SOURCE'));
       const summary = getOptionalQueryParam(event, 'summary');
 
       if (summary === 'queue') {
@@ -249,7 +249,7 @@ export function createListHandler(dependencies: GetConfiguredRecordsDependencies
 
       if (summary === 'listings-readiness') {
         if (source !== 'approval-combined') {
-          throw new HttpError(400, 'listings-readiness is only available for the combined listings source.', { service: 'airtable', code: 'AIRTABLE_SUMMARY_UNSUPPORTED', retryable: false });
+          throw new HttpError(400, 'listings-readiness is only available for the combined listings source.', { service: 'records', code: 'RECORDS_SUMMARY_UNSUPPORTED', retryable: false });
         }
         // Same projection and rules the Listings page uses, so these totals match what its sections show.
         const records = await readRecords(source, {
@@ -283,7 +283,7 @@ export function createListHandler(dependencies: GetConfiguredRecordsDependencies
       if (offset !== undefined || sort || filters) {
         const store = resolveStore(source);
         if (!store.getRecordsPage) {
-          throw new HttpError(400, 'offset, sort and filters need the Postgres backend for this source.', { service: 'airtable', code: 'AIRTABLE_PAGING_UNSUPPORTED', retryable: false });
+          throw new HttpError(400, 'offset, sort and filters need the Postgres backend for this source.', { service: 'records', code: 'RECORDS_PAGING_UNSUPPORTED', retryable: false });
         }
         const page = await store.getRecordsPage(source, { fields, subset, maxRecords, searchQuery, searchFields, includes, offset, sort, filters });
         logInfo('Fetched Airtable configured records page', { source, count: page.records.length, total: page.total });
@@ -308,7 +308,7 @@ export function createListHandler(dependencies: GetConfiguredRecordsDependencies
       logError('Failed to fetch Airtable configured records', error, {
         source: event.queryStringParameters?.source || '',
       });
-      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_CONFIGURED_RECORDS_FAILED'), { origin });
+      return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_GET_CONFIGURED_RECORDS_FAILED'), { origin });
     }
   };
 }

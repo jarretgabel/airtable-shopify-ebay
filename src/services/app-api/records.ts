@@ -101,8 +101,8 @@ interface RecordsAttachmentUploadPayload {
 
 function toRecordsError(error: unknown, tableName: string) {
   return toServiceErrorMessage(
-    'airtable',
-    'AIRTABLE_GET_RECORDS_FAILED',
+    'records',
+    'RECORDS_GET_RECORDS_FAILED',
     `Failed to load records from ${tableName}.`,
     error,
     true,
@@ -115,8 +115,8 @@ function toConfiguredSourceError(error: unknown, source: ConfiguredRecordsSource
     : '';
 
   return toServiceErrorMessage(
-    'airtable',
-    'AIRTABLE_GET_RECORDS_FAILED',
+    'records',
+    'RECORDS_GET_RECORDS_FAILED',
     `Failed to load records for ${source}.${causeMessage}`,
     error,
     true,

@@ -13,7 +13,7 @@ import { inspectConfiguredWorkflowImageMetadata, validateConfiguredWorkflowImage
 import { dropFinanceOnlyWriteFields, redactItemRecord } from './redactItemFields.js';
 import { redactUserRecord } from './redactUserRecords.js';
 
-interface AirtableWriteBody {
+interface RecordsWriteBody {
   fields?: Record<string, unknown>;
   typecast?: boolean;
   action?: 'validate-workflow-image-metadata' | 'inspect-workflow-image-metadata';
@@ -46,8 +46,8 @@ function validateWriteSource(value: string): ConfiguredWriteSource {
   }
 
   throw new HttpError(400, 'Unsupported record write source', {
-    service: 'airtable',
-    code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SOURCE_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -55,8 +55,8 @@ function validateWriteSource(value: string): ConfiguredWriteSource {
 function validateFields(fields: unknown): Record<string, unknown> {
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
     throw new HttpError(400, 'fields must be an object', {
-      service: 'airtable',
-      code: 'INVALID_AIRTABLE_FIELDS',
+      service: 'records',
+      code: 'INVALID_RECORDS_FIELDS',
       retryable: false,
     });
   }
@@ -205,8 +205,8 @@ export function createCreateHandler(dependencies: UpsertConfiguredRecordDependen
     const origin = getRequestOrigin(event);
     try {
       const user = await requireAccess(event);
-      const source = validateWriteSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
-      const body = requireJsonBody<AirtableWriteBody>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
+      const source = validateWriteSource(requirePathParam(event, 'source', 'records', 'MISSING_SOURCE'));
+      const body = requireJsonBody<RecordsWriteBody>(event, 'records', 'INVALID_RECORDS_REQUEST_BODY');
       const fields = dropFinanceOnlyWriteFields(user.role, source, validateFields(body.fields));
       const record = await createRecord(source, fields, {
         typecast: body.typecast === true,
@@ -216,7 +216,7 @@ export function createCreateHandler(dependencies: UpsertConfiguredRecordDependen
       return jsonOk(redactItemRecord(user.role, source, redactUserRecord(source, record)), { origin });
     } catch (error) {
       logError('Failed to create Airtable configured record', error, { source: event.pathParameters?.source || '' });
-      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_CREATE_RECORD_FAILED'), { origin });
+      return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_CREATE_RECORD_FAILED'), { origin });
     }
   };
 }
@@ -230,9 +230,9 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
   return async function updateConfiguredRecordHandler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
     const origin = getRequestOrigin(event);
     try {
-      const source = validateWriteSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
-      const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
-      const body = requireJsonBody<AirtableWriteBody>(event, 'airtable', 'INVALID_AIRTABLE_REQUEST_BODY');
+      const source = validateWriteSource(requirePathParam(event, 'source', 'records', 'MISSING_SOURCE'));
+      const recordId = requirePathParam(event, 'recordId', 'records', 'MISSING_RECORD_ID');
+      const body = requireJsonBody<RecordsWriteBody>(event, 'records', 'INVALID_RECORDS_REQUEST_BODY');
       const user = source === 'users'
         ? await requireAccess(event, {})
         : await requireAccess(event);
@@ -240,7 +240,7 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
       if (body.action === 'validate-workflow-image-metadata' || body.action === 'inspect-workflow-image-metadata') {
         if (source !== 'approval-combined') {
           throw new HttpError(400, 'Workflow image metadata validation is only supported for combined listings.', {
-            service: 'airtable',
+            service: 'records',
             code: 'WORKFLOW_IMAGE_METADATA_SOURCE_UNSUPPORTED',
             retryable: false,
           });
@@ -277,7 +277,7 @@ export function createUpdateHandler(dependencies: UpsertConfiguredRecordDependen
         source: event.pathParameters?.source || '',
         recordId: event.pathParameters?.recordId || '',
       });
-      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_UPDATE_RECORD_FAILED'), { origin });
+      return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_UPDATE_RECORD_FAILED'), { origin });
     }
   };
 }

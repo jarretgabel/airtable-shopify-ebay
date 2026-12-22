@@ -26,8 +26,8 @@ function validateSource(value: string): ConfiguredRecordsSource {
   }
 
   throw new HttpError(400, 'Unsupported record source', {
-    service: 'airtable',
-    code: 'AIRTABLE_SOURCE_NOT_ALLOWED',
+    service: 'records',
+    code: 'RECORDS_SOURCE_NOT_ALLOWED',
     retryable: false,
   });
 }
@@ -40,8 +40,8 @@ export function createGetHandler(dependencies: GetConfiguredRecordDependencies =
     const origin = getRequestOrigin(event);
     try {
       const user = await requireAccess(event);
-      const source = validateSource(requirePathParam(event, 'source', 'airtable', 'MISSING_SOURCE'));
-      const recordId = requirePathParam(event, 'recordId', 'airtable', 'MISSING_RECORD_ID');
+      const source = validateSource(requirePathParam(event, 'source', 'records', 'MISSING_SOURCE'));
+      const recordId = requirePathParam(event, 'recordId', 'records', 'MISSING_RECORD_ID');
       const record = await readRecord(source, recordId);
 
       logInfo('Fetched Airtable configured record', { source, recordId: record.id });
@@ -51,7 +51,7 @@ export function createGetHandler(dependencies: GetConfiguredRecordDependencies =
         source: event.pathParameters?.source || '',
         recordId: event.pathParameters?.recordId || '',
       });
-      return jsonError(getStatusCode(error), toApiErrorBody('airtable', error, 'AIRTABLE_GET_CONFIGURED_RECORD_FAILED'), { origin });
+      return jsonError(getStatusCode(error), toApiErrorBody('records', error, 'RECORDS_GET_CONFIGURED_RECORD_FAILED'), { origin });
     }
   };
 }
