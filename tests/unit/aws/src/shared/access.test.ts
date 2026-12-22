@@ -106,6 +106,20 @@ test('airtable listings route uses inventory access', () => {
   assert.deepEqual(listingsRequirement.anyPage, ['inventory']);
 });
 
+test('the /api/records alias enforces the same access rules as /api/airtable', () => {
+  const usersRequirement = resolveRouteAccessRequirement(createEvent({
+    rawPath: '/api/records/configured-records',
+    queryStringParameters: { source: 'users' },
+  }));
+  const listingsRequirement = resolveRouteAccessRequirement(createEvent({
+    rawPath: '/api/records/listings',
+  }));
+
+  assert.equal(usersRequirement.adminOnly, true);
+  assert.deepEqual(usersRequirement.anyPage, ['users']);
+  assert.deepEqual(listingsRequirement.anyPage, ['inventory']);
+});
+
 test('utility routes keep their specific page requirements', () => {
   const imageLabRequirement = resolveRouteAccessRequirement(createEvent({
     rawPath: '/api/ai/generate-image',

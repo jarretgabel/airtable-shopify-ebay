@@ -567,6 +567,18 @@ function isApprovedValue(value: unknown): boolean {
   return false;
 }
 
+/**
+ * Reads the first set env var, trying generic RECORDS_* names before the legacy AIRTABLE_* names
+ * they replace, so a deployment can adopt the new names without an env var rename happening first.
+ */
+function readTableEnv(...names: string[]): string | undefined {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return undefined;
+}
+
 const DEFAULT_USERS_TABLE_NAME = 'j2Gt9USORo6Vi5';
 const DEFAULT_USER_GUIDE_TABLE_NAME = 'tblquB9pdwSRXsI7c';
 const DEFAULT_APPROVAL_TABLE_REFERENCE = '3yTb0JkzUMFNnS/viw21kEduXKNub4Vn';
@@ -577,8 +589,8 @@ const DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_REFERENCE = 'apprsAm2FOohEmL2u/tblkoqoS
 const DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_NAME = 'tblkoqoSKypAaZRZe';
 
 function resolveUsersSource(): { reference?: string; tableName: string } {
-  const tableReference = process.env.AIRTABLE_USERS_TABLE_REF?.trim();
-  const tableName = process.env.AIRTABLE_USERS_TABLE_NAME?.trim() || DEFAULT_USERS_TABLE_NAME;
+  const tableReference = readTableEnv('RECORDS_USERS_TABLE_REF', 'AIRTABLE_USERS_TABLE_REF');
+  const tableName = readTableEnv('RECORDS_USERS_TABLE_NAME', 'AIRTABLE_USERS_TABLE_NAME') || DEFAULT_USERS_TABLE_NAME;
 
   if (tableReference && !tableReference.includes('/')) {
     return { tableName: tableReference };
@@ -593,8 +605,14 @@ function resolveUsersSource(): { reference?: string; tableName: string } {
 function getSourceDefinition(source: ConfiguredRecordsSource): { reference?: string; tableName: string } {
   if (source === 'user-guide') {
     return {
-      reference: process.env.AIRTABLE_USER_GUIDE_TABLE_REF?.trim() || process.env.VITE_AIRTABLE_USER_GUIDE_TABLE_REF?.trim(),
-      tableName: process.env.AIRTABLE_USER_GUIDE_TABLE_NAME?.trim() || process.env.VITE_AIRTABLE_USER_GUIDE_TABLE_NAME?.trim() || DEFAULT_USER_GUIDE_TABLE_NAME,
+      reference: readTableEnv(
+        'RECORDS_USER_GUIDE_TABLE_REF', 'VITE_RECORDS_USER_GUIDE_TABLE_REF',
+        'AIRTABLE_USER_GUIDE_TABLE_REF', 'VITE_AIRTABLE_USER_GUIDE_TABLE_REF',
+      ),
+      tableName: readTableEnv(
+        'RECORDS_USER_GUIDE_TABLE_NAME', 'VITE_RECORDS_USER_GUIDE_TABLE_NAME',
+        'AIRTABLE_USER_GUIDE_TABLE_NAME', 'VITE_AIRTABLE_USER_GUIDE_TABLE_NAME',
+      ) || DEFAULT_USER_GUIDE_TABLE_NAME,
     };
   }
 
@@ -604,58 +622,62 @@ function getSourceDefinition(source: ConfiguredRecordsSource): { reference?: str
 
   if (source === 'approval-ebay') {
     return {
-      reference: process.env.AIRTABLE_APPROVAL_TABLE_REF?.trim() || DEFAULT_APPROVAL_TABLE_REFERENCE,
+      reference: readTableEnv('RECORDS_APPROVAL_TABLE_REF', 'AIRTABLE_APPROVAL_TABLE_REF') || DEFAULT_APPROVAL_TABLE_REFERENCE,
       tableName:
-        process.env.AIRTABLE_APPROVAL_TABLE_NAME?.trim()
-        || process.env.AIRTABLE_TABLE_NAME?.trim()
+        readTableEnv('RECORDS_APPROVAL_TABLE_NAME', 'AIRTABLE_APPROVAL_TABLE_NAME')
+        || readTableEnv('RECORDS_TABLE_NAME', 'AIRTABLE_TABLE_NAME')
         || '',
     };
   }
 
   if (source === 'approval-shopify') {
     return {
-      reference: process.env.AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF?.trim(),
-      tableName: process.env.AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME?.trim() || '',
+      reference: readTableEnv('RECORDS_SHOPIFY_APPROVAL_TABLE_REF', 'AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF'),
+      tableName: readTableEnv('RECORDS_SHOPIFY_APPROVAL_TABLE_NAME', 'AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME') || '',
     };
   }
 
   if (source === 'approval-combined') {
     return {
-      reference: process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_REF?.trim(),
-      tableName: process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_NAME?.trim() || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
+      reference: readTableEnv('RECORDS_COMBINED_LISTINGS_TABLE_REF', 'AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
+      tableName: readTableEnv('RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'AIRTABLE_COMBINED_LISTINGS_TABLE_NAME') || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
     };
   }
 
   if (source === 'shopify-vendors') {
     return {
-      reference: process.env.AIRTABLE_SHOPIFY_VENDORS_TABLE_REF?.trim() || DEFAULT_SHOPIFY_VENDORS_TABLE_REFERENCE,
-      tableName: process.env.AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME?.trim() || DEFAULT_SHOPIFY_VENDORS_TABLE_NAME,
+      reference: readTableEnv('RECORDS_SHOPIFY_VENDORS_TABLE_REF', 'AIRTABLE_SHOPIFY_VENDORS_TABLE_REF') || DEFAULT_SHOPIFY_VENDORS_TABLE_REFERENCE,
+      tableName: readTableEnv('RECORDS_SHOPIFY_VENDORS_TABLE_NAME', 'AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME') || DEFAULT_SHOPIFY_VENDORS_TABLE_NAME,
     };
   }
 
   if (source === 'workflow-image-roles') {
     return {
       reference:
-        process.env.AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_REF?.trim()
-        || process.env.VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_REF?.trim()
+        readTableEnv(
+          'RECORDS_WORKFLOW_IMAGE_ROLES_TABLE_REF', 'VITE_RECORDS_WORKFLOW_IMAGE_ROLES_TABLE_REF',
+          'AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_REF', 'VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_REF',
+        )
         || DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_REFERENCE,
       tableName:
-        process.env.AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_NAME?.trim()
-        || process.env.VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_NAME?.trim()
+        readTableEnv(
+          'RECORDS_WORKFLOW_IMAGE_ROLES_TABLE_NAME', 'VITE_RECORDS_WORKFLOW_IMAGE_ROLES_TABLE_NAME',
+          'AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_NAME', 'VITE_AIRTABLE_WORKFLOW_IMAGE_ROLES_TABLE_NAME',
+        )
         || DEFAULT_WORKFLOW_IMAGE_ROLES_TABLE_NAME,
     };
   }
 
   if (source === 'used-gear-workflow') {
     return {
-      reference: process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_REF?.trim(),
-      tableName: process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_NAME?.trim() || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
+      reference: readTableEnv('RECORDS_COMBINED_LISTINGS_TABLE_REF', 'AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
+      tableName: readTableEnv('RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'AIRTABLE_COMBINED_LISTINGS_TABLE_NAME') || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
     };
   }
 
   return {
-    reference: process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_REF?.trim(),
-    tableName: process.env.AIRTABLE_COMBINED_LISTINGS_TABLE_NAME?.trim() || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
+    reference: readTableEnv('RECORDS_COMBINED_LISTINGS_TABLE_REF', 'AIRTABLE_COMBINED_LISTINGS_TABLE_REF'),
+    tableName: readTableEnv('RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'AIRTABLE_COMBINED_LISTINGS_TABLE_NAME') || DEFAULT_COMBINED_LISTINGS_TABLE_NAME,
   };
 }
 
@@ -675,7 +697,7 @@ function getMetadataSourceDefinition(source: ConfiguredRecordsSource): { baseId:
 
   if (!definition.reference) {
     return {
-      baseId: process.env.AIRTABLE_BASE_ID?.trim() || '',
+      baseId: readTableEnv('RECORDS_BASE_ID', 'AIRTABLE_BASE_ID') || '',
       tableId: definition.tableName,
     };
   }
@@ -683,7 +705,7 @@ function getMetadataSourceDefinition(source: ConfiguredRecordsSource): { baseId:
   const candidates = parseAirtableReferenceCandidates(
     definition.reference,
     definition.tableName,
-    process.env.AIRTABLE_BASE_ID?.trim() || '',
+    readTableEnv('RECORDS_BASE_ID', 'AIRTABLE_BASE_ID') || '',
   );
   const [candidate] = candidates;
 
@@ -716,7 +738,7 @@ export async function getConfiguredRecords(
 
   if (!definition.reference) {
     return getConfiguredRecordsWithSearchFallback(
-      process.env.AIRTABLE_BASE_ID?.trim() || '',
+      readTableEnv('RECORDS_BASE_ID', 'AIRTABLE_BASE_ID') || '',
       definition.tableName,
       undefined,
       baseReadOptions,
@@ -727,7 +749,7 @@ export async function getConfiguredRecords(
   const candidates = parseAirtableReferenceCandidates(
     definition.reference,
     definition.tableName,
-    process.env.AIRTABLE_BASE_ID?.trim() || '',
+    readTableEnv('RECORDS_BASE_ID', 'AIRTABLE_BASE_ID') || '',
   );
 
   let lastError: unknown;
@@ -774,7 +796,7 @@ export async function updateConfiguredRecord(
 
   if (!definition.reference) {
     const updatedRecord = await updateRecordWithUnknownFieldFallback(
-      process.env.AIRTABLE_BASE_ID?.trim() || '',
+      readTableEnv('RECORDS_BASE_ID', 'AIRTABLE_BASE_ID') || '',
       definition.tableName,
       recordId,
       fields,
@@ -786,7 +808,7 @@ export async function updateConfiguredRecord(
   const candidates = parseAirtableReferenceCandidates(
     definition.reference,
     definition.tableName,
-    process.env.AIRTABLE_BASE_ID?.trim() || '',
+    readTableEnv('RECORDS_BASE_ID', 'AIRTABLE_BASE_ID') || '',
   );
 
   let lastError: unknown;

@@ -159,7 +159,7 @@ function fileToBase64(file: File): Promise<string> {
 
 export async function getListings(tableName: string, options?: { view?: string }): Promise<ListingRecord[]> {
   try {
-    return await getJson<ListingRecord[]>('/api/airtable/listings', {
+    return await getJson<ListingRecord[]>('/api/records/listings', {
       tableName,
       view: options?.view,
     });
@@ -173,7 +173,7 @@ export async function getConfiguredRecords(
   options: RecordsReadOptions = {},
 ): Promise<ListingRecord[]> {
   try {
-    return await getJson<ListingRecord[]>('/api/airtable/configured-records', {
+    return await getJson<ListingRecord[]>('/api/records/configured-records', {
       source,
       fields: options.fields?.join(',') || undefined,
       subset: options.subset,
@@ -196,7 +196,7 @@ export async function getConfiguredRecordsSummary(
   source: ConfiguredRecordsSource,
 ): Promise<RecordsSummary> {
   try {
-    return await getJson<RecordsSummary>('/api/airtable/configured-records', {
+    return await getJson<RecordsSummary>('/api/records/configured-records', {
       source,
       summary: 'queue',
     });
@@ -214,7 +214,7 @@ export interface CombinedListingsReadinessSummary {
 
 export async function getCombinedListingsReadinessSummary(): Promise<CombinedListingsReadinessSummary> {
   try {
-    return await getJson<CombinedListingsReadinessSummary>('/api/airtable/configured-records', {
+    return await getJson<CombinedListingsReadinessSummary>('/api/records/configured-records', {
       source: 'approval-combined',
       summary: 'listings-readiness',
     });
@@ -228,7 +228,7 @@ export async function getConfiguredRecord(
   recordId: string,
 ): Promise<ListingRecord> {
   try {
-    return await getJson<ListingRecord>(`/api/airtable/configured-records/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}`);
+    return await getJson<ListingRecord>(`/api/records/configured-records/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}`);
   } catch (error) {
     throw toConfiguredSourceError(error, source);
   }
@@ -285,7 +285,7 @@ export async function getRecordFromResolvedSource(
   }
 
   try {
-    return await getJson<ListingRecord>(`/api/airtable/configured-records/${encodeURIComponent(resolvedSource)}/${encodeURIComponent(recordId)}`);
+    return await getJson<ListingRecord>(`/api/records/configured-records/${encodeURIComponent(resolvedSource)}/${encodeURIComponent(recordId)}`);
   } catch (error) {
     throw toConfiguredSourceError(error, resolvedSource);
   }
@@ -297,7 +297,7 @@ export async function createConfiguredRecord(
   options: RecordsWriteOptions = {},
 ): Promise<ListingRecord> {
   try {
-    return await postJson<ListingRecord>(`/api/airtable/configured-records/${encodeURIComponent(source)}`, {
+    return await postJson<ListingRecord>(`/api/records/configured-records/${encodeURIComponent(source)}`, {
       fields,
       typecast: options.typecast,
     }, {
@@ -316,7 +316,7 @@ export async function updateConfiguredRecord(
 ): Promise<ListingRecord> {
   try {
     return await patchJson<ListingRecord>(
-      `/api/airtable/configured-records/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}`,
+      `/api/records/configured-records/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}`,
       {
         fields,
         typecast: options.typecast,
@@ -340,7 +340,7 @@ export async function validateWorkflowImageMetadata(
   recordId: string,
 ): Promise<ValidateWorkflowImageMetadataResponse> {
   return await patchJson<ValidateWorkflowImageMetadataResponse>(
-    `/api/airtable/configured-records/approval-combined/${encodeURIComponent(recordId)}`,
+    `/api/records/configured-records/approval-combined/${encodeURIComponent(recordId)}`,
     { action: 'validate-workflow-image-metadata' },
     { timeoutMs: 90_000 },
   );
@@ -355,7 +355,7 @@ export async function inspectWorkflowImageMetadata(
   recordId: string,
 ): Promise<InspectWorkflowImageMetadataResponse> {
   return await patchJson<InspectWorkflowImageMetadataResponse>(
-    `/api/airtable/configured-records/approval-combined/${encodeURIComponent(recordId)}`,
+    `/api/records/configured-records/approval-combined/${encodeURIComponent(recordId)}`,
     { action: 'inspect-workflow-image-metadata' },
     { timeoutMs: 90_000 },
   );
@@ -366,7 +366,7 @@ export async function deleteConfiguredRecord(
   recordId: string,
 ): Promise<void> {
   try {
-    await deleteJson<RecordsDeleteResponse>(`/api/airtable/configured-records/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}`);
+    await deleteJson<RecordsDeleteResponse>(`/api/records/configured-records/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}`);
   } catch (error) {
     throw toWriteError(error);
   }
@@ -446,7 +446,7 @@ export async function getConfiguredFieldMetadata(
   source: RecordsMetadataSource,
 ): Promise<ListingFieldMetadata[]> {
   try {
-    return await getJson<ListingFieldMetadata[]>('/api/airtable/configured-metadata', { source });
+    return await getJson<ListingFieldMetadata[]>('/api/records/configured-metadata', { source });
   } catch (error) {
     throw toWriteError(error);
   }
@@ -460,7 +460,7 @@ async function tryDirectWorkflowImageUpload(
   file: File,
   archive: RecordsAttachmentUploadDriveArchive,
 ): Promise<RecordsAttachmentUploadResult | null> {
-  const base = `/api/airtable/configured-attachments/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}/direct-upload`;
+  const base = `/api/records/configured-attachments/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}/direct-upload`;
   const describe = (variant: 'processed' | 'original', item: File) => ({
     variant,
     filename: item.name,
@@ -516,7 +516,7 @@ export async function renameWorkflowImage(
   url: string,
   filename: string,
 ): Promise<{ id: string; filename: string; url: string } | null> {
-  const base = `/api/airtable/configured-attachments/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}/direct-upload`;
+  const base = `/api/records/configured-attachments/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}/direct-upload`;
   const result = await postJson<{ enabled: boolean; renamed?: { id: string; filename: string; url: string } }>(`${base}/rename`, { url, filename });
   return result.enabled ? result.renamed ?? null : null;
 }
@@ -550,7 +550,7 @@ export async function uploadConfiguredAttachment(
 
   try {
     return await postJson<RecordsAttachmentUploadResult>(
-      `/api/airtable/configured-attachments/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}/${encodeURIComponent(fieldId)}`,
+      `/api/records/configured-attachments/${encodeURIComponent(source)}/${encodeURIComponent(recordId)}/${encodeURIComponent(fieldId)}`,
       payload,
     );
   } catch (error) {

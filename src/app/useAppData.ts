@@ -3,7 +3,7 @@ import type { AppPage } from '@/auth/pages';
 import { hasNonEmptyFields, TAB_VALUES } from '@/app/appNavigation';
 import { canAccessWorkflowDashboard } from '@/auth/roleAccess';
 import { getRuntimeFeatureCapabilities } from '@/config/runtimeCapabilities';
-import { checkOptionalEnv, requireEnv } from '@/config/runtimeEnv';
+import { checkOptionalEnv, checkOptionalEnvOneOf, requireOneOfEnv } from '@/config/runtimeEnv';
 import { useApprovalQueueSummary } from '@/hooks/useApprovalQueueSummary';
 import { useCombinedListingsReadyForPublishingCount } from '@/hooks/useCombinedListingsReadyForPublishingCount';
 import { useShopifyApprovalQueueSummary } from '@/hooks/useShopifyApprovalQueueSummary';
@@ -35,8 +35,8 @@ export function useAppData({ enabled = true, canAccessPage, activeTab, currentUs
   const runtimeFeatures = getRuntimeFeatureCapabilities();
   const jotformEnabled = enabled && runtimeFeatures.jotform.available && canAccessPage('jotform-audit') && (dashboardActive || activeTab === 'jotform-audit');
   const ebayEnabled = enabled && runtimeFeatures.ebay.available && canAccessPage('ebay') && (dashboardActive || activeTab === 'ebay');
-  const tableName = requireEnv('VITE_AIRTABLE_TABLE_NAME');
-  const viewId = checkOptionalEnv('VITE_AIRTABLE_VIEW_ID');
+  const tableName = requireOneOfEnv(['VITE_RECORDS_TABLE_NAME', 'VITE_AIRTABLE_TABLE_NAME']);
+  const viewId = checkOptionalEnvOneOf(['VITE_RECORDS_VIEW_ID', 'VITE_AIRTABLE_VIEW_ID']);
   const airtable = useListings(tableName, viewId, airtableEnabled);
   const nonEmptyListings = airtable.listings.filter((listing) => hasNonEmptyFields(listing.fields));
 

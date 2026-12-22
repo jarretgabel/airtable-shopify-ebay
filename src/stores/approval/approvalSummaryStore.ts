@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { TAB_DATA_TTLS, shouldReuseTabData } from '@/app/tabDataCache';
-import { checkOptionalEnv } from '@/config/runtimeEnv';
+import { checkOptionalEnvOneOf } from '@/config/runtimeEnv';
 import { getRecordsSummaryFromResolvedSource } from '@/services/app-api/records';
 
 interface ApprovalSummaryStoreState {
@@ -42,8 +42,8 @@ export const useApprovalSummaryStore = create<ApprovalSummaryStoreState>((set, g
       return;
     }
 
-    const tableReference = checkOptionalEnv('VITE_AIRTABLE_APPROVAL_TABLE_REF');
-    const tableName = checkOptionalEnv('VITE_AIRTABLE_APPROVAL_TABLE_NAME');
+    const tableReference = checkOptionalEnvOneOf(['VITE_RECORDS_APPROVAL_TABLE_REF', 'VITE_AIRTABLE_APPROVAL_TABLE_REF']);
+    const tableName = checkOptionalEnvOneOf(['VITE_RECORDS_APPROVAL_TABLE_NAME', 'VITE_AIRTABLE_APPROVAL_TABLE_NAME']);
     if (!tableReference && !tableName) {
       set({
         loading: false,

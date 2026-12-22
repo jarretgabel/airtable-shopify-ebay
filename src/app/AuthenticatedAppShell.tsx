@@ -14,7 +14,7 @@ import { AssistantChat } from '@/components/assistant/AssistantChat';
 import { RequiredPasswordChangeModal } from '@/components/auth/RequiredPasswordChangeModal';
 import { isDeveloperRole } from '@/auth/roleAccess';
 import type { AppPage } from '@/auth/pages';
-import { checkOptionalEnv, requireEnv } from '@/config/runtimeEnv';
+import { checkOptionalEnvOneOf, requireEnv } from '@/config/runtimeEnv';
 import { getLocalAppApiRoutingWarning } from '@/services/app-api/flags';
 import {
   applyThemeToDocument,
@@ -229,12 +229,12 @@ export function AuthenticatedAppShell({
       return;
     }
 
-    const tableReference = checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF').trim();
+    const tableReference = checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF']).trim();
     if (!tableReference) {
       return;
     }
 
-    const tableNameRaw = checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME').trim();
+    const tableNameRaw = checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME']).trim();
     const tableName = tableNameRaw.length > 0 ? tableNameRaw : undefined;
     const prefetchKey = `${activeTab}:${tableReference}:${tableName ?? ''}`;
     if (combinedListingsPrefetchKeyRef.current === prefetchKey) {

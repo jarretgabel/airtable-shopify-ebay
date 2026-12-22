@@ -10,7 +10,7 @@ import { useListingApprovalDerivedState } from '@/components/approval/useListing
 import { useListingApprovalFieldNames } from '@/components/approval/useListingApprovalFieldNames';
 import { useListingApprovalRecordActions } from '@/components/approval/useListingApprovalRecordActions';
 import { useListingApprovalRecordLifecycle } from '@/components/approval/useListingApprovalRecordLifecycle';
-import { checkOptionalEnv } from '@/config/runtimeEnv';
+import { checkOptionalEnv, checkOptionalEnvOneOf } from '@/config/runtimeEnv';
 import { getRecordFromResolvedSource } from '@/services/app-api/records';
 import { getProduct as getShopifyProduct } from '@/services/app-api/shopify';
 import { getUsedGearWorkflowListingReadiness } from '@/services/usedGearWorkflowListingReadiness';
@@ -98,11 +98,11 @@ export function useListingApprovalTabState({
     onOpenTestingForm,
     onOpenPhotosForm,
   } = viewModel;
-  const tableReference = propsTableReference || checkOptionalEnv('VITE_AIRTABLE_APPROVAL_TABLE_REF');
+  const tableReference = propsTableReference || checkOptionalEnvOneOf(['VITE_RECORDS_APPROVAL_TABLE_REF', 'VITE_AIRTABLE_APPROVAL_TABLE_REF']);
   const tableName = propTableName
     ?? (propsTableReference
       ? undefined
-      : checkOptionalEnv('VITE_AIRTABLE_APPROVAL_TABLE_NAME'));
+      : checkOptionalEnvOneOf(['VITE_RECORDS_APPROVAL_TABLE_NAME', 'VITE_AIRTABLE_APPROVAL_TABLE_NAME']));
   const isCombinedApproval = approvalChannel === 'combined';
 
   const {

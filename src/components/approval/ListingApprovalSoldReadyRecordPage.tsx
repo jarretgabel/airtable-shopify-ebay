@@ -8,7 +8,7 @@ import { WorkflowRecordPageLayout } from '@/components/app/WorkflowRecordPageLay
 import { ListingApprovalSoldReadyPanel } from '@/components/approval/ListingApprovalSoldReadyPanel';
 import { ListingApprovalWorkflowOpsPanel } from '@/components/approval/ListingApprovalWorkflowOpsPanel';
 import { useListingApprovalTabState } from '@/components/approval/useListingApprovalTabState';
-import { checkOptionalEnv } from '@/config/runtimeEnv';
+import { checkOptionalEnvOneOf } from '@/config/runtimeEnv';
 import { getUsedGearWorkflowPostPublishSnapshot } from '@/services/usedGearWorkflowLifecycle';
 import { getUsedGearWorkflowListingReadiness } from '@/services/usedGearWorkflowListingReadiness';
 import { useApprovalStore, displayValue } from '@/stores/approvalStore';
@@ -20,8 +20,8 @@ interface ListingApprovalSoldReadyRecordPageProps {
   onOpenListingEditor: (recordId: string) => void;
 }
 
-const COMBINED_LISTINGS_TABLE_NAME = checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME');
-const COMBINED_LISTINGS_TABLE_REF = checkOptionalEnv('VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF');
+const COMBINED_LISTINGS_TABLE_NAME = checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME']);
+const COMBINED_LISTINGS_TABLE_REF = checkOptionalEnvOneOf(['VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF', 'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF']);
 
 export function ListingApprovalSoldReadyRecordPage({
   recordId,
