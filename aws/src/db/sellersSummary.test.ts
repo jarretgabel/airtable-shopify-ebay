@@ -11,7 +11,7 @@ import { getSellersSummary } from './sellersSummary.js';
 const url = process.env.POSTGRES_TEST_URL;
 
 const rec = (recordId: string, fields: Record<string, unknown>, deletedAt: string | null = null): MirrorRecord => ({
-  recordId, fields, airtableCreatedAt: '2026-01-01T00:00:00.000Z', deletedAt,
+  recordId, fields, sourceCreatedAt: '2026-01-01T00:00:00.000Z', deletedAt,
 });
 
 if (url) {

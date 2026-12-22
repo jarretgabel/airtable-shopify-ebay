@@ -22,7 +22,7 @@ if (url) {
       await client.query(`SET search_path TO ${schema}`);
       await applyMigrations(client, await loadMigrations(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../db/migrations')));
       contactId = (await client.query(`INSERT INTO contacts (email) VALUES ('a@x.com') RETURNING id`)).rows[0].id;
-      itemId = (await client.query(`INSERT INTO items (airtable_record_id) VALUES ('rec1') RETURNING id`)).rows[0].id;
+      itemId = (await client.query(`INSERT INTO items (source_record_id) VALUES ('rec1') RETURNING id`)).rows[0].id;
     });
 
     after(async () => {

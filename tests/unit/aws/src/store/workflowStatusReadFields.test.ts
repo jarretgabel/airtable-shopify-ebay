@@ -36,7 +36,7 @@ function fakeStore(rows: Array<Record<string, unknown>>) {
 
 test('record reads join the latest status event and add the derived fields', async () => {
   const { store, sql } = fakeStore([{
-    record_id: 'rec1', fields: { 'Workflow Status': 'Testing In Progress' }, airtable_created_at: AT, synced_at: AT,
+    record_id: 'rec1', fields: { 'Workflow Status': 'Testing In Progress' }, source_created_at: AT, synced_at: AT,
     status_changed_at: AT, status_changed_by: 'Sam',
   }]);
   const [record] = await store.getRecords('used-gear-workflow');
@@ -62,7 +62,7 @@ test('reads still work before the events table exists (migration 0026 not applie
     query: async (text: string) => {
       sql.push(text);
       if (text.includes('workflow_status_events')) throw Object.assign(new Error('relation does not exist'), { code: '42P01' });
-      return { rows: [{ record_id: 'rec1', fields: { SKU: '1' }, airtable_created_at: AT, synced_at: AT }] };
+      return { rows: [{ record_id: 'rec1', fields: { SKU: '1' }, source_created_at: AT, synced_at: AT }] };
     },
   } as unknown as Pool;
   const store = createPostgresListingStore({ pool, resolveTable: () => ({ baseId: 'app1', tableId: 'tbl1' }) });

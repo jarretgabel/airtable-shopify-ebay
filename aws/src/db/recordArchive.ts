@@ -45,8 +45,8 @@ export async function archiveRecords(db: Tx, options: ArchiveOptions): Promise<A
       await db.query('DELETE FROM workflow_images WHERE base_id = $1 AND record_id = $2', [baseId, recordId]);
       const moved = await db.query(
         `WITH gone AS (DELETE FROM records WHERE base_id = $1 AND table_id = $2 AND record_id = $3 RETURNING *)
-         INSERT INTO records_archive (base_id, table_id, record_id, fields, airtable_created_at, synced_at, airtable_record_id, sku)
-         SELECT base_id, table_id, record_id, fields, airtable_created_at, synced_at, airtable_record_id, sku FROM gone
+         INSERT INTO records_archive (base_id, table_id, record_id, fields, source_created_at, synced_at, source_record_id, sku)
+         SELECT base_id, table_id, record_id, fields, source_created_at, synced_at, source_record_id, sku FROM gone
          RETURNING record_id`,
         [baseId, tableId, recordId],
       );
@@ -78,8 +78,8 @@ export async function restoreArchivedRecords(
     try {
       const back = await db.query(
         `WITH gone AS (DELETE FROM records_archive WHERE base_id = $1 AND table_id = $2 AND record_id = $3 RETURNING *)
-         INSERT INTO records (base_id, table_id, record_id, fields, airtable_created_at, synced_at, airtable_record_id)
-         SELECT base_id, table_id, record_id, fields, airtable_created_at, now(), airtable_record_id FROM gone
+         INSERT INTO records (base_id, table_id, record_id, fields, source_created_at, synced_at, source_record_id)
+         SELECT base_id, table_id, record_id, fields, source_created_at, now(), source_record_id FROM gone
          RETURNING fields`,
         [baseId, tableId, recordId],
       );

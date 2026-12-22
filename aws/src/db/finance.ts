@@ -28,7 +28,7 @@ export async function getFinanceSummary(db: Queryable, range: { from?: string | 
      LEFT JOIN LATERAL (
        SELECT CASE WHEN r.fields->>'Sale Price' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (r.fields->>'Sale Price')::numeric END AS price,
               CASE WHEN r.fields->>'Sold At' ~ '^\\d{4}-\\d{2}-\\d{2}' THEN substr(r.fields->>'Sold At', 1, 10)::date END AS sold_at
-       FROM records r WHERE r.record_id = i.airtable_record_id AND r.deleted_at IS NULL LIMIT 1
+       FROM records r WHERE r.record_id = i.source_record_id AND r.deleted_at IS NULL LIMIT 1
      ) s ON true
      WHERE i.deleted_at IS NULL`,
     [SOLD_STATUSES, OFF_BOOKS_STATUSES, range.from || null, range.to || null],

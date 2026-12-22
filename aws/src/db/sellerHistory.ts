@@ -11,7 +11,7 @@ export interface SellerHistory {
   };
   totals: { items: number; paidAmount: number; refundAmount: number };
   items: Array<{
-    airtableRecordId: string;
+    sourceRecordId: string;
     sku: string | null;
     make: string | null;
     model: string | null;
@@ -44,10 +44,10 @@ export async function getSellerHistory(db: Queryable, email: string): Promise<Se
   if (!contact) return null;
 
   const items = await db.query(
-    `SELECT airtable_record_id, sku, make, model, workflow_status, arrival_date::text AS arrival_date, paid_amount, post_sale_outcome,
+    `SELECT source_record_id, sku, make, model, workflow_status, arrival_date::text AS arrival_date, paid_amount, post_sale_outcome,
             refund_amount
      FROM items WHERE seller_contact_id = $1 AND deleted_at IS NULL
-     ORDER BY coalesce(arrival_date, airtable_created_at::date) DESC NULLS LAST, airtable_record_id
+     ORDER BY coalesce(arrival_date, source_created_at::date) DESC NULLS LAST, source_record_id
      LIMIT $2`,
     [contact.id, SELLER_HISTORY_MAX_ITEMS],
   );
@@ -81,7 +81,7 @@ export async function getSellerHistory(db: Queryable, email: string): Promise<Se
     },
     totals: { items: Number(t.items ?? 0), paidAmount: Number(t.paid ?? 0), refundAmount: Number(t.refunded ?? 0) },
     items: items.rows.map((row) => ({
-      airtableRecordId: String(row.airtable_record_id),
+      sourceRecordId: String(row.source_record_id),
       sku: (row.sku as string | null) ?? null,
       make: (row.make as string | null) ?? null,
       model: (row.model as string | null) ?? null,

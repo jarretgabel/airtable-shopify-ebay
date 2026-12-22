@@ -15,7 +15,7 @@ test('returns null when no contact matches', async () => {
 test('assembles contact, items, totals and related rows', async () => {
   const answers: Array<Array<Record<string, unknown>>> = [
     [{ id: 'c1', email: 'a@x.com', alternate_emails: ['b@x.com'], name: 'A', phone: null, location: 'NYC', mailing_list_opt_in: true }],
-    [{ airtable_record_id: 'r1', sku: '1', make: 'McIntosh', model: 'MC275', workflow_status: 'Listed', arrival_date: '2026-03-01', paid_amount: '500', post_sale_outcome: null }],
+    [{ source_record_id: 'r1', sku: '1', make: 'McIntosh', model: 'MC275', workflow_status: 'Listed', arrival_date: '2026-03-01', paid_amount: '500', post_sale_outcome: null }],
     [{ items: 1, paid: '500', refunded: '0' }],
     [{ kind: 'call', occurred_at: '2026-03-02', summary: 'x' }],
     [{ due_at: '2026-04-01', note: null }],

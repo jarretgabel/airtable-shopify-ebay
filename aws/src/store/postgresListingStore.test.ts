@@ -31,7 +31,7 @@ async function createHarness() {
     await pool.query('DELETE FROM records WHERE base_id = $1', [baseId]);
     for (const record of records) {
       await pool.query(
-        'INSERT INTO records (base_id, table_id, record_id, fields, airtable_created_at) VALUES ($1, $2, $3, $4::jsonb, now())',
+        'INSERT INTO records (base_id, table_id, record_id, fields, source_created_at) VALUES ($1, $2, $3, $4::jsonb, now())',
         [baseId, tableId, record.id, JSON.stringify(record.fields)],
       );
     }
@@ -39,7 +39,7 @@ async function createHarness() {
 
   for (const field of METADATA_FIELDS) {
     await pool.query(
-      'INSERT INTO airtable_fields (base_id, table_id, field_id, name, type) VALUES ($1, $2, $3, $4, $5)',
+      'INSERT INTO source_fields (base_id, table_id, field_id, name, type) VALUES ($1, $2, $3, $4, $5)',
       [baseId, tableId, field.id, field.name, field.type],
     );
   }
@@ -55,7 +55,7 @@ async function createHarness() {
     metadataFields: METADATA_FIELDS,
     async cleanup() {
       await pool.query('DELETE FROM records WHERE base_id = $1', [baseId]);
-      await pool.query('DELETE FROM airtable_fields WHERE base_id = $1', [baseId]);
+      await pool.query('DELETE FROM source_fields WHERE base_id = $1', [baseId]);
       await pool.end();
     },
   };

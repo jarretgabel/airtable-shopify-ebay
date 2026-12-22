@@ -49,15 +49,15 @@ export async function backfillTable(
     for (const batch of chunk(records, CHUNK_SIZE)) {
       const payload = JSON.stringify(batch.map((r) => ({ record_id: r.id, fields: r.fields, created: r.createdTime ?? null })));
       const result = await client.query<{ inserted: boolean }>(
-        `INSERT INTO records (base_id, table_id, record_id, fields, airtable_created_at, synced_at, deleted_at)
+        `INSERT INTO records (base_id, table_id, record_id, fields, source_created_at, synced_at, deleted_at)
          SELECT $1, $2, x.record_id, x.fields, x.created::timestamptz, now(), NULL
          FROM jsonb_to_recordset($3::jsonb) AS x(record_id text, fields jsonb, created text)
          WHERE NOT EXISTS (
            SELECT 1 FROM records r
-           WHERE r.base_id = $1 AND r.table_id = $2 AND r.airtable_record_id = x.record_id)
+           WHERE r.base_id = $1 AND r.table_id = $2 AND r.source_record_id = x.record_id)
          ON CONFLICT (base_id, table_id, record_id) DO UPDATE
            SET fields = EXCLUDED.fields,
-               airtable_created_at = EXCLUDED.airtable_created_at,
+               source_created_at = EXCLUDED.source_created_at,
                synced_at = EXCLUDED.synced_at,
                deleted_at = NULL
          RETURNING (xmax = 0) AS inserted`,
@@ -72,7 +72,7 @@ export async function backfillTable(
     for (const batch of chunk(fields, CHUNK_SIZE)) {
       const payload = JSON.stringify(batch.map((f) => ({ field_id: f.id, name: f.name, type: f.type, options: f.options ?? {} })));
       await client.query(
-        `INSERT INTO airtable_fields (base_id, table_id, field_id, name, type, options, synced_at)
+        `INSERT INTO source_fields (base_id, table_id, field_id, name, type, options, synced_at)
          SELECT $1, $2, x.field_id, x.name, x.type, x.options, now()
          FROM jsonb_to_recordset($3::jsonb) AS x(field_id text, name text, type text, options jsonb)
          ON CONFLICT (base_id, table_id, field_id) DO UPDATE
@@ -84,7 +84,7 @@ export async function backfillTable(
     const deleted = await client.query(
       `UPDATE records SET deleted_at = now()
        WHERE base_id = $1 AND table_id = $2 AND deleted_at IS NULL AND synced_at < $3
-         AND airtable_record_id IS NULL
+         AND source_record_id IS NULL
          AND NOT EXISTS (
            SELECT 1 FROM write_outbox o
            WHERE o.base_id = records.base_id AND o.table_id = records.table_id

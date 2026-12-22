@@ -47,7 +47,7 @@ try {
     : (await client.query('SELECT DISTINCT table_id FROM records WHERE base_id = $1 ORDER BY table_id', [baseId])).rows.map((row) => row.table_id as string);
   for (const tableId of tables) {
     const mirror = (await client.query(
-      'SELECT coalesce(airtable_record_id, record_id) AS key, fields FROM records WHERE base_id = $1 AND table_id = $2 AND deleted_at IS NULL',
+      'SELECT coalesce(source_record_id, record_id) AS key, fields FROM records WHERE base_id = $1 AND table_id = $2 AND deleted_at IS NULL',
       [baseId, tableId],
     )).rows as Array<{ key: string; fields: Record<string, unknown> }>;
     const unsent = (await client.query(
@@ -56,12 +56,12 @@ try {
     )).rows.map((row) => row.record_id as string);
     const pendingKeys = new Set(unsent);
     const local = (await client.query(
-      'SELECT record_id, airtable_record_id FROM records WHERE base_id = $1 AND table_id = $2 AND airtable_record_id IS NOT NULL',
+      'SELECT record_id, source_record_id FROM records WHERE base_id = $1 AND table_id = $2 AND source_record_id IS NOT NULL',
       [baseId, tableId],
-    )).rows as Array<{ record_id: string; airtable_record_id: string }>;
-    for (const row of local) if (pendingKeys.has(row.record_id)) pendingKeys.add(row.airtable_record_id);
+    )).rows as Array<{ record_id: string; source_record_id: string }>;
+    for (const row of local) if (pendingKeys.has(row.record_id)) pendingKeys.add(row.source_record_id);
     const ignoreFields = new Set((await client.query(
-      `SELECT name FROM airtable_fields WHERE base_id = $1 AND table_id = $2 AND type IN ('multipleAttachments', 'button')`,
+      `SELECT name FROM source_fields WHERE base_id = $1 AND table_id = $2 AND type IN ('multipleAttachments', 'button')`,
       [baseId, tableId],
     )).rows.map((row) => row.name as string));
 

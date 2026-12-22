@@ -46,7 +46,7 @@ export interface PostgresListingStoreOptions {
 interface RecordRow extends WorkflowStatusEventColumns {
   record_id: string;
   fields: Record<string, unknown>;
-  airtable_created_at: Date | null;
+  source_created_at: Date | null;
   synced_at: Date;
 }
 
@@ -74,7 +74,7 @@ function toListingRecord(row: RecordRow, fields?: string[]): ListingRecord {
   return {
     id: row.record_id,
     fields: withWorkflowStatusReadFields(projected, row, fields),
-    createdTime: (row.airtable_created_at ?? row.synced_at).toISOString(),
+    createdTime: (row.source_created_at ?? row.synced_at).toISOString(),
   };
 }
 
@@ -199,10 +199,10 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
       total = Number(counted.rows[0]?.total ?? 0);
     }
 
-    let orderBy = 'airtable_created_at NULLS LAST, record_id';
+    let orderBy = 'source_created_at NULLS LAST, record_id';
     if (read.sort?.field) {
       params.push(read.sort.field);
-      orderBy = `fields -> $${params.length} ${read.sort.direction === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, airtable_created_at NULLS LAST, record_id`;
+      orderBy = `fields -> $${params.length} ${read.sort.direction === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, source_created_at NULLS LAST, record_id`;
     }
     let suffix = '';
     if (limit && Number.isFinite(limit) && limit > 0) {
@@ -215,7 +215,7 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
     }
 
     const result = await queryWithStatusEvents((withEvents) => (
-      `SELECT record_id, ${fieldsColumn}, airtable_created_at, synced_at${withEvents ? WORKFLOW_STATUS_EVENT_SELECT : ''}
+      `SELECT record_id, ${fieldsColumn}, source_created_at, synced_at${withEvents ? WORKFLOW_STATUS_EVENT_SELECT : ''}
        FROM records${withEvents ? WORKFLOW_STATUS_EVENT_JOIN : ''} WHERE ${whereSql} ORDER BY ${orderBy}${suffix}`
     ), params, wantsWorkflowStatusReadFields(projection));
     return { rows: result.rows.map((row) => toListingRecord(row, projection)), total };
@@ -224,14 +224,14 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
   async function getRecord(source: ListingSource, recordId: string): Promise<ListingRecord> {
     const { baseId, tableId } = resolveTable(source);
     const result = await queryWithStatusEvents((withEvents) => (
-      `SELECT record_id, fields, airtable_created_at, synced_at${withEvents ? WORKFLOW_STATUS_EVENT_SELECT : ''}
+      `SELECT record_id, fields, source_created_at, synced_at${withEvents ? WORKFLOW_STATUS_EVENT_SELECT : ''}
        FROM records${withEvents ? WORKFLOW_STATUS_EVENT_JOIN : ''}
        WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL`
     ), [baseId, tableId, recordId], true);
     if (result.rows[0]) return toListingRecord(result.rows[0]);
     // Archived (old Shipped) records stay readable by id, e.g. from a bookmarked link; they are not editable.
     const archived = await pool.query<RecordRow>(
-      `SELECT record_id, fields, airtable_created_at, synced_at FROM records_archive
+      `SELECT record_id, fields, source_created_at, synced_at FROM records_archive
        WHERE base_id = $1 AND table_id = $2 AND record_id = $3`,
       [baseId, tableId, recordId],
     );
@@ -266,9 +266,9 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
       const { baseId, tableId } = resolveTable(source);
       const stored = applyFieldPatch({}, fields);
       const result = await pool.query<RecordRow>(
-        `INSERT INTO records (base_id, table_id, record_id, fields, airtable_created_at, synced_at)
+        `INSERT INTO records (base_id, table_id, record_id, fields, source_created_at, synced_at)
          VALUES ($1, $2, $3, $4::jsonb, now(), now())
-         RETURNING record_id, fields, airtable_created_at, synced_at`,
+         RETURNING record_id, fields, source_created_at, synced_at`,
         [baseId, tableId, newRecordId(), JSON.stringify(stored)],
       );
       return toListingRecord(result.rows[0]);
@@ -281,7 +281,7 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
       const result = await pool.query<RecordRow>(
         `UPDATE records SET fields = $4::jsonb, synced_at = now()
          WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL
-         RETURNING record_id, fields, airtable_created_at, synced_at`,
+         RETURNING record_id, fields, source_created_at, synced_at`,
         [baseId, tableId, recordId, JSON.stringify(merged)],
       );
       if (!result.rows[0]) throw notFound();
@@ -301,7 +301,7 @@ export function createPostgresListingStore(options: PostgresListingStoreOptions)
     async getFieldMetadata(source): Promise<ListingFieldMetadata[]> {
       const { baseId, tableId } = resolveTable(source);
       const result = await pool.query<{ field_id: string; name: string; type: string; options: Record<string, unknown> }>(
-        'SELECT field_id, name, type, options FROM airtable_fields WHERE base_id = $1 AND table_id = $2 ORDER BY name',
+        'SELECT field_id, name, type, options FROM source_fields WHERE base_id = $1 AND table_id = $2 ORDER BY name',
         [baseId, tableId],
       );
       return result.rows.map((row) => ({

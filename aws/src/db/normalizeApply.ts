@@ -4,7 +4,7 @@ import { normalizeListing, phoneKey, type ContactRow } from './normalize.js';
 export interface MirrorRecord {
   recordId: string;
   fields: Record<string, unknown>;
-  airtableCreatedAt: string | null;
+  sourceCreatedAt: string | null;
   deletedAt: string | null;
 }
 
@@ -99,15 +99,15 @@ export function mergeContacts(rows: ContactRow[]): MergeResult {
 
 export async function readMirrorListings(client: Client, baseId: string, tableId: string): Promise<MirrorRecord[]> {
   const result = await client.query(
-    `SELECT record_id, fields, airtable_created_at, deleted_at FROM records
+    `SELECT record_id, fields, source_created_at, deleted_at FROM records
      WHERE base_id = $1 AND table_id = $2
-     ORDER BY airtable_created_at NULLS FIRST, record_id`,
+     ORDER BY source_created_at NULLS FIRST, record_id`,
     [baseId, tableId],
   );
   return result.rows.map((row) => ({
     recordId: row.record_id,
     fields: row.fields,
-    airtableCreatedAt: row.airtable_created_at ? new Date(row.airtable_created_at).toISOString() : null,
+    sourceCreatedAt: row.source_created_at ? new Date(row.source_created_at).toISOString() : null,
     deletedAt: row.deleted_at ? new Date(row.deleted_at).toISOString() : null,
   }));
 }
@@ -145,10 +145,10 @@ async function bulkWrite(
 
 const CONTACT_COLUMNS = ['email', 'alternate_emails', 'phone', 'zip_code', 'location', 'mailing_list_opt_in', 'how_did_you_hear'];
 const ITEM_COLUMNS = [
-  'airtable_record_id', 'sku', 'make', 'model', 'serial_number', 'component_type', 'condition', 'cost', 'offer_amount',
+  'source_record_id', 'sku', 'make', 'model', 'serial_number', 'component_type', 'condition', 'cost', 'offer_amount',
   'paid_amount', 'arrival_date', 'workflow_status', 'workflow_source', 'jotform_submission_id', 'seller_contact_id',
   'vendor', 'shopify_order_id', 'shopify_order_name', 'post_sale_outcome', 'post_sale_outcome_at', 'refund_amount',
-  'refund_reason', 'return_received_at', 'restock_disposition', 'airtable_created_at', 'deleted_at',
+  'refund_reason', 'return_received_at', 'restock_disposition', 'source_created_at', 'deleted_at',
 ];
 
 const upsertSet = (columns: string[], keep: string[]) =>
@@ -197,15 +197,15 @@ export async function normalizeListings(client: Client, records: MirrorRecord[])
           item.cost, item.offerAmount, item.paidAmount, item.arrivalDate, item.workflowStatus, item.workflowSource,
           item.jotformSubmissionId, primary ? contactIds.get(primary) ?? null : null, item.vendor, item.shopifyOrderId,
           item.shopifyOrderName, item.postSaleOutcome, item.postSaleOutcomeAt, item.refundAmount, item.refundReason,
-          item.returnReceivedAt, item.restockDisposition, record.airtableCreatedAt, record.deletedAt,
+          item.returnReceivedAt, item.restockDisposition, record.sourceCreatedAt, record.deletedAt,
         ];
       }),
       {
-        conflict: `ON CONFLICT (airtable_record_id) DO UPDATE SET ${upsertSet(ITEM_COLUMNS, ['airtable_record_id'])}, updated_at = now()`,
-        returning: 'id, airtable_record_id',
+        conflict: `ON CONFLICT (source_record_id) DO UPDATE SET ${upsertSet(ITEM_COLUMNS, ['source_record_id'])}, updated_at = now()`,
+        returning: 'id, source_record_id',
       },
     );
-    const itemIds = new Map<string, string>(itemRows.map((row) => [row.airtable_record_id, row.id]));
+    const itemIds = new Map<string, string>(itemRows.map((row) => [row.source_record_id, row.id]));
     report.items = mapped.length;
 
     // Children are rebuilt from the mirror each run.

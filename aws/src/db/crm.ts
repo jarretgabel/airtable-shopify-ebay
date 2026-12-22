@@ -56,8 +56,8 @@ export async function getContactDetail(db: Queryable, contactId: string): Promis
   const c = contact.rows[0];
   if (!c) return null;
   const items = await db.query(
-    `SELECT airtable_record_id, sku, make, model, workflow_status FROM items
-     WHERE seller_contact_id = $1 AND deleted_at IS NULL ORDER BY airtable_created_at DESC NULLS LAST LIMIT 100`, [contactId],
+    `SELECT source_record_id, sku, make, model, workflow_status FROM items
+     WHERE seller_contact_id = $1 AND deleted_at IS NULL ORDER BY source_created_at DESC NULLS LAST LIMIT 100`, [contactId],
   );
   const interactions = await db.query(
     `SELECT id, kind, occurred_at, summary, created_by FROM interactions WHERE contact_id = $1 ORDER BY occurred_at DESC LIMIT 100`, [contactId],
@@ -67,7 +67,7 @@ export async function getContactDetail(db: Queryable, contactId: string): Promis
   );
   return {
     contact: { id: String(c.id), email: String(c.email), name: text(c.name), phone: text(c.phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true },
-    items: items.rows.map((r) => ({ recordId: text(r.airtable_record_id), sku: text(r.sku), make: text(r.make), model: text(r.model), status: text(r.workflow_status) })),
+    items: items.rows.map((r) => ({ recordId: text(r.source_record_id), sku: text(r.sku), make: text(r.make), model: text(r.model), status: text(r.workflow_status) })),
     interactions: interactions.rows.map((r) => ({ id: String(r.id), kind: r.kind as InteractionKind, occurredAt: iso(r.occurred_at), summary: text(r.summary), createdBy: text(r.created_by) })),
     followUps: followUps.rows.map((r) => ({ id: String(r.id), dueAt: iso(r.due_at), status: String(r.status), note: text(r.note) })),
   };
