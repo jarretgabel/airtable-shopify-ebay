@@ -53,7 +53,7 @@ import { validatePasswordPolicy } from './passwordPolicy';
 
 function buildAuthenticatedSessionUser(input: {
   userId: string;
-  airtableRecordId?: string;
+  sourceRecordId?: string;
   name: string;
   email: string;
   role: UserRole;
@@ -62,7 +62,7 @@ function buildAuthenticatedSessionUser(input: {
 }): AppUser {
   return {
     id: input.userId,
-    airtableRecordId: input.airtableRecordId,
+    sourceRecordId: input.sourceRecordId,
     name: input.name,
     email: input.email,
     role: input.role,
@@ -151,7 +151,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
 
         resolvedSessionUser = buildAuthenticatedSessionUser({
           userId: session.userId,
-          airtableRecordId: session.airtableRecordId,
+          sourceRecordId: session.sourceRecordId,
           name: session.name,
           email: session.email,
           role: session.role,
@@ -227,7 +227,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       const auth = await loginViaApi(email, password);
       const authenticatedUser = buildAuthenticatedSessionUser({
         userId: auth.userId,
-        airtableRecordId: auth.airtableRecordId,
+        sourceRecordId: auth.sourceRecordId,
         name: auth.name,
         email: auth.email,
         role: auth.role,
@@ -248,7 +248,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
 
       const loginUser = buildAuthenticatedSessionUser({
         userId: auth.userId,
-        airtableRecordId: auth.airtableRecordId,
+        sourceRecordId: auth.sourceRecordId,
         name: auth.name,
         email: auth.email,
         role: auth.role,
@@ -257,7 +257,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       });
       const initialUsers = auth.users?.map((user) => buildAuthenticatedSessionUser({
         userId: user.userId,
-        airtableRecordId: user.airtableRecordId,
+        sourceRecordId: user.sourceRecordId,
         name: user.name,
         email: user.email,
         role: user.role,

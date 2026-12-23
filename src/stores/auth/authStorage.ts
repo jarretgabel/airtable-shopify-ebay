@@ -364,7 +364,7 @@ async function createUserRecordInAirtable(fields: Record<string, unknown>): Prom
   throw new Error('Failed to create user after removing unsupported fields.');
 }
 
-async function updateUserRecordInAirtable(recordId: string, fields: Record<string, unknown>): Promise<{ id: string; fields: Record<string, unknown> }> {
+async function updateUserRecord(recordId: string, fields: Record<string, unknown>): Promise<{ id: string; fields: Record<string, unknown> }> {
   const writableFields = { ...fields };
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -382,7 +382,7 @@ async function updateUserRecordInAirtable(recordId: string, fields: Record<strin
   throw new Error('Failed to update user after removing unsupported fields.');
 }
 
-async function deleteUserRecordInAirtable(recordId: string): Promise<void> {
+async function deleteUserRecord(recordId: string): Promise<void> {
   await deleteConfiguredRecord('users', recordId);
 }
 
@@ -398,7 +398,7 @@ function mapRecordToUser(recordId: string, fields: Record<string, unknown>): App
 
   return {
     id: parsedId,
-    airtableRecordId: recordId,
+    sourceRecordId: recordId,
     name,
     email,
     role,
@@ -424,26 +424,26 @@ export async function createUserInAirtable(user: AppUser): Promise<AppUser> {
   const created = await createUserRecordInAirtable(await serializeUserFields(user, true));
   return {
     ...user,
-    airtableRecordId: created.id,
+    sourceRecordId: created.id,
     password: undefined,
   };
 }
 
 export async function updateUserInAirtable(user: AppUser): Promise<AppUser> {
-  if (!user.airtableRecordId) {
+  if (!user.sourceRecordId) {
     throw new Error(`Missing record id for user ${user.email}.`);
   }
 
-  await updateUserRecordInAirtable(user.airtableRecordId, await serializeUserFields(user, false));
+  await updateUserRecord(user.sourceRecordId, await serializeUserFields(user, false));
   return user;
 }
 
 export async function deleteUserInAirtable(user: AppUser): Promise<void> {
-  if (!user.airtableRecordId) {
+  if (!user.sourceRecordId) {
     throw new Error(`Missing record id for user ${user.email}.`);
   }
 
-  await deleteUserRecordInAirtable(user.airtableRecordId);
+  await deleteUserRecord(user.sourceRecordId);
 }
 
 function isAppPage(value: string): value is AppPage {

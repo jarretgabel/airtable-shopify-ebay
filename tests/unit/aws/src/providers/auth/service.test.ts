@@ -9,7 +9,7 @@ process.env.APP_AUTH_TOKEN_SECRET = process.env.APP_AUTH_TOKEN_SECRET || 'test-s
 
 const baseUser: AuthUserRecord = {
   id: 'u-dev',
-  airtableRecordId: 'rec-dev',
+  sourceRecordId: 'rec-dev',
   name: 'Devon Developer',
   email: 'developer@example.com',
   role: 'developer',
@@ -35,7 +35,7 @@ test('resolveSession uses embedded claims without Airtable for successive auth c
   try {
     const token = issueSessionToken({
       userId: baseUser.id,
-      airtableRecordId: baseUser.airtableRecordId,
+      sourceRecordId: baseUser.sourceRecordId,
       name: baseUser.name,
       email: baseUser.email,
       mustChangePassword: baseUser.mustChangePassword,
@@ -47,7 +47,7 @@ test('resolveSession uses embedded claims without Airtable for successive auth c
 
     assert.deepEqual(session, {
       userId: baseUser.id,
-      airtableRecordId: baseUser.airtableRecordId,
+      sourceRecordId: baseUser.sourceRecordId,
       name: baseUser.name,
       email: baseUser.email,
       mustChangePassword: baseUser.mustChangePassword,
@@ -65,7 +65,7 @@ test('resolveSession uses embedded claims without Airtable for successive auth c
 test('resolveSession adds Workflow Hub to a tester token issued before every role had it', async () => {
   const token = issueSessionToken({
     userId: 'u-tester',
-    airtableRecordId: 'rec-tester',
+    sourceRecordId: 'rec-tester',
     name: 'Tess Tester',
     email: 'tester@example.com',
     mustChangePassword: false,

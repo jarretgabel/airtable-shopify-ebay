@@ -7,7 +7,7 @@ import type { UserRole } from '@/stores/auth/authTypes';
 
 interface AuthLoginUserSummary {
   userId: string;
-  airtableRecordId?: string;
+  sourceRecordId?: string;
   name: string;
   email: string;
   role: UserRole;
@@ -17,7 +17,7 @@ interface AuthLoginUserSummary {
 
 interface AuthLoginResponse {
   userId: string;
-  airtableRecordId?: string;
+  sourceRecordId?: string;
   name: string;
   email: string;
   role: UserRole;
@@ -29,7 +29,7 @@ interface AuthLoginResponse {
 
 interface AuthSessionResponse {
   userId: string;
-  airtableRecordId?: string;
+  sourceRecordId?: string;
   name: string;
   email: string;
   role: UserRole;

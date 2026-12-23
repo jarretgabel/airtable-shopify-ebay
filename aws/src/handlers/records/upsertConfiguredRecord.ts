@@ -116,7 +116,7 @@ function assertSelfUserUpdateAllowed(
   recordId: string,
   fields: Record<string, unknown>,
 ): void {
-  if (user.airtableRecordId !== recordId) {
+  if (user.sourceRecordId !== recordId) {
     throw new HttpError(403, 'You can only update your own account settings.', {
       service: 'auth',
       code: 'AUTH_FORBIDDEN',

@@ -13,7 +13,7 @@ interface BaseTokenPayload {
 
 interface SessionTokenPayload extends BaseTokenPayload {
   kind: 'session';
-  airtableRecordId: string;
+  sourceRecordId: string;
   name: string;
   email: string;
   role: UserRole;
@@ -65,13 +65,18 @@ function encodePayload(payload: AuthTokenPayload): string {
 }
 
 function decodePayload(encodedPayload: string): AuthTokenPayload {
-  return JSON.parse(fromBase64Url(encodedPayload).toString('utf8')) as AuthTokenPayload;
+  const raw = JSON.parse(fromBase64Url(encodedPayload).toString('utf8')) as AuthTokenPayload & { airtableRecordId?: string };
+  // Tokens issued before the sourceRecordId rename (up to 14 days old) still carry the old key.
+  if (raw.kind === 'session' && raw.sourceRecordId === undefined && raw.airtableRecordId !== undefined) {
+    raw.sourceRecordId = raw.airtableRecordId;
+  }
+  return raw;
 }
 
 export function issueSessionToken(userId: string, mustChangePassword: boolean, ttlMs?: number): string;
 export function issueSessionToken(input: {
   userId: string;
-  airtableRecordId: string;
+  sourceRecordId: string;
   name: string;
   email: string;
   role: UserRole;
@@ -82,7 +87,7 @@ export function issueSessionToken(input: {
 export function issueSessionToken(
   userIdOrInput: string | {
     userId: string;
-    airtableRecordId: string;
+    sourceRecordId: string;
     name: string;
     email: string;
     role: UserRole;
@@ -99,7 +104,7 @@ export function issueSessionToken(
     payload = {
       kind: 'session',
       userId: userIdOrInput,
-      airtableRecordId: '',
+      sourceRecordId: '',
       name: '',
       email: '',
       role: 'tester',
@@ -111,7 +116,7 @@ export function issueSessionToken(
     payload = {
       kind: 'session',
       userId: userIdOrInput.userId,
-      airtableRecordId: userIdOrInput.airtableRecordId,
+      sourceRecordId: userIdOrInput.sourceRecordId,
       name: userIdOrInput.name,
       email: userIdOrInput.email.trim().toLowerCase(),
       role: userIdOrInput.role,
