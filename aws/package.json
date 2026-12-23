@@ -31,7 +31,8 @@
     "db:compare-airtable": "tsc -p tsconfig.json && node dist/db/compare-airtable-cli.js",
     "db:clean-html-attachments": "tsc -p tsconfig.json && node dist/db/clean-html-attachments-cli.js",
     "db:sync-workflow-images": "tsc -p tsconfig.json && node dist/db/sync-workflow-images-cli.js",
-    "db:archive-records": "tsc -p tsconfig.json && node dist/db/archive-records-cli.js"
+    "db:archive-records": "tsc -p tsconfig.json && node dist/db/archive-records-cli.js",
+    "db:sync-sb-inventory": "tsc -p tsconfig.json && node dist/db/sync-sb-inventory-cli.js"
   },
   "dependencies": {
     "@aws-sdk/client-lambda": "^3.1164.0",
