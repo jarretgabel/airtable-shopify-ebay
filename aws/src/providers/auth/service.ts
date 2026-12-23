@@ -7,7 +7,7 @@ import { issueEmailChangeToken, issuePasswordResetToken, issueSessionToken, veri
 
 interface AuthLoginResult {
   userId: string;
-  airtableRecordId: string;
+  sourceRecordId: string;
   name: string;
   email: string;
   sessionToken: string;
@@ -18,7 +18,7 @@ interface AuthLoginResult {
 
 interface AuthSessionResult {
   userId: string;
-  airtableRecordId: string;
+  sourceRecordId: string;
   name: string;
   email: string;
   mustChangePassword: boolean;
@@ -28,7 +28,7 @@ interface AuthSessionResult {
 
 interface SessionTokenClaims {
   userId: string;
-  airtableRecordId: string;
+  sourceRecordId: string;
   name: string;
   email: string;
   role: UserRole;
@@ -77,7 +77,7 @@ function getSessionTokenClaims(sessionToken: string): SessionTokenClaims {
   const payload = verifyToken(requireSessionToken(sessionToken), 'session');
   return {
     userId: payload.userId,
-    airtableRecordId: payload.airtableRecordId,
+    sourceRecordId: payload.sourceRecordId,
     name: payload.name,
     email: payload.email,
     role: payload.role,
@@ -130,12 +130,12 @@ export async function login(email: string, password: string): Promise<AuthLoginR
 
   return {
     userId: user.id,
-    airtableRecordId: user.airtableRecordId,
+    sourceRecordId: user.sourceRecordId,
     name: user.name,
     email: user.email,
     sessionToken: issueSessionToken({
       userId: user.id,
-      airtableRecordId: user.airtableRecordId,
+      sourceRecordId: user.sourceRecordId,
       name: user.name,
       email: user.email,
       role: user.role,
@@ -150,7 +150,7 @@ export async function login(email: string, password: string): Promise<AuthLoginR
 
 export async function resolveSession(sessionToken: string): Promise<AuthSessionResult> {
   const payload = getSessionTokenClaims(sessionToken);
-  if (!payload.airtableRecordId || !payload.name || !payload.email || payload.allowedPages.length === 0) {
+  if (!payload.sourceRecordId || !payload.name || !payload.email || payload.allowedPages.length === 0) {
     throw new HttpError(401, 'Session is invalid.', {
       service: 'auth',
       code: 'AUTH_SESSION_INVALID',
@@ -160,7 +160,7 @@ export async function resolveSession(sessionToken: string): Promise<AuthSessionR
 
   return {
     userId: payload.userId,
-    airtableRecordId: payload.airtableRecordId,
+    sourceRecordId: payload.sourceRecordId,
     name: payload.name,
     email: payload.email,
     mustChangePassword: payload.mustChangePassword,

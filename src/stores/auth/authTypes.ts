@@ -106,7 +106,7 @@ export const DEFAULT_USER_NOTIFICATION_PREFERENCES: UserNotificationPreferences 
 
 export interface AppUser {
   id: string;
-  airtableRecordId?: string;
+  sourceRecordId?: string;
   name: string;
   email: string;
   role: UserRole;

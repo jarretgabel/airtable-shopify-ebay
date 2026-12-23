@@ -15,7 +15,7 @@ function createEvent(body: unknown): APIGatewayProxyEventV2 {
 }
 
 const developer = async () => ({
-  userId: 'u1', airtableRecordId: 'rec-u1', name: 'Dev', email: 'dev@example.com', mustChangePassword: false, role: 'developer' as const, allowedPages: ['dashboard'],
+  userId: 'u1', sourceRecordId: 'rec-u1', name: 'Dev', email: 'dev@example.com', mustChangePassword: false, role: 'developer' as const, allowedPages: ['dashboard'],
 });
 
 function parse(response: unknown): { statusCode: number; body: Record<string, unknown> } {

@@ -33,7 +33,7 @@ function itemRecord(id = 'recItem000000001') {
 
 function userWithRole(role: UserRole): AuthenticatedUser {
   return {
-    userId: `u-${role}`, airtableRecordId: `rec-${role}`, name: `${role} user`, email: `${role}@example.com`,
+    userId: `u-${role}`, sourceRecordId: `rec-${role}`, name: `${role} user`, email: `${role}@example.com`,
     mustChangePassword: false, role, allowedPages: ['inventory', 'testing', 'photos'],
   } as AuthenticatedUser;
 }

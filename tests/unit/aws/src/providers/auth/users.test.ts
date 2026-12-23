@@ -14,7 +14,7 @@ const hashedPasswordState = {
 
 const baseUser: AuthUserRecord = {
   id: 'user-1',
-  airtableRecordId: 'rec123',
+  sourceRecordId: 'rec123',
   email: 'admin@example.com',
   role: 'admin',
   passwordState: hashedPasswordState,
@@ -371,17 +371,17 @@ test('ensureSampleAuthUsers resyncs sample accounts with stale passwords', async
     await ensureSampleAuthUsers([
       {
         ...baseUser,
-        airtableRecordId: 'rec-developer',
+        sourceRecordId: 'rec-developer',
         email: 'developer@example.com',
         role: 'developer',
         passwordState: samplePasswordState('Developer123!'),
         mustChangePassword: false,
         allowedPages: sampleAllowedPages('developer'),
       },
-      { ...baseUser, airtableRecordId: 'rec-tester', email: 'tester@example.com', role: 'tester', passwordState: hashedPasswordState, mustChangePassword: true, allowedPages: sampleAllowedPages('tester') },
+      { ...baseUser, sourceRecordId: 'rec-tester', email: 'tester@example.com', role: 'tester', passwordState: hashedPasswordState, mustChangePassword: true, allowedPages: sampleAllowedPages('tester') },
       {
         ...baseUser,
-        airtableRecordId: 'rec-photographer',
+        sourceRecordId: 'rec-photographer',
         email: 'photographer@example.com',
         role: 'photographer',
         passwordState: samplePasswordState('Photographer123!'),

@@ -28,7 +28,7 @@ const SAMPLE_AUTH_USER_DEFINITIONS: Array<{
 
 export interface AuthUserRecord {
   id: string;
-  airtableRecordId: string;
+  sourceRecordId: string;
   name: string;
   email: string;
   role: UserRole;
@@ -228,7 +228,7 @@ function mapUserRecord(recordId: string, fields: Record<string, unknown>): AuthU
 
   return {
     id,
-    airtableRecordId: recordId,
+    sourceRecordId: recordId,
     name,
     email,
     role,
@@ -310,7 +310,7 @@ export async function updateAuthUserPassword(user: AuthUserRecord, password: str
   const passwordFieldValue = serializePasswordField(password, mustChangePassword);
 
   try {
-    await authUserDependencies.updateConfiguredRecord('users', user.airtableRecordId, {
+    await authUserDependencies.updateConfiguredRecord('users', user.sourceRecordId, {
       [USER_FIELD_KEYS.password[0]]: passwordFieldValue,
       [USER_FIELD_KEYS.mustChangePassword[0]]: mustChangePassword,
     }, { typecast: true });
@@ -319,7 +319,7 @@ export async function updateAuthUserPassword(user: AuthUserRecord, password: str
       throw error;
     }
 
-    await authUserDependencies.updateConfiguredRecord('users', user.airtableRecordId, {
+    await authUserDependencies.updateConfiguredRecord('users', user.sourceRecordId, {
       [USER_FIELD_KEYS.password[0]]: passwordFieldValue,
     }, { typecast: true });
   }
@@ -338,7 +338,7 @@ export async function updateAuthUserEmail(user: AuthUserRecord, nextEmail: strin
     });
   }
 
-  await authUserDependencies.updateConfiguredRecord('users', user.airtableRecordId, {
+  await authUserDependencies.updateConfiguredRecord('users', user.sourceRecordId, {
     [USER_FIELD_KEYS.email[0]]: normalizedEmail,
   }, { typecast: true });
 
@@ -366,7 +366,7 @@ async function createAuthUserRecord(fields: Record<string, unknown>): Promise<vo
   throw new Error('Failed to create auth user after removing unsupported fields.');
 }
 
-async function updateAuthUserRecord(recordId: string, fields: Record<string, unknown>): Promise<void> {
+async function updateAuthUserConfiguredRecord(recordId: string, fields: Record<string, unknown>): Promise<void> {
   const writableFields = { ...fields };
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -423,7 +423,7 @@ export async function ensureSampleAuthUsers(users: AuthUserRecord[]): Promise<vo
       || !passwordMatches;
 
     if (needsSync) {
-      await updateAuthUserRecord(existingUser.airtableRecordId, sampleFields);
+      await updateAuthUserConfiguredRecord(existingUser.sourceRecordId, sampleFields);
     }
   }
 }

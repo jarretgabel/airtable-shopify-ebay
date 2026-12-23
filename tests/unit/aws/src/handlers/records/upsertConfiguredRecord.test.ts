@@ -52,7 +52,7 @@ test('inspection uses the protected combined-listing route without dispatching a
   let inspectedId = '';
   const handler = createUpdateHandler({
     requireRouteAccess: async () => ({
-      userId: 'editor', airtableRecordId: 'rec-user', name: 'Editor', email: 'editor@example.com',
+      userId: 'editor', sourceRecordId: 'rec-user', name: 'Editor', email: 'editor@example.com',
       mustChangePassword: false, role: 'tester', allowedPages: ['listings'],
     }),
     inspectWorkflowImageMetadata: async (id) => {
@@ -77,7 +77,7 @@ test('inspection rejects unauthorized access and unsupported sources before insp
       requireRouteAccess: async () => {
         if (forbidden) throw new HttpError(403, 'Forbidden', { service: 'auth', code: 'AUTH_FORBIDDEN', retryable: false });
         return {
-          userId: 'editor', airtableRecordId: 'rec-user', name: 'Editor', email: 'editor@example.com',
+          userId: 'editor', sourceRecordId: 'rec-user', name: 'Editor', email: 'editor@example.com',
           mustChangePassword: false, role: 'tester', allowedPages: ['listings'],
         };
       },
@@ -101,7 +101,7 @@ test('allows non-admin users to update their own Airtable user record when prote
       capturedOverride = override;
       return {
         userId: 'u-tester-sample',
-        airtableRecordId: 'rec-user-1',
+        sourceRecordId: 'rec-user-1',
         name: 'Taylor Tester',
         email: 'tester@example.com',
         mustChangePassword: false,
@@ -133,7 +133,7 @@ test('rejects non-admin users who try to patch another user record', async () =>
   const handler = createUpdateHandler({
     requireRouteAccess: async () => ({
       userId: 'u-tester-sample',
-      airtableRecordId: 'rec-user-1',
+      sourceRecordId: 'rec-user-1',
       name: 'Taylor Tester',
       email: 'tester@example.com',
       mustChangePassword: false,
@@ -176,7 +176,7 @@ test('rejects non-admin users who try to change protected fields on their own re
   const handler = createUpdateHandler({
     requireRouteAccess: async () => ({
       userId: 'u-tester-sample',
-      airtableRecordId: 'rec-user-1',
+      sourceRecordId: 'rec-user-1',
       name: 'Taylor Tester',
       email: 'tester@example.com',
       mustChangePassword: false,
@@ -193,7 +193,7 @@ test('rejects non-admin users who try to change protected fields on their own re
     const handler = createUpdateHandler({
       requireRouteAccess: async () => ({
         userId: 'u-listing-editor',
-        airtableRecordId: 'rec-user-1',
+        sourceRecordId: 'rec-user-1',
         name: 'Listing Editor',
         email: 'listing@example.com',
         mustChangePassword: false,
@@ -252,7 +252,7 @@ test('accepts workflow-image-roles as a writable configured source', async () =>
   const handler = createUpdateHandler({
     requireRouteAccess: async () => ({
       userId: 'u-owner',
-      airtableRecordId: 'rec-owner',
+      sourceRecordId: 'rec-owner',
       name: 'Owner User',
       email: 'owner@example.com',
       mustChangePassword: false,
