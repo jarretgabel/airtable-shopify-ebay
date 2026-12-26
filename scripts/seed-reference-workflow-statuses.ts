@@ -34,6 +34,9 @@ const APPROVED_WORKFLOW_STATUSES = new Set([
   'Shipped',
 ]);
 
+/** Held stock can belong in any stage (photography, in use at RAV, on loan), so a person places it. Never seeded. */
+const MANUAL_PLACEMENT_STATUSES = new Set(['held']);
+
 const NON_WRITABLE_FIELD_TYPES = new Set([
   'autoNumber',
   'button',
@@ -377,7 +380,6 @@ function mapSourceStatus(rawStatus: string): string {
     '481 salvage': 'Unqualified',
     '481 salvage, cleaned': 'Unqualified',
     tossed: 'Unqualified',
-    held: 'Pending Review',
     'needs repair': 'Accepted - Arrived, Awaiting Missing Item',
     'listed, active': 'Listed, Shopify',
     'ready to test': 'Testing In Progress',
@@ -576,6 +578,7 @@ async function runPlan(options: Record<string, string>): Promise<void> {
   const rows: PlanRow[] = [];
   const statusMapping: Record<string, string | null> = {};
   const seenDedupeInSource = new Map<string, string>();
+  const manualPlacementItems: string[] = [];
 
   for (const sourceRecord of sourceRecords) {
     if (!isRecordInYearFilter(sourceRecord.createdTime, yearFilter)) {
@@ -601,7 +604,13 @@ async function runPlan(options: Record<string, string>): Promise<void> {
     let targetRecordId: string | undefined;
     let fieldsToWrite: Record<string, unknown> = {};
 
-    if (!mappedStatus || !APPROVED_WORKFLOW_STATUSES.has(mappedStatus)) {
+    if (MANUAL_PLACEMENT_STATUSES.has(sourceStatusRaw.toLowerCase())) {
+      reason = `Place by hand: ${sourceStatusRaw} has no single matching workflow status`;
+      // SKU is a barcode field in SB Inventory, so its value is { text }.
+      const sku = (sourceFields.SKU as { text?: unknown } | undefined)?.text ?? sourceFields.SKU;
+      const item = [sku, sourceFields.Make, sourceFields.Model].map(getTrimmedString).filter(Boolean).join(' ');
+      manualPlacementItems.push(`${item || '(no name)'} (${sourceRecord.id})`);
+    } else if (!mappedStatus || !APPROVED_WORKFLOW_STATUSES.has(mappedStatus)) {
       action = 'skip';
       reason = `Unmapped source status: ${sourceStatusRaw}`;
     } else if (seenDedupeInSource.has(dedupeKey) && seenDedupeInSource.get(dedupeKey) !== sourceRecord.id) {
@@ -674,6 +683,10 @@ async function runPlan(options: Record<string, string>): Promise<void> {
   console.log(`Source view: ${SOURCE_VIEW_ID}`);
   console.log(`Rows in scope: ${summary.sourceRowsInScope}`);
   console.log(`Creates: ${summary.creates}, Updates: ${summary.updates}, Skips: ${summary.skips}, Conflicts: ${summary.conflicts}`);
+  if (manualPlacementItems.length > 0) {
+    console.log(`Place by hand (${manualPlacementItems.length}), not seeded:`);
+    for (const item of manualPlacementItems) console.log(`  ${item}`);
+  }
 }
 
 function readPlan(planPath: string): PlanOutput {
