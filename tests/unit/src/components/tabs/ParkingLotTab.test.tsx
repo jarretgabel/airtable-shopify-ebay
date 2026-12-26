@@ -137,13 +137,16 @@ describe('ParkingLotTab', () => {
     );
 
     expect(await screen.findByText('2 items submitted')).toBeInTheDocument();
-    expect(screen.getByText('by Pat Seller')).toBeInTheDocument();
+    expect(screen.getByText('Pat Seller')).toBeInTheDocument();
     expect(screen.getByText('Sam Solo')).toBeInTheDocument();
     expect(screen.queryByText('Krell · KSA-50')).not.toBeInTheDocument();
 
     expect(screen.queryByRole('columnheader', { name: 'Batch' })).not.toBeInTheDocument();
     const summaryRow = screen.getByText('2 items submitted').closest('tr') as HTMLTableRowElement;
     expect(within(summaryRow).getByRole('button', { name: 'Open pickup set 4020' })).toBeInTheDocument();
+    expect([...summaryRow.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
+      '2', 'N/A', '2 items submittedKrell · KSA-50, Krell · KSP-7B', 'Accepted - Awaiting Arrival', 'Quote Request', 'Pat Seller', 'May 7, 2026', '',
+    ]);
 
     const toggle = screen.getByRole('button', { name: 'Expand pickup set 4020 (2 items)' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -156,6 +159,22 @@ describe('ParkingLotTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open pickup set 4020' }));
     expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/manual-intake\/rec-b1$/);
+  });
+  it('marks values that differ within a collapsed submission', async () => {
+    loadParkingLotQueueMock.mockResolvedValue([
+      { id: 'rec-b1', createdTime: '2026-05-07T00:00:00.000Z', fields: { SKU: '101', Make: 'Krell', Model: 'KSA-50', 'Pick Up ID': '4020', 'Workflow Status': 'Accepted - Awaiting Arrival', 'Workflow Source': 'JotForm' } },
+      { id: 'rec-b2', createdTime: '2026-05-09T00:00:00.000Z', fields: { SKU: '102', Make: 'Krell', Model: 'KSP-7B', 'Pick Up ID': '4020', 'Workflow Status': 'Accepted - Arrived, Awaiting Missing Item', 'Workflow Source': 'Manual Entry' } },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/parking-lot']}>
+        <ParkingLotTab currentUserName="Taylor Reviewer" />
+      </MemoryRouter>,
+    );
+
+    const cells = [...((await screen.findByText('2 items submitted')).closest('tr') as HTMLTableRowElement).querySelectorAll('td')];
+    expect([1, 3, 4, 5, 6].map((index) => cells[index].textContent)).toEqual(['101, 102', 'Mixed', 'Mixed', '-', 'May 9, 2026']);
+    expect(within(cells[3]).getByText('Mixed')).toHaveAttribute('title', 'Accepted - Awaiting Arrival, Accepted - Arrived, Awaiting Missing Item');
   });
   it('opens a collapsed submission on its first item', async () => {
     loadParkingLotQueueMock.mockResolvedValue(['rec-b1', 'rec-b2'].map((id) => ({

@@ -70,3 +70,14 @@ export function getParkingLotSubmittedBy(record: ListingRecord): string {
 export function getParkingLotGroupSubmittedBy(records: ListingRecord[]): string {
   return records.map(getParkingLotSubmittedBy).find(Boolean) ?? '';
 }
+
+/** Every SKU assigned in a batch so far; empty when none has one. */
+export function getParkingLotGroupSkus(records: ListingRecord[]): string {
+  return records.map((record) => extractInventoryScalarValue(record.fields.SKU)).filter(Boolean).join(', ');
+}
+
+/** The value a whole batch shares, or null when its items differ. */
+export function getSharedGroupValue(records: ListingRecord[], getValue: (record: ListingRecord) => string): string | null {
+  const values = new Set(records.map(getValue));
+  return values.size === 1 ? [...values][0] : null;
+}

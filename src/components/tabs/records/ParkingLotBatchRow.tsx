@@ -1,9 +1,5 @@
 import type { ListingRecord } from '@/types/records';
-import {
-  getParkingLotGroupSubmittedBy,
-  getParkingLotItemTitle,
-} from '@/components/tabs/records/usedGearParkingLotPresentation';
-import { WorkflowSourceBadge } from '@/components/tabs/records/WorkflowSourceBadge';
+import { getParkingLotItemTitle } from '@/components/tabs/records/usedGearParkingLotPresentation';
 
 interface ParkingLotBatchToggleProps {
   label: string;
@@ -30,28 +26,30 @@ export function ParkingLotBatchToggle({ label, count, expanded, onToggle }: Park
   );
 }
 
-interface ParkingLotCollapsedBatchProps {
+interface ParkingLotCollapsedItemProps {
   records: ListingRecord[];
   onExpand: () => void;
 }
 
-/** One summary row standing in for a collapsed multi-item submission. */
-export function ParkingLotCollapsedBatch({ records, onExpand }: ParkingLotCollapsedBatchProps) {
-  const submittedBy = getParkingLotGroupSubmittedBy(records);
+/** The Item cell of a collapsed submission: how many items, with their titles underneath. */
+export function ParkingLotCollapsedItem({ records, onExpand }: ParkingLotCollapsedItemProps) {
   const titles = records.map(getParkingLotItemTitle).filter(Boolean).join(', ');
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="min-w-0">
       <button
         type="button"
         onClick={onExpand}
-        className="shrink-0 rounded font-semibold text-[var(--ink)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        className="block max-w-full truncate rounded text-sm font-semibold text-[var(--ink)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
       >
         {records.length} items submitted
       </button>
-      {submittedBy ? <span className="shrink-0 text-[var(--muted)]">by {submittedBy}</span> : null}
-      <WorkflowSourceBadge value={records[0]?.fields['Workflow Source']} />
-      {titles ? <span className="min-w-0 flex-1 truncate text-xs text-[var(--muted)]" title={titles}>{titles}</span> : null}
+      {titles ? <div className="truncate text-xs text-[var(--muted)]" title={titles}>{titles}</div> : null}
     </div>
   );
+}
+
+/** Shown in a collapsed submission's cell when its items have different values. */
+export function ParkingLotMixedValue({ values }: { values: string[] }) {
+  return <span className="text-xs text-[var(--muted)]" title={[...new Set(values)].join(', ')}>Mixed</span>;
 }

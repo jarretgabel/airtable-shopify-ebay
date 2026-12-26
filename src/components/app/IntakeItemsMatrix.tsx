@@ -24,6 +24,8 @@ export interface IntakeItemsMatrixColumn<TItem> {
   headerClassName?: string;
   cellClassName?: string;
   renderCell: (item: TItem, context: IntakeItemsMatrixCellContext<TItem>) => ReactNode;
+  /** This column's cell in the one row that stands in for a collapsed group. */
+  renderCollapsedCell?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
 }
 
 export interface IntakeItemsMatrixGroup<TItem> {
@@ -42,10 +44,8 @@ interface IntakeItemsMatrixProps<TItem> {
   renderGroupCell?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
   groupActionColumnLabel?: ReactNode;
   renderGroupActionCell?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
-  /** Content for one summary row that stands in for the whole group; return null to show its items. */
-  renderCollapsedGroup?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode | null;
-  /** Content for a collapsed row's last column, so its action lines up with the item actions. */
-  renderCollapsedGroupAction?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
+  /** Groups to show as one summary row, filled by each column's renderCollapsedCell. */
+  isGroupCollapsed?: (group: IntakeItemsMatrixGroup<TItem>) => boolean;
 }
 
 const alignClassNames: Record<IntakeItemsMatrixAlign, string> = {
@@ -63,21 +63,13 @@ export function IntakeItemsMatrix<TItem>({
   renderGroupCell,
   groupActionColumnLabel = 'Batch',
   renderGroupActionCell,
-  renderCollapsedGroup,
-  renderCollapsedGroupAction,
+  isGroupCollapsed,
 }: IntakeItemsMatrixProps<TItem>) {
   const resolvedGroups = groups ?? [{ id: '__default', label: '', description: 'Single record', items: items ?? [] }];
   const showGroupColumn = Boolean(renderGroupCell && groups);
   const showGroupActionColumn = Boolean(renderGroupActionCell && groups);
-  const collapsedActionColumn = renderCollapsedGroupAction ? columns[columns.length - 1] : undefined;
-  const collapsedContent = new Map<string, ReactNode>();
-  if (groups && renderCollapsedGroup) {
-    for (const group of resolvedGroups) {
-      const content = renderCollapsedGroup(group);
-      if (content !== null && content !== undefined) collapsedContent.set(group.id, content);
-    }
-  }
-  const totalRowCount = resolvedGroups.reduce((count, group) => count + (collapsedContent.has(group.id) ? 1 : group.items.length), 0);
+  const collapsedGroupIds = new Set(groups && isGroupCollapsed ? groups.filter(isGroupCollapsed).map((group) => group.id) : []);
+  const totalRowCount = resolvedGroups.reduce((count, group) => count + (collapsedGroupIds.has(group.id) ? 1 : group.items.length), 0);
   let renderedRowCount = 0;
   const minWidthRem = getIntakeItemsMatrixMinWidthRem(
     columns.map((column) => column.width),
@@ -126,7 +118,7 @@ export function IntakeItemsMatrix<TItem>({
         </thead>
         <tbody>
           {resolvedGroups.flatMap((group, groupIndex) => {
-            if (collapsedContent.has(group.id)) {
+            if (collapsedGroupIds.has(group.id)) {
               renderedRowCount += 1;
               const isLastRow = renderedRowCount === totalRowCount;
               const rowClassName = groupIndex % 2 === 1 ? 'bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]' : 'bg-transparent';
@@ -134,14 +126,14 @@ export function IntakeItemsMatrix<TItem>({
               return [(
                 <tr key={`group:${group.id}`} className={`align-middle ${rowClassName} ${borderClassName}`}>
                   {showGroupColumn ? <td className="px-2 py-2.5 align-middle text-center">{renderGroupCell?.(group)}</td> : null}
-                  <td colSpan={columns.length - (collapsedActionColumn ? 1 : 0)} className="px-3 py-2 text-[0.8125rem] text-[var(--ink)]">
-                    {collapsedContent.get(group.id)}
-                  </td>
-                  {collapsedActionColumn ? (
-                    <td className={`px-3 py-2 text-[0.8125rem] text-[var(--ink)] ${alignClassNames[collapsedActionColumn.align ?? 'left']} ${collapsedActionColumn.cellClassName ?? ''}`}>
-                      {renderCollapsedGroupAction?.(group)}
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={`px-3 py-2 text-[0.8125rem] text-[var(--ink)] ${alignClassNames[column.align ?? 'left']} ${column.cellClassName ?? ''}`}
+                    >
+                      {column.renderCollapsedCell?.(group)}
                     </td>
-                  ) : null}
+                  ))}
                   {showGroupActionColumn ? <td className="px-2 py-2.5 align-middle text-center">{renderGroupActionCell?.(group)}</td> : null}
                 </tr>
               )];
