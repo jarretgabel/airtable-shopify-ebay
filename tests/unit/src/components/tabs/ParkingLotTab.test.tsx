@@ -144,10 +144,11 @@ describe('ParkingLotTab', () => {
     expect(screen.queryByRole('columnheader', { name: 'Batch' })).not.toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'SKU' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Source' })).not.toBeInTheDocument();
     const summaryRow = screen.getByText('Krell · KSA-50, Krell · KSP-7B').closest('tr') as HTMLTableRowElement;
     expect(within(summaryRow).getByRole('button', { name: 'Open pickup set 4020' })).toBeInTheDocument();
     expect([...summaryRow.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
-      '2', 'N/A', 'Krell · KSA-50, Krell · KSP-7B', 'Accepted - Awaiting Arrival', 'Quote Request', 'Pat Seller', 'May 7, 2026', '',
+      '2', 'N/A', 'Krell · KSA-50, Krell · KSP-7B', 'Accepted - Awaiting Arrival', 'Pat Seller', 'May 7, 2026', '',
     ]);
 
     const toggle = screen.getByRole('button', { name: 'Expand pickup set 4020 (2 items)' });
@@ -175,7 +176,7 @@ describe('ParkingLotTab', () => {
     );
 
     const cells = [...((await screen.findByText('Krell · KSA-50, Krell · KSP-7B')).closest('tr') as HTMLTableRowElement).querySelectorAll('td')];
-    expect([1, 3, 4, 5, 6].map((index) => cells[index].textContent)).toEqual(['101, 102', 'Mixed', 'Mixed', '-', 'May 9, 2026']);
+    expect([1, 3, 4, 5].map((index) => cells[index].textContent)).toEqual(['101, 102', 'Mixed', '-', 'May 9, 2026']);
     expect(within(cells[3]).getByText('Mixed')).toHaveAttribute('title', 'Accepted - Awaiting Arrival, Accepted - Arrived, Awaiting Missing Item');
   });
   it('opens a collapsed submission on its first item', async () => {

@@ -47,7 +47,8 @@ describe('QuoteRequestsTab', () => {
     expect(screen.queryByText('Pioneer · SX-1250')).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'SKU' })).not.toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Source' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Source' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Filter Quote Requests by source')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pending Review' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(within(row as HTMLTableRowElement).getByLabelText('Open Review'));
