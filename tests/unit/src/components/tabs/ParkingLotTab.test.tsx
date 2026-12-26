@@ -132,6 +132,7 @@ describe('ParkingLotTab', () => {
     render(
       <MemoryRouter initialEntries={['/parking-lot']}>
         <ParkingLotTab currentUserName="Taylor Reviewer" />
+        <LocationState />
       </MemoryRouter>,
     );
 
@@ -139,6 +140,10 @@ describe('ParkingLotTab', () => {
     expect(screen.getByText('by Pat Seller')).toBeInTheDocument();
     expect(screen.getByText('Sam Solo')).toBeInTheDocument();
     expect(screen.queryByText('Krell · KSA-50')).not.toBeInTheDocument();
+
+    expect(screen.queryByRole('columnheader', { name: 'Batch' })).not.toBeInTheDocument();
+    const summaryRow = screen.getByText('2 items submitted').closest('tr') as HTMLTableRowElement;
+    expect(within(summaryRow).getByRole('button', { name: 'Open pickup set 4020' })).toBeInTheDocument();
 
     const toggle = screen.getByRole('button', { name: 'Expand pickup set 4020 (2 items)' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -148,6 +153,26 @@ describe('ParkingLotTab', () => {
     expect(screen.getByText('Krell · KSP-7B')).toBeInTheDocument();
     expect(screen.queryByText('2 items submitted')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Collapse pickup set 4020 (2 items)' })).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open pickup set 4020' }));
+    expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/manual-intake\/rec-b1$/);
+  });
+  it('opens a collapsed submission on its first item', async () => {
+    loadParkingLotQueueMock.mockResolvedValue(['rec-b1', 'rec-b2'].map((id) => ({
+      id,
+      createdTime: '2026-05-07T00:00:00.000Z',
+      fields: { Make: 'Krell', Model: id, 'Pick Up ID': '4020', 'Workflow Status': 'Accepted - Awaiting Arrival' },
+    })));
+
+    render(
+      <MemoryRouter initialEntries={['/parking-lot']}>
+        <ParkingLotTab currentUserName="Taylor Reviewer" />
+        <LocationState />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open pickup set 4020' }));
+    expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/manual-intake\/rec-b1$/);
   });
   it('has no row checkboxes or bulk Send to Trash', async () => {
     render(

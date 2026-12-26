@@ -44,6 +44,8 @@ interface IntakeItemsMatrixProps<TItem> {
   renderGroupActionCell?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
   /** Content for one summary row that stands in for the whole group; return null to show its items. */
   renderCollapsedGroup?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode | null;
+  /** Content for a collapsed row's last column, so its action lines up with the item actions. */
+  renderCollapsedGroupAction?: (group: IntakeItemsMatrixGroup<TItem>) => ReactNode;
 }
 
 const alignClassNames: Record<IntakeItemsMatrixAlign, string> = {
@@ -62,10 +64,12 @@ export function IntakeItemsMatrix<TItem>({
   groupActionColumnLabel = 'Batch',
   renderGroupActionCell,
   renderCollapsedGroup,
+  renderCollapsedGroupAction,
 }: IntakeItemsMatrixProps<TItem>) {
   const resolvedGroups = groups ?? [{ id: '__default', label: '', description: 'Single record', items: items ?? [] }];
   const showGroupColumn = Boolean(renderGroupCell && groups);
   const showGroupActionColumn = Boolean(renderGroupActionCell && groups);
+  const collapsedActionColumn = renderCollapsedGroupAction ? columns[columns.length - 1] : undefined;
   const collapsedContent = new Map<string, ReactNode>();
   if (groups && renderCollapsedGroup) {
     for (const group of resolvedGroups) {
@@ -130,9 +134,14 @@ export function IntakeItemsMatrix<TItem>({
               return [(
                 <tr key={`group:${group.id}`} className={`align-middle ${rowClassName} ${borderClassName}`}>
                   {showGroupColumn ? <td className="px-2 py-2.5 align-middle text-center">{renderGroupCell?.(group)}</td> : null}
-                  <td colSpan={columns.length} className="px-3 py-2 text-[0.8125rem] text-[var(--ink)]">
+                  <td colSpan={columns.length - (collapsedActionColumn ? 1 : 0)} className="px-3 py-2 text-[0.8125rem] text-[var(--ink)]">
                     {collapsedContent.get(group.id)}
                   </td>
+                  {collapsedActionColumn ? (
+                    <td className={`px-3 py-2 text-[0.8125rem] text-[var(--ink)] ${alignClassNames[collapsedActionColumn.align ?? 'left']} ${collapsedActionColumn.cellClassName ?? ''}`}>
+                      {renderCollapsedGroupAction?.(group)}
+                    </td>
+                  ) : null}
                   {showGroupActionColumn ? <td className="px-2 py-2.5 align-middle text-center">{renderGroupActionCell?.(group)}</td> : null}
                 </tr>
               )];

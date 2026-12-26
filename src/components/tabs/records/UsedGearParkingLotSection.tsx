@@ -387,7 +387,7 @@ export function UsedGearParkingLotSection({
             },
             {
               key: 'actions',
-              label: 'Item Actions',
+              label: 'Actions',
               width: '4.75rem',
               align: 'center',
               headerClassName: 'border-l border-[var(--line)]/60',
@@ -404,6 +404,20 @@ export function UsedGearParkingLotSection({
               ),
             },
           ];
+
+          const renderOpenSetButton = (group: IntakeItemsMatrixGroup<ListingRecord>) => {
+            const sourceGroup = groupedRecords.find((candidate) => candidate.id === group.id);
+            if (!onOpenGroupReview || !sourceGroup) return null;
+
+            return (
+              <CompactIconActionButton
+                label={`Open pickup set ${group.label}`}
+                variant="compact-primary"
+                icon="edit"
+                onClick={() => onOpenGroupReview(sourceGroup)}
+              />
+            );
+          };
 
           return (
             <IntakeItemsMatrix
@@ -425,12 +439,15 @@ export function UsedGearParkingLotSection({
                 }
 
                 return (
-                  <ParkingLotBatchToggle
-                    label={group.label}
-                    count={group.items.length}
-                    expanded={expandedGroupIds.has(group.id)}
-                    onToggle={() => toggleGroupExpanded(group.id)}
-                  />
+                  <div className="flex flex-col items-center justify-center gap-1">
+                    <ParkingLotBatchToggle
+                      label={group.label}
+                      count={group.items.length}
+                      expanded={expandedGroupIds.has(group.id)}
+                      onToggle={() => toggleGroupExpanded(group.id)}
+                    />
+                    {expandedGroupIds.has(group.id) ? renderOpenSetButton(group) : null}
+                  </div>
                 );
               }}
               renderCollapsedGroup={(group) => (group.items.length > 1 && !expandedGroupIds.has(group.id)
@@ -441,28 +458,9 @@ export function UsedGearParkingLotSection({
                   />
                 )
                 : null)}
-              groupActionColumnLabel="Batch"
-              renderGroupActionCell={(group) => {
-                if (group.items.length === 1 || !onOpenGroupReview) {
-                  return <span className="text-xs text-[var(--muted)]">-</span>;
-                }
-
-                const sourceGroup = groupedRecords.find((candidate) => candidate.id === group.id);
-                if (!sourceGroup) {
-                  return <span className="text-xs text-[var(--muted)]">-</span>;
-                }
-
-                return (
-                  <div className="flex items-center justify-center">
-                    <CompactIconActionButton
-                      label={`Open pickup set ${group.label}`}
-                      variant="small-secondary"
-                      icon="group"
-                      onClick={() => onOpenGroupReview(sourceGroup)}
-                    />
-                  </div>
-                );
-              }}
+              renderCollapsedGroupAction={(group) => (
+                <div className="flex min-h-[2.25rem] items-center justify-center">{renderOpenSetButton(group)}</div>
+              )}
             />
           );
         })()}
