@@ -56,4 +56,23 @@ describe('IntakeItemsMatrix', () => {
     expect(screen.getByText('item-c')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(3);
   });
+
+  it('puts a collapsed group action under the last column', () => {
+    render(
+      <IntakeItemsMatrix
+        groups={[{ id: 'g1', label: 'G1', description: 'Pickup group', items: [{ id: 'a' }, { id: 'b' }] }]}
+        getItemKey={(item) => item.id}
+        columns={[
+          { key: 'id', label: 'ID', renderCell: (item) => item.id },
+          { key: 'x', label: 'X', renderCell: () => 'x' },
+          { key: 'actions', label: 'Actions', renderCell: () => 'Open' },
+        ]}
+        renderCollapsedGroup={() => 'Batch summary'}
+        renderCollapsedGroupAction={(group) => `Open ${group.label}`}
+      />,
+    );
+
+    expect(screen.getByText('Batch summary')).toHaveAttribute('colSpan', '2');
+    expect(screen.getAllByRole('cell')[1]).toHaveTextContent('Open G1');
+  });
 });
