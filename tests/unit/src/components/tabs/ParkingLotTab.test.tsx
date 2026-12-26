@@ -142,6 +142,8 @@ describe('ParkingLotTab', () => {
     expect(screen.queryByText('Krell · KSA-50')).not.toBeInTheDocument();
 
     expect(screen.queryByRole('columnheader', { name: 'Batch' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'SKU' })).toBeInTheDocument();
     const summaryRow = screen.getByText('Krell · KSA-50, Krell · KSP-7B').closest('tr') as HTMLTableRowElement;
     expect(within(summaryRow).getByRole('button', { name: 'Open pickup set 4020' })).toBeInTheDocument();
     expect([...summaryRow.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
