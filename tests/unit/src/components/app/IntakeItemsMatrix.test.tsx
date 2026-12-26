@@ -33,7 +33,7 @@ describe('IntakeItemsMatrix', () => {
     expect(cols[0]).toHaveStyle({ width: '30rem' });
     expect(cols[1].getAttribute('style')).toBeNull();
   });
-  it('renders one summary row for a collapsed group', () => {
+  it('renders one row for a collapsed group, filled column by column', () => {
     render(
       <IntakeItemsMatrix
         groups={[
@@ -42,37 +42,18 @@ describe('IntakeItemsMatrix', () => {
         ]}
         getItemKey={(item) => item.id}
         columns={[
-          { key: 'id', label: 'ID', renderCell: (item) => `item-${item.id}` },
+          { key: 'id', label: 'ID', renderCell: (item) => `item-${item.id}`, renderCollapsedCell: (group) => `${group.items.length} items` },
           { key: 'x', label: 'X', renderCell: () => 'x' },
+          { key: 'actions', label: 'Actions', renderCell: () => 'Open', renderCollapsedCell: (group) => `Open ${group.label}` },
         ]}
         renderGroupCell={(group) => group.label}
-        renderCollapsedGroup={(group) => (group.id === 'g1' ? 'Batch summary' : null)}
+        isGroupCollapsed={(group) => group.items.length > 1}
       />,
     );
 
-    const summary = screen.getByText('Batch summary');
-    expect(summary).toHaveAttribute('colSpan', '2');
-    expect(screen.queryByText('item-a')).not.toBeInTheDocument();
-    expect(screen.getByText('item-c')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(3);
-  });
-
-  it('puts a collapsed group action under the last column', () => {
-    render(
-      <IntakeItemsMatrix
-        groups={[{ id: 'g1', label: 'G1', description: 'Pickup group', items: [{ id: 'a' }, { id: 'b' }] }]}
-        getItemKey={(item) => item.id}
-        columns={[
-          { key: 'id', label: 'ID', renderCell: (item) => item.id },
-          { key: 'x', label: 'X', renderCell: () => 'x' },
-          { key: 'actions', label: 'Actions', renderCell: () => 'Open' },
-        ]}
-        renderCollapsedGroup={() => 'Batch summary'}
-        renderCollapsedGroupAction={(group) => `Open ${group.label}`}
-      />,
-    );
-
-    expect(screen.getByText('Batch summary')).toHaveAttribute('colSpan', '2');
-    expect(screen.getAllByRole('cell')[1]).toHaveTextContent('Open G1');
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(3);
+    expect([...rows[1].querySelectorAll('td')].map((cell) => cell.textContent)).toEqual(['G1', '2 items', '', 'Open G1']);
+    expect([...rows[2].querySelectorAll('td')].map((cell) => cell.textContent)).toEqual(['G2', 'item-c', 'x', 'Open']);
   });
 });

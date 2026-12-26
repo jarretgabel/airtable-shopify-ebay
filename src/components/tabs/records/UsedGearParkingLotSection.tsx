@@ -10,16 +10,19 @@ import { EmptySurface } from '@/components/app/StateSurfaces';
 import { getWorkflowStatusChipClasses } from '@/components/app/workflowStatusChips';
 import {
   getParkingLotEffectiveStatus,
+  getParkingLotGroupSkus,
+  getParkingLotGroupSubmittedBy,
   getParkingLotItemTitle,
   getParkingLotStatusLabel,
   getParkingLotSubmittedBy,
+  getSharedGroupValue,
 } from '@/components/tabs/records/usedGearParkingLotPresentation';
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import { groupUsedGearWorkflowRecords, isParkingLotArrivalStageStatus, loadParkingLotQueue, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
 import type { ListingRecord } from '@/types/records';
 import { WorkflowSourceBadge } from '@/components/tabs/records/WorkflowSourceBadge';
 import { getWorkflowSourceLabel } from '@/components/tabs/records/workflowSourceLabel';
-import { ParkingLotBatchToggle, ParkingLotCollapsedBatch } from '@/components/tabs/records/ParkingLotBatchRow';
+import { ParkingLotBatchToggle, ParkingLotCollapsedItem, ParkingLotMixedValue } from '@/components/tabs/records/ParkingLotBatchRow';
 
 /** Which intake items a list shows (#30): Quote Requests waiting for review, or accepted gear awaiting delivery. */
 export type IntakeQueueStage = 'pending-review' | 'accepted';
@@ -97,6 +100,29 @@ function formatIntakeDate(record: ListingRecord): string {
   }
 
   return 'Unknown';
+}
+
+function renderStatusChip(record: ListingRecord) {
+  const rawStatus = getParkingLotEffectiveStatus(record) || 'Unknown';
+  return <span className={getWorkflowStatusChipClasses(rawStatus)}>{getParkingLotStatusLabel(record) || 'Unknown'}</span>;
+}
+
+function renderSubmittedBy(submittedBy: string) {
+  return submittedBy
+    ? <span className="block truncate text-sm text-[var(--ink)]" title={submittedBy}>{submittedBy}</span>
+    : <span className="text-xs text-[var(--muted)]/60">-</span>;
+}
+
+function renderIntakeDate(record: ListingRecord) {
+  return <span className="text-xs text-[var(--muted)]">{formatIntakeDate(record)}</span>;
+}
+
+function getSourceValue(record: ListingRecord): string {
+  return displayInventoryValue(record.fields['Workflow Source']);
+}
+
+function getLatestIntakeRecord(records: ListingRecord[]): ListingRecord {
+  return records.reduce((latest, record) => (getRecordIntakeTimestamp(record) > getRecordIntakeTimestamp(latest) ? record : latest));
 }
 
 function isInStage(record: ListingRecord, stage: IntakeQueueStage | undefined): boolean {
@@ -319,12 +345,30 @@ export function UsedGearParkingLotSection({
               ? 'arrival-date'
               : 'newest';
 
+          const renderOpenSetButton = (group: IntakeItemsMatrixGroup<ListingRecord>) => {
+            const sourceGroup = groupedRecords.find((candidate) => candidate.id === group.id);
+            if (!onOpenGroupReview || !sourceGroup) return null;
+
+            return (
+              <CompactIconActionButton
+                label={`Open pickup set ${group.label}`}
+                variant="compact-primary"
+                icon="edit"
+                onClick={() => onOpenGroupReview(sourceGroup)}
+              />
+            );
+          };
+
           const columns: IntakeItemsMatrixColumn<ListingRecord>[] = [
             {
               key: 'sku',
               label: 'SKU',
               width: '10rem',
               renderCell: (record) => <span className="font-semibold text-[var(--ink)]">{displayInventoryValue(record.fields.SKU)}</span>,
+              renderCollapsedCell: (group) => {
+                const skus = getParkingLotGroupSkus(group.items);
+                return <span className="block truncate font-semibold text-[var(--ink)]" title={skus || undefined}>{displayInventoryValue(skus)}</span>;
+              },
             },
             {
               key: 'item',
@@ -343,33 +387,34 @@ export function UsedGearParkingLotSection({
                   <div className="truncate text-sm text-[var(--ink)]">{getParkingLotItemTitle(record)}</div>
                 </div>
               ),
+              renderCollapsedCell: (group) => (
+                <ParkingLotCollapsedItem records={group.items} onExpand={() => toggleGroupExpanded(group.id)} />
+              ),
             },
             {
               key: 'status',
               label: 'Status',
               width: '12rem',
-              renderCell: (record) => {
-                const rawStatus = getParkingLotEffectiveStatus(record) || 'Unknown';
-                const statusLabel = getParkingLotStatusLabel(record) || 'Unknown';
-                return <span className={getWorkflowStatusChipClasses(rawStatus)}>{statusLabel}</span>;
-              },
+              renderCell: renderStatusChip,
+              renderCollapsedCell: (group) => (getSharedGroupValue(group.items, getParkingLotEffectiveStatus) !== null
+                ? renderStatusChip(group.items[0])
+                : <ParkingLotMixedValue values={group.items.map(getParkingLotStatusLabel)} />),
             },
             {
               key: 'source',
               label: 'Source',
               width: '9rem',
               renderCell: (record) => <WorkflowSourceBadge value={record.fields['Workflow Source']} />,
+              renderCollapsedCell: (group) => (getSharedGroupValue(group.items, getSourceValue) !== null
+                ? <WorkflowSourceBadge value={group.items[0].fields['Workflow Source']} />
+                : <ParkingLotMixedValue values={group.items.map((record) => getWorkflowSourceLabel(record.fields['Workflow Source']))} />),
             },
             {
               key: 'submitted-by',
               label: 'Submitted By',
               width: '10rem',
-              renderCell: (record) => {
-                const submittedBy = getParkingLotSubmittedBy(record);
-                return submittedBy
-                  ? <span className="block truncate text-sm text-[var(--ink)]" title={submittedBy}>{submittedBy}</span>
-                  : <span className="text-xs text-[var(--muted)]/60">-</span>;
-              },
+              renderCell: (record) => renderSubmittedBy(getParkingLotSubmittedBy(record)),
+              renderCollapsedCell: (group) => renderSubmittedBy(getParkingLotGroupSubmittedBy(group.items)),
             },
             {
               key: 'intake',
@@ -383,7 +428,8 @@ export function UsedGearParkingLotSection({
                 />
               ),
               width: '8rem',
-              renderCell: (record) => <span className="text-xs text-[var(--muted)]">{formatIntakeDate(record)}</span>,
+              renderCell: renderIntakeDate,
+              renderCollapsedCell: (group) => renderIntakeDate(getLatestIntakeRecord(group.items)),
             },
             {
               key: 'actions',
@@ -402,22 +448,11 @@ export function UsedGearParkingLotSection({
                   />
                 </div>
               ),
+              renderCollapsedCell: (group) => (
+                <div className="flex min-h-[2.25rem] items-center justify-center">{renderOpenSetButton(group)}</div>
+              ),
             },
           ];
-
-          const renderOpenSetButton = (group: IntakeItemsMatrixGroup<ListingRecord>) => {
-            const sourceGroup = groupedRecords.find((candidate) => candidate.id === group.id);
-            if (!onOpenGroupReview || !sourceGroup) return null;
-
-            return (
-              <CompactIconActionButton
-                label={`Open pickup set ${group.label}`}
-                variant="compact-primary"
-                icon="edit"
-                onClick={() => onOpenGroupReview(sourceGroup)}
-              />
-            );
-          };
 
           return (
             <IntakeItemsMatrix
@@ -450,17 +485,7 @@ export function UsedGearParkingLotSection({
                   </div>
                 );
               }}
-              renderCollapsedGroup={(group) => (group.items.length > 1 && !expandedGroupIds.has(group.id)
-                ? (
-                  <ParkingLotCollapsedBatch
-                    records={group.items}
-                    onExpand={() => toggleGroupExpanded(group.id)}
-                  />
-                )
-                : null)}
-              renderCollapsedGroupAction={(group) => (
-                <div className="flex min-h-[2.25rem] items-center justify-center">{renderOpenSetButton(group)}</div>
-              )}
+              isGroupCollapsed={(group) => group.items.length > 1 && !expandedGroupIds.has(group.id)}
             />
           );
         })()}
