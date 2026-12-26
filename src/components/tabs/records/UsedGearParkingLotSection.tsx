@@ -102,6 +102,9 @@ function formatIntakeDate(record: ListingRecord): string {
   return 'Unknown';
 }
 
+/** Quote Requests items are all Pending Review and almost never have a SKU yet, so these columns would only repeat. */
+const QUOTE_REQUESTS_HIDDEN_COLUMNS: ReadonlySet<string> = new Set(['sku', 'status']);
+
 function renderStatusChip(record: ListingRecord) {
   const rawStatus = getParkingLotEffectiveStatus(record) || 'Unknown';
   return <span className={getWorkflowStatusChipClasses(rawStatus)}>{getParkingLotStatusLabel(record) || 'Unknown'}</span>;
@@ -455,7 +458,7 @@ export function UsedGearParkingLotSection({
           return (
             <IntakeItemsMatrix
               groups={pagedGroups}
-              columns={columns}
+              columns={stage === 'pending-review' ? columns.filter((column) => !QUOTE_REQUESTS_HIDDEN_COLUMNS.has(column.key)) : columns}
               getItemKey={(record) => record.id}
               groupColumnLabel={(
                 <SortableColumnLabel

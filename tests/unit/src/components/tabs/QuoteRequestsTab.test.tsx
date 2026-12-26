@@ -45,6 +45,9 @@ describe('QuoteRequestsTab', () => {
 
     const row = (await screen.findByText('McIntosh · MC240')).closest('tr');
     expect(screen.queryByText('Pioneer · SX-1250')).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'SKU' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Source' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pending Review' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(within(row as HTMLTableRowElement).getByLabelText('Open Review'));
