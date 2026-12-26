@@ -103,7 +103,7 @@ describe('WorkflowGuideTab', () => {
     expect(screen.getByRole('heading', { name: 'Testing' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Listings' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Manual Intake' })[0]).toHaveAttribute('href', '/manual-intake');
-    expect(screen.getAllByRole('link', { name: 'Quote Requests' })[0]).toHaveAttribute('href', '/jotform');
+    expect(screen.getAllByRole('link', { name: 'Quote Requests' })[0]).toHaveAttribute('href', '/quote-requests');
     expect(screen.getAllByRole('link', { name: 'Parking Lot' })[0]).toHaveAttribute('href', '/parking-lot');
     expect(screen.getAllByRole('link', { name: 'Testing' })[0]).toHaveAttribute('href', '/testing');
     expect(screen.getAllByRole('link', { name: 'Photography' })[0]).toHaveAttribute('href', '/photography');

@@ -624,7 +624,7 @@ export const KNOWLEDGE_CHUNKS: KnowledgeChunk[] = [
   "id": "UI surface map#70",
   "source": "UI surface map",
   "title": "Current Navigation Order",
-  "text": "- `Intake`: `parking-lot`, `trash-review`\n- Parking Lot (`/parking-lot`) is the one intake list (issue #30). Its source filter covers Quote Request (stored as `JotForm`) and Manual Entry. Its header has Create Intake Item (`/create-intake-item`) and Raw Form Feed (`/jotform-audit`).\n- `/manual-intake` and `/jotform` redirect to `/parking-lot` with the matching source filter. Record routes `/manual-intake/:recordId` and `/jotform/:recordId` still open the intake editor; `manual-intake`, `create-intake-item` and `jotform` are hidden from the sidebar.\n- `Processing`: `inventory`, `testing-queue`, `photography-queue`, `testing`, `photos`\n- `Listing`: `listings`, `shopify`, `ebay`\n- Utility pages remain outside the operational workflow sequence.",
+  "text": "- `Intake`: `parking-lot`, `trash-review`\n- Parking Lot (`/parking-lot`) is the one intake list (issue #30). Its source filter covers Quote Request (stored as `JotForm`) and Manual Entry. Its header has Create Intake Item (`/create-intake-item`) and Raw Form Feed (`/jotform-audit`).\n- `/manual-intake` redirects to `/parking-lot` with the matching source filter; `/jotform` redirects to Quote Requests (`/quote-requests`). Record routes `/manual-intake/:recordId` and `/quote-requests/:recordId` open the intake editor; `manual-intake`, `create-intake-item` and `jotform` are hidden from the sidebar.\n- `Processing`: `inventory`, `testing-queue`, `photography-queue`, `testing`, `photos`\n- `Listing`: `listings`, `shopify`, `ebay`\n- Utility pages remain outside the operational workflow sequence.",
   "audience": "workflow"
  },
  {

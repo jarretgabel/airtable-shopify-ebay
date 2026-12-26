@@ -100,8 +100,8 @@ describe('useAppRouteState', () => {
     expect(state.manualIntakeRecordId).toBe('rec 123');
   });
 
-  it('maps jotform deep links with record ids', () => {
-    const state = useAppRouteState(locationFor('/jotform/rec%20jf-123'), ['dashboard', 'jotform']);
+  it.each(['/quote-requests', '/jotform'])('maps %s deep links with record ids to Quote Requests', (base) => {
+    const state = useAppRouteState(locationFor(`${base}/rec%20jf-123`), ['dashboard', 'jotform']);
     expect(state.activeTab).toBe('jotform');
     expect(state.jotformDirectoryRecordId).toBe('rec jf-123');
   });

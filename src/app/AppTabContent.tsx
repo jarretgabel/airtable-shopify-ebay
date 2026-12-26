@@ -615,7 +615,7 @@ export function AppTabContent({
         // Old review links were for items under review, which now live in Quote Requests.
         if (deferredRouteState.jotformReviewRecordId) return <Navigate to={buildQuoteRequestPath(deferredRouteState.jotformReviewRecordId)} replace />;
         if (deferredRouteState.parkingLotArrivalRecordId) return <Navigate to={buildUsedGearManualIntakePath(deferredRouteState.parkingLotArrivalRecordId)} replace />;
-        if (deferredRouteState.jotformReviewGroupId) return <Navigate to={`/jotform?workflowParkingLotSearch=${encodeURIComponent(deferredRouteState.jotformReviewGroupId)}`} replace />;
+        if (deferredRouteState.jotformReviewGroupId) return <Navigate to={`/quote-requests?workflowParkingLotSearch=${encodeURIComponent(deferredRouteState.jotformReviewGroupId)}`} replace />;
         if (deferredRouteState.parkingLotArrivalGroupId) return <Navigate to={`/parking-lot?workflowParkingLotSearch=${encodeURIComponent(deferredRouteState.parkingLotArrivalGroupId)}`} replace />;
         return (
           <ParkingLotTab
@@ -663,7 +663,7 @@ export function AppTabContent({
         if (deferredRouteState.trashReviewRecordId) return <Navigate to={buildQuoteRequestPath(deferredRouteState.trashReviewRecordId)} replace />;
         return (
           <Navigate
-            to={`/jotform?view=trash${deferredRouteState.trashReviewGroupId ? `&workflowTrashSearch=${encodeURIComponent(deferredRouteState.trashReviewGroupId)}` : ''}`}
+            to={`/quote-requests?view=trash${deferredRouteState.trashReviewGroupId ? `&workflowTrashSearch=${encodeURIComponent(deferredRouteState.trashReviewGroupId)}` : ''}`}
             replace
           />
         );

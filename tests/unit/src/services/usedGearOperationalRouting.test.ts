@@ -3,7 +3,7 @@ import { getUsedGearOperationalPage, resolveUsedGearOperationalPath } from '@/se
 
 describe('resolveUsedGearOperationalPath', () => {
   it.each(['Pending Review', 'Unqualified'])('opens a %s item on its intake form under Quote Requests', (status) => {
-    expect(resolveUsedGearOperationalPath('rec 1', { 'Workflow Status': status })).toBe('/jotform/rec%201');
+    expect(resolveUsedGearOperationalPath('rec 1', { 'Workflow Status': status })).toBe('/quote-requests/rec%201');
   });
 
   it.each([
@@ -27,7 +27,7 @@ describe('resolveUsedGearOperationalPath', () => {
 describe('getUsedGearOperationalPage', () => {
   it('names the intake form page for intake paths', () => {
     expect(getUsedGearOperationalPage('/manual-intake/rec-1')).toBe('manual-intake');
-    expect(getUsedGearOperationalPage('/jotform/rec-1')).toBe('jotform');
+    expect(getUsedGearOperationalPage('/quote-requests/rec-1')).toBe('jotform');
     expect(getUsedGearOperationalPage('/testing/rec-1')).toBe('testing');
   });
 });

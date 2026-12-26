@@ -41,7 +41,7 @@ describe('QuoteRequestsTab', () => {
   });
 
   it('lists only items waiting for review and opens them under Quote Requests', async () => {
-    renderAt('/jotform');
+    renderAt('/quote-requests');
 
     const row = (await screen.findByText('McIntosh · MC240')).closest('tr');
     expect(screen.queryByText('Pioneer · SX-1250')).not.toBeInTheDocument();
@@ -52,16 +52,16 @@ describe('QuoteRequestsTab', () => {
     expect(screen.getByRole('button', { name: 'Pending Review' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(within(row as HTMLTableRowElement).getByLabelText('Open Review'));
-    await waitFor(() => expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/jotform\/rec-review$/));
+    await waitFor(() => expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/quote-requests\/rec-review$/));
   });
 
   it('switches to the Trash view and keeps it in the URL', async () => {
-    renderAt('/jotform?workflowParkingLotSearch=mcintosh');
+    renderAt('/quote-requests?workflowParkingLotSearch=mcintosh');
     await screen.findByText('McIntosh · MC240');
 
     fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
 
-    await waitFor(() => expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/jotform\?view=trash$/));
+    await waitFor(() => expect(screen.getByTestId('location-state')).toHaveTextContent(/^\/quote-requests\?view=trash$/));
     expect(await screen.findByText(/Marantz/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Trash' })).toHaveAttribute('aria-pressed', 'true');
     expect(loadParkingLotQueueMock).toHaveBeenCalledTimes(1);

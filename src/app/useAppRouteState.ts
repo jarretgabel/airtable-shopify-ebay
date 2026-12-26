@@ -38,7 +38,7 @@ export function useAppRouteState(location: Location, accessiblePages: string[]):
   const isResetPasswordPath = normalizedPath === '/reset-password';
   const resetToken = searchParams.get('token');
   const manualIntakeRecordMatch = normalizedPath.match(/^\/manual-intake\/([^/]+)$/);
-  const jotformDirectoryRecordMatch = normalizedPath.match(/^\/jotform\/([^/]+)$/);
+  const jotformDirectoryRecordMatch = normalizedPath.match(/^\/(?:quote-requests|jotform)\/([^/]+)$/);
   const manualIntakeMode = normalizedPath === '/manual-intake' || normalizedPath === '/create-intake-item' || Boolean(manualIntakeRecordMatch);
   const jotformReviewGroupMatch = normalizedPath.match(/^\/parking-lot\/group\/([^/]+)$/);
   const jotformReviewRecordMatch = normalizedPath.match(/^\/parking-lot\/(?!group\/|arrival\/|review\/)([^/]+)$/);
@@ -74,7 +74,7 @@ export function useAppRouteState(location: Location, accessiblePages: string[]):
     if (normalizedPath === '/create-intake-item') return 'create-intake-item';
     if (normalizedPath === '/manual-intake' || manualIntakeRecordMatch) return 'manual-intake';
     if (normalizedPath === '/jotform-audit') return 'jotform-audit';
-    if (normalizedPath === '/jotform' || jotformDirectoryRecordMatch) return 'jotform';
+    if (normalizedPath === '/quote-requests' || normalizedPath === '/jotform' || jotformDirectoryRecordMatch) return 'jotform';
     if (normalizedPath === '/testing') return 'testing-queue';
     if (testingRecordMatch) return 'testing';
     if (normalizedPath === '/photography') return 'photography-queue';
