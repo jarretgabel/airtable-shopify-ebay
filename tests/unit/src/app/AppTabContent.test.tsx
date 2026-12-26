@@ -550,13 +550,13 @@ describe('AppTabContent', () => {
   });
 
   it.each([
-    ['an old Pending Review item link', { activeTab: 'parking-lot', jotformReviewRecordId: 'rec-a' }, '/jotform/rec-a'],
+    ['an old Pending Review item link', { activeTab: 'parking-lot', jotformReviewRecordId: 'rec-a' }, '/quote-requests/rec-a'],
     ['an old Parking Lot arrival link', { activeTab: 'parking-lot', parkingLotArrivalRecordId: 'rec-b' }, '/manual-intake/rec-b'],
-    ['an old Trash Review item link', { activeTab: 'trash-review', trashReviewRecordId: 'rec-c' }, '/jotform/rec-c'],
-    ['an old Pending Review set link', { activeTab: 'parking-lot', jotformReviewGroupId: 'set 1' }, '/jotform?workflowParkingLotSearch=set%201'],
+    ['an old Trash Review item link', { activeTab: 'trash-review', trashReviewRecordId: 'rec-c' }, '/quote-requests/rec-c'],
+    ['an old Pending Review set link', { activeTab: 'parking-lot', jotformReviewGroupId: 'set 1' }, '/quote-requests?workflowParkingLotSearch=set%201'],
     ['an old Parking Lot arrival set link', { activeTab: 'parking-lot', parkingLotArrivalGroupId: 'set-2' }, '/parking-lot?workflowParkingLotSearch=set-2'],
-    ['an old Trash Review set link', { activeTab: 'trash-review', trashReviewGroupId: 'set-3' }, '/jotform?view=trash&workflowTrashSearch=set-3'],
-    ['the old Trash Review list', { activeTab: 'trash-review' }, '/jotform?view=trash'],
+    ['an old Trash Review set link', { activeTab: 'trash-review', trashReviewGroupId: 'set-3' }, '/quote-requests?view=trash&workflowTrashSearch=set-3'],
+    ['the old Trash Review list', { activeTab: 'trash-review' }, '/quote-requests?view=trash'],
   ] as const)('redirects %s', async (_label, overrides, expected) => {
     render(
       <MemoryRouter initialEntries={['/old']}>

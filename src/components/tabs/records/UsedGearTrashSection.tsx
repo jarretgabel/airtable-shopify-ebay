@@ -17,8 +17,6 @@ import type { ListingRecord } from '@/types/records';
 
 interface UsedGearTrashSectionProps {
   onOpenReviewRecord: (recordId: string) => void;
-  /** Each item opens on its own; the Trash group page is gone (#30). */
-  onOpenGroupReview?: (groupId: string) => void;
   showSectionIntro?: boolean;
   searchTerm?: string;
   onSearchTermChange?: (value: string) => void;
@@ -91,7 +89,6 @@ function makeModelSortValue(record: ListingRecord): string {
 
 export function UsedGearTrashSection({
   onOpenReviewRecord,
-  onOpenGroupReview,
   showSectionIntro = true,
   searchTerm: controlledSearchTerm,
   onSearchTermChange,
@@ -328,8 +325,8 @@ export function UsedGearTrashSection({
             },
             {
               key: 'actions',
-              label: 'Item Actions',
-              width: '4.75rem',
+              label: 'Actions',
+              width: '5.25rem',
               align: 'center',
               headerClassName: 'border-l border-[var(--line)]/60',
               cellClassName: 'border-l border-[var(--line)]/60',
@@ -371,22 +368,6 @@ export function UsedGearTrashSection({
                 return (
                   <div className="flex min-h-[2.25rem] flex-col items-center justify-center gap-1">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">{group.items.length}</span>
-                  </div>
-                );
-              }}
-              renderGroupActionCell={(group) => {
-                if (group.items.length === 1 || !onOpenGroupReview) {
-                  return <span className="text-xs text-[var(--muted)]">-</span>;
-                }
-
-                return (
-                  <div className="flex min-h-[2.25rem] w-full flex-col items-center justify-center gap-1.5">
-                    <CompactIconActionButton
-                      label="Open Group Review"
-                      variant="compact-primary"
-                      icon="edit"
-                      onClick={() => onOpenGroupReview(group.id)}
-                    />
                   </div>
                 );
               }}

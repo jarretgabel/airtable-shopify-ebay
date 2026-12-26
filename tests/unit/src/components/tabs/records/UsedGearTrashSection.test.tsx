@@ -40,7 +40,6 @@ describe('UsedGearTrashSection', () => {
     render(
       <UsedGearTrashSection
         onOpenReviewRecord={vi.fn()}
-        onOpenGroupReview={vi.fn()}
         searchTerm="pioneer"
         onSearchTermChange={onSearchTermChange}
       />,
@@ -69,10 +68,12 @@ describe('UsedGearTrashSection', () => {
       },
     ]);
 
-    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} onOpenGroupReview={vi.fn()} />);
+    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} />);
 
     await screen.findByText('Trash');
     expect(screen.getByRole('button', { name: 'Sort trash review queue by intake' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Batch' })).not.toBeInTheDocument();
   });
 
   it('filters trash rows by shared source or status fields and trash reason', async () => {
@@ -105,7 +106,7 @@ describe('UsedGearTrashSection', () => {
       },
     ]);
 
-    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} onOpenGroupReview={vi.fn()} searchTerm="transformer cover" />);
+    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} searchTerm="transformer cover" />);
 
     await screen.findByText('Trash');
 
@@ -132,7 +133,7 @@ describe('UsedGearTrashSection', () => {
       },
     ]);
 
-    render(<UsedGearTrashSection onOpenReviewRecord={onOpenReviewRecord} onOpenGroupReview={vi.fn()} />);
+    render(<UsedGearTrashSection onOpenReviewRecord={onOpenReviewRecord} />);
 
     await screen.findByText('Trash');
 
@@ -145,8 +146,8 @@ describe('UsedGearTrashSection', () => {
     expect(screen.queryByText(/Offer Amount:/i)).not.toBeInTheDocument();
   });
 
-  it('opens the dedicated grouped trash review page for multi-item trash groups', async () => {
-    const onOpenGroupReview = vi.fn();
+  it('opens each item in a multi-item trash group on its own', async () => {
+    const onOpenReviewRecord = vi.fn();
 
     loadTrashQueueMock.mockResolvedValue([
       {
@@ -175,12 +176,14 @@ describe('UsedGearTrashSection', () => {
       },
     ]);
 
-    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} onOpenGroupReview={onOpenGroupReview} />);
+    render(<UsedGearTrashSection onOpenReviewRecord={onOpenReviewRecord} />);
 
     await screen.findByText('Trash');
-    fireEvent.click(screen.getByRole('button', { name: 'Open Group Review' }));
+    const openButtons = screen.getAllByRole('button', { name: 'Open Review' });
+    expect(openButtons).toHaveLength(2);
+    fireEvent.click(openButtons[1]);
 
-    expect(onOpenGroupReview).toHaveBeenCalledWith('trash-set-a');
+    expect(onOpenReviewRecord).toHaveBeenCalledWith('rec-trash-b');
   });
 
   it('labels ungrouped trash records as single items', async () => {
@@ -199,7 +202,7 @@ describe('UsedGearTrashSection', () => {
       },
     ]);
 
-    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} onOpenGroupReview={vi.fn()} />);
+    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} />);
 
     await screen.findByText('Trash');
 
@@ -224,7 +227,7 @@ describe('UsedGearTrashSection', () => {
       },
     ]);
 
-    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} onOpenGroupReview={vi.fn()} />);
+    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} />);
 
     await screen.findAllByText('TRASH-SINGLE');
 
@@ -248,7 +251,7 @@ describe('UsedGearTrashSection', () => {
       trashed('rec-undated', 'TRASH-UNDATED'),
     ]);
 
-    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} onOpenGroupReview={vi.fn()} />);
+    render(<UsedGearTrashSection onOpenReviewRecord={vi.fn()} />);
 
     await screen.findAllByText('TRASH-RECENT');
     expect(screen.getAllByText('TRASH-UNDATED').length).toBeGreaterThan(0);

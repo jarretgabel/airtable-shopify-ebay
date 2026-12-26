@@ -5,10 +5,14 @@ import type { AppPage } from '@/auth/pages';
 
 function GuardHarness({
   normalizedPath,
+  search,
+  hash,
   canAccessPage = () => true,
   navigate = vi.fn(),
 }: {
   normalizedPath: string;
+  search?: string;
+  hash?: string;
   canAccessPage?: (tab: AppPage) => boolean;
   navigate?: ReturnType<typeof vi.fn>;
 }) {
@@ -19,6 +23,8 @@ function GuardHarness({
     isLoginPath: false,
     isResetPasswordPath: false,
     normalizedPath,
+    search,
+    hash,
     firstAccessibleTab: 'dashboard',
     canAccessPage,
     navigate,
@@ -162,15 +168,26 @@ describe('useAuthRouteGuard', () => {
     expect(navigate).toHaveBeenCalledWith('/parking-lot?workflowParkingLotSource=Manual+Entry', { replace: true });
   });
 
-  it('keeps /jotform as the Quote Requests page', () => {
+  it('keeps /quote-requests as the Quote Requests page', () => {
     const navigate = vi.fn();
 
-    render(<GuardHarness normalizedPath="/jotform" navigate={navigate} />);
+    render(<GuardHarness normalizedPath="/quote-requests" navigate={navigate} />);
 
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it.each(['/manual-intake/rec-1', '/jotform/rec-1'])('keeps the %s record route', (path) => {
+  it.each([
+    ['/jotform', '/quote-requests?view=trash#used-gear-trash'],
+    ['/jotform/rec%201', '/quote-requests/rec%201?view=trash#used-gear-trash'],
+  ])('redirects the old %s link and keeps its filters', (path, target) => {
+    const navigate = vi.fn();
+
+    render(<GuardHarness normalizedPath={path} search="?view=trash" hash="#used-gear-trash" navigate={navigate} />);
+
+    expect(navigate).toHaveBeenCalledWith(target, { replace: true });
+  });
+
+  it.each(['/manual-intake/rec-1', '/quote-requests/rec-1'])('keeps the %s record route', (path) => {
     const navigate = vi.fn();
 
     render(<GuardHarness normalizedPath={path} navigate={navigate} />);

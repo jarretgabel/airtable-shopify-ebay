@@ -2,10 +2,16 @@ import { useEffect } from 'react';
 import { isCrmPath, isMarketingPath } from './sectionPaths';
 import { Tab, TAB_PATHS, isTab } from './appNavigation';
 
-/** The old Manual Intake list, now the Parking Lot filtered by source (manual items start accepted). /jotform is the Quote Requests page again (#30). */
+/** The old Manual Intake list, now the Parking Lot filtered by source (manual items start accepted). Quote Requests has its own page (#30). */
 export const LEGACY_INTAKE_LIST_REDIRECTS: Record<string, string> = {
   '/manual-intake': '/parking-lot?workflowParkingLotSource=Manual+Entry',
 };
+
+/** Quote Requests used to live at /jotform. Old links keep their record id, filters and hash. */
+function resolveLegacyQuoteRequestPath(normalizedPath: string, search: string, hash: string): string | null {
+  const match = normalizedPath.match(/^\/jotform(\/[^/]+)?$/);
+  return match ? `/quote-requests${match[1] ?? ''}${search}${hash}` : null;
+}
 
 interface UseAuthRouteGuardInput {
   authReady: boolean;
@@ -14,6 +20,8 @@ interface UseAuthRouteGuardInput {
   isLoginPath: boolean;
   isResetPasswordPath: boolean;
   normalizedPath: string;
+  search?: string;
+  hash?: string;
   firstAccessibleTab: Tab;
   canAccessPage: (tab: Tab) => boolean;
   navigate: (to: string, options?: { replace?: boolean }) => void;
@@ -26,6 +34,8 @@ export function useAuthRouteGuard({
   isLoginPath,
   isResetPasswordPath,
   normalizedPath,
+  search = '',
+  hash = '',
   firstAccessibleTab,
   canAccessPage,
   navigate,
@@ -53,6 +63,12 @@ export function useAuthRouteGuard({
       return;
     }
 
+    const legacyQuoteRequestPath = resolveLegacyQuoteRequestPath(normalizedPath, search, hash);
+    if (legacyQuoteRequestPath) {
+      navigate(legacyQuoteRequestPath, { replace: true });
+      return;
+    }
+
     const isKnownTabPath = isTab(normalizedPath.slice(1));
     const isJotformReviewRecordPath = /^\/parking-lot\/(?!group\/|arrival\/|review\/)[^/]+$/.test(normalizedPath);
     const isParkingLotArrivalRecordPath = /^\/parking-lot\/arrival\/[^/]+$/.test(normalizedPath);
@@ -62,8 +78,8 @@ export function useAuthRouteGuard({
     const isCreateIntakeItemPath = normalizedPath === '/create-intake-item';
     const isManualIntakeDetailPath = /^\/manual-intake\/[^/]+$/.test(normalizedPath);
     const isJotformAuditPath = normalizedPath === '/jotform-audit';
-    const isJotformDirectoryPath = normalizedPath === '/jotform';
-    const isJotformDirectoryDetailPath = /^\/jotform\/[^/]+$/.test(normalizedPath);
+    const isJotformDirectoryPath = normalizedPath === '/quote-requests';
+    const isJotformDirectoryDetailPath = /^\/quote-requests\/[^/]+$/.test(normalizedPath);
     const isTestingDetailPath = /^\/testing\/[^/]+$/.test(normalizedPath);
     const isPhotosDetailPath = /^\/photography\/[^/]+$/.test(normalizedPath);
     const isInventoryPriceEditorPath = /^\/workflow-hub\/price\/[^/]+$/.test(normalizedPath);
@@ -191,6 +207,8 @@ export function useAuthRouteGuard({
     isLoginPath,
     isResetPasswordPath,
     normalizedPath,
+    search,
+    hash,
     navigate,
     firstAccessibleTab,
     canAccessPage,

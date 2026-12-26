@@ -126,7 +126,7 @@ const PAGE_LINKS: Record<string, { label: string; path: string }> = {
   'workflow-guide': { label: 'User Guide', path: '/workflow-guide' },
   'manual-intake': { label: 'Manual Intake', path: '/manual-intake' },
   'create-intake-item': { label: 'Create Intake Item', path: '/create-intake-item' },
-  jotform: { label: 'JotForm', path: '/jotform' },
+  jotform: { label: 'Quote Requests', path: '/quote-requests' },
   inventory: { label: 'Workflow Hub', path: '/workflow-hub' },
   listings: { label: 'Listings', path: '/listings' },
   'post-publish': { label: 'Post-Publish', path: '/post-publish' },

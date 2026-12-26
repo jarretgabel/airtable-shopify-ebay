@@ -338,7 +338,7 @@ export function RecordsTab({
     }
 
     // Intake-stage items already have the Edit Intake button, which opens the same page.
-    if (nextPath.startsWith('/manual-intake/') || nextPath.startsWith('/jotform/')) {
+    if (nextPath.startsWith('/manual-intake/') || nextPath.startsWith('/quote-requests/')) {
       return null;
     }
 

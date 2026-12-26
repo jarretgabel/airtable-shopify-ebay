@@ -11,7 +11,7 @@ export function buildUsedGearManualIntakePath(recordId: string): string {
 
 /** Quote Requests opens items still under review, or in Trash, on the same intake form (#30). */
 export function buildQuoteRequestPath(recordId: string): string {
-  return `/jotform/${encodeRecordId(recordId)}`;
+  return `/quote-requests/${encodeRecordId(recordId)}`;
 }
 
 export function buildUsedGearTestingPath(recordId: string): string {
@@ -80,7 +80,7 @@ export function resolveUsedGearOperationalPath(recordId: string, fields: Record<
 
 const OPERATIONAL_PATH_PAGES: Array<[prefix: string, page: AppPage]> = [
   ['/manual-intake/', 'manual-intake'],
-  ['/jotform/', 'jotform'],
+  ['/quote-requests/', 'jotform'],
   ['/testing/', 'testing'],
   ['/photography/', 'photos'],
   ['/listings/', 'listings'],

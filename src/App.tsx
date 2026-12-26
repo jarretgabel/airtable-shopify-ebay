@@ -39,6 +39,8 @@ function App() {
     isLoginPath,
     isResetPasswordPath,
     normalizedPath,
+    search: location.search,
+    hash: location.hash,
     firstAccessibleTab,
     canAccessPage,
     navigate,

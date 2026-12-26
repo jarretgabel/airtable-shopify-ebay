@@ -360,7 +360,7 @@ function buildNotificationTarget(
     : destinationTab === 'parking-lot'
       ? '/parking-lot'
       : destinationTab === 'jotform'
-        ? '/jotform'
+        ? '/quote-requests'
         : destinationTab === 'testing-queue'
           ? '/testing'
           : destinationTab === 'photography-queue'
