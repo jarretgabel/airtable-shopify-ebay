@@ -26,27 +26,10 @@ export function ParkingLotBatchToggle({ label, count, expanded, onToggle }: Park
   );
 }
 
-interface ParkingLotCollapsedItemProps {
-  records: ListingRecord[];
-  onExpand: () => void;
-}
-
-/** The Item cell of a collapsed submission: how many items, with their titles underneath. */
-export function ParkingLotCollapsedItem({ records, onExpand }: ParkingLotCollapsedItemProps) {
+/** The Item cell of a collapsed submission: its item names, on up to two lines. The Group cell has the count. */
+export function ParkingLotCollapsedItem({ records }: { records: ListingRecord[] }) {
   const titles = records.map(getParkingLotItemTitle).filter(Boolean).join(', ');
-
-  return (
-    <div className="min-w-0">
-      <button
-        type="button"
-        onClick={onExpand}
-        className="block max-w-full truncate rounded text-sm font-semibold text-[var(--ink)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-      >
-        {records.length} items submitted
-      </button>
-      {titles ? <div className="truncate text-xs text-[var(--muted)]" title={titles}>{titles}</div> : null}
-    </div>
-  );
+  return <div className="line-clamp-2 text-sm text-[var(--ink)]" title={titles}>{titles}</div>;
 }
 
 /** Shown in a collapsed submission's cell when its items have different values. */

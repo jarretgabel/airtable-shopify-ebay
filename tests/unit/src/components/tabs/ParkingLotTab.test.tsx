@@ -136,16 +136,16 @@ describe('ParkingLotTab', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('2 items submitted')).toBeInTheDocument();
+    expect(await screen.findByText('Krell · KSA-50, Krell · KSP-7B')).toBeInTheDocument();
     expect(screen.getByText('Pat Seller')).toBeInTheDocument();
     expect(screen.getByText('Sam Solo')).toBeInTheDocument();
     expect(screen.queryByText('Krell · KSA-50')).not.toBeInTheDocument();
 
     expect(screen.queryByRole('columnheader', { name: 'Batch' })).not.toBeInTheDocument();
-    const summaryRow = screen.getByText('2 items submitted').closest('tr') as HTMLTableRowElement;
+    const summaryRow = screen.getByText('Krell · KSA-50, Krell · KSP-7B').closest('tr') as HTMLTableRowElement;
     expect(within(summaryRow).getByRole('button', { name: 'Open pickup set 4020' })).toBeInTheDocument();
     expect([...summaryRow.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
-      '2', 'N/A', '2 items submittedKrell · KSA-50, Krell · KSP-7B', 'Accepted - Awaiting Arrival', 'Quote Request', 'Pat Seller', 'May 7, 2026', '',
+      '2', 'N/A', 'Krell · KSA-50, Krell · KSP-7B', 'Accepted - Awaiting Arrival', 'Quote Request', 'Pat Seller', 'May 7, 2026', '',
     ]);
 
     const toggle = screen.getByRole('button', { name: 'Expand pickup set 4020 (2 items)' });
@@ -154,7 +154,7 @@ describe('ParkingLotTab', () => {
 
     expect(screen.getByText('Krell · KSA-50')).toBeInTheDocument();
     expect(screen.getByText('Krell · KSP-7B')).toBeInTheDocument();
-    expect(screen.queryByText('2 items submitted')).not.toBeInTheDocument();
+    expect(screen.queryByText('Krell · KSA-50, Krell · KSP-7B')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Collapse pickup set 4020 (2 items)' })).toHaveAttribute('aria-expanded', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open pickup set 4020' }));
@@ -172,7 +172,7 @@ describe('ParkingLotTab', () => {
       </MemoryRouter>,
     );
 
-    const cells = [...((await screen.findByText('2 items submitted')).closest('tr') as HTMLTableRowElement).querySelectorAll('td')];
+    const cells = [...((await screen.findByText('Krell · KSA-50, Krell · KSP-7B')).closest('tr') as HTMLTableRowElement).querySelectorAll('td')];
     expect([1, 3, 4, 5, 6].map((index) => cells[index].textContent)).toEqual(['101, 102', 'Mixed', 'Mixed', '-', 'May 9, 2026']);
     expect(within(cells[3]).getByText('Mixed')).toHaveAttribute('title', 'Accepted - Awaiting Arrival, Accepted - Arrived, Awaiting Missing Item');
   });

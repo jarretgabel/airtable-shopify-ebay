@@ -387,9 +387,7 @@ export function UsedGearParkingLotSection({
                   <div className="truncate text-sm text-[var(--ink)]">{getParkingLotItemTitle(record)}</div>
                 </div>
               ),
-              renderCollapsedCell: (group) => (
-                <ParkingLotCollapsedItem records={group.items} onExpand={() => toggleGroupExpanded(group.id)} />
-              ),
+              renderCollapsedCell: (group) => <ParkingLotCollapsedItem records={group.items} />,
             },
             {
               key: 'status',
