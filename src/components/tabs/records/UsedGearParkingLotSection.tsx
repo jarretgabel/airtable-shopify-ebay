@@ -20,7 +20,6 @@ import {
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 import { groupUsedGearWorkflowRecords, isParkingLotArrivalStageStatus, loadParkingLotQueue, type UsedGearWorkflowGroup } from '@/services/usedGearQueue';
 import type { ListingRecord } from '@/types/records';
-import { WorkflowSourceBadge } from '@/components/tabs/records/WorkflowSourceBadge';
 import { getWorkflowSourceLabel } from '@/components/tabs/records/workflowSourceLabel';
 import { ParkingLotBatchToggle, ParkingLotCollapsedItem, ParkingLotMixedValue } from '@/components/tabs/records/ParkingLotBatchRow';
 
@@ -102,7 +101,7 @@ function formatIntakeDate(record: ListingRecord): string {
   return 'Unknown';
 }
 
-/** Quote Requests items are all Pending Review and almost never have a SKU yet, so these columns would only repeat. */
+/** Quote Requests items are all Pending Review, and almost none has a SKU yet, so these columns would only repeat. */
 const QUOTE_REQUESTS_HIDDEN_COLUMNS: ReadonlySet<string> = new Set(['sku', 'status']);
 
 function renderStatusChip(record: ListingRecord) {
@@ -118,10 +117,6 @@ function renderSubmittedBy(submittedBy: string) {
 
 function renderIntakeDate(record: ListingRecord) {
   return <span className="text-xs text-[var(--muted)]">{formatIntakeDate(record)}</span>;
-}
-
-function getSourceValue(record: ListingRecord): string {
-  return displayInventoryValue(record.fields['Workflow Source']);
 }
 
 function getLatestIntakeRecord(records: ListingRecord[]): ListingRecord {
@@ -395,20 +390,11 @@ export function UsedGearParkingLotSection({
             {
               key: 'status',
               label: 'Status',
-              width: '12rem',
+              width: '17.5rem', // Fits the longest status, "Accepted - Arrived, Awaiting Missing Item".
               renderCell: renderStatusChip,
               renderCollapsedCell: (group) => (getSharedGroupValue(group.items, getParkingLotEffectiveStatus) !== null
                 ? renderStatusChip(group.items[0])
                 : <ParkingLotMixedValue values={group.items.map(getParkingLotStatusLabel)} />),
-            },
-            {
-              key: 'source',
-              label: 'Source',
-              width: '9rem',
-              renderCell: (record) => <WorkflowSourceBadge value={record.fields['Workflow Source']} />,
-              renderCollapsedCell: (group) => (getSharedGroupValue(group.items, getSourceValue) !== null
-                ? <WorkflowSourceBadge value={group.items[0].fields['Workflow Source']} />
-                : <ParkingLotMixedValue values={group.items.map((record) => getWorkflowSourceLabel(record.fields['Workflow Source']))} />),
             },
             {
               key: 'submitted-by',

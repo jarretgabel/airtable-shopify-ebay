@@ -1,6 +1,6 @@
 const BASE_MIN_WIDTH_REM = 47.5; // 760px
 const FLEXIBLE_COLUMN_MIN_REM = 14;
-export const GROUP_COLUMN_REM = 3.5;
+export const GROUP_COLUMN_REM = 4.5; // Fits the sortable "Group" header with its arrows.
 export const GROUP_ACTION_COLUMN_REM = 4.75;
 
 /** A plain rem or px length, in rem; null for anything else (fr, minmax, %, unset), which the table treats as flexible. */

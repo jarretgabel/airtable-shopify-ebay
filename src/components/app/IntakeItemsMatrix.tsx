@@ -80,7 +80,7 @@ export function IntakeItemsMatrix<TItem>({
     <div className="overflow-x-auto">
       <table className="w-full border-collapse table-fixed" style={{ minWidth: `${minWidthRem}rem` }}>
         <colgroup>
-          {showGroupColumn ? <col style={{ width: '3.5rem' }} /> : null}
+          {showGroupColumn ? <col style={{ width: `${GROUP_COLUMN_REM}rem` }} /> : null}
           {columns.map((column) => (
             // Only plain lengths are valid column widths; flexible columns share the space that is left.
             <col key={column.key} style={toRem(column.width) !== null ? { width: column.width } : undefined} />
@@ -92,7 +92,7 @@ export function IntakeItemsMatrix<TItem>({
             {showGroupColumn ? (
               <th
                 scope="col"
-                className="px-2 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]"
+                className="px-1 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]"
               >
                 {groupColumnLabel}
               </th>

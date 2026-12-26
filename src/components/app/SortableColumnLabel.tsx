@@ -30,7 +30,9 @@ export function SortableColumnLabel({
       onClick={onClick}
       aria-label={ariaLabel ?? `Sort by ${label}`}
       className={[
-        'inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[11px] font-semibold transition',
+        // Takes its text style from the header cell; browsers reset text-transform on buttons, so inherit it explicitly.
+        // The negative margin cancels the padding, keeping the label in line with the cells below.
+        '-mx-1 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 [text-transform:inherit] transition',
         active
           ? 'text-[var(--ink)]'
           : 'text-[var(--muted)] hover:bg-[var(--panel)] hover:text-[var(--ink)]',
