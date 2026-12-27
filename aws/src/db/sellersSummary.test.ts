@@ -4,7 +4,8 @@ import test, { after, before, describe } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { applyMigrations, loadMigrations } from './migrator.js';
-import { normalizeListings, type MirrorRecord } from './normalizeApply.js';
+import type { MirrorRecord } from './normalizeApply.js';
+import { normalizeListings } from './normalizeSync.js';
 import { getSellersSummary } from './sellersSummary.js';
 
 // Needs a scratch Postgres: POSTGRES_TEST_URL=postgres://... npm test. Skipped otherwise.
@@ -25,13 +26,20 @@ if (url) {
       await client.query(`CREATE SCHEMA ${schema}`);
       await client.query(`SET search_path TO ${schema}`);
       await applyMigrations(client, await loadMigrations(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../db/migrations')));
-      await normalizeListings(client, [
+      const records = [
         rec('r1', { 'Seller Email': 'a@x.com', 'Seller Location': 'NYC', 'Arrival Date': '2026-03-01', 'Mailing List Opt In': true }),
         rec('r2', { 'Seller Email': 'a@x.com', 'Arrival Date': '2026-05-01' }),
         rec('r3', { 'Seller Email': 'b@x.com', 'Arrival Date': '2026-04-01' }),
         rec('r4', { 'Seller Email': 'c@x.com' }, '2026-06-01T00:00:00.000Z'),
         rec('r5', { Make: 'NoSeller' }),
-      ]);
+      ];
+      for (const r of records) {
+        await client.query(
+          `INSERT INTO records (base_id, table_id, record_id, fields, source_created_at, deleted_at) VALUES ('b', 't', $1, $2, $3, $4)`,
+          [r.recordId, JSON.stringify(r.fields), r.sourceCreatedAt, r.deletedAt],
+        );
+      }
+      await normalizeListings(client, 'b', 't');
     });
 
     after(async () => {

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { normalizeListings } from './normalizeSync.js';
 import { newRecordId } from '../store/postgresListingStore.js';
 import { planSbInventorySync, type MirrorRecord, type RowPlan, type SbRecord } from './syncSbInventory.js';
 
@@ -123,7 +124,7 @@ try {
       }
     }
     console.log(`\nApplied: created=${created} updated=${updated} failed=${failed}`);
-    console.log('Next: run db:normalize --apply to rebuild items/contacts/listings from the updated mirror.');
+    console.log('Updating items, contacts and listings:', await normalizeListings(client, PRODUCTION_BASE_ID, LISTINGS_TABLE_ID));
   }
 } finally {
   await client.end();
