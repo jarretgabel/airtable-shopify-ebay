@@ -1,3 +1,5 @@
+import { getShippingWeightInputError } from '@contracts/shippingWeightInput';
+
 type ApprovalTarget = 'shopify' | 'ebay';
 type ApprovalAction = 'approve' | 'publish';
 
@@ -60,5 +62,22 @@ export function getPublishRequiredFieldValidationNotice(
     }
   }
 
+  return null;
+}
+
+/** Matches every channel's weight field, such as "Shipping Weight" and "eBay Inventory Package Weight Value", but not its unit. */
+function isWeightFieldName(fieldName: string): boolean {
+  return /weight/i.test(fieldName) && !/unit/i.test(fieldName);
+}
+
+export function getChangedWeightValidationError(
+  changedFieldNames: string[],
+  formValues: Record<string, string>,
+): string | null {
+  for (const fieldName of changedFieldNames) {
+    if (!isWeightFieldName(fieldName)) continue;
+    const weightError = getShippingWeightInputError(formValues[fieldName]);
+    if (weightError) return weightError;
+  }
   return null;
 }

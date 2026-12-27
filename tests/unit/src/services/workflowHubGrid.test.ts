@@ -91,6 +91,23 @@ describe('workflowHubGrid', () => {
     expect(result.failed).toEqual([{ recordId: 'rec2', message: 'Cost must be a number.' }]);
   });
 
+  it('refuses a free-text Shipping Weight without stopping the other rows', async () => {
+    const columns = getWorkflowHubGridColumns([...METADATA, field('Shipping Weight', 'singleLineText')], () => true);
+    mockUpdate.mockImplementation(async (_source, recordId, fields) => record(recordId, fields));
+
+    const result = await saveWorkflowHubGridDrafts({
+      rec1: { 'Shipping Weight': '45 lbs each', Make: 'Linn' },
+      rec2: { 'Shipping Weight': '90 lbs' },
+      rec3: { 'Shipping Weight': '' },
+    }, columns);
+
+    expect(result.failed).toEqual([{ recordId: 'rec1', message: expect.stringContaining('Weight must be one total number in pounds') }]);
+    expect(mockUpdate.mock.calls.map((call) => [call[1], call[2]])).toEqual([
+      ['rec2', { 'Shipping Weight': '90 lbs' }],
+      ['rec3', { 'Shipping Weight': null }],
+    ]);
+  });
+
   it('never sends fields outside the grid columns', async () => {
     const columns = getWorkflowHubGridColumns(METADATA, (name) => name !== 'Cost');
     mockUpdate.mockImplementation(async (_source, recordId, fields) => record(recordId, fields));
