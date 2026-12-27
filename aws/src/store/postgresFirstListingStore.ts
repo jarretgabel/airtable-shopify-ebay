@@ -11,6 +11,8 @@ import { refreshNormalizedRecord } from '../db/normalizeSync.js';
 import type { MediaStore } from '../providers/media/mediaStore.js';
 import type { ListingRecord, ListingSource, ListingStore } from './listingStore.js';
 
+const REFRESH_STATEMENT_TIMEOUT_MS = 2000;
+
 export interface PostgresFirstStoreOptions {
   pool: Pick<Pool, 'connect' | 'query'>;
   resolveTable: (source: ListingSource) => PostgresTable;
@@ -18,7 +20,7 @@ export interface PostgresFirstStoreOptions {
   media?: MediaStore | null;
   /** Reads, field metadata and anything not handled here. */
   reader: ListingStore;
-  /** Tables whose records feed items, contacts and listings. Their saves refresh those tables in the same transaction. */
+  /** Tables whose records feed items, contacts and listings. Their saves refresh those tables too. */
   isItemsTable?: (table: PostgresTable) => boolean;
 }
 
@@ -140,6 +142,10 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
     }
   }
 
+  /**
+   * A failed refresh never fails the save: only the refresh is undone, and db:normalize reports and repairs the drift.
+   * The statement limit is below the pool's query_timeout, so a refresh stuck on a lock gives up while the save can still commit.
+   */
   async function refreshReportingTables(
     client: PoolClient,
     table: PostgresTable,
@@ -148,12 +154,18 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
     previousFields: Record<string, unknown> | null,
   ): Promise<void> {
     if (!isItemsTable?.(table)) return;
-    await refreshNormalizedRecord(client, table, {
-      recordId,
-      fields: row.fields,
-      sourceCreatedAt: row.source_created_at?.toISOString() ?? null,
-      deletedAt: row.deleted_at?.toISOString() ?? null,
-    }, previousFields);
+    await client.query(`SAVEPOINT reporting_refresh; SET LOCAL statement_timeout = ${REFRESH_STATEMENT_TIMEOUT_MS}`);
+    try {
+      await refreshNormalizedRecord(client, table, {
+        recordId,
+        fields: row.fields,
+        sourceCreatedAt: row.source_created_at?.toISOString() ?? null,
+        deletedAt: row.deleted_at?.toISOString() ?? null,
+      }, previousFields);
+    } catch (error) {
+      await client.query('ROLLBACK TO SAVEPOINT reporting_refresh');
+      logError('reporting_refresh_failed', error, { recordId, tableId: table.tableId });
+    }
   }
 
   return {

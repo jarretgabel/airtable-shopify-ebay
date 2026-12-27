@@ -58,11 +58,18 @@ test('a delete marks the item deleted', async () => {
   assert.equal(statements[indexOf('INSERT INTO items')].values.at(-1), AT.toISOString());
 });
 
-test('a failed refresh rolls the save back', async () => {
-  const { store, indexOf } = fakeStore({ isItemsTable: () => true, failOn: 'INSERT INTO items' });
-  await assert.rejects(store.updateRecord('used-gear-workflow', 'rec1', { Make: 'Luxman' }), /refresh failed/);
-  assert.equal(indexOf('COMMIT'), -1);
-  assert.ok(indexOf('ROLLBACK') > 0);
+test('a failed refresh is undone and logged with the record id, and the save still commits', async (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  const { store, statements, indexOf } = fakeStore({ isItemsTable: () => true, failOn: 'INSERT INTO items' });
+  const saved = await store.updateRecord('used-gear-workflow', 'rec1', { Make: 'Luxman' });
+  assert.equal(saved.fields.Make, 'Luxman');
+  assert.ok(indexOf('SAVEPOINT reporting_refresh') > indexOf('UPDATE records'));
+  assert.ok(indexOf('ROLLBACK TO SAVEPOINT') > indexOf('INSERT INTO items'));
+  assert.equal(statements.at(-1)?.text, 'COMMIT');
+  assert.equal(statements.some((s) => s.text === 'ROLLBACK'), false);
+  const output = JSON.stringify(logged.mock.calls.map((call) => call.arguments));
+  assert.match(output, /reporting_refresh_failed/);
+  assert.match(output, /rec1/);
 });
 
 test('saves to other tables never touch items', async () => {

@@ -129,14 +129,35 @@ if (url) {
       await assertNoDrift();
     });
 
-    test('a failed refresh rolls the save back', async () => {
-      await client.query('ALTER TABLE items ADD CONSTRAINT no_boom CHECK (make <> \'Boom\')');
+    test('a failed refresh keeps the save, and the drift is reported and repairable', async () => {
+      await client.query(`ALTER TABLE items ADD CONSTRAINT no_boom CHECK (make <> 'Boom')`);
       try {
-        await assert.rejects(store.updateRecord('used-gear-workflow', 'rec1', { Make: 'Boom' }), /no_boom/);
-        assert.equal((await one(`SELECT fields ->> 'Make' AS make FROM records WHERE record_id = 'rec1'`)).make, 'Marantz');
+        // The seller change is applied before the item write fails, so this also proves the whole refresh is undone.
+        await store.updateRecord('used-gear-workflow', 'rec1', { Make: 'Boom', 'Seller Email': 'late@x.com' });
+        const made = await store.createRecord('used-gear-workflow', { Make: 'Boom' });
+        assert.equal((await one(`SELECT fields ->> 'Make' AS make FROM records WHERE record_id = 'rec1'`)).make, 'Boom');
+        assert.equal((await one(`SELECT make FROM items WHERE source_record_id = 'rec1'`)).make, 'Marantz');
+        assert.equal(await one(`SELECT 1 FROM contacts WHERE email = 'late@x.com'`), undefined);
+        const found = await drift();
+        assert.deepEqual([...found.recordIds].sort(), ['rec1', made.id].sort());
+        assert.equal(found.missingItems, 1);
+        assert.deepEqual(found.changed, { make: 1, seller_contact_id: 1 });
       } finally {
         await client.query('ALTER TABLE items DROP CONSTRAINT no_boom');
       }
+      await normalizeListings(client, 'b', 't');
+      await assertNoDrift();
+    });
+
+    test('a refresh stuck on a lock gives up and the save goes through', async () => {
+      await client.query('BEGIN');
+      await client.query(`SELECT 1 FROM items WHERE source_record_id = 'rec1' FOR UPDATE`);
+      try {
+        await store.updateRecord('used-gear-workflow', 'rec1', { Make: 'Luxman' });
+      } finally {
+        await client.query('ROLLBACK');
+      }
+      assert.deepEqual((await drift()).changed, { make: 1 });
     });
 
     test('simultaneous saves and rebuilds finish without deadlock or drift', async () => {

@@ -46,7 +46,7 @@ async function readRecordContacts(client: ClientBase, table: SourceTable): Promi
 
 /**
  * Brings one saved record's items, contacts, listings and history rows up to date. Run inside the save's transaction,
- * after the record is written, so a save and its reporting rows commit or fail together.
+ * after the record is written.
  */
 export async function refreshNormalizedRecord(
   client: ClientBase,
