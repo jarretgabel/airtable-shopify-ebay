@@ -12,6 +12,7 @@ const {
   getConfiguredRecordMock,
   loadRecordsMock,
   uploadImageUrlToEbayHostedPicturesMock,
+  storeFormValues,
 } = vi.hoisted(() => ({
   publishApprovalRecordMock: vi.fn(),
   trackWorkflowEventMock: vi.fn(),
@@ -19,6 +20,7 @@ const {
   getConfiguredRecordMock: vi.fn(),
   loadRecordsMock: vi.fn(),
   uploadImageUrlToEbayHostedPicturesMock: vi.fn(),
+  storeFormValues: { current: {} as Record<string, string> },
 }));
 
 vi.mock('@/services/app-api/approval', () => ({
@@ -42,7 +44,7 @@ vi.mock('@/stores/approvalStore', () => ({
   useApprovalStore: {
     getState: () => ({
       loadRecords: loadRecordsMock,
-      formValues: {},
+      formValues: storeFormValues.current,
       initialFormValues: {},
     }),
   },
@@ -72,6 +74,7 @@ const record: ListingRecord = {
 
 describe('approval action notifications', () => {
   beforeEach(() => {
+    storeFormValues.current = {};
     useNotificationStore.getState().clear();
     window.localStorage.clear();
     publishApprovalRecordMock.mockReset();
@@ -146,6 +149,47 @@ describe('approval action notifications', () => {
       expect(notification?.message).toContain('McIntosh MA6900');
       expect(notification?.message).toContain('2 fields updated');
     });
+  });
+
+  it.each([
+    ['shopify', 'Shipping Weight'],
+    ['ebay', 'eBay Inventory Package Weight Value'],
+    ['combined', 'Weight'],
+  ] as const)('refuses a free-text weight on the %s page before anything is saved', async (approvalChannel, fieldName) => {
+    storeFormValues.current = { [fieldName]: '45 lbs each' };
+    const pushInlineActionNotice = vi.fn();
+    const saveRecord = vi.fn(async () => true);
+
+    const { result } = renderHook(() => useListingApprovalSaveActions({
+      selectedRecord: record,
+      approvalChannel,
+      allFieldNames: [fieldName],
+      approvedFieldName: 'Approved',
+      actualFieldNames: [fieldName],
+      tableReference: 'appApproval/viwApproval',
+      tableName: 'Approval',
+      formValues: storeFormValues.current,
+      setFormValue: vi.fn(),
+      hydrateForm: vi.fn(),
+      saveRecord,
+      bodyHtmlPreview: '',
+      ebayBodyHtmlSaveFieldName: '',
+      shouldForceEbayBodyHtmlSave: false,
+      priceFieldName: '',
+      pushInlineActionNotice,
+      changedFieldNames: [fieldName],
+      requestConfirmation: vi.fn(async () => true),
+    }));
+
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await result.current.savePendingUpdates();
+    });
+
+    expect(saved).toBe(false);
+    expect(saveRecord).not.toHaveBeenCalled();
+    expect(updateConfiguredRecordMock).not.toHaveBeenCalled();
+    expect(pushInlineActionNotice).toHaveBeenCalledWith('error', 'Save failed', expect.stringContaining('"45 lbs each"'));
   });
 
   it('publishes a result notification after a Shopify publish completes', async () => {

@@ -2,6 +2,7 @@ import { recordTitle } from '@/app/appNavigation';
 import { trackWorkflowEvent } from '@/services/workflowAnalytics';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { saveEbayApprovalSupplementalFields } from './listingApprovalEbayFieldPersistence';
+import { getChangedWeightValidationError } from './listingApprovalActionValidation';
 import { buildListingApprovalSaveResultNotification } from './listingApprovalResultSummary';
 import { useApprovalStore, toFormValue } from '@/stores/approvalStore';
 import type { UseListingApprovalRecordActionsParams } from './listingApprovalRecordActionTypes';
@@ -99,6 +100,10 @@ export function useListingApprovalSaveActions({
 
     const runSave = async () => {
       const latestFormValues = useApprovalStore.getState().formValues;
+      // Checked before the eBay fields below are written, so a bad weight can't leave a half-saved listing.
+      const weightError = getChangedWeightValidationError(effectiveChangedFieldNames, latestFormValues);
+      if (weightError) throw new Error(weightError);
+
       if (approvalChannel === 'ebay' || approvalChannel === 'combined') {
         await saveEbayApprovalSupplementalFields({
           selectedRecord,
