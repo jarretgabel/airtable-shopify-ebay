@@ -1,21 +1,11 @@
-import type { Client } from 'pg';
-import { normalizeListing, phoneKey, type ContactRow } from './normalize.js';
+import type { ClientBase } from 'pg';
+import { normalizeListing, phoneKey, type ContactRow, type ItemRow } from './normalize.js';
 
 export interface MirrorRecord {
   recordId: string;
   fields: Record<string, unknown>;
   sourceCreatedAt: string | null;
   deletedAt: string | null;
-}
-
-export interface NormalizeReport {
-  records: number;
-  contacts: number;
-  items: number;
-  listings: number;
-  statusHistory: number;
-  images: number;
-  recordsWithoutEmail: number;
 }
 
 export interface MergedContact extends ContactRow {
@@ -97,12 +87,13 @@ export function mergeContacts(rows: ContactRow[]): MergeResult {
   return { contacts, primaryByEmail };
 }
 
-export async function readMirrorListings(client: Client, baseId: string, tableId: string): Promise<MirrorRecord[]> {
+/** All records in the table, or only the given ids. */
+export async function readMirrorListings(client: ClientBase, baseId: string, tableId: string, recordIds?: string[]): Promise<MirrorRecord[]> {
   const result = await client.query(
     `SELECT record_id, fields, source_created_at, deleted_at FROM records
-     WHERE base_id = $1 AND table_id = $2
+     WHERE base_id = $1 AND table_id = $2 AND ($3::text[] IS NULL OR record_id = ANY($3))
      ORDER BY source_created_at NULLS FIRST, record_id`,
-    [baseId, tableId],
+    [baseId, tableId, recordIds ?? null],
   );
   return result.rows.map((row) => ({
     recordId: row.record_id,
@@ -116,7 +107,7 @@ const ROWS_PER_STATEMENT = 400;
 
 // One multi-row statement per chunk instead of one query per row (the per-row version took ~17 min over the network).
 async function bulkWrite(
-  client: Client,
+  client: ClientBase,
   table: string,
   columns: string[],
   rows: unknown[][],
@@ -144,7 +135,7 @@ async function bulkWrite(
 }
 
 const CONTACT_COLUMNS = ['email', 'alternate_emails', 'phone', 'zip_code', 'location', 'mailing_list_opt_in', 'how_did_you_hear'];
-const ITEM_COLUMNS = [
+export const ITEM_COLUMNS = [
   'source_record_id', 'sku', 'make', 'model', 'serial_number', 'component_type', 'condition', 'cost', 'offer_amount',
   'paid_amount', 'arrival_date', 'workflow_status', 'workflow_source', 'jotform_submission_id', 'seller_contact_id',
   'vendor', 'shopify_order_id', 'shopify_order_name', 'post_sale_outcome', 'post_sale_outcome_at', 'refund_amount',
@@ -154,92 +145,109 @@ const ITEM_COLUMNS = [
 const upsertSet = (columns: string[], keep: string[]) =>
   columns.filter((column) => !keep.includes(column)).map((column) => `${column} = EXCLUDED.${column}`).join(', ');
 
-// Idempotent and rebuildable: reads only from the mirror and writes only to the normalized tables, in one transaction.
-export async function normalizeListings(client: Client, records: MirrorRecord[]): Promise<NormalizeReport> {
+/** One items row, in ITEM_COLUMNS order. */
+export function itemValues(record: MirrorRecord, item: ItemRow, contactId: string | null): unknown[] {
+  return [
+    record.recordId, item.sku, item.make, item.model, item.serialNumber, item.componentType, item.condition,
+    item.cost, item.offerAmount, item.paidAmount, item.arrivalDate, item.workflowStatus, item.workflowSource,
+    item.jotformSubmissionId, contactId, item.vendor, item.shopifyOrderId, item.shopifyOrderName, item.postSaleOutcome,
+    item.postSaleOutcomeAt, item.refundAmount, item.refundReason, item.returnReceivedAt, item.restockDisposition,
+    record.sourceCreatedAt, record.deletedAt,
+  ];
+}
+
+export interface RecordContact {
+  recordId: string;
+  contact: ContactRow | null;
+}
+
+/** Merges the sellers of every record and lists the contacts rows that are missing or out of date. Reads only. */
+export async function planContacts(client: ClientBase, rows: RecordContact[]) {
+  const { contacts, primaryByEmail } = mergeContacts(rows.flatMap((row) => (row.contact ? [row.contact] : [])));
+  const stored = await client.query(`SELECT id, ${CONTACT_COLUMNS.join(', ')} FROM contacts`);
+  const idByEmail = new Map<string, string>(stored.rows.map((row) => [row.email, row.id]));
+  const storedKeys = new Map<string, string>(
+    stored.rows.map((row) => [row.email, JSON.stringify(CONTACT_COLUMNS.map((column) => row[column]))]),
+  );
+  const changed = contacts
+    .map((c) => [c.email, c.alternateEmails, c.phone, c.zipCode, c.location, c.mailingListOptIn, c.howDidYouHear])
+    .filter((values) => storedKeys.get(values[0] as string) !== JSON.stringify(values));
+  return { contacts, primaryByEmail, idByEmail, changed };
+}
+
+/**
+ * Brings contacts, and every existing item's link to its contact, in step with the given rows, which must cover every
+ * record (oldest first): one seller edit can merge or split contacts shared with other records.
+ * The lock lasts until the transaction ends, so read the rows after taking it (lockContacts).
+ */
+export async function writeContacts(client: ClientBase, rows: RecordContact[]): Promise<Map<string, string | null>> {
+  const { primaryByEmail, idByEmail, changed } = await planContacts(client, rows);
+  const written = await bulkWrite(client, 'contacts', CONTACT_COLUMNS, changed, {
+    conflict: `ON CONFLICT (email) DO UPDATE SET ${upsertSet(CONTACT_COLUMNS, ['email'])}, updated_at = now()`,
+    returning: 'id, email',
+  });
+  for (const row of written) idByEmail.set(row.email, row.id);
+
+  const contactIds = new Map(rows.map(({ recordId, contact }) => {
+    const primary = contact ? primaryByEmail.get(contact.email) : undefined;
+    return [recordId, primary ? idByEmail.get(primary) ?? null : null] as const;
+  }));
+  await client.query(
+    `UPDATE items SET seller_contact_id = link.contact_id, updated_at = now()
+     FROM unnest($1::text[], $2::uuid[]) AS link (record_id, contact_id)
+     WHERE items.source_record_id = link.record_id AND items.seller_contact_id IS DISTINCT FROM link.contact_id`,
+    [[...contactIds.keys()], [...contactIds.values()]],
+  );
+  return contactIds;
+}
+
+/** Serializes contact merges. Always take record row locks first, then this, then write items, or saves can deadlock. */
+export async function lockContacts(client: ClientBase): Promise<void> {
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext('normalized-contacts'))`);
+}
+
+/** Upserts the items rows and replaces their child rows. With no contactIds, existing contact links are left alone. */
+export async function writeItems(
+  client: ClientBase,
+  records: MirrorRecord[],
+  contactIds: Map<string, string | null> | null,
+): Promise<{ listings: number; statusHistory: number; images: number }> {
   const mapped = records.map((record) => ({ record, normalized: normalizeListing(record.fields) }));
-  const report: NormalizeReport = {
-    records: records.length,
-    contacts: 0,
-    items: 0,
-    listings: 0,
-    statusHistory: 0,
-    images: 0,
-    recordsWithoutEmail: mapped.filter((entry) => !entry.normalized.contact).length,
-  };
+  const keep = contactIds ? ['source_record_id'] : ['source_record_id', 'seller_contact_id'];
+  const itemRows = await bulkWrite(
+    client,
+    'items',
+    ITEM_COLUMNS,
+    mapped.map(({ record, normalized }) => itemValues(record, normalized.item, contactIds?.get(record.recordId) ?? null)),
+    {
+      conflict: `ON CONFLICT (source_record_id) DO UPDATE SET ${upsertSet(ITEM_COLUMNS, keep)}, updated_at = now()`,
+      returning: 'id, source_record_id',
+    },
+  );
+  const itemIds = new Map<string, string>(itemRows.map((row) => [row.source_record_id, row.id]));
 
-  await client.query('BEGIN');
-  try {
-    const { contacts, primaryByEmail } = mergeContacts(
-      mapped.flatMap((entry) => (entry.normalized.contact ? [entry.normalized.contact] : [])),
-    );
-    const contactRows = await bulkWrite(
-      client,
-      'contacts',
-      CONTACT_COLUMNS,
-      contacts.map((c) => [c.email, c.alternateEmails, c.phone, c.zipCode, c.location, c.mailingListOptIn, c.howDidYouHear]),
-      {
-        conflict: `ON CONFLICT (email) DO UPDATE SET ${upsertSet(CONTACT_COLUMNS, ['email'])}, updated_at = now()`,
-        returning: 'id, email',
-      },
-    );
-    const contactIds = new Map<string, string>(contactRows.map((row) => [row.email, row.id]));
-    report.contacts = contacts.length;
-
-    const itemRows = await bulkWrite(
-      client,
-      'items',
-      ITEM_COLUMNS,
-      mapped.map(({ record, normalized }) => {
-        const item = normalized.item;
-        const primary = normalized.contact ? primaryByEmail.get(normalized.contact.email) : undefined;
-        return [
-          record.recordId, item.sku, item.make, item.model, item.serialNumber, item.componentType, item.condition,
-          item.cost, item.offerAmount, item.paidAmount, item.arrivalDate, item.workflowStatus, item.workflowSource,
-          item.jotformSubmissionId, primary ? contactIds.get(primary) ?? null : null, item.vendor, item.shopifyOrderId,
-          item.shopifyOrderName, item.postSaleOutcome, item.postSaleOutcomeAt, item.refundAmount, item.refundReason,
-          item.returnReceivedAt, item.restockDisposition, record.sourceCreatedAt, record.deletedAt,
-        ];
-      }),
-      {
-        conflict: `ON CONFLICT (source_record_id) DO UPDATE SET ${upsertSet(ITEM_COLUMNS, ['source_record_id'])}, updated_at = now()`,
-        returning: 'id, source_record_id',
-      },
-    );
-    const itemIds = new Map<string, string>(itemRows.map((row) => [row.source_record_id, row.id]));
-    report.items = mapped.length;
-
-    // Children are rebuilt from the mirror each run.
-    const allItemIds = [...itemIds.values()];
-    for (const table of ['listings', 'item_status_history', 'item_images']) {
-      await client.query(`DELETE FROM ${table} WHERE item_id = ANY($1::uuid[])`, [allItemIds]);
-    }
-
-    const listingRows = mapped.flatMap(({ record, normalized }) =>
-      normalized.listings.map((l) => [
-        itemIds.get(record.recordId), l.channel, l.status, l.price, l.quantity, l.externalProductId, l.externalOfferId,
-        l.publishedAt, l.closedAt, l.closeResult,
-      ]));
-    await bulkWrite(client, 'listings',
-      ['item_id', 'channel', 'status', 'price', 'quantity', 'external_product_id', 'external_offer_id', 'published_at', 'closed_at', 'close_result'],
-      listingRows);
-    report.listings = listingRows.length;
-
-    const historyRows = mapped.flatMap(({ record, normalized }) =>
-      normalized.statusHistory.map((h) => [itemIds.get(record.recordId), h.status, h.changedAt, h.changedBy]));
-    await bulkWrite(client, 'item_status_history', ['item_id', 'status', 'changed_at', 'changed_by'], historyRows);
-    report.statusHistory = historyRows.length;
-
-    const imageRows = mapped.flatMap(({ record, normalized }) =>
-      normalized.images.map((i) => [itemIds.get(record.recordId), i.position, JSON.stringify(i.attachment), i.altText, i.role]));
-    await bulkWrite(client, 'item_images', ['item_id', 'position', 'attachment', 'alt_text', 'role'], imageRows, {
-      casts: { attachment: 'jsonb' },
-    });
-    report.images = imageRows.length;
-
-    await client.query('COMMIT');
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
+  // Children are rebuilt from the record each time.
+  for (const table of ['listings', 'item_status_history', 'item_images']) {
+    await client.query(`DELETE FROM ${table} WHERE item_id = ANY($1::uuid[])`, [[...itemIds.values()]]);
   }
-  return report;
+
+  const listingRows = mapped.flatMap(({ record, normalized }) =>
+    normalized.listings.map((l) => [
+      itemIds.get(record.recordId), l.channel, l.status, l.price, l.quantity, l.externalProductId, l.externalOfferId,
+      l.publishedAt, l.closedAt, l.closeResult,
+    ]));
+  await bulkWrite(client, 'listings',
+    ['item_id', 'channel', 'status', 'price', 'quantity', 'external_product_id', 'external_offer_id', 'published_at', 'closed_at', 'close_result'],
+    listingRows);
+
+  const historyRows = mapped.flatMap(({ record, normalized }) =>
+    normalized.statusHistory.map((h) => [itemIds.get(record.recordId), h.status, h.changedAt, h.changedBy]));
+  await bulkWrite(client, 'item_status_history', ['item_id', 'status', 'changed_at', 'changed_by'], historyRows);
+
+  const imageRows = mapped.flatMap(({ record, normalized }) =>
+    normalized.images.map((i) => [itemIds.get(record.recordId), i.position, JSON.stringify(i.attachment), i.altText, i.role]));
+  await bulkWrite(client, 'item_images', ['item_id', 'position', 'attachment', 'alt_text', 'role'], imageRows, {
+    casts: { attachment: 'jsonb' },
+  });
+  return { listings: listingRows.length, statusHistory: historyRows.length, images: imageRows.length };
 }

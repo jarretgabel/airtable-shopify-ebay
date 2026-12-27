@@ -30,6 +30,7 @@
 - All API integrations (Airtable, Shopify, eBay) use REST, with request/response validation.
 - Environment variables validated at module boundaries (`src/config/runtimeEnv.ts`).
 - Data: Postgres is the only backend (`aws/src/store/index.ts`). Routes, types and settings named `airtable`/`AIRTABLE_*` still serve Postgres (table IDs are row keys). Airtable is only read by the seed scripts (`db:backfill`, `db:copy-attachments`); `AIRTABLE_DISABLED=true` blocks it at runtime. Writes are logged in `audit_log` and never queued for Airtable.
+- Reporting tables (`items`, `contacts`, `listings`, `item_status_history`): every create, update or delete on the Listings table refreshes them in the same transaction (`aws/src/db/normalizeSync.ts`), but a failed refresh is undone and logged (`reporting_refresh_failed`, with the record id) and the save still goes through. Run `npm --prefix aws run db:normalize -- --base <baseId>` after such an error, and after any script or migration that writes `records` with direct SQL: the dry run reports drift, `--apply` repairs only the drifted rows.
 
 ### UI Composition
 - Components are focused and orchestration-centric; reusable UI blocks in `src/components/app` or `src/components/tabs`.

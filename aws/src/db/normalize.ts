@@ -138,7 +138,12 @@ const STATUS_MILESTONES: Array<{ status: string; at: string; by?: string }> = [
   { status: 'Shipped', at: 'Shipped At' },
 ];
 
-function mapContact(fields: AirtableFields): ContactRow | null {
+/** The only fields that decide which contact an item belongs to. */
+export const SELLER_FIELDS = [
+  'Seller Email', 'Seller Phone', 'Seller Zip Code', 'Seller Location', 'Mailing List Opt In', 'How Did You Hear',
+] as const;
+
+export function mapContact(fields: AirtableFields): ContactRow | null {
   const email = normalizeEmail(fields['Seller Email']);
   if (!email) return null;
   return {

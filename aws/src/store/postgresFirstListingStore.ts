@@ -7,8 +7,11 @@ import { applyLastModifiedStamps } from './computedFields.js';
 import { newRecordId, type PostgresTable } from './postgresListingStore.js';
 import { findWorkflowImageMetadataPatch, syncWorkflowImages } from '../db/workflowImages.js';
 import { planWorkflowStatusChange, recordWorkflowStatusChange } from '../db/workflowStatusEvents.js';
+import { refreshNormalizedRecord } from '../db/normalizeSync.js';
 import type { MediaStore } from '../providers/media/mediaStore.js';
 import type { ListingRecord, ListingSource, ListingStore } from './listingStore.js';
+
+const REFRESH_STATEMENT_TIMEOUT_MS = 2000;
 
 export interface PostgresFirstStoreOptions {
   pool: Pick<Pool, 'connect' | 'query'>;
@@ -17,6 +20,8 @@ export interface PostgresFirstStoreOptions {
   media?: MediaStore | null;
   /** Reads, field metadata and anything not handled here. */
   reader: ListingStore;
+  /** Tables whose records feed items, contacts and listings. Their saves refresh those tables too. */
+  isItemsTable?: (table: PostgresTable) => boolean;
 }
 
 interface RecordRow {
@@ -53,7 +58,7 @@ function applyFieldPatch(current: Record<string, unknown>, patch: Record<string,
 
 /** Creates, updates and deletes commit to Postgres and the audit log together. */
 export function createPostgresFirstListingStore(options: PostgresFirstStoreOptions): ListingStore {
-  const { pool, resolveTable, reader, media } = options;
+  const { pool, resolveTable, reader, media, isItemsTable } = options;
 
   async function writableFields(
     source: ListingSource,
@@ -137,6 +142,32 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
     }
   }
 
+  /**
+   * A failed refresh never fails the save: only the refresh is undone, and db:normalize reports and repairs the drift.
+   * The statement limit is below the pool's query_timeout, so a refresh stuck on a lock gives up while the save can still commit.
+   */
+  async function refreshReportingTables(
+    client: PoolClient,
+    table: PostgresTable,
+    recordId: string,
+    row: { fields: Record<string, unknown>; source_created_at: Date | null; deleted_at?: Date | null },
+    previousFields: Record<string, unknown> | null,
+  ): Promise<void> {
+    if (!isItemsTable?.(table)) return;
+    await client.query(`SAVEPOINT reporting_refresh; SET LOCAL statement_timeout = ${REFRESH_STATEMENT_TIMEOUT_MS}`);
+    try {
+      await refreshNormalizedRecord(client, table, {
+        recordId,
+        fields: row.fields,
+        sourceCreatedAt: row.source_created_at?.toISOString() ?? null,
+        deletedAt: row.deleted_at?.toISOString() ?? null,
+      }, previousFields);
+    } catch (error) {
+      await client.query('ROLLBACK TO SAVEPOINT reporting_refresh');
+      logError('reporting_refresh_failed', error, { recordId, tableId: table.tableId });
+    }
+  }
+
   return {
     getRecords: (source, opts) => reader.getRecords(source, opts),
     getRecordsPage: reader.getRecordsPage ? (source, opts) => reader.getRecordsPage!(source, opts) : undefined,
@@ -211,6 +242,7 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         const metadata = findWorkflowImageMetadataPatch(writable);
         if (metadata) await syncWorkflowImages(client, baseId, recordId, metadata.value);
         const row = created.rows[0];
+        await refreshReportingTables(client, { baseId, tableId }, recordId, row, null);
         return { id: recordId, fields: row.fields, createdTime: (row.source_created_at ?? row.synced_at).toISOString() };
       });
     },
@@ -218,13 +250,15 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
     async deleteRecord(source, recordId): Promise<void> {
       const { baseId, tableId } = resolveTable(source);
       await inTransaction(source, recordId, async (client) => {
-        const deleted = await client.query(
+        const deleted = await client.query<RecordRow & { deleted_at: Date }>(
           `UPDATE records SET deleted_at = now()
-           WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL`,
+           WHERE base_id = $1 AND table_id = $2 AND record_id = $3 AND deleted_at IS NULL
+           RETURNING fields, source_created_at, synced_at, deleted_at`,
           [baseId, tableId, recordId],
         );
         if (!deleted.rowCount) throw httpError(404, 'POSTGRES_RECORD_NOT_FOUND', 'Record not found.');
         await recordChange(client, { source, baseId, tableId, recordId, fields: {}, typecast: false, op: 'delete' });
+        await refreshReportingTables(client, { baseId, tableId }, recordId, deleted.rows[0], deleted.rows[0].fields);
       });
     },
 
@@ -263,8 +297,9 @@ export function createPostgresFirstListingStore(options: PostgresFirstStoreOptio
         await recordWorkflowStatusChange(client, { baseId, tableId, recordId, from: status.from, to: status.to, actor: writeOptions?.actor, at });
         const metadata = findWorkflowImageMetadataPatch(writable);
         if (metadata) await syncWorkflowImages(client, baseId, recordId, metadata.value);
-        await client.query('COMMIT');
         const row = updated.rows[0];
+        await refreshReportingTables(client, { baseId, tableId }, recordId, row, current.rows[0].fields);
+        await client.query('COMMIT');
         return { id: recordId, fields: row.fields, createdTime: (row.source_created_at ?? row.synced_at).toISOString() };
       } catch (error) {
         try {

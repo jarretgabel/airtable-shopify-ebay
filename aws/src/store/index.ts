@@ -46,6 +46,10 @@ function getPostgresStore(): ListingStore {
       resolveTable: resolveConfiguredSourceTable,
       reader: postgres,
       media: getMediaStoreFromEnv(),
+      isItemsTable: (table) => {
+        const listings = resolveConfiguredSourceTable('used-gear-workflow');
+        return table.baseId === listings.baseId && table.tableId === listings.tableId;
+      },
     }),
     cacheTtlMs: READ_CACHE_TTL_MS,
   });

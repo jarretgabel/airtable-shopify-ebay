@@ -1,11 +1,12 @@
 import pg from 'pg';
-import { normalizeListing } from './normalize.js';
-import { mergeContacts, normalizeListings, readMirrorListings } from './normalizeApply.js';
+import { readMirrorListings } from './normalizeApply.js';
+import { findNormalizeDrift, normalizeListings } from './normalizeSync.js';
 
 const LISTINGS_TABLE = 'tbl0K0nFQL64jQMx8';
 
 // Usage: normalize-cli --base appXXXX [--table tblXXXX] [--apply]
-// Reads only the records mirror. The default dry run writes nothing; --apply fills the normalized tables.
+// App saves keep items, contacts and listings current. This checks them against records and repairs what direct SQL left behind.
+// The default dry run writes nothing; --apply updates only the rows that drifted.
 function arg(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
   return index >= 0 ? process.argv[index + 1] : undefined;
@@ -25,23 +26,11 @@ const client = new pg.Client({ connectionString, ssl: useTls ? { rejectUnauthori
 
 try {
   await client.connect();
-  const records = await readMirrorListings(client, baseId, tableId);
-  console.log(`${apply ? 'APPLY' : 'DRY RUN'} base=${baseId} table=${tableId} mirror records=${records.length}`);
-  if (apply) {
-    console.log(await normalizeListings(client, records));
-    const check = await client.query('SELECT count(*)::int AS n FROM items');
-    console.log(`items in Postgres: ${check.rows[0].n}`);
-  } else {
-    const mapped = records.map((record) => normalizeListing(record.fields));
-    const { contacts } = mergeContacts(mapped.flatMap((entry) => (entry.contact ? [entry.contact] : [])));
-    console.log({
-      items: mapped.length,
-      contacts: contacts.length,
-      listings: mapped.reduce((sum, entry) => sum + entry.listings.length, 0),
-      statusHistory: mapped.reduce((sum, entry) => sum + entry.statusHistory.length, 0),
-      images: mapped.reduce((sum, entry) => sum + entry.images.length, 0),
-    });
-  }
+  console.log(`${apply ? 'APPLY' : 'DRY RUN'} base=${baseId} table=${tableId}`);
+  if (apply) console.log(await normalizeListings(client, baseId, tableId));
+  const { recordIds, ...drift } = await findNormalizeDrift(client, await readMirrorListings(client, baseId, tableId));
+  console.log(apply ? 'Drift left after applying:' : 'Drift --apply would fix:');
+  console.log({ itemsOutOfDate: recordIds.length, ...drift });
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
