@@ -110,7 +110,7 @@ export function ListingApprovalCombinedShopifySection({
         actions={shopifyDrawerRequiredStatus.hasRequired ? <DrawerStatusIcon allFilled={shopifyDrawerRequiredStatus.allFilled} /> : null}
       />
       {previewError && (
-        <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">This item can&apos;t be published to Shopify yet. {previewError}</p>
+        <p role="alert" className="mb-4 mt-0 text-sm text-[var(--chip-danger-ink)]">This item can&apos;t be published to Shopify yet. {previewError}</p>
       )}
       <div>
         {standardShopifyFieldNames.length > 0 && (
