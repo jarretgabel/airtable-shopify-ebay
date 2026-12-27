@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import type { AirtableRecord } from '../airtable/client.js';
 import {
   createConfiguredRecord,
   getConfiguredRecords,
   updateConfiguredRecord,
 } from '../../store/index.js';
+import { convertHeicToJpeg, isHeicImage } from '../media/heicToJpeg.js';
 import { archiveWorkflowImages } from '../media/workflowImageArchive.js';
 import { getSubmission, type JotFormSubmission } from './client.js';
 import { mapJotFormSubmissionToWorkflowItems, type NormalizedJotFormWorkflowItem } from './workflowIngestMapper.js';
@@ -139,18 +141,20 @@ export function replaceIntakeImageMetadata(
   }));
 }
 
-function buildImageFilename(url: string, fallback: string): string {
+/**
+ * Cleaned names repeat (IMG_7850 and IMG_7852 both lose their number) and storage keys come from the name,
+ * so a tag made from the photo's own link keeps one photo from overwriting another. Re-runs reuse the same name.
+ */
+export function buildIntakeImageFilename(url: string, fallback: string): string {
+  let name = fallback;
   try {
-    const parsed = new URL(url);
-    const pathName = parsed.pathname.split('/').pop()?.trim();
-    if (pathName) {
-      return normalizeProductImageFilename(decodeURIComponent(pathName));
-    }
+    name = decodeURIComponent(new URL(url).pathname.split('/').pop()?.trim() || fallback);
   } catch {
     // Ignore URL parsing failures and fall back.
   }
 
-  return normalizeProductImageFilename(fallback);
+  const tag = createHash('sha256').update(url).digest('hex').slice(0, 10);
+  return normalizeProductImageFilename(name).replace(/(\.[^.]+)?$/, `-${tag}$1`);
 }
 
 function buildWorkflowItemTitle(fields: Record<string, unknown>, recordId: string): string {
@@ -169,9 +173,11 @@ async function fetchRemoteFileAsArchivePayload(url: string, fallbackName: string
   }
 
   const arrayBuffer = await response.arrayBuffer();
-  const fileBuffer = Buffer.from(arrayBuffer);
-  const contentType = response.headers.get('content-type')?.trim() || 'application/octet-stream';
-  const filename = buildImageFilename(url, fallbackName);
+  const downloaded = Buffer.from(arrayBuffer);
+  const isHeic = isHeicImage(downloaded);
+  const fileBuffer = isHeic ? await convertHeicToJpeg(downloaded) : downloaded;
+  const contentType = isHeic ? 'image/jpeg' : response.headers.get('content-type')?.trim() || 'application/octet-stream';
+  const filename = buildIntakeImageFilename(url, fallbackName);
 
   return {
     filename,
@@ -201,15 +207,19 @@ export async function archiveIntakeImagesForRecord(recordId: string, imageUrls: 
   return archivedFiles;
 }
 
-async function findExistingSubmissionRecord(
-  submissionId: string,
+async function findExistingSubmissionRecords(
   listRecords: typeof getConfiguredRecords,
-): Promise<AirtableRecord | null> {
+): Promise<Map<string, AirtableRecord>> {
   const records = await listRecords('used-gear-workflow', {
     fields: ['JotForm Submission ID', 'Workflow Status', 'Workflow Image Metadata JSON'],
   });
 
-  return records.find((record) => readStringField(record, 'JotForm Submission ID') === submissionId) ?? null;
+  const bySubmissionId = new Map<string, AirtableRecord>();
+  for (const record of records) {
+    const submissionId = readStringField(record, 'JotForm Submission ID');
+    if (submissionId && !bySubmissionId.has(submissionId)) bySubmissionId.set(submissionId, record);
+  }
+  return bySubmissionId;
 }
 
 // Shared save path for every intake source (JotForm webhook, intake API): creates new rows,
@@ -230,9 +240,14 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
     options: SaveWorkflowIntakeOptions = {},
   ): Promise<JotFormWorkflowIngestItemResult[]> {
     const results: JotFormWorkflowIngestItemResult[] = [];
+    const photoJobs: Array<{ recordId: string; imageUrls: string[]; existingMetadata: WorkflowImageMetadataRecord[] }> = [];
+    const existingRecords = options.createOnly
+      ? new Map<string, AirtableRecord>()
+      : await findExistingSubmissionRecords(listRecords);
 
+    // Save every item before any photo: photos are slow, and a run cut short must not lose items.
     for (const item of items) {
-      const existingRecord = options.createOnly ? null : await findExistingSubmissionRecord(item.submissionId, listRecords);
+      const existingRecord = existingRecords.get(item.submissionId);
 
       if (!existingRecord) {
         const createdRecord = await createRecord('used-gear-workflow', item.airtableFields, { typecast: true });
@@ -242,14 +257,7 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
             'Item Title': nextItemTitle,
           }, { typecast: true });
         }
-        const archivedIntakeFiles = await archiveImages(createdRecord.id, item.imageUrls);
-        if (archivedIntakeFiles.length > 0) {
-          await updateRecord('used-gear-workflow', createdRecord.id, {
-            'Workflow Image Metadata JSON': serializeWorkflowImageMetadata(
-              replaceIntakeImageMetadata([], archivedIntakeFiles),
-            ),
-          }, { typecast: true });
-        }
+        photoJobs.push({ recordId: createdRecord.id, imageUrls: item.imageUrls, existingMetadata: [] });
         results.push({
           recordId: createdRecord.id,
           submissionId: item.submissionId,
@@ -264,15 +272,11 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
           ...item.airtableFields,
           'Item Title': buildWorkflowItemTitle(item.airtableFields, existingRecord.id),
         }, { typecast: true });
-        const archivedIntakeFiles = await archiveImages(updatedRecord.id, item.imageUrls);
-        if (archivedIntakeFiles.length > 0) {
-          const existingMetadata = parseWorkflowImageMetadata(existingRecord.fields['Workflow Image Metadata JSON']);
-          await updateRecord('used-gear-workflow', updatedRecord.id, {
-            'Workflow Image Metadata JSON': serializeWorkflowImageMetadata(
-              replaceIntakeImageMetadata(existingMetadata, archivedIntakeFiles),
-            ),
-          }, { typecast: true });
-        }
+        photoJobs.push({
+          recordId: updatedRecord.id,
+          imageUrls: item.imageUrls,
+          existingMetadata: parseWorkflowImageMetadata(existingRecord.fields['Workflow Image Metadata JSON']),
+        });
         results.push({
           recordId: updatedRecord.id,
           submissionId: item.submissionId,
@@ -288,6 +292,16 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
         action: 'skipped',
         imageCount: item.imageUrls.length,
       });
+    }
+
+    for (const { recordId, imageUrls, existingMetadata } of photoJobs) {
+      const archivedIntakeFiles = await archiveImages(recordId, imageUrls);
+      if (archivedIntakeFiles.length === 0) continue;
+      await updateRecord('used-gear-workflow', recordId, {
+        'Workflow Image Metadata JSON': serializeWorkflowImageMetadata(
+          replaceIntakeImageMetadata(existingMetadata, archivedIntakeFiles),
+        ),
+      }, { typecast: true });
     }
 
     return results;

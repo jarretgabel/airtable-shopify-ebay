@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createIngestJotFormSubmissionWorkflow, parseWorkflowImageMetadata, replaceIntakeImageMetadata, serializeWorkflowImageMetadata } from '../../../../../../aws/src/providers/jotform/workflowIngest.js';
+import { buildIntakeImageFilename, createIngestJotFormSubmissionWorkflow, parseWorkflowImageMetadata, replaceIntakeImageMetadata, serializeWorkflowImageMetadata } from '../../../../../../aws/src/providers/jotform/workflowIngest.js';
 import type { JotFormSubmission } from '../../../../../../aws/src/providers/jotform/client.js';
 
 test('refreshing intake preserves saved eBay caches on listing photos', () => {
@@ -229,4 +229,32 @@ test('workflowIngest skips rows that have already advanced beyond pending review
     submissionId: 'sub-123',
     items: [{ recordId: 'rec-existing-2', submissionId: 'sub-123-slot1', action: 'skipped', imageCount: 2 }],
   });
+});
+
+test('every seller photo gets its own file name, and a re-run reuses it', () => {
+  const base = 'https://www.jotform.com/uploads/Sellers/1/2';
+  const urls = [`${base}/IMG_7850.jpeg`, `${base}/IMG_7852.jpeg`, `${base}/DSCF1234.JPG`, `${base}/other/IMG_7850.jpeg`];
+  const names = urls.map((url) => buildIntakeImageFilename(url, 'intake-1.jpg'));
+  assert.equal(new Set(names).size, urls.length);
+  assert.deepEqual(urls.map((url) => buildIntakeImageFilename(url, 'intake-9.jpg')), names);
+  for (const name of names) assert.match(name, /^[a-z0-9-]+-[0-9a-f]{10}\.jpg$/);
+  assert.match(buildIntakeImageFilename('not a link', 'intake-1.jpg'), /-[0-9a-f]{10}\.jpg$/);
+});
+
+test('every item is saved before any photo is copied, with one lookup of existing rows', async () => {
+  const steps: string[] = [];
+  const slot = (first: number, order: number, brand: string) => ({
+    [String(first)]: { name: `brand${first}`, order: String(order), text: 'Brand', type: 'control_textbox', answer: brand },
+    [String(first + 1)]: { name: `model${first + 1}`, order: String(order + 1), text: 'Model', type: 'control_textbox', answer: 'One' },
+    [String(first + 6)]: { name: `pictures${first + 6}`, order: String(order + 6), text: 'Pictures', type: 'control_fileupload', answer: [`https://files.example.com/${brand}.jpg`] },
+  });
+  const ingest = createIngestJotFormSubmissionWorkflow({
+    getSubmission: async () => buildSubmission({ answers: { ...slot(243, 40, 'McIntosh'), ...slot(234, 31, 'Marantz') } }),
+    getConfiguredRecords: async () => { steps.push('lookup'); return []; },
+    createConfiguredRecord: async (_source, fields) => { steps.push('create'); return buildRecord(`rec-${steps.length}`, fields); },
+    updateConfiguredRecord: async (_source, recordId, fields) => buildRecord(recordId, fields),
+    archiveIntakeImagesForRecord: async () => { steps.push('photos'); return []; },
+  });
+  await ingest('form-abc', 'sub-123');
+  assert.deepEqual(steps, ['lookup', 'create', 'create', 'photos', 'photos']);
 });
