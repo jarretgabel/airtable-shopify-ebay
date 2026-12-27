@@ -371,8 +371,9 @@ function mapSourceStatus(rawStatus: string): string {
     'sold ready to ship': 'Sold - Ready to Ship',
     shipped: 'Shipped',
     "photo'd": 'Photography In Progress',
-    tested: 'Testing In Progress',
-    'picked up': 'Accepted - Arrived, Awaiting SKU',
+    tested: 'Photography In Progress',
+    // The buyer collected it after the sale; not a pickup from a seller.
+    'picked up': 'Shipped',
     'needs initial processing': 'Accepted - Arrived, Awaiting SKU',
     'waiting for unit': 'Accepted - Awaiting Arrival',
     'ready to list, pending aw approval': 'Awaiting Pre-Listing Review',
