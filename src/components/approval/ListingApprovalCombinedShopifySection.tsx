@@ -20,7 +20,7 @@ import {
 } from '@/components/tabs/uiClasses';
 import type { ListingApprovalCombinedShopifySectionProps } from '@/components/approval/listingApprovalCombinedSectionTypes';
 import { useAuthStore } from '@/stores/auth/authStore';
-import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromRecords';
+import { buildShopifyPreviewProduct } from '@/services/shopifyPreviewProduct';
 
 const ShopifyApprovalPayloadDetails = lazy(async () => ({
   default: (await import('@/components/approval/ListingApprovalRecordPayloadPanels')).ShopifyApprovalPayloadDetails,
@@ -79,13 +79,12 @@ export function ListingApprovalCombinedShopifySection({
     SHOPIFY_CONDITION_METAFIELD_VALUE_FIELD,
   ]));
   const displayedShopifyBodyHtml = currentPageShopifyBodyHtml || combinedShopifyBodyHtmlValue;
+  const { product: previewProduct, error: previewError } = useMemo(
+    () => buildShopifyPreviewProduct({ ...selectedRecord.fields, ...formValues }),
+    [formValues, selectedRecord.fields],
+  );
   const inventorySyncTargets = useMemo(() => {
-    const product = buildShopifyDraftProductFromApprovalFields({
-      ...selectedRecord.fields,
-      ...formValues,
-    });
-
-    return (product.variants ?? []).flatMap((variant, index) => {
+    return (previewProduct?.variants ?? []).flatMap((variant, index) => {
       const quantity = Number.isFinite(variant.inventory_quantity)
         ? Math.max(0, Math.trunc(Number(variant.inventory_quantity)))
         : undefined;
@@ -97,11 +96,7 @@ export function ListingApprovalCombinedShopifySection({
         quantity,
       }];
     });
-  }, [formValues, selectedRecord.fields]);
-  const smartCollectionPreviewFields = useMemo(
-    () => ({ ...selectedRecord.fields, ...formValues }),
-    [formValues, selectedRecord.fields],
-  );
+  }, [previewProduct]);
   const showDeveloperPayloadPanels = useAuthStore((state) => {
     const currentUser = state.users.find((user) => user.id === state.currentUserId);
     return currentUser ? isDeveloperRole(currentUser.role) : false;
@@ -114,6 +109,9 @@ export function ListingApprovalCombinedShopifySection({
         title="Shopify-Specific Fields"
         actions={shopifyDrawerRequiredStatus.hasRequired ? <DrawerStatusIcon allFilled={shopifyDrawerRequiredStatus.allFilled} /> : null}
       />
+      {previewError && (
+        <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">This item can&apos;t be published to Shopify yet. {previewError}</p>
+      )}
       <div>
         {standardShopifyFieldNames.length > 0 && (
           <ApprovalFormFields
@@ -147,7 +145,7 @@ export function ListingApprovalCombinedShopifySection({
         )}
 
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <ShopifySmartCollectionsPreview fields={smartCollectionPreviewFields} />
+          <ShopifySmartCollectionsPreview product={previewProduct} />
         </div>
 
         {advancedShopifyFieldNames.length > 0 && (

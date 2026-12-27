@@ -37,6 +37,14 @@ const SHOPIFY_CONDITION_METAFIELD_VALUE_FIELD_CANDIDATES = [
   'shopify_condition_metafield_value',
 ] as const;
 
+export const SHOPIFY_WEIGHT_FIELD_CANDIDATES = [
+  'Shopify REST Variant 1 Weight',
+  'Shopify Variant 1 Weight',
+  'Shipping Weight',
+  'Weight',
+  'shopify_rest_variant_1_weight',
+] as const;
+
 const SHIPPING_DIMENSION_METAFIELD_CANDIDATES = [
   { key: SHOPIFY_SHIPPING_DIMENSION_KEYS.width, fields: ['Shipping Width', 'Shopify Shipping Width', 'shipping_width'] },
   { key: SHOPIFY_SHIPPING_DIMENSION_KEYS.depth, fields: ['Shipping Depth', 'Shopify Shipping Depth', 'shipping_depth'] },
@@ -287,13 +295,7 @@ function buildVariant(fields: ApprovalFieldMap, options: ShopifyProductOption[])
     taxable: parseBoolean(getField(fields, ['Shopify REST Variant 1 Taxable', 'shopify_rest_variant_1_taxable']), true),
     requires_shipping: parseBoolean(getField(fields, ['Shopify REST Variant 1 Requires Shipping', 'shopify_rest_variant_1_requires_shipping']), true),
     ...resolveShopifyShippingWeight({
-      value: getField(fields, [
-      'Shopify REST Variant 1 Weight',
-      'Shopify Variant 1 Weight',
-      'Shipping Weight',
-      'Weight',
-      'shopify_rest_variant_1_weight',
-      ]),
+      value: getField(fields, [...SHOPIFY_WEIGHT_FIELD_CANDIDATES]),
       unit: getField(fields, [
       'Shopify REST Variant 1 Weight Unit',
       'Shopify Variant 1 Weight Unit',

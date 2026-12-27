@@ -671,6 +671,16 @@ describe('combined approval sections', () => {
     expect(screen.getByText(/"available": 4/)).toBeInTheDocument();
   });
 
+  it('explains a free-text weight instead of crashing the Shopify section', () => {
+    const props = buildShopifyProps();
+    props.formValues = { ...props.formValues, 'Shipping Weight': '45 lbs each' };
+    render(<ListingApprovalCombinedShopifySection {...props} />);
+
+    expect(screen.getByText('Shopify-Specific Fields')).toBeInTheDocument();
+    expect(screen.getByText(/Weight must be one total number in pounds/)).toHaveAttribute('role', 'alert');
+    expect(screen.getByText('This preview is unavailable until the problem above is fixed.')).toBeInTheDocument();
+  });
+
   it('renders the eBay drawer with base and advanced field groups plus payload preview', async () => {
     render(<ListingApprovalCombinedEbaySection {...buildEbayProps()} />);
 

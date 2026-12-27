@@ -1,3 +1,4 @@
+import { getShippingWeightInputError } from '@contracts/shippingWeightInput';
 import type { InventoryDraftValue, InventoryFieldMetadata } from '@/components/tabs/records/inventoryDirectoryTypes';
 import { updateConfiguredRecord } from '@/services/app-api/records';
 import {
@@ -81,6 +82,10 @@ export function countWorkflowHubGridDirtyCells(drafts: WorkflowHubGridDrafts): n
 }
 
 async function saveRow(recordId: string, row: Record<string, InventoryDraftValue>, columns: WorkflowHubGridColumn[]): Promise<ListingRecord> {
+  const shippingWeight = row['Shipping Weight'];
+  const weightError = typeof shippingWeight === 'string' ? getShippingWeightInputError(shippingWeight) : null;
+  if (weightError) throw new Error(weightError);
+
   const payload = buildInventoryWritePayload(Object.keys(row), row, columns.map((column) => column.field));
   const record = await updateConfiguredRecord('used-gear-workflow', recordId, payload, { typecast: true });
   return enrichUsedGearWorkflowRecord(record);

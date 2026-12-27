@@ -7,8 +7,8 @@ import {
 } from '@/services/shopifyCollectionRules';
 import { parseShopifyTagList } from '@/services/shopifyTags';
 import { trimShopifyProductType } from '@/services/shopifyTaxonomy';
-import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromRecords';
 import type { ShopifyCollectionMatch } from '@/services/shopify';
+import type { ShopifyProduct } from '@/types/shopify';
 import {
   detailDisclosureBodyClass,
   detailDisclosureClass,
@@ -19,7 +19,8 @@ const labelClass = 'mb-1 block text-[0.72rem] font-semibold uppercase tracking-[
 const MAX_CLOSE_MATCHES = 12;
 
 interface ShopifySmartCollectionsPreviewProps {
-  fields: Record<string, unknown>;
+  /** Null when the form has a value Shopify rejects; the section shows why. */
+  product: ShopifyProduct | null;
 }
 
 function toNumber(value: unknown): number | undefined {
@@ -34,7 +35,7 @@ function Chip({ children, tone }: { children: string; tone: 'green' | 'amber' })
   return <span className={`inline-flex rounded-full border px-3 py-1 text-sm ${toneClass}`}>{children}</span>;
 }
 
-export function ShopifySmartCollectionsPreview({ fields }: ShopifySmartCollectionsPreviewProps) {
+export function ShopifySmartCollectionsPreview({ product }: ShopifySmartCollectionsPreviewProps) {
   const [collections, setCollections] = useState<ShopifyCollectionMatch[] | null>(null);
   const [error, setError] = useState('');
 
@@ -53,9 +54,8 @@ export function ShopifySmartCollectionsPreview({ fields }: ShopifySmartCollectio
   }, []);
 
   const evaluations = useMemo(() => {
-    if (!collections) return [];
+    if (!collections || !product) return [];
 
-    const product = buildShopifyDraftProductFromApprovalFields(fields as Record<string, never>);
     const variant = product.variants?.[0];
     const facts: ListingCollectionFacts = {
       tags: parseShopifyTagList(product.tags ?? ''),
@@ -67,7 +67,7 @@ export function ShopifySmartCollectionsPreview({ fields }: ShopifySmartCollectio
       inventory: toNumber(variant?.inventory_quantity),
     };
     return evaluateSmartCollections(collections, facts);
-  }, [collections, fields]);
+  }, [collections, product]);
 
   const joins = evaluations.filter((evaluation) => evaluation.status === 'joins');
   const unknown = evaluations.filter((evaluation) => evaluation.status === 'unknown');
@@ -86,8 +86,9 @@ export function ShopifySmartCollectionsPreview({ fields }: ShopifySmartCollectio
       <span className={labelClass}>Automatic Collections</span>
       <div>
         {error && <p role="alert" className="m-0 text-xs text-[var(--chip-danger-ink)]">{error}</p>}
-        {!error && !collections && <p className="m-0 text-sm text-[var(--muted)]">Checking smart collection rules…</p>}
-        {collections && (
+        {!product && <p className="m-0 text-sm text-[var(--muted)]">This preview is unavailable until the problem above is fixed.</p>}
+        {product && !error && !collections && <p className="m-0 text-sm text-[var(--muted)]">Checking smart collection rules…</p>}
+        {product && collections && (
           <>
             <p className="m-0 mb-4 text-sm text-[var(--muted)]">
               Smart collections are filled by Shopify from tags, product type, vendor and stock. This is a preview based on the values on this form.
