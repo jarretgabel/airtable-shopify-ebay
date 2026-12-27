@@ -1,3 +1,4 @@
+import { getShippingWeightInputError } from '@contracts/shippingWeightInput';
 import {
   getConfiguredRecord,
   getConfiguredFieldMetadata,
@@ -419,6 +420,9 @@ export async function submitTestingForm(
   recordId?: string | null,
   options: TestingFormSubmitOptions = {},
 ): Promise<TestingFormSubmitResult> {
+  const weightError = getShippingWeightInputError(values.shippingWeight);
+  if (weightError) throw new Error(weightError);
+
   const recordSource = options.recordSource ?? 'inventory-directory';
   const testedAt = new Date().toISOString();
   const statusValue = DEFAULT_STATUS;

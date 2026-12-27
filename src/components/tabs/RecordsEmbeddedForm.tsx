@@ -24,6 +24,7 @@ import {
   type ManualIntakeRecordSource,
 } from '@/services/manualIntakeForm';
 import { USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES } from '@/services/usedGearWorkflowListingVisibility';
+import { getShippingWeightInputError } from '@contracts/shippingWeightInput';
 import { buildJotFormSubmissionUrl } from '@/services/jotform';
 import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
@@ -74,7 +75,9 @@ function validateGroupedItemForm(values: ManualIntakeItemFormValues, itemIndex: 
   if (!values.componentType.trim()) missingFields.push('Component Type');
 
   if (missingFields.length === 0) {
-    return null;
+    // Checked here as well as on save, so a bad weight on a later item can't leave earlier items already created.
+    const weightError = getShippingWeightInputError(values.weight);
+    return weightError ? `Item ${itemIndex + 1}: ${weightError}` : null;
   }
 
   return `Item ${itemIndex + 1} is missing ${missingFields.join(', ')}.`;

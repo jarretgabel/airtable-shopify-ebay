@@ -163,6 +163,26 @@ describe('RecordsEmbeddedForm grouped intake', () => {
     expect(submitManualIntakeForm).not.toHaveBeenCalled();
   });
 
+  it('creates nothing when a later grouped item has a weight that is not one number', async () => {
+    renderForm(<RecordsEmbeddedForm />);
+
+    await screen.findAllByRole('button', { name: 'Add Another Item' });
+    fireEvent.change(screen.getByLabelText('Pick Up ID *'), { target: { value: 'PU-WEIGHT' } });
+    fireEvent.change(screen.getByLabelText('Cost *'), { target: { value: '1800' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add Another Item' })[0]!);
+    for (const index of [0, 1]) {
+      fireEvent.change(screen.getAllByLabelText('Make *')[index]!, { target: { value: 'Revel' } });
+      fireEvent.change(screen.getAllByLabelText('Model *')[index]!, { target: { value: 'F208' } });
+      fireEvent.change(screen.getAllByPlaceholderText('Search component types')[index]!, { target: { value: 'Amplifier' } });
+    }
+    fireEvent.change(screen.getAllByPlaceholderText('35 lbs')[1]!, { target: { value: '90 lbs each' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Intake' }));
+
+    expect(await screen.findByText(/^Item 2: Weight must be one total number in pounds/)).toBeInTheDocument();
+    expect(submitManualIntakeForm).not.toHaveBeenCalled();
+  });
+
   it('collapses and expands grouped item details', async () => {
     renderForm(<RecordsEmbeddedForm />);
 

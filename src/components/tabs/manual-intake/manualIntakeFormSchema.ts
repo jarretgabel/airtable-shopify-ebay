@@ -416,6 +416,7 @@ export const manualIntakeItemFormFields: ManualIntakeFormFieldDefinition[] = [
     label: 'Weight',
     type: 'text',
     placeholder: '35 lbs',
+    description: 'Enter one total weight in pounds (lbs) for the whole item, including every box.',
     halfWidth: true,
   },
   {

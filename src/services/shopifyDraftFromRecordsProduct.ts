@@ -290,8 +290,8 @@ function buildVariant(fields: ApprovalFieldMap, options: ShopifyProductOption[])
       value: getField(fields, [
       'Shopify REST Variant 1 Weight',
       'Shopify Variant 1 Weight',
-      'Weight',
       'Shipping Weight',
+      'Weight',
       'shopify_rest_variant_1_weight',
       ]),
       unit: getField(fields, [

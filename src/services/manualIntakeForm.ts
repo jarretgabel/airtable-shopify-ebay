@@ -1,3 +1,4 @@
+import { getShippingWeightInputError } from '@contracts/shippingWeightInput';
 import {
   createConfiguredRecord,
   getConfiguredRecord,
@@ -234,6 +235,9 @@ export async function submitManualIntakeForm(
     workflowStatus?: UsedGearWorkflowStatus;
   } = {},
 ): Promise<ManualIntakeFormSubmitResult> {
+  const weightError = getShippingWeightInputError(values.weight);
+  if (weightError) throw new Error(weightError);
+
   // A SKU is saved like any other field, with the Arrival Date it implies. It never moves the item.
   const normalizedSku = values.sku.trim();
   const skuFields: Record<string, unknown> = normalizedSku
