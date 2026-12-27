@@ -6,6 +6,11 @@ import { buildShopifyUnifiedProductSetRequest } from '@/services/shopify';
 import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromRecords';
 
 describe('buildShopifyDraftProductFromApprovalFields', () => {
+  it('uses the Shipping Weight saved in Testing ahead of the intake Weight', () => {
+    const product = buildShopifyDraftProductFromApprovalFields({ 'Shopify REST Title': 'Amp', Weight: '40 lbs', 'Shipping Weight': '52 lbs' });
+    expect(product.variants?.[0]).toMatchObject({ weight: 52, weight_unit: 'lb' });
+  });
+
   it('ignores Airtable image URLs and falls back to Google Drive metadata images', () => {
     const product = buildShopifyDraftProductFromApprovalFields({
       'Shopify REST Title': 'Google Drive Image Product',

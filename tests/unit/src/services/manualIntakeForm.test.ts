@@ -41,6 +41,13 @@ describe('manualIntakeForm', () => {
     vi.clearAllMocks();
   });
 
+  it('rejects a weight that is not one total number before writing anything', async () => {
+    await expect(submitManualIntakeForm({ ...createManualIntakeFormDefaults(), weight: '45 lbs each' }, 'recIncoming123'))
+      .rejects.toThrow('Weight must be one total number in pounds');
+    expect(createConfiguredRecord).not.toHaveBeenCalled();
+    expect(updateConfiguredRecord).not.toHaveBeenCalled();
+  });
+
   it('loads Manual Intake values for the full schema field set', async () => {
     vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({
       'Pick Up ID': 'PU-42',

@@ -237,7 +237,7 @@ function buildVariant(fields: ApprovalFieldMap, options: ShopifyProductOption[])
     taxable: parseBoolean(getField(fields, ['Shopify REST Variant 1 Taxable', 'shopify_rest_variant_1_taxable']), true),
     requires_shipping: parseBoolean(getField(fields, ['Shopify REST Variant 1 Requires Shipping', 'shopify_rest_variant_1_requires_shipping']), true),
     ...resolveShopifyShippingWeight({
-      value: getField(fields, ['Shopify REST Variant 1 Weight', 'Shopify Variant 1 Weight', 'Weight', 'Shipping Weight', 'shopify_rest_variant_1_weight']),
+      value: getField(fields, ['Shopify REST Variant 1 Weight', 'Shopify Variant 1 Weight', 'Shipping Weight', 'Weight', 'shopify_rest_variant_1_weight']),
       unit: getField(fields, ['Shopify REST Variant 1 Weight Unit', 'Shopify Variant 1 Weight Unit', 'Weight Unit', 'shopify_rest_variant_1_weight_unit']),
       defaultUnit: getField(fields, ['Weight', 'Shipping Weight']) ? 'lb' : undefined,
       legacyDetails: getField(fields, ['Shipping Dims', 'Shipping Dimensions', 'Shopify Shipping Dimensions', 'shipping_dimensions']),

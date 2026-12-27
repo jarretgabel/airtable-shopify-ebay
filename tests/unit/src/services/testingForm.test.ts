@@ -46,6 +46,14 @@ describe('testingForm', () => {
     vi.mocked(uploadConfiguredAttachment).mockResolvedValue({ uploaded: true });
   });
 
+  it('rejects a shipping weight that is not one total number before reading or writing anything', async () => {
+    await expect(submitTestingForm({ ...createTestingFormDefaults(), shippingWeight: '48, 43, 20 lbs' }, 'recTesting123', { recordSource: 'used-gear-workflow' }))
+      .rejects.toThrow('Weight must be one total number in pounds');
+    expect(getConfiguredRecord).not.toHaveBeenCalled();
+    expect(updateConfiguredRecord).not.toHaveBeenCalled();
+    expect(uploadConfiguredAttachment).not.toHaveBeenCalled();
+  });
+
   it('loads Testing values from the authoritative operational record and returns customer reference notes', async () => {
     vi.mocked(getConfiguredRecord).mockImplementation(async (source) => {
       if (source === 'used-gear-workflow') {

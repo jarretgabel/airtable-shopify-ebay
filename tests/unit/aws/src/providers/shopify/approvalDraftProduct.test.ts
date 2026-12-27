@@ -60,6 +60,13 @@ test('Shopify preserves canonical bare pounds, explicit zero, weight precedence 
   });
 });
 
+test('Shopify uses the Shipping Weight saved in Testing ahead of the intake Weight', () => {
+  const product = buildShopifyDraftProductFromApprovalFields({ Title: 'Amp', Weight: '40 lbs', 'Shipping Weight': '52 lbs' });
+  assert.deepEqual(buildShopifyUnifiedProductSetRequest(product).input.variants?.[0]?.inventoryItem?.measurement, {
+    weight: { value: 52, unit: 'POUNDS' },
+  });
+});
+
 test('Shopify respects supported embedded units and never infers weight from bare dimensions', () => {
   for (const [suffix, unit] of [
     ['lb', 'POUNDS'], ['lbs', 'POUNDS'], ['pounds', 'POUNDS'],
