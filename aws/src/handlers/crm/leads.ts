@@ -1,0 +1,63 @@
+import {
+  addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateLead,
+} from '../../db/crmLeads.js';
+import type { Queryable } from '../../db/sellersSummary.js';
+import { requirePathParam } from '../../shared/http.js';
+import { parseDateParam, parseHandLead, parseInteraction, parseLeadChanges } from './leadInput.js';
+import { finishLeadPhoto, presentLeadPhotos, startLeadPhoto } from './leadPhotos.js';
+import { crmHandler, inTransaction, notFound, requireBody } from './shared.js';
+
+const BASE = '/api/dashboard/crm';
+
+/**
+ * Leads, their notes and photos, and status history. `{leadKey}` is a lead id or the key the Leads page groups by
+ * (Pick Up ID or record id); the first save on a quote request creates its lead.
+ */
+export const handler = crmHandler('handle a lead request', async (event, pool, user) => {
+  const route = event.routeKey;
+  if (route === `GET ${BASE}/leads`) return { leads: await listLeads(pool) };
+  if (route === `GET ${BASE}/status-events`) {
+    const query = event.queryStringParameters ?? {};
+    return { events: await listStatusEvents(pool, parseDateParam(query.from, 'from'), parseDateParam(query.to, 'to')) };
+  }
+  if (route === `POST ${BASE}/leads`) {
+    const input = parseHandLead(requireBody(event));
+    return { lead: await getLead(pool, await inTransaction(pool, (db) => createHandLead(db, input, user.email))) };
+  }
+
+  const key = requirePathParam(event, 'leadKey', 'crm', 'CRM_MISSING_PARAM');
+  const save = <T>(run: (db: Queryable, leadId: string) => Promise<T>): Promise<T> => inTransaction(pool, async (db) => {
+    const leadId = await ensureLead(db, key, user.email);
+    if (!leadId) throw notFound('Lead');
+    return run(db, leadId);
+  });
+
+  if (route === `PATCH ${BASE}/leads/{leadKey}`) {
+    const changes = parseLeadChanges(requireBody(event));
+    return { lead: await save(async (db, id) => { await updateLead(db, id, changes, user.email); return getLead(db, id); }) };
+  }
+  if (route === `GET ${BASE}/leads/{leadKey}/interactions`) {
+    const id = await findLeadId(pool, key);
+    return { interactions: id ? await listLeadInteractions(pool, id) : [] };
+  }
+  if (route === `POST ${BASE}/leads/{leadKey}/interactions`) {
+    const input = parseInteraction(requireBody(event));
+    return { interactions: await save(async (db, id) => { await addLeadInteraction(db, id, input, user.email); return listLeadInteractions(db, id); }) };
+  }
+  if (route === `GET ${BASE}/leads/{leadKey}/images`) {
+    const id = await findLeadId(pool, key);
+    return { images: id ? await presentLeadPhotos(pool, id) : [] };
+  }
+  if (route === `POST ${BASE}/leads/{leadKey}/images`) {
+    const body = requireBody(event);
+    return { upload: await startLeadPhoto(await save(async (_db, id) => id), body) };
+  }
+  if (route === `POST ${BASE}/leads/{leadKey}/images/finish`) {
+    const body = requireBody(event);
+    const id = await findLeadId(pool, key);
+    if (!id) throw notFound('Lead');
+    await finishLeadPhoto(pool, id, body, user.email);
+    return { images: await presentLeadPhotos(pool, id) };
+  }
+  throw notFound('Route');
+});
