@@ -211,7 +211,7 @@ function VendorPanel({ vendor, onClose, onEdit }: { vendor: CrmVendor; onClose: 
         </section>
       </div>
       <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6">
-        {vendor.contactEmail ? <a href={`mailto:${vendor.contactEmail}`} className={`${linkClass} border-transparent bg-[var(--accent)] text-[var(--accent-ink)] hover:brightness-110`}>Email</a> : null}
+        {vendor.contactEmail ? <a href={`mailto:${vendor.contactEmail}`} className={`${linkClass} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Email</a> : null}
         {vendor.contactPhone ? <a href={`tel:${vendor.contactPhone}`} className={linkClass}>Call</a> : null}
         {vendor.website ? <a href={websiteHref(vendor.website)} target="_blank" rel="noreferrer noopener" className={linkClass}>Website</a> : null}
         <button type="button" onClick={onEdit} className={linkClass}>Edit vendor</button>

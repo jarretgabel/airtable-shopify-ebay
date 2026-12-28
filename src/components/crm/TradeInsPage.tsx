@@ -142,7 +142,7 @@ function TradeInPanel({ row, onClose, onEdit }: { row: TradeInRow; onClose: () =
         ) : null}
       </div>
       <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6">
-        {row.contactEmail ? <a href={`mailto:${row.contactEmail}`} className={`${button} border-transparent bg-[var(--accent)] text-[var(--accent-ink)] hover:brightness-110`}>Email</a> : null}
+        {row.contactEmail ? <a href={`mailto:${row.contactEmail}`} className={`${button} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Email</a> : null}
         <button type="button" onClick={onEdit} className={button}>Edit trade-in</button>
       </div>
     </CrmDrawer>

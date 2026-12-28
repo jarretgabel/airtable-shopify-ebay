@@ -130,7 +130,7 @@ function PickupPanel({ pickup, now, onClose }: { pickup: CrmPickup; now: Date; o
         ) : null}
       </div>
       <div className="flex gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6 [&>*]:flex-1">
-        <a href={mapsHref(pickup.address)} target="_blank" rel="noreferrer noopener" className={`${button} border-transparent bg-[var(--accent)] text-[var(--accent-ink)] hover:brightness-110`}>Directions</a>
+        <a href={mapsHref(pickup.address)} target="_blank" rel="noreferrer noopener" className={`${button} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Directions</a>
         {pickup.contactPhone ? <a href={`tel:${pickup.contactPhone.replace(/[^\d+]/g, '')}`} className={button}>Call</a> : null}
       </div>
     </CrmDrawer>
