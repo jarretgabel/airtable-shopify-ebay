@@ -71,4 +71,18 @@ describe('AppSidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(onToggleCollapsed).toHaveBeenCalled();
   });
+
+  it('goes to a section that has its own menu instead of unfolding it, and names the icons beside it', () => {
+    const onOpen = vi.fn();
+    const groups = [
+      { id: 'main', title: 'Main', tabs: [tab('dashboard', 'Dashboard')] },
+      { id: 'crm', title: 'CRM', tabs: [tab('people', 'Contacts', { active: true })], onOpen },
+    ];
+    renderSidebar({ groups, strip: true });
+    expect(screen.queryByRole('button', { name: 'Contacts' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CRM' })).toHaveTextContent('CRM');
+    fireEvent.click(screen.getByRole('button', { name: 'CRM' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
 });

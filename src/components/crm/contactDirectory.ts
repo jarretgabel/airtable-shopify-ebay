@@ -154,6 +154,7 @@ export function formatMoney(value: number): string {
 
 export function formatDay(value: string | null): string {
   if (!value) return '—';
-  const date = new Date(value);
+  // A plain YYYY-MM-DD means that day here; on its own it would parse as midnight UTC, the day before in the US.
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00` : value);
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }

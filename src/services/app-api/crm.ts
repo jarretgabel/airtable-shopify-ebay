@@ -1,7 +1,11 @@
 import { getConfiguredRecords } from './records';
 import { AppApiHttpError } from './errors';
 import { getJson } from './http';
+import { listOr404 } from './optionalList';
 import type { CrmContactRow } from './dashboard';
+
+export * from './crmDesk';
+export * from './crmRecords';
 
 /** Signal Path CRM calls. Step 1 is read-only: it only uses the GET routes Jarret built under /api/dashboard/crm. */
 export async function listCrmContacts(search = '', limit = 200): Promise<CrmContactRow[]> {
@@ -51,8 +55,10 @@ export async function listBrandNames(): Promise<string[]> {
 
 /** Pipeline tracks: buying gear in (StereoBuyers) and selling to customers (retail). */
 export type DealTrack = 'buy' | 'sell';
+/** Buying uses Ed's Zendesk Sell stages (#60); selling is still a starting point. Both end in won or lost. */
 export type DealStage =
-  | 'lead' | 'quote-sent' | 'offer-accepted' | 'received' | 'paid'
+  | 'potential' | 'quote-sent' | 'follow-up-1' | 'follow-up-2' | 'follow-up-3' | 'follow-up-4' | 'follow-up-5'
+  | 'accepted' | 'scheduled' | 'picked-up' | 'unqualified'
   | 'new' | 'contacted' | 'quoted' | 'won' | 'lost';
 
 /** One deal as the Pipeline page expects it from GET /api/dashboard/crm/deals (not built yet; plan migration 0027). */
@@ -69,8 +75,16 @@ export interface CrmDeal {
   nextStep: string | null;
   expectedOn: string | null;
   inquiryId: string | null;
+  /** Where the deal came from, e.g. "Quote form". */
+  source: string | null;
+  /** Why it was lost or unqualified; Zendesk asks every time a deal closes that way. */
+  closeReason: string | null;
+  /** The quote request items the deal is about, so its page can show their gear details and photos. */
+  itemRecordIds: string[];
   notes: string | null;
   stageChangedAt: string | null;
+  /** The last call, email, text or visit logged on it. */
+  lastContactAt?: string | null;
   createdAt: string;
 }
 
@@ -115,15 +129,6 @@ export async function listCrmInquiries(): Promise<{ ready: boolean; inquiries: C
     return { ready: true, inquiries: (await getJson<{ inquiries: CrmInquiry[] }>('/api/dashboard/crm/inquiries')).inquiries };
   } catch (error) {
     if (error instanceof AppApiHttpError && error.statusCode === 404) return { ready: false, inquiries: [] };
-    throw error;
-  }
-}
-
-async function listOr404<T>(path: string, key: string): Promise<{ ready: boolean; rows: T[] }> {
-  try {
-    return { ready: true, rows: (await getJson<Record<string, T[]>>(path))[key] ?? [] };
-  } catch (error) {
-    if (error instanceof AppApiHttpError && error.statusCode === 404) return { ready: false, rows: [] };
     throw error;
   }
 }

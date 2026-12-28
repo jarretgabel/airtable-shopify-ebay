@@ -1,0 +1,201 @@
+import { findAudiogonRating, type AudiogonRating } from '@contracts/audiogonRating';
+import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
+import { groupUsedGearWorkflowRecords } from '@/services/usedGearQueue';
+import type { CrmDueFollowUp, CrmLeadState } from '@/services/app-api/crm';
+import type { ListingRecord } from '@/types/records';
+import { formatDay, itemLabel } from './contactDirectory';
+import type { LeadStates } from './leadStatus';
+import { isCold, lastLeadContact, waitingSince, type ThreadLookup } from './waiting';
+
+/**
+ * Signal Path CRM: leads (#59). A lead is one seller's quote request, with every piece of gear they sent in it.
+ * It reads the same Pending Review and Trash items as Quote Requests; accepting or rejecting still happens there.
+ * The views use only what is stored. Zendesk's own lead statuses (Working, Follow Up 1 and 2) are in leadStatus.ts and have no table yet.
+ */
+export const CRM_LEADS_PATH = '/crm/leads';
+
+/** Columns a lead shows that the intake lists leave out. */
+export const LEAD_FIELDS = [
+  'Seller Email', 'Seller Phone', 'Seller Zip Code', 'Seller Location', 'How Did You Hear', 'Customer Cosmetic Notes',
+  'Customer Functional Notes', 'Customer Inclusion Notes', 'Original Box', 'Original Owner', 'Smoke Exposure',
+] as const;
+
+export type LeadView = 'open' | 'new' | 'reply' | 'due' | 'cold' | 'unqualified';
+export type LeadCounts = Record<LeadView, number>;
+
+export const LEAD_VIEWS: Array<{ value: LeadView; label: string }> = [
+  { value: 'open', label: 'All open' },
+  { value: 'new', label: 'New this week' },
+  { value: 'reply', label: 'Needs a reply' },
+  { value: 'due', label: 'Follow-up due' },
+  { value: 'cold', label: 'Going cold' },
+  { value: 'unqualified', label: 'Unqualified' },
+];
+
+export interface LeadGear {
+  recordId: string;
+  title: string;
+  /** The seller's own condition pick, on Audiogon's 1 to 10 scale. */
+  rating: AudiogonRating | null;
+  condition: string | null;
+  issues: string | null;
+  originalBox: string | null;
+  originalOwner: string | null;
+  smoke: string | null;
+  reason: string | null;
+}
+
+export interface CrmLead {
+  id: string;
+  open: boolean;
+  sellerName: string | null;
+  email: string | null;
+  phone: string | null;
+  location: string | null;
+  zip: string | null;
+  source: string | null;
+  heard: string | null;
+  note: string | null;
+  submittedAt: string;
+  gear: LeadGear[];
+  /** Typed in by the team (#67): there is no quote request behind it, so `title` says what they have. */
+  byHand?: boolean;
+  title?: string | null;
+}
+
+const text = (record: ListingRecord, field: string): string | null => extractInventoryScalarValue(record.fields[field]).trim() || null;
+
+export function toGear(record: ListingRecord): LeadGear {
+  const condition = text(record, 'Customer Cosmetic Notes');
+  return {
+    recordId: record.id,
+    title: itemLabel(text(record, 'Make'), text(record, 'Model')) || 'Unnamed item',
+    rating: (condition && findAudiogonRating(condition)) || null,
+    condition,
+    issues: text(record, 'Customer Functional Notes'),
+    originalBox: text(record, 'Original Box'),
+    originalOwner: text(record, 'Original Owner'),
+    smoke: text(record, 'Smoke Exposure'),
+    reason: text(record, 'Unqualified Reason'),
+  };
+}
+
+/** One lead per submission, newest first. */
+export function buildLeads(records: ListingRecord[], open: boolean): CrmLead[] {
+  return groupUsedGearWorkflowRecords(records).map((group): CrmLead => {
+    const first = (field: string) => group.records.map((record) => text(record, field)).find(Boolean) ?? null;
+    const source = first('Workflow Source');
+    return {
+      id: group.id,
+      open,
+      sellerName: first('Acquired From'),
+      email: first('Seller Email'),
+      phone: first('Seller Phone'),
+      location: first('Seller Location'),
+      zip: first('Seller Zip Code'),
+      source: source === 'JotForm' ? 'Quote form' : source,
+      heard: first('How Did You Hear'),
+      note: first('Customer Inclusion Notes'),
+      submittedAt: group.records.map((record) => record.createdTime).sort()[0],
+      gear: group.records.map(toGear),
+    };
+  }).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+}
+
+/** Leads the team typed in: the saved rows with no quote request behind them. */
+export function buildHandLeads(rows: CrmLeadState[]): CrmLead[] {
+  return rows.flatMap((row): CrmLead[] => (row.submissionKey || !row.id ? [] : [{
+    id: row.id, open: row.status !== 'unqualified', byHand: true, title: row.title ?? null, sellerName: row.personName ?? null, email: row.email ?? null,
+    phone: row.phone ?? null, location: null, zip: row.zipCode ?? null, source: row.source ?? null, heard: null, note: null,
+    submittedAt: row.createdAt ?? row.statusChangedAt, gear: [],
+  }]));
+}
+
+export const leadPath = (id: string): string => `${CRM_LEADS_PATH}/${encodeURIComponent(id)}`;
+
+export function parseLeadId(path: string): string | null {
+  const match = path.match(/^\/crm\/leads\/([^/]+)$/);
+  if (!match) return null;
+  try { return decodeURIComponent(match[1]); } catch { return null; }
+}
+
+export const leadViewPath = (view: LeadView): string => (view === 'open' ? CRM_LEADS_PATH : `${CRM_LEADS_PATH}?view=${view}`);
+
+export function leadViewFrom(search: string): LeadView {
+  const value = new URLSearchParams(search).get('view');
+  return LEAD_VIEWS.find((view) => view.value === value)?.value ?? 'open';
+}
+
+const key = (value: string | null | undefined): string => (value ?? '').trim().toLowerCase();
+const digits = (value: string | null | undefined): string => (value ?? '').replace(/\D/g, '').slice(-10);
+const WEEK_MS = 7 * 86_400_000;
+
+/** What the waiting lists go by, besides the leads themselves. */
+export interface LeadSignals { states: LeadStates | null; threadsFor: ThreadLookup }
+const NO_SIGNALS: LeadSignals = { states: null, threadsFor: () => [] };
+
+/** The date a row counts from: when the message they are waiting on came in, our last contact, or when the lead arrived. */
+export function leadWaitDate(lead: CrmLead, view: LeadView, { states, threadsFor }: LeadSignals): string {
+  const threads = () => threadsFor({ leadId: lead.id, email: lead.email });
+  if (view === 'reply') return waitingSince(threads()) ?? '';
+  return view === 'cold' ? lastLeadContact(lead, states, threads()) : lead.submittedAt;
+}
+
+export function leadsInView(leads: CrmLead[], view: LeadView, due: CrmDueFollowUp[], now: Date, signals: LeadSignals = NO_SIGNALS): CrmLead[] {
+  if (view === 'unqualified') return leads.filter((lead) => !lead.open);
+  const open = leads.filter((lead) => lead.open);
+  if (view === 'new') return open.filter((lead) => now.getTime() - Date.parse(lead.submittedAt) < WEEK_MS);
+  if (view === 'due') {
+    const emails = new Set(due.map((row) => key(row.contactEmail)));
+    return open.filter((lead) => lead.email && emails.has(key(lead.email)));
+  }
+  if (view === 'reply' || view === 'cold') {
+    // Once a lead is a deal, the deal is what waits.
+    return open.filter((lead) => signals.states?.get(lead.id)?.status !== 'converted')
+      .map((lead) => ({ lead, at: leadWaitDate(lead, view, signals) }))
+      .filter(({ at }) => (view === 'reply' ? at : isCold(at, now)))
+      .sort((a, b) => (view === 'reply' ? Date.parse(a.at) - Date.parse(b.at) : Date.parse(b.at) - Date.parse(a.at)))
+      .map(({ lead }) => lead);
+  }
+  return open;
+}
+
+export function countLeads(leads: CrmLead[], due: CrmDueFollowUp[], now: Date, signals?: LeadSignals): LeadCounts {
+  const count = (view: LeadView) => leadsInView(leads, view, due, now, signals).length;
+  return { open: count('open'), new: count('new'), reply: count('reply'), due: count('due'), cold: count('cold'), unqualified: count('unqualified') };
+}
+
+export function searchLeads(leads: CrmLead[], search: string): CrmLead[] {
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return leads;
+  return leads.filter((lead) => {
+    const haystack = [lead.sellerName, lead.email, lead.phone, lead.location, lead.zip, lead.title, ...lead.gear.map((item) => item.title)].join(' ').toLowerCase();
+    return words.every((word) => haystack.includes(word));
+  });
+}
+
+/** Other open requests from the same person, by email or by the last 10 digits of the phone. */
+export function sameSeller(lead: Pick<CrmLead, 'id' | 'email' | 'phone'>, leads: CrmLead[]): CrmLead[] {
+  const email = key(lead.email);
+  const phone = digits(lead.phone);
+  return leads.filter((other) => other.open && other.id !== lead.id
+    && ((email && key(other.email) === email) || (phone.length === 10 && digits(other.phone) === phone)));
+}
+
+export const leadName = (lead: CrmLead): string => lead.sellerName ?? lead.email ?? 'No name given';
+
+export function gearSummary(lead: CrmLead): string {
+  const [first, ...rest] = lead.gear;
+  if (!first) return lead.title?.trim() || 'No gear listed';
+  return rest.length ? `${first.title} + ${rest.length} more` : first.title;
+}
+
+/** "Today", "3 days", or the date once it is over a month old. */
+export function leadAge(submittedAt: string, now: Date): string {
+  const at = Date.parse(submittedAt);
+  if (Number.isNaN(at)) return '';
+  const days = Math.floor((now.getTime() - at) / 86_400_000);
+  if (days < 1) return 'Today';
+  if (days > 30) return formatDay(submittedAt);
+  return days === 1 ? '1 day' : `${days} days`;
+}

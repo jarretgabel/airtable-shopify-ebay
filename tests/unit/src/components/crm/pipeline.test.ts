@@ -1,37 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import {
-  daysInStage, draftFromInquiry, emptyDeal, groupByStage, parseDollars, stageAgeLabel, summarizeTrack, trackOf, TRACK_STAGES, validateDeal, type CrmDeal,
+  CLOSE_REASONS, daysInStage, draftFromDeal, draftFromInquiry, draftFromLead, emptyDeal, movesFrom, parseDollars, stageAgeLabel, validateDeal, type CrmDeal,
 } from '@/components/crm/pipeline';
+import { buildLeads } from '@/components/crm/leads';
 import type { CrmInquiry } from '@/services/app-api/crm';
 
 const deal = (id: string, track: CrmDeal['track'], stage: CrmDeal['stage'], extra: Partial<CrmDeal> = {}): CrmDeal => ({
   id, track, stage, title: `Deal ${id}`, contactId: null, contactName: null, contactEmail: null, valueCents: null, owner: null,
-  nextStep: null, expectedOn: null, inquiryId: null, notes: null, stageChangedAt: null, createdAt: '2026-12-01T00:00:00Z', ...extra,
+  nextStep: null, expectedOn: null, inquiryId: null, source: null, closeReason: null, itemRecordIds: [], notes: null, stageChangedAt: null, createdAt: '2026-12-01T00:00:00Z', ...extra,
 });
 
-const deals = [
-  deal('1', 'sell', 'new', { valueCents: 50000, stageChangedAt: '2026-12-10T00:00:00Z' }),
-  deal('2', 'sell', 'new', { valueCents: 25000, stageChangedAt: '2026-12-12T00:00:00Z', contactName: 'Pat Lee' }),
-  deal('3', 'sell', 'won', { valueCents: 100000 }),
-  deal('4', 'buy', 'lead', { valueCents: 80000, nextStep: 'Send offer' }),
-  deal('5', 'buy', 'paid', { valueCents: 30000 }),
-];
-
 describe('pipeline', () => {
-  it('builds one column per stage for the track, newest stage change first, with totals', () => {
-    const columns = groupByStage(deals, 'sell');
-    expect(columns.map((c) => c.stage)).toEqual(TRACK_STAGES.sell);
-    expect(columns[0].deals.map((d) => d.id)).toEqual(['2', '1']);
-    expect(columns[0].valueCents).toBe(75000);
-    expect(groupByStage(deals, 'sell', 'pat')[0].deals.map((d) => d.id)).toEqual(['2']);
-    expect(groupByStage(deals, 'buy', 'offer')[0].deals.map((d) => d.id)).toEqual(['4']);
+  it('offers the usual next step, and accepting at any follow-up', () => {
+    expect(movesFrom(deal('1', 'buy', 'potential'))).toEqual(['quote-sent']);
+    expect(movesFrom(deal('1', 'buy', 'quote-sent'))).toEqual(['follow-up-1', 'accepted']);
+    expect(movesFrom(deal('1', 'buy', 'follow-up-5'))).toEqual(['accepted']);
+    expect(movesFrom(deal('1', 'buy', 'picked-up'))).toEqual(['won']);
+    expect(movesFrom(deal('1', 'sell', 'quoted'))).toEqual(['won']);
+    expect(movesFrom(deal('1', 'buy', 'lost'))).toEqual([]);
   });
 
-  it('counts only open deals in the summary', () => {
-    expect(summarizeTrack(deals, 'sell')).toEqual({ open: 2, openValueCents: 75000 });
-    expect(summarizeTrack(deals, 'buy')).toEqual({ open: 1, openValueCents: 80000 });
-    expect(trackOf('quote-sent')).toBe('buy');
-    expect(trackOf('quoted')).toBe('sell');
+  it('asks why when a deal is lost or unqualified, not when it is won', () => {
+    const ready = { ...emptyDeal('buy'), title: 'MC275', contactLabel: 'Pat' };
+    expect(validateDeal({ ...ready, stage: 'lost' })).toEqual({ closeReason: 'Say why it closed.' });
+    expect(validateDeal({ ...ready, stage: 'unqualified', closeReason: CLOSE_REASONS.unqualified![0] })).toEqual({});
+    expect(validateDeal({ ...ready, stage: 'won' })).toEqual({});
+  });
+
+  it('starts a deal from a lead and keeps the link to its gear', () => {
+    const [lead] = buildLeads([
+      { id: 'r1', createdTime: '2026-12-10T10:00:00Z', fields: { 'Pick Up ID': 's1', Make: 'Marantz', Model: '2270', 'Acquired From': 'Pat Lee', 'Workflow Source': 'JotForm' } },
+      { id: 'r2', createdTime: '2026-12-10T10:00:00Z', fields: { 'Pick Up ID': 's1', Make: 'Klipsch', Model: 'Heresy' } },
+    ], true);
+    const draft = draftFromLead(lead);
+    expect(draft).toMatchObject({ track: 'buy', stage: 'potential', contactLabel: 'Pat Lee', source: 'Quote form', itemRecordIds: ['r1', 'r2'] });
+    expect(validateDeal(draft)).toEqual({});
+    expect(draftFromDeal(deal('1', 'buy', 'lost', { closeReason: 'Offer too low', itemRecordIds: ['r1'] }))).toMatchObject({ closeReason: 'Offer too low', itemRecordIds: ['r1'] });
   });
 
   it('ages a deal by its stage date', () => {
@@ -49,7 +53,7 @@ describe('pipeline', () => {
     expect(parseDollars('abc')).toBeNaN();
     expect(Object.keys(validateDeal(emptyDeal('buy'))).sort()).toEqual(['contact', 'title']);
     expect(validateDeal({ ...emptyDeal('buy'), title: 'MC275', contactLabel: 'Pat', value: 'lots' })).toEqual({ value: 'Use a dollar amount, like 1,250.' });
-    expect(validateDeal({ ...emptyDeal('buy'), title: 'MC275', contactLabel: 'Pat', stage: 'won' })).toEqual({ stage: 'Pick a stage on this track.' });
+    expect(validateDeal({ ...emptyDeal('buy'), title: 'MC275', contactLabel: 'Pat', stage: 'quoted' })).toEqual({ stage: 'Pick a stage on this track.' });
   });
 
   it('starts a deal from an inbox question', () => {

@@ -577,10 +577,11 @@ function groupKeyForRecord(record: ListingRecord): { key: string; label: string;
   };
 }
 
-export async function loadPendingReviewQueue(): Promise<ListingRecord[]> {
+/** `extraFields` adds columns the lists leave out, e.g. the seller details the CRM Leads page shows. */
+export async function loadPendingReviewQueue(extraFields: readonly string[] = []): Promise<ListingRecord[]> {
   const records = await getConfiguredRecords('used-gear-workflow', {
     subset: 'pending-review',
-    fields: [...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS],
+    fields: [...new Set([...USED_GEAR_PENDING_REVIEW_QUEUE_FIELDS, ...extraFields])],
   });
 
   return records
@@ -642,10 +643,10 @@ export async function loadUsedGearOperationalRecordBySku(sku: string): Promise<L
   return record;
 }
 
-export async function loadTrashQueue(): Promise<ListingRecord[]> {
+export async function loadTrashQueue(extraFields: readonly string[] = []): Promise<ListingRecord[]> {
   const records = await getConfiguredRecords('used-gear-workflow', {
     subset: 'trash-review',
-    fields: [...USED_GEAR_TRASH_QUEUE_FIELDS],
+    fields: [...new Set([...USED_GEAR_TRASH_QUEUE_FIELDS, ...extraFields])],
   });
 
   return records

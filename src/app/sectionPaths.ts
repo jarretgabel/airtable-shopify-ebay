@@ -6,6 +6,8 @@
 export const CRM_SUB_PATHS = [
   '/crm/contacts',
   '/crm/today',
+  '/crm/leads',
+  '/crm/deals',
   '/crm/pipeline',
   '/crm/inbox',
   '/crm/follow-ups',
@@ -16,6 +18,10 @@ export const CRM_SUB_PATHS = [
   '/crm/pickups',
   '/crm/trade-ins',
   '/crm/vendors',
+  '/crm/email',
+  '/crm/calendar',
+  '/crm/reports',
+  '/crm/settings',
 ] as const;
 
 export const MARKETING_SUB_PATHS = [
@@ -25,10 +31,10 @@ export const MARKETING_SUB_PATHS = [
   '/marketing/facts',
 ] as const;
 
-const CRM_PROFILE = /^\/crm\/contacts\/[^/]+$/;
+const CRM_RECORD = /^\/crm\/(?:contacts|leads|deals|email)\/[^/]+$/;
 
 export function isCrmPath(path: string): boolean {
-  return (CRM_SUB_PATHS as readonly string[]).includes(path) || CRM_PROFILE.test(path);
+  return (CRM_SUB_PATHS as readonly string[]).includes(path) || CRM_RECORD.test(path);
 }
 
 export function isMarketingPath(path: string): boolean {
