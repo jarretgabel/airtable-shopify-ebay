@@ -5,34 +5,19 @@ import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
-import type { BuyerRow, CrmContactDetail, CrmContactRow } from '@/services/app-api/crm';
+import type { BuyerRow } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { ContactPanel } from './ContactPanel';
 import { buildDirectory, initials, type DirectoryEntry } from './contactDirectory';
-import { bucketFollowUps, dueLabel, fromDue, upcomingFromDetails, type FollowUpRow } from './followUpList';
+import { loadOpenFollowUps, UPCOMING_CONTACT_LIMIT } from './followUpData';
+import { bucketFollowUps, dueLabel, type FollowUpRow } from './followUpList';
 
-/** How many contacts with open follow-ups we read to find the ones coming up (one request each). */
-const UPCOMING_CONTACT_LIMIT = 20;
 const UPCOMING_DAYS = 14;
 
 interface LoadedData {
   rows: FollowUpRow[];
   directory: DirectoryEntry[];
   upcomingPartial: boolean;
-}
-
-async function loadDetails(contactIds: string[]): Promise<{ details: CrmContactDetail[]; failed: number }> {
-  const details: CrmContactDetail[] = [];
-  let failed = 0;
-  // Small batches: the shared database times out under load.
-  for (let index = 0; index < contactIds.length; index += 4) {
-    const batch = await Promise.allSettled(contactIds.slice(index, index + 4).map((id) => crmAppApi.getCrmContact(id)));
-    for (const result of batch) {
-      if (result.status === 'fulfilled') details.push(result.value);
-      else failed += 1;
-    }
-  }
-  return { details, failed };
 }
 
 /** Signal Path CRM: every open follow-up that is late, due today or coming up in the next two weeks. Read-only. */
@@ -51,19 +36,12 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
     setError(null);
     setData(null);
     (async () => {
-      const [due, contacts, buyers] = await Promise.all([
-        crmAppApi.getCrmDueFollowUps(),
-        crmAppApi.listCrmContacts('', 200),
+      const [{ rows, contacts, partial }, buyers] = await Promise.all([
+        loadOpenFollowUps(UPCOMING_DAYS),
         crmAppApi.getBuyers({}).then((result) => result.buyers).catch(() => [] as BuyerRow[]),
       ]);
-      const withOpen = contacts.filter((contact: CrmContactRow) => contact.openFollowUps > 0).map((contact) => contact.id);
-      const { details, failed } = await loadDetails(withOpen.slice(0, UPCOMING_CONTACT_LIMIT));
       if (cancelled) return;
-      setData({
-        rows: [...fromDue(due), ...upcomingFromDetails(details, new Date(), UPCOMING_DAYS)],
-        directory: buildDirectory(contacts, buyers),
-        upcomingPartial: failed > 0 || withOpen.length > UPCOMING_CONTACT_LIMIT,
-      });
+      setData({ rows, directory: buildDirectory(contacts, buyers), upcomingPartial: partial });
     })().catch(() => { if (!cancelled) setError('Follow-ups could not load. The database may be busy; try again in a moment.'); });
     return () => { cancelled = true; };
   }, [attempt, fullAccess]);

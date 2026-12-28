@@ -61,6 +61,16 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
   );
 }
 
+/** The full-page message for a feature that has nowhere to read from yet. */
+export function NotSetUp({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-12 text-center">
+      <h3 data-own-color className="font-display m-0 mb-1 text-xl font-normal text-[var(--ink)]">{title}</h3>
+      <div className="mx-auto max-w-md text-sm leading-relaxed text-[var(--muted)]">{children}</div>
+    </div>
+  );
+}
+
 export function PrimaryButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick} className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-110">

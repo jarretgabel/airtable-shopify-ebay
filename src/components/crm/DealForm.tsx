@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { CrmDrawer } from './CrmDrawer';
 import { ContactPicker, Field, fieldClass, SaveOffFooter, Section } from './formParts';
 import {
-  DEAL_TRACK_HINTS, DEAL_TRACK_LABELS, DEAL_TRACKS, emptyDeal, STAGE_LABELS, TRACK_STAGES, validateDeal,
+  CLOSE_REASONS, DEAL_SOURCES, DEAL_TRACK_HINTS, DEAL_TRACK_LABELS, DEAL_TRACKS, emptyDeal, STAGE_LABELS, TRACK_STAGES, validateDeal,
   type DealDraft, type DealErrors,
 } from './pipeline';
 
@@ -14,6 +14,8 @@ export function DealForm({ initial, onCancel }: { initial?: DealDraft; onCancel:
   const [draft, setDraft] = useState<DealDraft>(initial ?? emptyDeal());
   const [touched, setTouched] = useState<Partial<Record<keyof DealErrors, boolean>>>({});
   const errors = useMemo(() => validateDeal(draft), [draft]);
+  const reasons = CLOSE_REASONS[draft.stage];
+  const sources = draft.source && !DEAL_SOURCES.includes(draft.source) ? [draft.source, ...DEAL_SOURCES] : DEAL_SOURCES;
   const problems = Object.keys(errors).length;
   const set = <K extends keyof DealDraft>(key: K, value: DealDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
   const touch = (key: keyof DealErrors) => setTouched((current) => ({ ...current, [key]: true }));
@@ -58,7 +60,7 @@ export function DealForm({ initial, onCancel }: { initial?: DealDraft; onCancel:
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id={`${id}-stage`} label="Stage" error={shown('stage')}>
-              <select id={`${id}-stage`} value={draft.stage} onChange={(event) => set('stage', event.target.value as DealDraft['stage'])} className={`${fieldClass} ${border('stage')}`}>
+              <select id={`${id}-stage`} value={draft.stage} onChange={(event) => setDraft((current) => ({ ...current, stage: event.target.value as DealDraft['stage'], closeReason: '' }))} className={`${fieldClass} ${border('stage')}`}>
                 {TRACK_STAGES[draft.track].map((stage) => <option key={stage} value={stage}>{STAGE_LABELS[stage]}</option>)}
               </select>
             </Field>
@@ -66,6 +68,20 @@ export function DealForm({ initial, onCancel }: { initial?: DealDraft; onCancel:
               <input id={`${id}-value`} value={draft.value} onChange={(event) => set('value', event.target.value)} onBlur={() => touch('value')} inputMode="decimal" placeholder="$0" className={`${fieldClass} ${border('value')}`} />
             </Field>
           </div>
+          <Field id={`${id}-source`} label="Came from" hint="Optional">
+            <select id={`${id}-source`} value={draft.source ?? ''} onChange={(event) => set('source', event.target.value || null)} className={`${fieldClass} border-[var(--line)]`}>
+              <option value="">Not set</option>
+              {sources.map((source) => <option key={source} value={source}>{source}</option>)}
+            </select>
+          </Field>
+          {reasons ? (
+            <Field id={`${id}-reason`} label="Why did it close?" error={shown('closeReason')}>
+              <select id={`${id}-reason`} value={draft.closeReason} onChange={(event) => set('closeReason', event.target.value)} onBlur={() => touch('closeReason')} className={`${fieldClass} ${border('closeReason')}`}>
+                <option value="">Pick a reason</option>
+                {reasons.map((reason) => <option key={reason} value={reason}>{reason}</option>)}
+              </select>
+            </Field>
+          ) : null}
         </Section>
 
         <Section title="Next">

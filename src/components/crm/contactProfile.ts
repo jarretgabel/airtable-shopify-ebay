@@ -47,13 +47,13 @@ export function draftFromContact(entry: DirectoryEntry, detail: CrmContactDetail
   };
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function digits(value: string): string {
   return value.replace(/\D/g, '');
 }
 
-function phoneError(value: string): string | undefined {
+export function phoneError(value: string): string | undefined {
   if (!value.trim()) return undefined;
   const count = digits(value).length;
   return count >= 10 && count <= 15 ? undefined : 'Enter a full phone number, area code first.';

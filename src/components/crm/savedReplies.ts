@@ -61,6 +61,20 @@ export const STARTER_REPLIES: SavedReply[] = [
     body: 'Hi {first_name},\n\nThanks for thinking of us. To give you an offer, please reply with:\n- the make and model of each piece\n- a few photos, front and back\n- whether everything works, and any known issues\n\n[How long it usually takes us to reply with an offer.]\n\n{my_name}\nStereoBuyers / Resolution AV',
   },
   {
+    id: 'offer',
+    title: 'Selling us gear: our offer',
+    category: 'selling-to-us',
+    subject: 'Our offer for your {item}',
+    body: 'Hi {first_name},\n\nThanks for the details on your {item}. [Our offer, and whether it is for pickup, drop-off or shipping.]\n\n[How long the offer is good for.] If it works for you, just reply and we\'ll set up the next step.\n\n{my_name}\nStereoBuyers / Resolution AV',
+  },
+  {
+    id: 'offer-follow-up',
+    title: 'Selling us gear: offer follow-up',
+    category: 'selling-to-us',
+    subject: 'Re: our offer for your {item}',
+    body: 'Hi {first_name},\n\nChecking in on the offer we sent for your {item}. [Whether the offer still stands.] Do you have any questions, or would you like to go ahead?\n\n{my_name}\nStereoBuyers / Resolution AV',
+  },
+  {
     id: 'pickup',
     title: 'Selling us gear: pickup',
     category: 'selling-to-us',

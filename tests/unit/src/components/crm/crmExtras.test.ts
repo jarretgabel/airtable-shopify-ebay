@@ -5,7 +5,7 @@ import { CRM_FOLLOW_UPS_PATH } from '@/components/crm/followUpList';
 import { CRM_INBOX_PATH } from '@/components/crm/inbox';
 import { CRM_MY_DAY_PATH } from '@/components/crm/MyDayPage';
 import { CRM_PICKUPS_PATH, dayLabel, emptyPickup, mapsHref, pickupSchedule, routeHref, validatePickup } from '@/components/crm/pickups';
-import { CRM_PIPELINE_PATH } from '@/components/crm/pipeline';
+import { CRM_DEALS_PATH, CRM_PIPELINE_PATH } from '@/components/crm/deals';
 import { CRM_REVIEWS_PATH } from '@/components/crm/reviewRequests';
 import { CRM_REPLIES_PATH } from '@/components/crm/savedReplies';
 import {
@@ -153,7 +153,7 @@ describe('trade-ins', () => {
 
 describe('CRM paths', () => {
   it('every CRM page path is known to the router and guard', () => {
-    const pagePaths = [CRM_MY_DAY_PATH, CRM_PIPELINE_PATH, CRM_INBOX_PATH, CRM_FOLLOW_UPS_PATH, CRM_REVIEWS_PATH, CRM_REPLIES_PATH, CRM_DUPLICATES_PATH, CRM_WANTS_PATH, CRM_PICKUPS_PATH, CRM_TRADE_INS_PATH, CRM_VENDORS_PATH];
+    const pagePaths = [CRM_MY_DAY_PATH, CRM_DEALS_PATH, CRM_PIPELINE_PATH, CRM_INBOX_PATH, CRM_FOLLOW_UPS_PATH, CRM_REVIEWS_PATH, CRM_REPLIES_PATH, CRM_DUPLICATES_PATH, CRM_WANTS_PATH, CRM_PICKUPS_PATH, CRM_TRADE_INS_PATH, CRM_VENDORS_PATH];
     for (const path of pagePaths) {
       expect(CRM_SUB_PATHS).toContain(path);
       expect(isCrmPath(path)).toBe(true);

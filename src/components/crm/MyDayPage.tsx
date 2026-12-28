@@ -10,7 +10,8 @@ import type { UserRole } from '@/stores/auth/authTypes';
 import { CRM_CONTACTS_PATH } from './contactProfile';
 import { bucketFollowUps, CRM_FOLLOW_UPS_PATH, dueLabel, fromDue } from './followUpList';
 import { CRM_INBOX_PATH, isLate, senderLabel, waitingLabel } from './inbox';
-import { CLOSED_STAGES, CRM_PIPELINE_PATH, daysInStage, formatCents, STAGE_LABELS } from './pipeline';
+import { CRM_DEALS_PATH, dealPath, isDealDue } from './deals';
+import { daysInStage, formatCents, STAGE_LABELS } from './pipeline';
 import { CRM_PICKUPS_PATH, pickupsOn, todayIso } from './pickups';
 import { CRM_REVIEWS_PATH, REVIEW_WINDOW, reviewCandidates } from './reviewRequests';
 import { CRM_TRADE_INS_PATH, TRADE_IN_STAGE_LABELS, tradeInRows } from './tradeIns';
@@ -18,8 +19,6 @@ import { CRM_TRADE_INS_PATH, TRADE_IN_STAGE_LABELS, tradeInRows } from './tradeI
 export const CRM_MY_DAY_PATH = '/crm/today';
 
 type Load<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'off' } | { status: 'error' };
-
-const STUCK_DAYS = 7;
 
 /** Signal Path CRM: what needs doing today, in one place. Everyone's for now; "mine" needs owners on records. */
 export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
@@ -50,7 +49,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
   const due = useMemo(() => (followUps.status === 'ready' ? bucketFollowUps(fromDue(followUps.value), now) : null), [followUps, now]);
   const dueRows = due ? [...due.overdue, ...due.today] : [];
   const openQuestions = useMemo(() => (inquiries.status === 'ready' ? inquiries.value.filter((q) => q.status === 'open').sort((a, b) => a.receivedAt.localeCompare(b.receivedAt)) : []), [inquiries]);
-  const stuck = useMemo(() => (deals.status === 'ready' ? deals.value.filter((d) => !CLOSED_STAGES.has(d.stage) && daysInStage(d, now) >= STUCK_DAYS).sort((a, b) => daysInStage(b, now) - daysInStage(a, now)) : []), [deals, now]);
+  const dueDeals = useMemo(() => (deals.status === 'ready' ? deals.value.filter((d) => isDealDue(d, now)).sort((a, b) => daysInStage(b, now) - daysInStage(a, now)) : []), [deals, now]);
   const reviews = useMemo(() => (buyers.status === 'ready' ? reviewCandidates(buyers.value, now) : []), [buyers, now]);
   const pickupsToday = useMemo(() => (pickups.status === 'ready' ? pickupsOn(pickups.value, todayIso(now)).sort((a, b) => (a.window ?? '\uffff').localeCompare(b.window ?? '\uffff')) : []), [pickups, now]);
   const lateTradeIns = useMemo(() => (tradeIns.status === 'ready' ? tradeInRows(tradeIns.value, now).filter((row) => row.late).sort((a, b) => b.days - a.days) : []), [tradeIns, now]);
@@ -64,7 +63,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
     );
   }
 
-  const total = dueRows.length + openQuestions.length + stuck.length + reviews.length + pickupsToday.length + lateTradeIns.length;
+  const total = dueRows.length + openQuestions.length + dueDeals.length + reviews.length + pickupsToday.length + lateTradeIns.length;
   const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const allLoaded = [followUps, inquiries, deals, buyers, pickups, tradeIns].every((load) => load.status !== 'loading');
 
@@ -85,9 +84,9 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
           ))}
         </Card>
 
-        <Card title={`Deals stuck ${STUCK_DAYS}+ days`} count={stuck.length} load={deals.status} action={{ label: 'Pipeline', onClick: () => navigate(CRM_PIPELINE_PATH) }} empty="No deals stuck." off="Not set up yet: the pipeline needs a deals table.">
-          {stuck.slice(0, 6).map((d) => (
-            <Row key={d.id} onClick={() => navigate(CRM_PIPELINE_PATH)} title={d.title} sub={`${STAGE_LABELS[d.stage]}${d.nextStep ? ` · Next: ${d.nextStep}` : ''}`} right={`${daysInStage(d, now)} days${d.valueCents ? ` · ${formatCents(d.valueCents)}` : ''}`} warn />
+        <Card title="Deals to follow up" count={dueDeals.length} load={deals.status} action={{ label: 'Deals', onClick: () => navigate(CRM_DEALS_PATH) }} empty="No deals waiting on a follow-up." off="Not set up yet: deals need a table.">
+          {dueDeals.slice(0, 6).map((d) => (
+            <Row key={d.id} onClick={() => navigate(dealPath(d.id))} title={d.title} sub={`${STAGE_LABELS[d.stage]}${d.nextStep ? ` · Next: ${d.nextStep}` : ''}`} right={`${daysInStage(d, now)} days${d.valueCents ? ` · ${formatCents(d.valueCents)}` : ''}`} warn />
           ))}
         </Card>
 
