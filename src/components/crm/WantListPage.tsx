@@ -181,7 +181,7 @@ function WantPanel({ match, senderName, onClose }: { match: WantMatch; senderNam
                     <span className="block text-sm font-semibold text-[var(--ink)]">{item.title}</span>
                     <span className={`block text-xs ${over ? 'text-[var(--chip-warning-ink)]' : 'text-[var(--muted)]'}`}>{formatCents(item.priceCents)}{over ? ' · over their budget' : ''}</span>
                     <span className="mt-2 flex flex-wrap gap-2">
-                      {email ? <a href={mailtoHref(email, draft.subject, draft.body)} className={`${button} border-transparent bg-[var(--accent)] text-[var(--accent-ink)]`}>Tell them</a> : null}
+                      {email ? <a href={mailtoHref(email, draft.subject, draft.body)} className={`${button} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)]`}>Tell them</a> : null}
                       {item.url ? <a href={item.url} target="_blank" rel="noreferrer noopener" className={button}>View on store</a> : null}
                     </span>
                   </li>

@@ -11,7 +11,7 @@ import {
 
 const fieldClass = 'w-full rounded-lg border bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]';
 const buttonClass = 'inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] no-underline hover:border-[var(--accent)]';
-const primaryClass = `${buttonClass} border-transparent bg-[var(--accent)] text-[var(--accent-ink)] hover:brightness-110`;
+const primaryClass = `${buttonClass} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`;
 
 type Drawer = { mode: 'view'; reply: SavedReply } | { mode: 'edit'; reply: SavedReply } | { mode: 'new' } | null;
 
