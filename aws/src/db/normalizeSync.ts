@@ -67,7 +67,7 @@ export async function refreshNormalizedRecord(
   }
 }
 
-const NUMERIC_COLUMNS = new Set(['cost', 'offer_amount', 'paid_amount', 'refund_amount', 'price']);
+const NUMERIC_COLUMNS = new Set(['cost', 'offer_amount', 'paid_amount', 'retail_price', 'refund_amount', 'price']);
 
 function comparable(column: string, value: unknown): string {
   if (value === null || value === undefined) return '';

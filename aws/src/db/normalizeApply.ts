@@ -137,7 +137,7 @@ async function bulkWrite(
 const CONTACT_COLUMNS = ['email', 'alternate_emails', 'phone', 'zip_code', 'location', 'mailing_list_opt_in', 'how_did_you_hear'];
 export const ITEM_COLUMNS = [
   'source_record_id', 'sku', 'make', 'model', 'serial_number', 'component_type', 'condition', 'cost', 'offer_amount',
-  'paid_amount', 'arrival_date', 'workflow_status', 'workflow_source', 'jotform_submission_id', 'seller_contact_id',
+  'paid_amount', 'retail_price', 'arrival_date', 'workflow_status', 'workflow_source', 'jotform_submission_id', 'seller_contact_id',
   'vendor', 'shopify_order_id', 'shopify_order_name', 'post_sale_outcome', 'post_sale_outcome_at', 'refund_amount',
   'refund_reason', 'return_received_at', 'restock_disposition', 'source_created_at', 'deleted_at',
 ];
@@ -149,7 +149,7 @@ const upsertSet = (columns: string[], keep: string[]) =>
 export function itemValues(record: MirrorRecord, item: ItemRow, contactId: string | null): unknown[] {
   return [
     record.recordId, item.sku, item.make, item.model, item.serialNumber, item.componentType, item.condition,
-    item.cost, item.offerAmount, item.paidAmount, item.arrivalDate, item.workflowStatus, item.workflowSource,
+    item.cost, item.offerAmount, item.paidAmount, item.retailPrice, item.arrivalDate, item.workflowStatus, item.workflowSource,
     item.jotformSubmissionId, contactId, item.vendor, item.shopifyOrderId, item.shopifyOrderName, item.postSaleOutcome,
     item.postSaleOutcomeAt, item.refundAmount, item.refundReason, item.returnReceivedAt, item.restockDisposition,
     record.sourceCreatedAt, record.deletedAt,

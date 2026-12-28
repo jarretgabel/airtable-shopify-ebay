@@ -645,7 +645,7 @@ const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
     pages: ['manual-intake'],
     summary: 'The intake form is where one item gets worked: edit its intake details, review it, accept or move it with the Workflow Status dropdown, or send it to Trash.',
     surfaces: [
-      'Manual intake editor: intake details, SKU and Arrival Date, plus a Review section with Qualification Notes (with quick templates) and Storage Location, all saved with Save Intake.',
+      'Manual intake editor: intake details, SKU and Arrival Date, plus a Review section with Qualification Notes (with quick templates), Storage Location and Retail Price, all saved with Save Intake.',
       'Send to Trash card: type a reason and send the item to Trash. Once in Trash, the form offers Restore (back to Pending Review) and Delete Permanently instead.',
       'Pricing section: Confirmed Grand Total, Allocation Mode (Equal Split or Manual Override), Allocation Notes, and Offer and Paid for the item. When the item shares a Pick Up ID, it lists every item in that pickup set and Save Prices saves them all. With Equal Split and a grand total, the total is divided evenly into each offer.',
     ],

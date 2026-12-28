@@ -771,9 +771,11 @@ export function RecordsEmbeddedForm({
           <IntakeReviewFields
             qualificationNotes={editFormValues.qualificationNotes}
             storageLocation={editFormValues.storageLocation}
+            retailPrice={editFormValues.retailPrice}
             disabled={submitting}
             onQualificationNotesChange={(value) => setEditFieldValue('qualificationNotes', value)}
             onStorageLocationChange={(value) => setEditFieldValue('storageLocation', value)}
+            onRetailPriceChange={(value) => setEditFieldValue('retailPrice', value)}
           />
         ) : null}
 
