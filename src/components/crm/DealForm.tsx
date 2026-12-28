@@ -2,9 +2,10 @@ import { useId, useMemo, useState } from 'react';
 import { CrmDrawer } from './CrmDrawer';
 import { ContactPicker, Field, fieldClass, SaveOffFooter, Section } from './formParts';
 import {
-  CLOSE_REASONS, DEAL_SOURCES, DEAL_TRACK_HINTS, DEAL_TRACK_LABELS, DEAL_TRACKS, emptyDeal, STAGE_LABELS, TRACK_STAGES, validateDeal,
+  CLOSE_REASONS, DEAL_TRACK_HINTS, DEAL_TRACK_LABELS, DEAL_TRACKS, emptyDeal, STAGE_LABELS, TRACK_STAGES, validateDeal,
   type DealDraft, type DealErrors,
 } from './pipeline';
+import { useCrmLists } from './useCrmLists';
 
 const SAVE_OFF_NOTE = 'Saving is off in this preview. The database needs a deals table first.';
 
@@ -14,8 +15,10 @@ export function DealForm({ initial, onCancel }: { initial?: DealDraft; onCancel:
   const [draft, setDraft] = useState<DealDraft>(initial ?? emptyDeal());
   const [touched, setTouched] = useState<Partial<Record<keyof DealErrors, boolean>>>({});
   const errors = useMemo(() => validateDeal(draft), [draft]);
-  const reasons = CLOSE_REASONS[draft.stage];
-  const sources = draft.source && !DEAL_SOURCES.includes(draft.source) ? [draft.source, ...DEAL_SOURCES] : DEAL_SOURCES;
+  const lists = useCrmLists();
+  const withCurrent = (list: string[], current: string | null) => (current && !list.includes(current) ? [current, ...list] : list);
+  const reasons = CLOSE_REASONS[draft.stage] && withCurrent(lists[draft.stage === 'lost' ? 'deal-lost-reason' : 'deal-unqualified-reason'], draft.closeReason);
+  const sources = withCurrent(lists.source, draft.source);
   const problems = Object.keys(errors).length;
   const set = <K extends keyof DealDraft>(key: K, value: DealDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
   const touch = (key: keyof DealErrors) => setTouched((current) => ({ ...current, [key]: true }));

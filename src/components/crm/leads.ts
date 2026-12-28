@@ -10,7 +10,7 @@ import { isCold, lastLeadContact, waitingSince, type ThreadLookup } from './wait
 /**
  * Signal Path CRM: leads (#59). A lead is one seller's quote request, with every piece of gear they sent in it.
  * It reads the same Pending Review and Trash items as Quote Requests; accepting or rejecting still happens there.
- * The views use only what is stored. Zendesk's own lead statuses (Working, Follow Up 1 and 2) are in leadStatus.ts and have no table yet.
+ * The views use only what is stored. Zendesk's own lead statuses (Working, Follow Up 1 and 2) are in leadStatus.ts.
  */
 export const CRM_LEADS_PATH = '/crm/leads';
 
@@ -48,6 +48,10 @@ export interface LeadGear {
 export interface CrmLead {
   id: string;
   open: boolean;
+  /** Why it is unqualified, when that was saved in the CRM. */
+  reason?: string | null;
+  /** Rejected on the intake form, so its status only changes there. */
+  rejected?: boolean;
   sellerName: string | null;
   email: string | null;
   phone: string | null;
@@ -88,6 +92,7 @@ export function buildLeads(records: ListingRecord[], open: boolean): CrmLead[] {
     return {
       id: group.id,
       open,
+      rejected: !open,
       sellerName: first('Acquired From'),
       email: first('Seller Email'),
       phone: first('Seller Phone'),
@@ -107,8 +112,15 @@ export function buildHandLeads(rows: CrmLeadState[]): CrmLead[] {
   return rows.flatMap((row): CrmLead[] => (row.submissionKey || !row.id ? [] : [{
     id: row.id, open: row.status !== 'unqualified', byHand: true, title: row.title ?? null, sellerName: row.personName ?? null, email: row.email ?? null,
     phone: row.phone ?? null, location: null, zip: row.zipCode ?? null, source: row.source ?? null, heard: null, note: null,
-    submittedAt: row.createdAt ?? row.statusChangedAt, gear: [],
+    submittedAt: row.createdAt ?? row.statusChangedAt, gear: [], reason: row.reason,
   }]));
+}
+
+/** Every lead with its saved status applied. One marked unqualified leaves the open list, and comes back if that changes. */
+export function combineLeads(requests: CrmLead[], rows: CrmLeadState[]): CrmLead[] {
+  const unqualified = new Map(rows.map((row) => [row.submissionKey, row.status === 'unqualified' ? row : null]));
+  const all = [...requests.map((lead) => (lead.open && unqualified.get(lead.id) ? { ...lead, open: false, reason: unqualified.get(lead.id)?.reason } : lead)), ...buildHandLeads(rows)];
+  return all.sort((a, b) => Number(b.open) - Number(a.open) || b.submittedAt.localeCompare(a.submittedAt));
 }
 
 export const leadPath = (id: string): string => `${CRM_LEADS_PATH}/${encodeURIComponent(id)}`;
@@ -181,6 +193,8 @@ export function sameSeller(lead: Pick<CrmLead, 'id' | 'email' | 'phone'>, leads:
   return leads.filter((other) => other.open && other.id !== lead.id
     && ((email && key(other.email) === email) || (phone.length === 10 && digits(other.phone) === phone)));
 }
+
+export const unqualifiedReason = (lead: CrmLead): string | null => lead.reason ?? lead.gear.map((item) => item.reason).find(Boolean) ?? null;
 
 export const leadName = (lead: CrmLead): string => lead.sellerName ?? lead.email ?? 'No name given';
 

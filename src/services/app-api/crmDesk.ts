@@ -1,11 +1,11 @@
-import { getJson } from './http';
+import { getJson, patchJson, postJson } from './http';
 import { listOr404 } from './optionalList';
 
-/** Signal Path CRM calls for lead statuses, email, status history and settings (#61 to #65). None of these routes are built yet. */
+/** Signal Path CRM calls for lead statuses, email, status history and settings (#61 to #65). Email routes are not built yet. */
 
 export type LeadStatus = 'new' | 'working' | 'follow-up-1' | 'follow-up-2' | 'unqualified' | 'converted';
 
-/** Where someone has got to with a lead (#61), from GET /api/dashboard/crm/leads (not built yet). No row means "new". */
+/** Where someone has got to with a lead (#61), from GET /api/dashboard/crm/leads. No row means "new". */
 export interface CrmLeadState {
   id?: string;
   /** The quote request's Pick Up ID, or its record id: the same key the Leads page groups by. Null for a lead added by hand. */
@@ -28,6 +28,18 @@ export interface CrmLeadState {
 
 export function listCrmLeadStates(): Promise<{ ready: boolean; rows: CrmLeadState[] }> {
   return listOr404<CrmLeadState>('/api/dashboard/crm/leads', 'leads');
+}
+
+/** What the team types for a lead added by hand. */
+export interface CrmHandLeadInput { title: string; personName: string; email: string | null; phone: string | null; zipCode: string | null; source: string }
+
+export async function addCrmLead(input: CrmHandLeadInput): Promise<CrmLeadState> {
+  return (await postJson<{ lead: CrmLeadState }>('/api/dashboard/crm/leads', input)).lead;
+}
+
+/** `leadKey` is a lead id or a quote request key. `details` only works on a lead added by hand. */
+export async function updateCrmLead(leadKey: string, changes: { status?: LeadStatus; reason?: string; details?: CrmHandLeadInput }): Promise<CrmLeadState> {
+  return (await patchJson<{ lead: CrmLeadState }>(`/api/dashboard/crm/leads/${encodeURIComponent(leadKey)}`, changes)).lead;
 }
 
 export type MailboxStatus = 'connected' | 'needs-attention' | 'off';
@@ -85,7 +97,7 @@ export async function listCrmEmailMessages(threadId: string): Promise<CrmEmailMe
   return (await getJson<{ messages: CrmEmailMessage[] }>(`/api/dashboard/crm/email/threads/${encodeURIComponent(threadId)}`)).messages;
 }
 
-/** One status change on a lead or deal (#64), from GET /api/dashboard/crm/status-events (not built yet). */
+/** One status change on a lead or deal (#64), from GET /api/dashboard/crm/status-events. */
 export interface CrmStatusEvent {
   entity: 'lead' | 'deal';
   entityId: string;
@@ -100,7 +112,7 @@ export function listCrmStatusEvents(): Promise<{ ready: boolean; rows: CrmStatus
 
 export type CrmOptionKind = 'lead-reason' | 'deal-lost-reason' | 'deal-unqualified-reason' | 'source' | 'deal-stage';
 
-/** One entry in a list the team can change (#65), from GET /api/dashboard/crm/options (not built yet). */
+/** One entry in a list the team can change (#65), from GET /api/dashboard/crm/options. */
 export interface CrmOption {
   id: string;
   kind: CrmOptionKind;
@@ -112,4 +124,9 @@ export interface CrmOption {
 
 export function listCrmOptions(): Promise<{ ready: boolean; rows: CrmOption[] }> {
   return listOr404<CrmOption>('/api/dashboard/crm/options', 'options');
+}
+
+/** Replaces one whole list, in this order, and returns every list. */
+export async function saveCrmOptions(kind: CrmOptionKind, entries: Array<{ value: string; followUpDays?: number }>): Promise<CrmOption[]> {
+  return (await patchJson<{ options: CrmOption[] }>(`/api/dashboard/crm/options/${kind}`, { entries })).options;
 }

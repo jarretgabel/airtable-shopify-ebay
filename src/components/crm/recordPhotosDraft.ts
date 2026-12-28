@@ -1,4 +1,4 @@
-/** Signal Path CRM: photos the team picks for a lead or deal (#69). There is nowhere to store them yet, so they are only previewed. */
+/** Signal Path CRM: photos the team picks for a lead or deal (#69). */
 export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 export const MAX_PHOTOS = 12;
 /** The same limit as the app's other direct photo uploads. */

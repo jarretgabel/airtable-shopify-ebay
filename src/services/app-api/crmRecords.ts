@@ -1,7 +1,8 @@
 import type { InteractionKind } from './dashboard';
+import { postJson } from './http';
 import { listOr404 } from './optionalList';
 
-/** Signal Path CRM: what the team adds to one lead or deal: notes (#68) and photos (#69). None of these routes are built yet. */
+/** Signal Path CRM: what the team adds to one lead or deal: notes (#68) and photos (#69). Only the lead routes are built; deals answer 404. */
 
 export type CrmRecordKind = 'lead' | 'deal';
 
@@ -33,4 +34,18 @@ export function listCrmRecordInteractions(kind: CrmRecordKind, id: string): Prom
 
 export function listCrmRecordImages(kind: CrmRecordKind, id: string): Promise<{ ready: boolean; rows: CrmRecordImage[] }> {
   return listOr404<CrmRecordImage>(recordPath(kind, id, 'images'), 'images');
+}
+
+/** Saves a team note and returns every note and contact on the record. */
+export async function addCrmRecordNote(kind: CrmRecordKind, id: string, note: { summary: string; important: boolean; mentions: string[] }): Promise<CrmRecordInteraction[]> {
+  return (await postJson<{ interactions: CrmRecordInteraction[] }>(recordPath(kind, id, 'interactions'), { kind: 'note', ...note })).interactions;
+}
+
+/** Sends one photo straight to storage, then saves it on the record. Returns all of its photos. */
+export async function addCrmRecordPhoto(kind: CrmRecordKind, id: string, file: File): Promise<CrmRecordImage[]> {
+  const path = recordPath(kind, id, 'images');
+  const { upload } = await postJson<{ upload: { storageKey: string; contentType: string; uploadUrl: string } }>(path, { contentType: file.type, sizeBytes: file.size });
+  const sent = await fetch(upload.uploadUrl, { method: 'PUT', headers: { 'Content-Type': upload.contentType }, body: file });
+  if (!sent.ok) throw new Error(`the upload failed with code ${sent.status}`);
+  return (await postJson<{ images: CrmRecordImage[] }>(`${path}/finish`, { storageKey: upload.storageKey, filename: file.name.slice(-200), sizeBytes: file.size })).images;
 }

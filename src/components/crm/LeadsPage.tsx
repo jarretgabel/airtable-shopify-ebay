@@ -3,10 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
+import { crmAppApi } from '@/services/app-api';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { LeadFormDrawer } from './LeadForm';
 import { RatingChip } from './leadParts';
-import { countLeads, gearSummary, LEAD_VIEWS, leadAge, leadName, leadPath, leadsInView, leadViewFrom, leadViewPath, leadWaitDate, searchLeads, type CrmLead, type LeadView } from './leads';
+import { countLeads, gearSummary, LEAD_VIEWS, leadAge, leadName, leadPath, leadsInView, leadViewFrom, leadViewPath, leadWaitDate, searchLeads, unqualifiedReason, type CrmLead, type LeadView } from './leads';
 import { LEAD_STATUS_LABELS, leadStatus, statusOptions, withStatus, type LeadStatusFilter } from './leadStatus';
 import { FilterChips, LoadError, PanelMessage, PrimaryButton, SearchBox, Toolbar } from './pageParts';
 import { useLeads } from './useLeads';
@@ -26,7 +27,7 @@ const EMPTY_VIEW: Record<LeadView, string> = {
 const GRID = 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.7fr)_7.5rem_7rem] md:items-center md:gap-4';
 
 function LeadRow({ lead, statusLabel, since, now, onOpen }: { lead: CrmLead; statusLabel: string | null; since: string; now: Date; onOpen: () => void }) {
-  const detail = lead.open ? lead.gear.map((item) => item.issues).find(Boolean) : lead.gear.map((item) => item.reason).find(Boolean);
+  const detail = lead.open ? lead.gear.map((item) => item.issues).find(Boolean) : unqualifiedReason(lead);
   return (
     <button type="button" onClick={onOpen} aria-label={`Open lead from ${leadName(lead)}`} className={`relative flex w-full flex-col gap-1 px-4 py-3.5 text-left transition hover:bg-[var(--accent-soft-bg)] sm:px-5 ${GRID}`}>
       <span className="min-w-0 pr-20 md:pr-0">
@@ -66,7 +67,7 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const countOf = (value: LeadView) => (value === 'reply' && data?.email !== 'ready' ? undefined : counts?.[value]);
   const total = countOf(view);
   const states = data?.states ?? null;
-  // Statuses only show once they can be saved; the Unqualified view is a single status already.
+  // The Unqualified view is a single status already.
   const statuses = states && view !== 'unqualified' ? statusOptions(inView, states) : null;
   const shown = searchLeads(statuses?.some((option) => option.value === status) ? withStatus(inView, status, states) : inView, search);
   const title = view === 'open' ? 'Leads' : LEAD_VIEWS.find((option) => option.value === view)?.label ?? 'Leads';
@@ -99,6 +100,7 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
             {statuses ? <FilterChips label="Status" options={statuses} value={status} onChange={(value) => { setLimit(PAGE_SIZE); setStatus(value); }} /> : null}
           </Toolbar>
 
+          {states ? null : <p role="status" className="m-0 text-sm text-[var(--chip-warning-ink)]">Saved statuses and leads added by hand could not load. Reload the page to try again.</p>}
           {note && shown.length ? <p className="m-0 text-sm text-[var(--muted)]">{note}</p> : null}
           {shown.length === 0 ? (
             <PanelMessage>{search.trim() ? 'No leads match that search.' : view === 'reply' && note ? note : EMPTY_VIEW[view]}</PanelMessage>
@@ -121,7 +123,7 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
           )}
         </>
       )}
-      {adding ? <LeadFormDrawer leads={data?.leads ?? []} onOpenLead={(id) => navigate(leadPath(id))} onClose={closeAdd} /> : null}
+      {adding ? <LeadFormDrawer leads={data?.leads ?? []} onSave={async (input) => { const saved = await crmAppApi.addCrmLead(input); navigate(leadPath(saved.id ?? '')); }} onOpenLead={(id) => navigate(leadPath(id))} onClose={closeAdd} /> : null}
     </AppPageLayout>
   );
 }

@@ -6,7 +6,7 @@ import { crmAppApi } from '@/services/app-api';
 import type { CrmStatusEvent } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { summarizeDeals } from './deals';
-import type { CrmLead } from './leads';
+import { unqualifiedReason, type CrmLead } from './leads';
 import { FilterChips, LoadError, NotSetUp, PanelMessage, Toolbar } from './pageParts';
 import { CLOSED_STAGES, DEAL_TRACK_LABELS, DEAL_TRACKS, formatCents, type CrmDeal, type DealTrack } from './pipeline';
 import { BarReport, StatTile } from './reportParts';
@@ -34,7 +34,7 @@ function LeadReport({ leads, now }: { leads: CrmLead[]; now: Date }) {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
         <BarReport title="How long open leads have waited" rows={leadAges(leads, now)} unit="leads" empty="No open leads." />
         <BarReport title="How sellers heard of us" rows={tally(open.map((lead) => lead.heard))} unit="open leads" empty="No open leads." note="From the question on the quote form, for open leads." />
-        <BarReport title="Why leads were unqualified" rows={tally(closed.map((lead) => lead.gear.map((item) => item.reason).find(Boolean) ?? null))} unit="leads" empty="No unqualified leads." />
+        <BarReport title="Why leads were unqualified" rows={tally(closed.map(unqualifiedReason))} unit="leads" empty="No unqualified leads." />
       </div>
       <p className="m-0 text-xs text-[var(--muted)]">Accepted requests move to the Parking Lot and are not counted here.</p>
     </>

@@ -6,7 +6,7 @@ import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmMailbox, CrmOption, MailboxStatus } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
-import { ListDrawer, TimingDrawer } from './CrmSettingsForms';
+import { ListDrawer, TimingDrawer, type SaveList } from './CrmSettingsForms';
 import { settingsLists, stageTimings, type SettingsList } from './crmSettings';
 import { LeadCard } from './leadParts';
 import { LoadError, NotReadyNote, PanelMessage } from './pageParts';
@@ -43,6 +43,11 @@ export function CrmSettingsPage({ currentUserRole }: { currentUserRole: UserRole
     return <AppPageLayout><WorkflowPageHeader eyebrow="CRM" title="CRM settings" /><PanelMessage>CRM settings are limited to admin, owner and developer accounts.</PanelMessage></AppPageLayout>;
   }
 
+  const save: SaveList = async (kind, entries) => {
+    const options = await crmAppApi.saveCrmOptions(kind, entries);
+    setData((current) => current && { ...current, ready: true, options });
+    close();
+  };
   const lists = settingsLists(data?.options ?? []);
   const timings = stageTimings(data?.options ?? []);
 
@@ -90,7 +95,7 @@ export function CrmSettingsPage({ currentUserRole }: { currentUserRole: UserRole
               </div>
             </>
           )}
-      {drawer === 'timing' ? <TimingDrawer timings={timings} onClose={close} /> : drawer ? <ListDrawer list={drawer.list} onClose={close} /> : null}
+      {drawer === 'timing' ? <TimingDrawer timings={timings} onSave={save} onClose={close} /> : drawer ? <ListDrawer list={drawer.list} onSave={save} onClose={close} /> : null}
     </AppPageLayout>
   );
 }

@@ -1,4 +1,4 @@
-/** Signal Path CRM: notes for the team on a lead or deal (#68). They need new columns on interactions, so nothing saves yet. */
+/** Signal Path CRM: notes for the team on a lead or deal (#68). */
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import type { CrmRecordInteraction } from '@/services/app-api/crm';
 import type { AppUser } from '@/stores/auth/authTypes';

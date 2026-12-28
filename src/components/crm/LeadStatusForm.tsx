@@ -1,53 +1,63 @@
 import { useId, useState } from 'react';
 import type { LeadStatus } from '@/services/app-api/crm';
 import { CrmDrawer } from './CrmDrawer';
-import { Field, fieldClass, SaveOffFooter, Section } from './formParts';
-import { LEAD_REASONS, LEAD_STATUS_LABELS, PICKABLE_STATUSES, validateLeadStatus, type LeadStatusDraft } from './leadStatus';
+import { Field, fieldClass, SaveFooter } from './formParts';
+import { LEAD_STATUS_LABELS, PICKABLE_STATUSES } from './leadStatus';
+import { useCrmLists } from './useCrmLists';
+import { useSave } from './useSave';
 
-/** Change a lead's status. Save is off until the app has a leads table. */
-export function LeadStatusDrawer({ name, status, reason, onClose }: { name: string; status: LeadStatus; reason: string | null; onClose: () => void }) {
+/** Where the lead has got to. One click saves; Unqualified asks why first. */
+export function LeadStatusPicker({ status, saving, error, onPick }: { status: LeadStatus; saving: boolean; error: string | null; onPick: (status: LeadStatus) => void }) {
+  return (
+    <div className="space-y-2">
+      <div role="group" aria-label="Lead status" aria-busy={saving} className="flex flex-wrap gap-1.5">
+        {PICKABLE_STATUSES.map((option) => {
+          const on = option === status;
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={on}
+              disabled={saving}
+              onClick={() => { if (!on || option === 'unqualified') onPick(option); }}
+              className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${on ? 'border-[var(--accent)] bg-[var(--accent-soft-bg)] text-[var(--accent)]' : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--accent)]'}`}
+            >
+              {LEAD_STATUS_LABELS[option]}
+            </button>
+          );
+        })}
+      </div>
+      {error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{error}</p> : null}
+    </div>
+  );
+}
+
+/** Why a lead is unqualified. It leaves the open leads once this is saved. */
+export function UnqualifiedDrawer({ name, reason: saved, isRequest, onSave, onClose }: { name: string; reason: string | null; isRequest: boolean; onSave: (reason: string) => Promise<void>; onClose: () => void }) {
   const id = useId();
-  const [draft, setDraft] = useState<LeadStatusDraft>({ status, reason: reason ?? '' });
+  const [reason, setReason] = useState(saved ?? '');
   const [touched, setTouched] = useState(false);
-  const errors = validateLeadStatus(draft);
-  const shown = touched ? errors.reason : undefined;
-  // A reason typed on the intake form may not be on this list; keep it pickable.
-  const reasons = draft.reason && !LEAD_REASONS.includes(draft.reason) ? [draft.reason, ...LEAD_REASONS] : LEAD_REASONS;
+  const { saving, error, run } = useSave();
+  const list = useCrmLists()['lead-reason'];
+  // A reason that is no longer on the list stays pickable.
+  const reasons = reason && !list.includes(reason) ? [reason, ...list] : list;
+  const problem = reason ? undefined : 'Say why it is unqualified.';
+  const shown = touched ? problem : undefined;
+  const close = () => { if (!saving) onClose(); };
 
   return (
-    <CrmDrawer title="Lead status" subtitle={name} onClose={onClose}>
-      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => event.preventDefault()} noValidate aria-label="Lead status">
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 sm:px-6">
-          <Section title="Where is it?">
-            <div className="grid gap-2" role="radiogroup" aria-label="Status">
-              {PICKABLE_STATUSES.map((option) => {
-                const on = draft.status === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => setDraft((current) => ({ ...current, status: option }))}
-                    className={`rounded-lg border px-3 py-2.5 text-left text-sm font-semibold transition ${on ? 'border-[var(--accent)] bg-[var(--accent-soft-bg)] text-[var(--accent)]' : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--accent)]'}`}
-                  >
-                    {LEAD_STATUS_LABELS[option]}
-                  </button>
-                );
-              })}
-            </div>
-          </Section>
-          {draft.status === 'unqualified' ? (
-            <Field id={`${id}-reason`} label="Why?" error={shown}>
-              <select id={`${id}-reason`} value={draft.reason} onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))} onBlur={() => setTouched(true)} className={`${fieldClass} ${shown ? 'border-[var(--chip-danger-border)]' : 'border-[var(--line)]'}`}>
-                <option value="">Pick a reason</option>
-                {reasons.map((option) => <option key={option} value={option}>{option}</option>)}
-              </select>
-              <p className="m-0 mt-2 text-xs text-[var(--muted)]">To take the gear out of quote requests today, use Accept or reject on the lead.</p>
-            </Field>
-          ) : null}
+    <CrmDrawer title="Unqualified" subtitle={name} onClose={close}>
+      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => { event.preventDefault(); setTouched(true); if (!problem) void run(() => onSave(reason)); }} noValidate aria-label="Unqualified">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+          <Field id={`${id}-reason`} label="Why?" error={shown}>
+            <select id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)} onBlur={() => setTouched(true)} className={`${fieldClass} ${shown ? 'border-[var(--chip-danger-border)]' : 'border-[var(--line)]'}`}>
+              <option value="">Pick a reason</option>
+              {reasons.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </Field>
+          <p className="m-0 mt-3 text-xs text-[var(--muted)]">It moves to Unqualified leads.{isRequest ? ' The gear stays in Quote Requests until you reject it there.' : ''}</p>
         </div>
-        <SaveOffFooter id={id} problems={Object.keys(errors).length} note="Saving is off in this preview. The database needs a leads table first." saveLabel="Save status" onCancel={onClose} />
+        <SaveFooter id={id} problems={problem ? 1 : 0} saving={saving} error={error} saveLabel="Save" onCancel={close} />
       </form>
     </CrmDrawer>
   );

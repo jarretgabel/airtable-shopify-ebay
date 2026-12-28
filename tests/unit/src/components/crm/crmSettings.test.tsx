@@ -1,10 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { ListDrawer } from '@/components/crm/CrmSettingsForms';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ListDrawer, TimingDrawer } from '@/components/crm/CrmSettingsForms';
 import { listProblem, moveEntry, settingsLists, stageTimings } from '@/components/crm/crmSettings';
 import type { CrmOption } from '@/services/app-api/crm';
 
 const option = (extra: Partial<CrmOption>): CrmOption => ({ id: '1', kind: 'source', value: 'Phone', position: 0, followUpDays: null, ...extra });
+
+afterEach(cleanup);
 
 describe('CRM settings', () => {
   it('uses saved lists in order, and the built-in ones where nothing is saved', () => {
@@ -29,12 +31,28 @@ describe('CRM settings', () => {
     expect(moveEntry(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
   });
 
-  it('adds and removes entries, with Save off', () => {
-    render(<ListDrawer list={{ kind: 'source', title: 'Sources', hint: '', values: ['Phone', 'Email'] }} onClose={vi.fn()} />);
+  it('adds and removes entries, and saves the whole list once it is filled in', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<ListDrawer list={{ kind: 'source', title: 'Sources', hint: '', values: ['Phone', 'Email'] }} onSave={onSave} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Remove Phone' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Add another' }));
     expect(screen.getByLabelText('Entry 1')).toHaveValue('Email');
     expect(screen.getByRole('status')).toHaveTextContent('empty');
-    expect(screen.getByRole('button', { name: 'Save list' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save list' }));
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Entry 2'), { target: { value: ' Walk-in ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save list' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith('source', [{ value: 'Email' }, { value: 'Walk-in' }]));
+  });
+
+  it('saves follow-up days as numbers, up to a year', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<TimingDrawer timings={[{ stage: 'quote-sent', days: 7 }]} onSave={onSave} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Quote sent/), { target: { value: '400' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save timing' }));
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Quote sent/), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save timing' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith('deal-stage', [{ value: 'quote-sent', followUpDays: 10 }]));
   });
 });

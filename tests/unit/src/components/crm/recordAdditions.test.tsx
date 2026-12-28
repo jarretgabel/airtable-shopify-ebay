@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddPhotosDrawer } from '@/components/crm/AddPhotosDrawer';
 import { ConversationColumn } from '@/components/crm/ConversationColumn';
 import { EmailsCard } from '@/components/crm/EmailsCard';
-import { emptyLead, validateLead } from '@/components/crm/leadDraft';
+import { emptyLead, handLeadSources, validateLead } from '@/components/crm/leadDraft';
 import { LeadFormDrawer } from '@/components/crm/LeadForm';
 import { PhotosCard } from '@/components/crm/leadParts';
 import type { CrmLead } from '@/components/crm/leads';
@@ -63,16 +63,30 @@ describe('add a lead', () => {
     expect(validateLead({ ...good, zip: '1234' }).zip).toBeTruthy();
   });
 
-  it('points to the lead this person already has, and Save stays off', () => {
+  it('points to the lead this person already has, and saves nothing until it is filled in', () => {
+    const onSave = vi.fn();
     const onOpenLead = vi.fn();
     const lead: CrmLead = { id: 'l1', open: true, sellerName: 'Pat Lee', email: 'pat@example.com', phone: null, location: null, zip: null, source: null, heard: null, note: null, submittedAt: '2026-12-20T12:00:00Z', gear: [], title: 'Marantz 2270' };
-    render(<LeadFormDrawer leads={[lead]} onOpenLead={onOpenLead} onClose={vi.fn()} />);
+    render(<LeadFormDrawer leads={[lead]} onSave={onSave} onOpenLead={onOpenLead} onClose={vi.fn()} />);
     expect(screen.queryByText(/already has an open lead/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'PAT@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Open Pat Lee: Marantz 2270' }));
     expect(onOpenLead).toHaveBeenCalledWith('l1');
     expect(screen.queryByRole('option', { name: 'Quote form' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save lead' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save lead' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText('Add their name.')).toBeInTheDocument();
+  });
+
+  it('edits a hand-added lead without calling it a repeat of itself', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const lead: CrmLead = { id: 'l1', open: true, byHand: true, sellerName: 'Pat Lee', email: 'pat@example.com', phone: null, location: null, zip: null, source: 'Trade show', heard: null, note: null, submittedAt: '2026-12-20T12:00:00Z', gear: [], title: 'Marantz 2270' };
+    render(<LeadFormDrawer leads={[lead]} editing={lead} onSave={onSave} onOpenLead={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByText(/already has an open lead/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '(555) 010-2000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save lead' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ title: 'Marantz 2270', personName: 'Pat Lee', email: 'pat@example.com', phone: '(555) 010-2000', zipCode: null, source: 'Trade show' }));
+    expect(handLeadSources(['Quote form', 'Phone'], 'Trade show')).toEqual(['Trade show', 'Phone']);
   });
 });
 
@@ -98,12 +112,17 @@ describe('team notes', () => {
     expect(onAdd).toHaveBeenCalled();
   });
 
-  it('picks people and Save stays off', () => {
-    render(<TeamNoteDrawer name="Pat Lee" onClose={vi.fn()} />);
+  it('picks people and saves, but stays off for deals', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(<TeamNoteDrawer name="Pat Lee" onSave={onSave} onClose={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/^Note/), { target: { value: 'Check the serial number' } });
     fireEvent.click(screen.getByRole('button', { name: '@Ana Admin' }));
     expect(screen.getByRole('button', { name: '@Ana Admin' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/Ready to save/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ summary: 'Check the serial number', important: false, mentions: ['ana@example.com'] }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save note' })).toBeEnabled());
+    rerender(<TeamNoteDrawer name="A deal" onClose={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
   });
 });
@@ -118,7 +137,22 @@ describe('add photos', () => {
     expect(many.problem).toMatch(/at a time/);
   });
 
-  it('previews what was picked, frees it on close, and Save stays off', () => {
+  it('keeps only the photos that did not save, so trying again sends the rest', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (made: File) => `blob:${made.name}`, revokeObjectURL: vi.fn() }));
+    const onSave = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    render(<AddPhotosDrawer name="Pat Lee" onSave={onSave} onClose={onClose} />);
+    fireEvent.change(screen.getByLabelText(/Choose photos/), { target: { files: [file('front.jpg'), file('back.jpg')] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save 2 photos' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+    expect(screen.queryByAltText('front.jpg')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave.mock.calls.map(([sent]) => sent.name)).toEqual(['front.jpg', 'back.jpg', 'back.jpg']);
+  });
+
+  it('previews what was picked, frees it on close, and stays off for deals', () => {
     const revoke = vi.fn();
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (made: File) => `blob:${made.name}`, revokeObjectURL: revoke }));
     const { unmount } = render(<AddPhotosDrawer name="Pat Lee" onClose={vi.fn()} />);

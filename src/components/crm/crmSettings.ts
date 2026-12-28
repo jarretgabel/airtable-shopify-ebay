@@ -1,4 +1,4 @@
-/** Signal Path CRM: the lists the team can change (#65). They are built in for now; saving needs the options table. */
+/** Signal Path CRM: the lists the team can change (#65). The built-in ones show until a list is saved. */
 import type { CrmOption, CrmOptionKind, DealStage } from '@/services/app-api/crm';
 import { DEFAULT_AFTER_DAYS, FOLLOW_UP_AFTER_DAYS } from './deals';
 import { LEAD_REASONS } from './leadStatus';

@@ -1,16 +1,29 @@
 import { useId, useState, type ReactNode } from 'react';
+import type { CrmHandLeadInput } from '@/services/app-api/crm';
 import { CrmDrawer } from './CrmDrawer';
-import { Field, fieldClass, SaveOffFooter, Section } from './formParts';
-import { emptyLead, HAND_LEAD_SOURCES, validateLead, type LeadDraft } from './leadDraft';
+import { Field, fieldClass, SaveFooter, Section } from './formParts';
+import { draftFromHandLead, emptyLead, handLeadInput, handLeadSources, validateLead, type LeadDraft } from './leadDraft';
 import { gearSummary, leadName, sameSeller, type CrmLead } from './leads';
+import { useCrmLists } from './useCrmLists';
+import { useSave } from './useSave';
 
-/** Add a lead by hand (#67). Save is off until the app has a leads table. */
-export function LeadFormDrawer({ leads, onOpenLead, onClose }: { leads: CrmLead[]; onOpenLead: (id: string) => void; onClose: () => void }) {
+/** Add a lead by hand (#67), or correct one with `editing`. */
+export function LeadFormDrawer({ leads, editing, onSave, onOpenLead, onClose }: {
+  leads: CrmLead[]; editing?: CrmLead; onSave: (input: CrmHandLeadInput) => Promise<void>; onOpenLead: (id: string) => void; onClose: () => void;
+}) {
+  const title = editing ? 'Edit lead' : 'Add a lead';
   const id = useId();
-  const [draft, setDraft] = useState<LeadDraft>(emptyLead);
+  const [draft, setDraft] = useState<LeadDraft>(() => (editing ? draftFromHandLead(editing) : emptyLead()));
   const [touched, setTouched] = useState<Partial<Record<keyof LeadDraft, boolean>>>({});
   const errors = validateLead(draft);
-  const already = sameSeller({ id: '', email: draft.email, phone: draft.phone }, leads);
+  const { saving, error, run } = useSave();
+  const sources = handLeadSources(useCrmLists().source, draft.source);
+  const already = sameSeller({ id: editing?.id ?? '', email: draft.email, phone: draft.phone }, leads);
+  const close = () => { if (!saving) onClose(); };
+  const submit = () => {
+    setTouched({ name: true, phone: true, email: true, zip: true, title: true, source: true });
+    if (!Object.keys(errors).length) void run(() => onSave(handLeadInput(draft)));
+  };
   const shown = (key: keyof LeadDraft) => (touched[key] ? errors[key] : undefined);
   const props = (key: keyof LeadDraft) => ({
     id: `${id}-${key}`,
@@ -22,8 +35,8 @@ export function LeadFormDrawer({ leads, onOpenLead, onClose }: { leads: CrmLead[
   const field = (key: keyof LeadDraft, label: string, control: ReactNode, hint?: string) => <Field id={`${id}-${key}`} label={label} hint={hint} error={shown(key)}>{control}</Field>;
 
   return (
-    <CrmDrawer title="Add a lead" subtitle="For people who phone, email or walk in." onClose={onClose}>
-      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => event.preventDefault()} noValidate aria-label="Add a lead">
+    <CrmDrawer title={title} subtitle={editing ? leadName(editing) : 'For people who phone, email or walk in.'} onClose={close}>
+      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => { event.preventDefault(); submit(); }} noValidate aria-label={title}>
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 sm:px-6">
           <Section title="Who">
             {field('name', 'Name', <input {...props('name')} autoComplete="off" />)}
@@ -42,12 +55,12 @@ export function LeadFormDrawer({ leads, onOpenLead, onClose }: { leads: CrmLead[
             {field('source', 'How they reached us', (
               <select {...props('source')}>
                 <option value="">Pick one</option>
-                {HAND_LEAD_SOURCES.map((source) => <option key={source} value={source}>{source}</option>)}
+                {sources.map((source) => <option key={source} value={source}>{source}</option>)}
               </select>
             ))}
           </Section>
         </div>
-        <SaveOffFooter id={id} problems={Object.keys(errors).length} note="Saving is off in this preview. The database needs a leads table first." saveLabel="Save lead" onCancel={onClose} />
+        <SaveFooter id={id} problems={Object.keys(errors).length} saving={saving} error={error} saveLabel="Save lead" onCancel={close} />
       </form>
     </CrmDrawer>
   );
