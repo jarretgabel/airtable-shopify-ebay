@@ -20,6 +20,9 @@ export interface MediaStore {
 
 const SIGNED_URL_SECONDS = 300;
 
+/** Customer photos added in the CRM. The public media route never serves these. */
+export const CRM_MEDIA_PREFIX = 'crm/';
+
 /** Keys are `table/record/field/attachment-filename`; anything else (or path tricks) is not served. */
 export function isValidMediaKey(key: string): boolean {
   return /^[A-Za-z0-9._\-/]+$/.test(key) && !key.split('/').some((part) => part === '' || part === '..' || part === '.');

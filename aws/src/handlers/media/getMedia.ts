@@ -2,7 +2,7 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda
 import { getStatusCode, HttpError, toApiErrorBody } from '../../shared/errors.js';
 import { getRequestOrigin, jsonError } from '../../shared/http.js';
 import { logError } from '../../shared/logging.js';
-import { getMediaStoreFromEnv, isValidMediaKey } from '../../providers/media/mediaStore.js';
+import { CRM_MEDIA_PREFIX, getMediaStoreFromEnv, isValidMediaKey } from '../../providers/media/mediaStore.js';
 import { parseVariantWidth, resolveVariantKey } from '../../providers/media/imageVariants.js';
 
 /**
@@ -17,7 +17,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     if (!media) {
       throw new HttpError(503, 'Media storage is not configured.', { service: 'media', code: 'MEDIA_NOT_CONFIGURED', retryable: false });
     }
-    if (!isValidMediaKey(key)) {
+    if (!isValidMediaKey(key) || key.startsWith(CRM_MEDIA_PREFIX)) {
       throw new HttpError(404, 'Not found.', { service: 'media', code: 'MEDIA_NOT_FOUND', retryable: false });
     }
     return {

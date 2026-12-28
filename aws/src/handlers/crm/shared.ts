@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { requireRouteAccess, type AuthenticatedUser } from '../../shared/access.js';
 import { getPostgresPool } from '../../db/pool.js';
+import type { Queryable } from '../../db/sellersSummary.js';
 import { getStatusCode, HttpError, toApiErrorBody } from '../../shared/errors.js';
 import { getRequestOrigin, jsonError, jsonOk, requireJsonBody, requirePathParam } from '../../shared/http.js';
 import { logError } from '../../shared/logging.js';
@@ -33,6 +34,22 @@ export function requireText(value: unknown, label: string, maxLength = 2000): st
   if (!trimmed) throw badRequest(`${label} is required`, 'CRM_INVALID_BODY');
   if (trimmed.length > maxLength) throw badRequest(`${label} is too long`, 'CRM_INVALID_BODY');
   return trimmed;
+}
+
+/** All of `run` is saved, or none of it. */
+export async function inTransaction<T>(pool: ReturnType<typeof getPostgresPool>, run: (db: Queryable) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await run(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 /** Full-access roles only (the /api/dashboard/ route rule); `run` receives the pool and the signed-in user. */
