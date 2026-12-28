@@ -1,11 +1,11 @@
 import {
-  addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateLead,
+  addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateHandLead, updateLead,
 } from '../../db/crmLeads.js';
 import type { Queryable } from '../../db/sellersSummary.js';
 import { requirePathParam } from '../../shared/http.js';
 import { parseDateParam, parseHandLead, parseInteraction, parseLeadChanges } from './leadInput.js';
 import { finishLeadPhoto, presentLeadPhotos, startLeadPhoto } from './leadPhotos.js';
-import { crmHandler, inTransaction, notFound, requireBody } from './shared.js';
+import { badRequest, crmHandler, inTransaction, notFound, requireBody } from './shared.js';
 
 const BASE = '/api/dashboard/crm';
 
@@ -33,8 +33,12 @@ export const handler = crmHandler('handle a lead request', async (event, pool, u
   });
 
   if (route === `PATCH ${BASE}/leads/{leadKey}`) {
-    const changes = parseLeadChanges(requireBody(event));
-    return { lead: await save(async (db, id) => { await updateLead(db, id, changes, user.email); return getLead(db, id); }) };
+    const { details, ...changes } = parseLeadChanges(requireBody(event));
+    return { lead: await save(async (db, id) => {
+      if (details && !(await updateHandLead(db, id, details, user.email))) throw badRequest('Only a lead added by hand can be edited here', 'CRM_INVALID_BODY');
+      await updateLead(db, id, changes, user.email);
+      return getLead(db, id);
+    }) };
   }
   if (route === `GET ${BASE}/leads/{leadKey}/interactions`) {
     const id = await findLeadId(pool, key);

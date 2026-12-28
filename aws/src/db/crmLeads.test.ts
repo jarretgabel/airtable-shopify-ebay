@@ -6,7 +6,7 @@ import pg from 'pg';
 import { addInteraction, getContactDetail } from './crm.js';
 import { addLeadImage, listLeadImages } from './crmImages.js';
 import {
-  addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateLead,
+  addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateHandLead, updateLead,
 } from './crmLeads.js';
 import { listOptions, saveOptions } from './crmOptions.js';
 import { applyMigrations, loadMigrations } from './migrator.js';
@@ -128,6 +128,21 @@ if (url) {
       assert.deepEqual(events, [['unqualified', 'working'], ['new', 'unqualified'], [null, 'new']]);
       assert.equal((await client.query(`SELECT count(*)::int AS n FROM crm_audit_log WHERE entity_id = $1`, [id])).rows[0].n, 4);
       await assert.rejects(client.query(`UPDATE crm_leads SET status = 'unqualified' WHERE id = $1`, [id]), /check constraint/);
+    });
+
+    test('a hand-added lead can be corrected, and a new email finds its contact', async () => {
+      const typed = { title: 'Amp', personName: 'Ann', email: null, phone: '5551234567', zipCode: null, source: 'Phone' };
+      const id = await createHandLead(client, typed, BY);
+      assert.equal((await getLead(client, id))?.contactId, null);
+      assert.equal(await updateHandLead(client, id, { ...typed, title: 'MC275', email: 'ann@x.com' }, BY), true);
+      const lead = await getLead(client, id);
+      assert.deepEqual([lead?.title, lead?.email, lead?.phone, lead?.contactId, lead?.status], ['MC275', 'ann@x.com', '5551234567', contactId, 'new']);
+      const log = (await client.query(`SELECT fields FROM crm_audit_log WHERE entity_id = $1 AND op = 'update'`, [id])).rows;
+      assert.deepEqual(log.map((row) => Object.keys(row.fields).sort()), [['email', 'title']]);
+      await addRecord('recHand', null);
+      const request = await ensureLead(client, 'recHand', BY);
+      assert.ok(request);
+      assert.equal(await updateHandLead(client, request, typed, BY), false);
     });
 
     test('notes work for a lead who is not a contact, and calls count as contact', async () => {

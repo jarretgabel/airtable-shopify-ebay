@@ -20,14 +20,18 @@ function optionalEmail(value: unknown, label: string): string | null {
 }
 
 /** "converted" is left out on purpose: making the deal sets it. */
-export function parseLeadChanges(body: Body): LeadChanges {
-  const changes: LeadChanges = {};
+export function parseLeadChanges(body: Body): LeadChanges & { details?: HandLeadInput } {
+  const changes: LeadChanges & { details?: HandLeadInput } = {};
   if (body.status !== undefined) {
     if (!LEAD_STATUSES.includes(body.status as LeadStatus) || body.status === 'converted') throw invalid('status is not supported');
     changes.status = body.status as LeadStatus;
     if (changes.status === 'unqualified') changes.reason = requireText(body.reason, 'reason', 200);
   } else if (body.reason !== undefined) {
     throw invalid('reason needs a status');
+  }
+  if (body.details !== undefined) {
+    if (!body.details || typeof body.details !== 'object' || Array.isArray(body.details)) throw invalid('details must be an object');
+    changes.details = parseHandLead(body.details as Body);
   }
   if (body.owner !== undefined) changes.owner = optionalEmail(body.owner, 'owner');
   if (Object.keys(changes).length === 0) throw invalid('Nothing to save');

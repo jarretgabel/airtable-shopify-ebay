@@ -18,6 +18,12 @@ test('a lead added by hand needs a way to reach the person', () => {
   assert.throws(() => parseHandLead({ ...hand, email: 'nope' }), /not a valid email/);
 });
 
+test('editing a hand-added lead checks the same fields as adding one', () => {
+  assert.equal(parseLeadChanges({ details: hand }).details?.email, 'ann@x.com');
+  assert.throws(() => parseLeadChanges({ details: { ...hand, title: '' } }), /title is required/);
+  assert.throws(() => parseLeadChanges({ details: 'x' }), /must be an object/);
+});
+
 test('notes keep each mention once', () => {
   assert.deepEqual(parseInteraction({ summary: 'Call back', important: true, mentions: ['A@x.com', 'a@x.com'] }), { kind: 'note', summary: 'Call back', important: true, mentions: ['a@x.com'] });
   assert.throws(() => parseInteraction({ summary: 'x', mentions: 'a@x.com' }), /must be a list/);
