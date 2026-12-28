@@ -356,6 +356,10 @@ Use the local gitignored [aws/samconfig.toml](/Users/user/Sites/airtable-shopify
 
 These parameters are declared with `NoEcho` in [aws/template.yaml](/Users/user/Sites/airtable-shopify-ebay/aws/template.yaml), which keeps them out of normal CloudFormation output while still allowing SAM deployment.
 
+### Staging keeps its live values
+
+`npm run prepare:samconfig:staging` leaves secrets, blanks, placeholders and retired parameters out of the staging section. SAM keeps the live value of anything left out, so a stale local file can't overwrite staging. To change a secret on purpose, put it in `.env.local`, run `node ../scripts/prepare-aws-samconfig.mjs staging --with-secrets` from `aws/`, then `npm run deploy:staging` from `aws/` (the root `deploy:staging` prepares again without secrets). This sends every real secret in the file, so check them all first.
+
 ## First deployment strategy
 
 Use the narrowest safe cutover first.

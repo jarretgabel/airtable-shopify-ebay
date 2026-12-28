@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import dotenv from 'dotenv';
+import { keepLiveStagingValues } from './lib/stagingParameterOverrides.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
@@ -126,7 +127,15 @@ for (const key of ['DataBackend', 'DataBackendOverrides', 'AirtableWriteMode', '
   parameterOverrides = parameterOverrides.replace(new RegExp(`(^|\\s)${key}=[^ ]*`, 'g'), '').trim();
 }
 
-const output = input.replace(sectionPattern, `$1${parameterOverrides}$3`);
+if (deployEnv === 'staging') {
+  // Pass --with-secrets only to change a secret on purpose; otherwise the deploy keeps the live ones.
+  const templateYaml = fs.readFileSync(path.join(repoRoot, 'aws', 'template.yaml'), 'utf8');
+  const result = keepLiveStagingValues(parameterOverrides, templateYaml, { withSecrets: process.argv.includes('--with-secrets') });
+  parameterOverrides = result.parameterOverrides;
+  console.log(`Left out, so staging keeps its live values: ${result.omitted.join(', ') || 'none'}`);
+}
+
+const output = input.replace(sectionPattern, (_match, before, _old, after) => `${before}${parameterOverrides}${after}`);
 fs.writeFileSync(samconfigPath, output, 'utf8');
 
 console.log(`Updated aws/samconfig.toml for ${deployEnv}.`);
