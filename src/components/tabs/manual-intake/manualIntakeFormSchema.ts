@@ -54,6 +54,7 @@ export interface ManualIntakeItemFormValues {
 export interface ManualIntakeReviewFormValues {
   qualificationNotes: string;
   storageLocation: string;
+  retailPrice: string;
 }
 
 export interface ManualIntakeFormValues extends ManualIntakeSharedFormValues, ManualIntakeItemFormValues, ManualIntakeReviewFormValues {}
@@ -134,6 +135,7 @@ export function createManualIntakeFormDefaults(): ManualIntakeFormValues {
     ...createManualIntakeItemFormDefaults(),
     qualificationNotes: '',
     storageLocation: '',
+    retailPrice: '',
   };
 }
 

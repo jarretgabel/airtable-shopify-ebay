@@ -119,6 +119,7 @@ describe('manualIntakeForm', () => {
         smokeExposure: '',
         qualificationNotes: '',
         storageLocation: '',
+        retailPrice: '',
       },
     });
   });
@@ -182,6 +183,7 @@ describe('manualIntakeForm', () => {
       arrivalDate: '',
       qualificationNotes: '',
       storageLocation: '',
+      retailPrice: '',
     };
 
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -286,6 +288,7 @@ describe('manualIntakeForm', () => {
       arrivalDate: '',
       qualificationNotes: '',
       storageLocation: '',
+      retailPrice: '',
     };
 
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -333,6 +336,7 @@ describe('manualIntakeForm', () => {
       arrivalDate: '',
       qualificationNotes: '',
       storageLocation: '',
+      retailPrice: '',
     };
 
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -399,6 +403,7 @@ describe('manualIntakeForm', () => {
       arrivalDate: '',
       qualificationNotes: '',
       storageLocation: '',
+      retailPrice: '',
     };
 
     vi.mocked(createConfiguredRecord).mockResolvedValue(buildRecord({}));
@@ -522,5 +527,19 @@ describe('manualIntakeForm', () => {
     const fields = vi.mocked(updateConfiguredRecord).mock.calls[0]?.[2] ?? {};
     expect(fields).not.toHaveProperty('Qualification Notes');
     expect(fields).not.toHaveProperty('Storage Location');
+  });
+
+  it('saves Retail Price as a number, clears a blank and rejects text', async () => {
+    vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
+    const base = { ...createManualIntakeFormDefaults(), cost: '900', make: 'McIntosh', model: 'MC252', componentType: 'Amplifier' };
+    const save = (retailPrice: string) => submitManualIntakeForm({ ...base, retailPrice }, 'recIncoming123', { recordSource: 'used-gear-workflow' });
+
+    await save('$4,500');
+    await save('');
+    const saved = vi.mocked(updateConfiguredRecord).mock.calls.map((call) => call[2]['Retail Price']);
+    expect(saved).toEqual([4500, null]);
+
+    await expect(save('about 4500')).rejects.toThrow('Retail Price must be a dollar amount');
+    expect(updateConfiguredRecord).toHaveBeenCalledTimes(2);
   });
 });

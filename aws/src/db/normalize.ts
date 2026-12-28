@@ -19,6 +19,7 @@ export interface ItemRow {
   cost: number | null;
   offerAmount: number | null;
   paidAmount: number | null;
+  retailPrice: number | null;
   arrivalDate: string | null;
   workflowStatus: string | null;
   workflowSource: string | null;
@@ -240,6 +241,7 @@ export function normalizeListing(fields: AirtableFields): NormalizedListing {
       cost: num(fields.Cost),
       offerAmount: num(fields['Offer Amount']),
       paidAmount: num(fields['Paid Amount']),
+      retailPrice: num(fields['Retail Price']),
       arrivalDate: dateOnly(fields['Arrival Date']),
       workflowStatus: text(fields['Workflow Status']),
       workflowSource: text(fields['Workflow Source']),

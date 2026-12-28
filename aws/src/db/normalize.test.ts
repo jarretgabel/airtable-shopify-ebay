@@ -43,6 +43,8 @@ test('normalizeListing maps item, contact, listings, history and images', () => 
   assert.equal(result.contact?.mailingListOptIn, true);
   assert.equal(result.item.sku, '11437');
   assert.deepEqual(result.item.componentType, ['RCA', 'pair']);
+  assert.equal(normalizeListing({ 'Retail Price': 4500 }).item.retailPrice, 4500);
+  assert.equal(result.item.retailPrice, null);
   assert.equal(result.item.arrivalDate, '2025-06-02');
   assert.deepEqual(result.listings.map((l) => [l.channel, l.status]), [['ebay', 'published'], ['shopify', 'closed']]);
   assert.deepEqual(result.statusHistory.map((h) => h.status), ['Accepted', 'Testing Signed']);

@@ -41,6 +41,7 @@ export const FIELD_MAP: Record<string, string> = {
   Weight: 'Weight',
   'Acquired From': 'Acquired From',
   'Offer Price': 'Offer Amount',
+  'Retail Price': 'Retail Price',
   'Original Owner?': 'Original Owner',
   'Exposure to Smoke?': 'Smoke Exposure',
   'Pick Up #': 'Pick Up #',

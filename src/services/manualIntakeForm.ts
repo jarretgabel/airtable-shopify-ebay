@@ -16,6 +16,7 @@ import { createServiceError, type ServiceError } from '@/services/serviceErrors'
 import { createManualIntakeFormDefaults, todayIsoDate, type ManualIntakeFormOptionFieldName, type ManualIntakeFormValues } from '@/components/tabs/manual-intake/manualIntakeFormSchema';
 import { buildPendingReviewAcceptFields, buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
+import { buildRetailPriceUpdate, RETAIL_PRICE_FIELD_NAME } from '@/services/retailPrice';
 import { hasUsedGearPendingReviewPricingPath } from '@/services/usedGearQueue';
 import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
@@ -167,6 +168,7 @@ export async function loadManualIntakeFormValues(recordId: string): Promise<Manu
         smokeExposure: extractInventoryScalarValue(record.fields['Smoke Exposure']),
         qualificationNotes: extractInventoryScalarValue(record.fields['Qualification Notes']),
         storageLocation: extractInventoryScalarValue(record.fields['Storage Location']),
+        retailPrice: extractInventoryScalarValue(record.fields[RETAIL_PRICE_FIELD_NAME]),
       },
     };
   } catch (error) {
@@ -237,6 +239,7 @@ export async function submitManualIntakeForm(
 ): Promise<ManualIntakeFormSubmitResult> {
   const weightError = getShippingWeightInputError(values.weight);
   if (weightError) throw new Error(weightError);
+  const retailPriceFields = buildRetailPriceUpdate(values.retailPrice);
 
   // A SKU is saved like any other field, with the Arrival Date it implies. It never moves the item.
   const normalizedSku = values.sku.trim();
@@ -293,7 +296,7 @@ export async function submitManualIntakeForm(
         ? buildStatusMoveFields((await getConfiguredRecord(writeSource, recordId)).fields, options.workflowStatus)
         : {};
       const reviewFields = writeSource === 'used-gear-workflow'
-        ? { 'Qualification Notes': values.qualificationNotes.trim() || null, 'Storage Location': values.storageLocation.trim() || null }
+        ? { 'Qualification Notes': values.qualificationNotes.trim() || null, 'Storage Location': values.storageLocation.trim() || null, ...retailPriceFields }
         : {};
       const fieldsToUpdate = { ...intakeFields, ...skuFields, ...reviewFields, ...moveFields, 'Item Title': itemTitle };
       const updatedRecord = await updateConfiguredRecord(

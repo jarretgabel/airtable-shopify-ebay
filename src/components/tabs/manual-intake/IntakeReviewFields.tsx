@@ -1,24 +1,31 @@
+import { useId } from 'react';
 import { AppSectionTitle } from '@/components/app/AppSectionTitle';
 import { StorageLocationInput } from '@/components/tabs/StorageLocationInput';
-import { tabFormControlBaseClass, tabSectionSurfaceClass, tabTemplatePillClass } from '@/components/tabs/uiClasses';
+import { tabFormControlBaseClass, tabFormHelpClass, tabSectionSurfaceClass, tabTemplatePillClass } from '@/components/tabs/uiClasses';
+import { RETAIL_PRICE_HELP, RETAIL_PRICE_LABEL } from '@/services/retailPrice';
 import { applyUsedGearWorkflowNoteTemplate, getUsedGearWorkflowNoteTemplates } from '@/services/usedGearWorkflowNoteTemplates';
 
 interface IntakeReviewFieldsProps {
   qualificationNotes: string;
   storageLocation: string;
+  retailPrice: string;
   disabled?: boolean;
   onQualificationNotesChange: (value: string) => void;
   onStorageLocationChange: (value: string) => void;
+  onRetailPriceChange: (value: string) => void;
 }
 
 /** The review fields that used to live on the Parking Lot record pages (#30); they save with the intake form. */
 export function IntakeReviewFields({
   qualificationNotes,
   storageLocation,
+  retailPrice,
   disabled,
   onQualificationNotesChange,
   onStorageLocationChange,
+  onRetailPriceChange,
 }: IntakeReviewFieldsProps) {
+  const retailPriceHelpId = useId();
   return (
     <section className={tabSectionSurfaceClass} aria-label="Review">
       <AppSectionTitle title="Review" titleClassName="text-lg" className="pt-0" />
@@ -51,6 +58,20 @@ export function IntakeReviewFields({
           ))}
         </div>
         <StorageLocationInput value={storageLocation} disabled={disabled} onChange={onStorageLocationChange} />
+        <div>
+          <label className="block">
+            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">{RETAIL_PRICE_LABEL}</span>
+            <input
+              className={`mt-2 ${tabFormControlBaseClass}`}
+              inputMode="decimal"
+              value={retailPrice}
+              disabled={disabled}
+              aria-describedby={retailPriceHelpId}
+              onChange={(event) => onRetailPriceChange(event.currentTarget.value)}
+            />
+          </label>
+          <p id={retailPriceHelpId} className={tabFormHelpClass}>{RETAIL_PRICE_HELP}</p>
+        </div>
       </div>
     </section>
   );
