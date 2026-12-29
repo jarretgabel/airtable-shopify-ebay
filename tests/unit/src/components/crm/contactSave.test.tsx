@@ -27,6 +27,7 @@ const saved = { contactId: 'c9', alreadyContact: false };
 beforeEach(() => {
   vi.spyOn(crmAppApi, 'listCrmContacts').mockResolvedValue([row]);
   vi.spyOn(crmAppApi, 'getBuyers').mockResolvedValue({ totals: { buyers: 0, items: 0, revenue: 0 }, buyers: [] });
+  vi.spyOn(crmAppApi, 'listCrmDuplicates').mockResolvedValue(null);
   vi.spyOn(crmAppApi, 'getSellersSummary').mockRejectedValue(new Error('not needed'));
   vi.spyOn(crmAppApi, 'getCrmContact').mockResolvedValue(detail);
 });

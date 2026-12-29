@@ -9,6 +9,7 @@ export * from './crmDeals';
 export * from './crmDesk';
 export * from './crmPages';
 export * from './crmDeskSaves';
+export * from './crmMerges';
 export * from './crmRecords';
 export * from './crmTriage';
 export * from './crmValues';

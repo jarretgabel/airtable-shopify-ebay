@@ -1,7 +1,8 @@
+import { findDuplicates, normalizeEmail, normalizeName, normalizePhone, pairKey, type DuplicateGroup, type DuplicatePerson } from '@contracts/crmDuplicates';
 import { describe, expect, it } from 'vitest';
 import type { DirectoryEntry } from '@/components/crm/contactDirectory';
 import { customerTags, orderCount } from '@/components/crm/customerTags';
-import { findDuplicates, normalizeEmail, normalizeName, normalizePhone, suggestedKeeper } from '@/components/crm/duplicates';
+import { duplicatesLink, keepProblem, suggestedKeeper } from '@/components/crm/duplicates';
 import { reviewCandidates, reviewDraft } from '@/components/crm/reviewRequests';
 import { fillReply, openBlanks, STARTER_REPLIES, validateReply } from '@/components/crm/savedReplies';
 import type { BuyerRow } from '@/services/app-api/crm';
@@ -48,21 +49,42 @@ describe('duplicates', () => {
     expect(normalizeName('Ann')).toBeNull();
   });
 
-  it('groups likely and name-only matches and suggests the saved contact to keep', () => {
-    const entries = [
-      entry('c:1', { contactId: '1', name: 'Pat Lee', email: 'pat.lee@gmail.com', soldCount: 2 }),
-      entry('b:1', { name: 'P Lee', email: 'patlee+shop@gmail.com', boughtCount: 1, buyer: buyer('x', [], { phone: '2125550100' }) }),
-      entry('b:2', { name: 'Someone', email: 'other@x.co', buyer: buyer('y', [], { phone: '212-555-0100' }) }),
-      entry('c:3', { contactId: '3', name: 'Sam Roe', email: 'sam@a.co' }),
-      entry('b:4', { name: 'Sam Roe', email: 'sam@b.co' }),
-      entry('c:5', { contactId: '5', name: 'Solo Person', email: 'solo@a.co' }),
-    ];
-    const groups = findDuplicates(entries);
-    expect(groups).toHaveLength(2);
-    expect(groups[0]).toMatchObject({ strength: 'likely', reasons: ['email', 'phone'] });
-    expect(groups[0].entries.map((e) => e.key).sort()).toEqual(['b:1', 'b:2', 'c:1']);
-    expect(suggestedKeeper(groups[0]).key).toBe('c:1');
-    expect(groups[1]).toMatchObject({ strength: 'possible', reasons: ['name'] });
+  const person = (key: string, extra: Partial<DuplicatePerson> = {}): DuplicatePerson => ({
+    key, contactId: key.startsWith('c:') ? key.slice(2) : null, name: null, email: null, phone: null, location: null, types: [], soldCount: 0, boughtCount: 0, spent: 0, lastPurchase: null, ...extra,
+  });
+  const candidate = (key: string, extra: Partial<DuplicatePerson> = {}) => { const p = person(key, extra); return { person: p, emails: [p.email], phones: [p.phone] }; };
+  const pat = candidate('c:1', { name: 'Pat Lee', email: 'pat.lee@gmail.com', soldCount: 2 });
+
+  it('groups likely and name-only matches, however they are linked', () => {
+    const groups = findDuplicates([
+      pat,
+      candidate('b:1', { name: 'P Lee', email: 'patlee+shop@gmail.com', phone: '2125550100' }),
+      candidate('b:2', { name: 'Someone', email: 'other@x.co', phone: '212-555-0100' }),
+      candidate('c:3', { name: 'Sam Roe', email: 'sam@a.co' }),
+      candidate('b:4', { name: 'Sam Roe', email: 'sam@b.co' }),
+      candidate('c:5', { name: 'Solo Person', email: 'solo@a.co' }),
+    ]);
+    expect(groups.map((g) => [g.strength, g.reasons, g.people.map((p) => p.key)])).toEqual([
+      ['likely', ['email', 'phone'], ['c:1', 'b:1', 'b:2']], ['possible', ['name'], ['c:3', 'b:4']],
+    ]);
+  });
+
+  it('leaves out pairs the team said are different people, but still matches each of them with others', () => {
+    const [a, b, c] = ['c:1', 'c:2', 'c:3'].map((key) => candidate(key, { name: 'Sam Roe' }));
+    expect(findDuplicates([a, b], new Set([pairKey('c:2', 'c:1')]))).toEqual([]);
+    expect(findDuplicates([a, b, c], new Set([pairKey('c:1', 'c:2'), pairKey('c:1', 'c:3')]))[0].people.map((p) => p.key)).toEqual(['c:2', 'c:3']);
+  });
+
+  it('suggests a saved contact with an email, then the most history', () => {
+    const group = (...people: DuplicatePerson[]): DuplicateGroup => ({ key: 'g', people, reasons: ['phone'], strength: 'likely' });
+    const phoneOnly = person('c:9', { soldCount: 9 });
+    expect(suggestedKeeper(group(person('b:1', { boughtCount: 50 }), phoneOnly, person('c:2', { email: 'a@x.co' }), pat.person))?.key).toBe('c:1');
+    expect(suggestedKeeper(group(person('b:1'), person('b:2')))).toBeNull();
+    expect(keepProblem(group(phoneOnly, pat.person), phoneOnly)).toMatch(/has an email/);
+    expect(keepProblem(group(phoneOnly, person('c:8')), phoneOnly)).toBeNull();
+    const merge = { id: 'm', keptId: '1', keptName: 'A', mergedName: 'B', mergedBy: 'e', mergedAt: '2026-12-01T00:00:00Z' };
+    const result = { checked: { contacts: 1, buyers: 0 }, found: { likely: 0, possible: 0 }, groups: [], recentMerges: [] };
+    expect([null, result, { ...result, found: { likely: 1, possible: 0 } }, { ...result, recentMerges: [merge] }].map(duplicatesLink)).toEqual([null, null, '1 possible duplicate', 'Recent merges']);
   });
 });
 

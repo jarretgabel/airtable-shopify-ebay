@@ -12,7 +12,7 @@ import { ProfileDrawer } from './ContactProfileForm';
 import { contactInput, CRM_CONTACTS_PATH } from './contactProfile';
 import { ContactTypeChips } from './ContactTypeChips';
 import { countTags, CUSTOMER_TAGS, customerTags, TAG_HINTS, TAG_LABELS, type CustomerTag } from './customerTags';
-import { CRM_DUPLICATES_PATH, findDuplicates } from './duplicates';
+import { CRM_DUPLICATES_PATH, duplicatesLink } from './duplicates';
 import { buildDirectory, displayName, filterDirectory, formatDay, formatMoney, initials, type DirectoryEntry, type DirectoryFilter } from './contactDirectory';
 
 export const CONTACT_SEARCH_PARAM = 'contactSearch';
@@ -50,6 +50,7 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
   const [creating, setCreating] = useState(false);
   const [tag, setTag] = useState<CustomerTag | null>(null);
   const now = useMemo(() => new Date(), []);
+  const [duplicates, setDuplicates] = useState<string | null>(null);
 
   // A ⌘K search arrives as ?contactSearch=…
   const urlSearch = searchParams.get(CONTACT_SEARCH_PARAM);
@@ -59,6 +60,7 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
 
   useEffect(() => {
     if (!fullAccess) return;
+    crmAppApi.listCrmDuplicates().then((result) => setDuplicates(duplicatesLink(result))).catch(() => setDuplicates(null));
     crmAppApi.getSellersSummary(1).then((summary) => setTotalContacts(summary.totals.contacts)).catch(() => setTotalContacts(null));
   }, [fullAccess]);
 
@@ -83,7 +85,6 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
   const directory = useMemo(() => buildDirectory(contacts ?? [], buyers), [contacts, buyers]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(({ value }) => [value, filterDirectory(directory, value).length])) as Record<DirectoryFilter, number>, [directory]);
   const tagCounts = useMemo(() => countTags(directory, now), [directory, now]);
-  const duplicateCount = useMemo(() => findDuplicates(directory).length, [directory]);
   const shown = useMemo(() => filterDirectory(directory, filter).filter((entry) => !tag || customerTags(entry, now).includes(tag)), [directory, filter, tag, now]);
   const openEntry = useMemo(() => directory.find((entry) => entry.key === openKey) ?? null, [directory, openKey]);
 
@@ -179,9 +180,9 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
                 {TAG_LABELS[key]} <span className="font-normal opacity-70">{tagCounts[key]}</span>
               </button>
             ))}
-            {duplicateCount > 0 ? (
+            {duplicates ? (
               <button type="button" onClick={() => navigate(CRM_DUPLICATES_PATH)} className="ml-auto rounded-full border border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--chip-warning-ink)] hover:brightness-110">
-                {duplicateCount} possible duplicate{duplicateCount === 1 ? '' : 's'} →
+                {duplicates} →
               </button>
             ) : null}
           </div>

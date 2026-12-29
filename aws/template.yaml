@@ -1937,6 +1937,27 @@ Resources:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/contacts/{contactId}' }
 
+  CrmMergesFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/crm/merges.handler
+      Events:
+        ListDuplicates:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/duplicates' }
+        MarkDifferent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/duplicates/different' }
+        MergeContacts:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/merges' }
+        UndoMerge:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/merges/{mergeId}/undo' }
+
   CrmAddInteractionFunction:
     Type: AWS::Serverless::Function
     Metadata:

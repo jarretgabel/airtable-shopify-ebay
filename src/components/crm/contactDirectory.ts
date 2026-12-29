@@ -24,6 +24,20 @@ export interface DirectoryEntry {
 
 const emailKey = (email: string | null | undefined): string => (email ?? '').trim().toLowerCase();
 
+/** One person's purchases when they bought under more than one address. */
+function combineBuyers(rows: BuyerRow[], email: string | null): BuyerRow | null {
+  if (rows.length < 2) return rows[0] ?? null;
+  const [first] = rows;
+  const newest = <T,>(pick: (row: BuyerRow) => T | null): T | null => rows.map(pick).find((value) => value != null) ?? null;
+  return {
+    ...first, email: email ?? first.email, name: newest((row) => row.name), phone: newest((row) => row.phone), shipTo: newest((row) => row.shipTo),
+    itemCount: rows.reduce((sum, row) => sum + row.itemCount, 0), totalSpent: rows.reduce((sum, row) => sum + row.totalSpent, 0),
+    lastPurchase: rows.map((row) => row.lastPurchase).filter(Boolean).sort().pop() ?? null,
+    items: rows.flatMap((row) => row.items).sort((a, b) => (b.soldAt ?? '').localeCompare(a.soldAt ?? '')),
+  };
+}
+
+/** Purchases are matched by the contact's email, and by those of the contacts merged into them. */
 export function buildDirectory(contacts: CrmContactRow[], buyers: BuyerRow[]): DirectoryEntry[] {
   const buyersByEmail = new Map<string, BuyerRow>();
   for (const buyer of buyers) {
@@ -32,8 +46,9 @@ export function buildDirectory(contacts: CrmContactRow[], buyers: BuyerRow[]): D
   }
   const used = new Set<BuyerRow>();
   const entries: DirectoryEntry[] = contacts.map((contact) => {
-    const buyer = buyersByEmail.get(emailKey(contact.email)) ?? null;
-    if (buyer) used.add(buyer);
+    const rows = [...new Set([contact.email, ...(contact.mergedEmails ?? [])].flatMap((email) => buyersByEmail.get(emailKey(email)) ?? []))];
+    rows.forEach((row) => used.add(row));
+    const buyer = combineBuyers(rows, contact.email);
     const picked = contact.types ?? [];
     const types: ContactType[] = [];
     if (contact.itemCount > 0 || picked.includes('seller')) types.push('seller');

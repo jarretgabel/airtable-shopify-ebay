@@ -101,7 +101,7 @@ if (url) {
       assert.deepEqual([(await getPickup(client, pickup))?.contactId, (await getTradeIn(client, tradeIn))?.contactId, (await listWants(client, want))[0].contactId], [kept, kept, kept]);
       const tables = ['interactions', 'inquiries', 'follow_ups', 'crm_leads', 'crm_deals', 'crm_wants', 'crm_pickups', 'crm_trade_ins'];
       const linked = await client.query(`SELECT table_name AS name FROM information_schema.columns WHERE table_schema = $1 AND column_name = 'contact_id'`, [schema]);
-      // A new table with a contact_id needs the same trigger (migration 0042).
+      // A new table with a contact_id needs the same trigger (migration 0042), and a place in LINKED (crmMerges.ts).
       assert.deepEqual(linked.rows.map((row) => row.name).sort(), [...tables].sort());
       const guarded = await client.query(`SELECT DISTINCT tgrelid::regclass::text AS name FROM pg_trigger WHERE tgfoid = 'use_kept_contact'::regproc`);
       assert.deepEqual(guarded.rows.map((row) => row.name).sort(), [...tables].sort());
