@@ -1,4 +1,4 @@
-import type { CrmPickup, PickupStatus } from '@/services/app-api/crm';
+import type { CrmPickup, CrmPickupInput, PickupStatus } from '@/services/app-api/crm';
 
 export const CRM_PICKUPS_PATH = '/crm/pickups';
 
@@ -79,6 +79,7 @@ export function routeHref(pickups: CrmPickup[]): string | null {
 export interface PickupDraft {
   contactId: string | null;
   contactLabel: string;
+  phone: string;
   address: string;
   day: string;
   window: string;
@@ -88,14 +89,36 @@ export interface PickupDraft {
 }
 
 export function emptyPickup(): PickupDraft {
-  return { contactId: null, contactLabel: '', address: '', day: '', window: '', items: '', crew: '', notes: '' };
+  return { contactId: null, contactLabel: '', phone: '', address: '', day: '', window: '', items: '', crew: '', notes: '' };
 }
 
-export function validatePickup(draft: PickupDraft, now: Date): Partial<Record<'contact' | 'address' | 'items' | 'day', string>> {
+export function draftFromPickup(pickup: CrmPickup): PickupDraft {
+  return {
+    contactId: pickup.contactId, contactLabel: pickup.contactName ?? '', phone: pickup.phone ?? '', address: pickup.address, day: pickup.day ?? '',
+    window: pickup.window ?? '', items: pickup.items, crew: pickup.crew ?? '', notes: pickup.notes ?? '',
+  };
+}
+
+export function pickupInput(draft: PickupDraft): CrmPickupInput {
+  const optional = (value: string) => value.trim() || null;
+  return {
+    contactId: draft.contactId, personName: draft.contactId ? null : draft.contactLabel.trim(), phone: optional(draft.phone), address: draft.address.trim(),
+    day: draft.day || null, window: optional(draft.window), items: draft.items.trim(), crew: optional(draft.crew), notes: optional(draft.notes),
+  };
+}
+
+/** Done and cancelled ones, most recent day first. */
+export function finishedPickups(pickups: CrmPickup[]): CrmPickup[] {
+  return pickups.filter((pickup) => pickup.status === 'done' || pickup.status === 'cancelled')
+    .sort((a, b) => (b.day ?? b.createdAt).localeCompare(a.day ?? a.createdAt));
+}
+
+/** `savedDay` is the day an existing pickup already has: an overdue one can still be corrected without moving it. */
+export function validatePickup(draft: PickupDraft, now: Date, savedDay: string | null = null): Partial<Record<'contact' | 'address' | 'items' | 'day', string>> {
   const errors: Partial<Record<'contact' | 'address' | 'items' | 'day', string>> = {};
   if (!draft.contactId && !draft.contactLabel.trim()) errors.contact = 'Who are we picking up from?';
   if (!draft.address.trim()) errors.address = 'Add the address.';
   if (!draft.items.trim()) errors.items = 'What are we picking up?';
-  if (draft.day && draft.day < isoDay(now)) errors.day = 'That day has passed.';
+  if (draft.day && draft.day !== savedDay && draft.day < isoDay(now)) errors.day = 'That day has passed.';
   return errors;
 }

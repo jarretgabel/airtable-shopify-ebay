@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
-import type { CrmTradeIn } from '@/services/app-api/crm';
+import type { CrmTradeIn, CrmTradeInInput } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { CrmDrawer } from './CrmDrawer';
 import { formatDay } from './contactDirectory';
-import { ContactPicker, Field, fieldClass, SaveOffFooter, Section } from './formParts';
 import { DetailList, FilterChips, LoadError, NotReadyNote, PanelHeading, PanelMessage, PrimaryButton, SearchBox, Toolbar } from './pageParts';
 import { formatCents, stageAgeLabel } from './pipeline';
+import { TradeInForm } from './TradeInForm';
 import {
-  draftFromTradeIn, emptyTradeIn, filterTradeIns, nextStepFor, summarizeTradeIns, TRADE_IN_STAGE_LABELS, TRADE_IN_STAGES, tradeInRows,
-  validateTradeIn, type TradeInDraft, type TradeInRow, type TradeInView,
+  draftFromTradeIn, emptyTradeIn, filterTradeIns, nextStepFor, summarizeTradeIns, TRADE_IN_STAGE_LABELS, tradeInRows, type TradeInRow, type TradeInView,
 } from './tradeIns';
+import { withSaved } from './withSaved';
 
 type Drawer = { mode: 'view'; row: TradeInRow } | { mode: 'edit'; row: TradeInRow } | { mode: 'new' } | null;
 
@@ -43,6 +43,11 @@ export function TradeInsPage({ currentUserRole }: { currentUserRole: UserRole })
   const summary = useMemo(() => summarizeTradeIns(rows), [rows]);
   const shown = useMemo(() => filterTradeIns(rows, view, search), [rows, view, search]);
   const close = useCallback(() => setDrawer(null), []);
+  const save = async (input: CrmTradeInInput, id?: string) => {
+    const saved = id ? await crmAppApi.updateCrmTradeIn(id, input) : await crmAppApi.addCrmTradeIn(input);
+    setState((current) => ({ ready: true, rows: withSaved(current?.rows ?? [], saved) }));
+    setDrawer(null);
+  };
 
   if (!fullAccess) {
     return (
@@ -63,7 +68,7 @@ export function TradeInsPage({ currentUserRole }: { currentUserRole: UserRole })
       />
 
       {state && !state.ready ? (
-        <NotReadyNote>Not set up yet: trade-ins need a table in the database (Jarret). You can try the New trade-in form; saving is off.</NotReadyNote>
+        <NotReadyNote>Not set up yet: trade-ins need the latest database update (Jarret), so saving won't work yet.</NotReadyNote>
       ) : null}
 
       <Toolbar>
@@ -109,10 +114,10 @@ export function TradeInsPage({ currentUserRole }: { currentUserRole: UserRole })
 
       {drawer?.mode === 'view' ? <TradeInPanel row={drawer.row} onClose={close} onEdit={() => setDrawer({ mode: 'edit', row: drawer.row })} /> : null}
       {drawer?.mode === 'edit' ? (
-        <CrmDrawer title={drawer.row.tradingIn} subtitle="Editing trade-in" onClose={close}><TradeInForm initial={draftFromTradeIn(drawer.row)} onCancel={close} /></CrmDrawer>
+        <CrmDrawer title={drawer.row.tradingIn} subtitle="Editing trade-in" onClose={close}><TradeInForm initial={draftFromTradeIn(drawer.row)} onSave={(input) => save(input, drawer.row.id)} onCancel={close} /></CrmDrawer>
       ) : null}
       {drawer?.mode === 'new' ? (
-        <CrmDrawer title="New trade-in" subtitle="Gear brought in toward something RAV sells." onClose={close}><TradeInForm initial={emptyTradeIn()} onCancel={close} /></CrmDrawer>
+        <CrmDrawer title="New trade-in" subtitle="Gear brought in toward something RAV sells." onClose={close}><TradeInForm initial={emptyTradeIn()} onSave={(input) => save(input)} onCancel={close} /></CrmDrawer>
       ) : null}
     </AppPageLayout>
   );
@@ -146,60 +151,5 @@ function TradeInPanel({ row, onClose, onEdit }: { row: TradeInRow; onClose: () =
         <button type="button" onClick={onEdit} className={button}>Edit trade-in</button>
       </div>
     </CrmDrawer>
-  );
-}
-
-function TradeInForm({ initial, onCancel }: { initial: TradeInDraft; onCancel: () => void }) {
-  const id = useId();
-  const [draft, setDraft] = useState<TradeInDraft>(initial);
-  const [touched, setTouched] = useState<Partial<Record<'contact' | 'tradingIn' | 'offer', boolean>>>({});
-  const errors = useMemo(() => validateTradeIn(draft), [draft]);
-  const set = <K extends keyof TradeInDraft>(key: K, value: TradeInDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const touch = (key: 'contact' | 'tradingIn' | 'offer') => setTouched((current) => ({ ...current, [key]: true }));
-  const shown = (key: 'contact' | 'tradingIn' | 'offer') => (touched[key] ? errors[key] : undefined);
-  const border = (key: 'contact' | 'tradingIn' | 'offer') => (shown(key) ? 'border-[var(--chip-danger-border)]' : 'border-[var(--line)]');
-
-  return (
-    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => event.preventDefault()} noValidate aria-label="Trade-in">
-      <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-5 py-5 sm:px-6">
-        <Section title="Trade-in">
-          <Field id={`${id}-contact`} label="Customer" error={shown('contact')}>
-            <ContactPicker
-              id={`${id}-contact`}
-              draft={draft}
-              invalid={Boolean(shown('contact'))}
-              onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: contact.name ?? contact.email }))}
-              onType={(text) => setDraft((current) => ({ ...current, contactId: null, contactLabel: text }))}
-              onBlur={() => touch('contact')}
-            />
-          </Field>
-          <Field id={`${id}-in`} label="Trading in" error={shown('tradingIn')}>
-            <input id={`${id}-in`} value={draft.tradingIn} onChange={(event) => set('tradingIn', event.target.value)} onBlur={() => touch('tradingIn')} placeholder="e.g. Krell KSA-250" className={`${fieldClass} ${border('tradingIn')}`} />
-          </Field>
-          <Field id={`${id}-toward`} label="Toward" hint="Optional">
-            <input id={`${id}-toward`} value={draft.toward} onChange={(event) => set('toward', event.target.value)} placeholder="What they're buying" className={`${fieldClass} border-[var(--line)]`} />
-          </Field>
-        </Section>
-        <Section title="Where it stands">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field id={`${id}-stage`} label="Stage">
-              <select id={`${id}-stage`} value={draft.stage} onChange={(event) => set('stage', event.target.value as TradeInDraft['stage'])} className={`${fieldClass} border-[var(--line)]`}>
-                {TRADE_IN_STAGES.map((stage) => <option key={stage} value={stage}>{TRADE_IN_STAGE_LABELS[stage]}</option>)}
-              </select>
-            </Field>
-            <Field id={`${id}-offer`} label="Offer" hint="Adam's number" error={shown('offer')}>
-              <input id={`${id}-offer`} value={draft.offer} onChange={(event) => set('offer', event.target.value)} onBlur={() => touch('offer')} inputMode="decimal" placeholder="$0" className={`${fieldClass} ${border('offer')}`} />
-            </Field>
-          </div>
-          <Field id={`${id}-owner`} label="Owner" hint="Optional">
-            <input id={`${id}-owner`} value={draft.owner} onChange={(event) => set('owner', event.target.value)} placeholder="Who's on it" className={`${fieldClass} border-[var(--line)]`} />
-          </Field>
-        </Section>
-        <Section title="Notes">
-          <textarea aria-label="Notes" rows={3} maxLength={2000} value={draft.notes} onChange={(event) => set('notes', event.target.value)} placeholder="Condition, box and manuals, what was agreed…" className={`${fieldClass} resize-y border-[var(--line)] leading-relaxed`} />
-        </Section>
-      </div>
-      <SaveOffFooter id={id} problems={Object.keys(errors).length} note="Saving is off in this preview. The database needs a trade-ins table first." saveLabel="Save trade-in" onCancel={onCancel} />
-    </form>
   );
 }
