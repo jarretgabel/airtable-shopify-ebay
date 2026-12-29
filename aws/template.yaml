@@ -2124,6 +2124,35 @@ Resources:
           Properties:
             Schedule: cron(0 8 * * ? *)
 
+  # Daily check for lost quote requests and photos (tracker 106). Reads only, apart from its own photo list in the backup bucket.
+  DataCheckFunction:
+    Type: AWS::Serverless::Function
+    Condition: CreatePostgres
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/dataCheck/runDataCheck.handler
+      Timeout: 120
+      MemorySize: 512
+      Environment:
+        Variables:
+          BACKUP_BUCKET: !Ref BackupBucket
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref MediaBucket
+        - S3CrudPolicy:
+            BucketName: !Ref BackupBucket
+        - Statement:
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: '*'
+      Events:
+        Daily:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 13 * * ? *)
+
   ApprovalNormalizeErrorsAlarm:
     Type: AWS::CloudWatch::Alarm
     Condition: CreateCloudWatchAlarms
@@ -2324,6 +2353,24 @@ Resources:
       Dimensions:
         - Name: FunctionName
           Value: !Ref BackupExportFunction
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [CreateAlarmTopic, [!Ref AlarmTopic], !If [HasAlarmTopicArn, [!Ref AlarmTopicArn], !Ref AWS::NoValue]]
+
+  DataCheckErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: CreatePostgresAlarms
+    Properties:
+      AlarmDescription: Daily check for lost requests and photos failed.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref DataCheckFunction
       Statistic: Sum
       Period: 86400
       EvaluationPeriods: 1
