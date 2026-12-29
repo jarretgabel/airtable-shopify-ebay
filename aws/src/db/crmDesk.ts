@@ -1,3 +1,4 @@
+import { addAudit, contactForEmail } from './crmHistory.js';
 import type { Queryable } from './sellersSummary.js';
 
 /** Pickups (#88), trade-ins (#89) and questions logged in the Inbox (#82). */
@@ -33,10 +34,6 @@ const INQUIRY: Kind = { table: 'inquiries', entity: 'inquiry' };
 const iso = (value: unknown): string => new Date(value as string | Date).toISOString();
 const text = (value: unknown): string | null => (value == null ? null : String(value));
 
-async function audit(db: Queryable, { entity }: Kind, id: string, op: 'create' | 'update', fields: Row, by: string): Promise<void> {
-  await db.query(`INSERT INTO crm_audit_log (entity, entity_id, op, fields, by_email) VALUES ($1, $2, $3, $4::jsonb, $5)`, [entity, id, op, JSON.stringify(fields), by]);
-}
-
 /** Column names come from the mappers below, never from a request. */
 async function insertRow(db: Queryable, kind: Kind, row: Row, by: string): Promise<string> {
   const values = { ...row, created_by: by, updated_by: by };
@@ -45,7 +42,7 @@ async function insertRow(db: Queryable, kind: Kind, row: Row, by: string): Promi
     `INSERT INTO ${kind.table} (${columns.join(', ')}) VALUES (${columns.map((_, index) => `$${index + 1}`).join(', ')}) RETURNING id`, Object.values(values),
   );
   const id = String(result.rows[0].id);
-  await audit(db, kind, id, 'create', row, by);
+  await addAudit(db, kind.entity, id, 'create', row, by);
   return id;
 }
 
@@ -59,7 +56,7 @@ async function updateRow(db: Queryable, kind: Kind, id: string, next: (before: R
     `UPDATE ${kind.table} SET ${changed.map(([column], index) => `${column} = $${index + 3}`).join(', ')}, updated_by = $2, updated_at = now() WHERE id = $1`,
     [id, by, ...changed.map(([, value]) => value)],
   );
-  await audit(db, kind, id, 'update', Object.fromEntries(changed.map(([column, value]) => [column, { from: before[column] ?? null, to: value }])), by);
+  await addAudit(db, kind.entity, id, 'update', Object.fromEntries(changed.map(([column, value]) => [column, { from: before[column] ?? null, to: value }])), by);
   return true;
 }
 
@@ -137,13 +134,14 @@ export const updateTradeIn = (db: Queryable, id: string, input: TradeInInput, by
 
 const SELECT_INQUIRIES = `
   SELECT q.*, c.name AS contact_name, coalesce(q.from_email, c.email) AS sender_email, coalesce(q.from_phone, c.phone) AS sender_phone,
-    nullif(btrim(concat_ws(' ', i.make, i.model)), '') AS item_label
+    nullif(btrim(concat_ws(' ', i.make, i.model)), '') AS item_label,
+    (SELECT d.id FROM crm_deals d WHERE d.inquiry_id = q.id AND d.archived_at IS NULL ORDER BY d.created_at DESC, d.id LIMIT 1) AS deal_id
   FROM inquiries q LEFT JOIN contacts c ON c.id = q.contact_id LEFT JOIN items i ON i.id = q.item_id`;
 
 const mapInquiry = (row: Row) => ({
   id: String(row.id), channel: String(row.channel), status: String(row.status), subject: text(row.subject), message: text(row.message),
   contactId: text(row.contact_id), contactName: text(row.contact_name), fromName: text(row.from_name), fromEmail: text(row.sender_email), fromPhone: text(row.sender_phone),
-  itemLabel: text(row.item_label), dealId: null, receivedAt: iso(row.received_at), resolvedAt: row.resolved_at ? iso(row.resolved_at) : null,
+  itemLabel: text(row.item_label), dealId: text(row.deal_id), receivedAt: iso(row.received_at), resolvedAt: row.resolved_at ? iso(row.resolved_at) : null,
 });
 
 /** Every open question, then the 500 newest of the rest. */
@@ -160,9 +158,7 @@ export async function getInquiry(db: Queryable, id: string) {
 
 /** Linked to the contact with that email, when there is one. */
 export async function createInquiry(db: Queryable, input: InquiryInput, by: string): Promise<string> {
-  const contact = input.fromEmail ? (await db.query(
-    `SELECT id FROM contacts WHERE lower(email) = $1 OR $1 = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a) LIMIT 1`, [input.fromEmail],
-  )).rows[0] : undefined;
+  const contact = input.fromEmail ? (await db.query(`SELECT ${contactForEmail('$1')} AS id`, [input.fromEmail])).rows[0] : undefined;
   return insertRow(db, INQUIRY, {
     channel: input.channel, contact_id: text(contact?.id), from_name: input.fromName, from_email: input.fromEmail, from_phone: input.fromPhone,
     subject: input.subject, message: input.message,

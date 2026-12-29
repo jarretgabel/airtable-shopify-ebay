@@ -4,7 +4,7 @@ import { useAuthStore } from '@/stores/auth/authStore';
 import { ACTIVITY_TEXT_LIMIT } from './activityForm';
 import { formatDay } from './contactDirectory';
 import { CrmDrawer } from './CrmDrawer';
-import { Field, fieldClass, SaveFooter, SaveOffFooter, Section } from './formParts';
+import { Field, fieldClass, SaveFooter, Section } from './formParts';
 import { LeadCard } from './leadParts';
 import { emptyNote, mentionable, personName, sortNotes, validateNote, type NoteDraft } from './noteDraft';
 import type { Extra } from './useRecordExtras';
@@ -38,8 +38,8 @@ export function TeamNotesCard({ notes, onAdd }: { notes: Extra<CrmRecordInteract
 
 const toggleClass = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm font-semibold transition ${on ? 'border-[var(--accent)] bg-[var(--accent-soft-bg)] text-[var(--accent)]' : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--accent)]'}`;
 
-/** Write a team note. Without `onSave` (deals, until they have a table) it is a preview. */
-export function TeamNoteDrawer({ name, onSave, onClose }: { name: string; onSave?: (note: { summary: string; important: boolean; mentions: string[] }) => Promise<void>; onClose: () => void }) {
+/** Write a team note on a lead or deal. */
+export function TeamNoteDrawer({ name, onSave, onClose }: { name: string; onSave: (note: { summary: string; important: boolean; mentions: string[] }) => Promise<void>; onClose: () => void }) {
   const id = useId();
   const users = useAuthStore((state) => state.users);
   const currentUserId = useAuthStore((state) => state.currentUserId);
@@ -51,7 +51,7 @@ export function TeamNoteDrawer({ name, onSave, onClose }: { name: string; onSave
   const errors = validateNote(draft);
   const submit = () => {
     setTouched(true);
-    if (onSave && !errors.text) void run(() => onSave({ summary: draft.text.trim(), important: draft.important, mentions: draft.mentions }));
+    if (!errors.text) void run(() => onSave({ summary: draft.text.trim(), important: draft.important, mentions: draft.mentions }));
   };
   const shown = touched ? errors.text : undefined;
   const toggle = (email: string) => setDraft((current) => ({
@@ -84,9 +84,7 @@ export function TeamNoteDrawer({ name, onSave, onClose }: { name: string; onSave
             <input type="checkbox" aria-label="Important" checked={draft.important} onChange={(event) => setDraft((current) => ({ ...current, important: event.target.checked }))} className="h-5 w-5 shrink-0 accent-[var(--accent)]" />
           </label>
         </div>
-        {onSave
-          ? <SaveFooter id={id} problems={Object.keys(errors).length} saving={saving} error={error} saveLabel="Save note" onCancel={close} />
-          : <SaveOffFooter id={id} problems={Object.keys(errors).length} note="Saving is off in this preview. The database needs a deals table first." saveLabel="Save note" onCancel={onClose} />}
+        <SaveFooter id={id} problems={Object.keys(errors).length} saving={saving} error={error} saveLabel="Save note" onCancel={close} />
       </form>
     </CrmDrawer>
   );

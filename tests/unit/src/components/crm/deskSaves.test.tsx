@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InboxPage } from '@/components/crm/InboxPage';
 import type { CrmInquiry } from '@/components/crm/inbox';
@@ -86,7 +87,7 @@ describe('inbox', () => {
   it('logs a question', async () => {
     vi.spyOn(crmAppApi, 'listCrmInquiries').mockResolvedValue({ ready: true, inquiries: [] });
     const add = vi.spyOn(crmAppApi, 'addCrmInquiry').mockResolvedValue(question);
-    render(<InboxPage currentUserRole="admin" />);
+    render(<MemoryRouter><InboxPage currentUserRole="admin" /></MemoryRouter>);
     await screen.findByText('Inbox zero');
     fireEvent.click(screen.getAllByRole('button', { name: '+ Log a question' })[0]);
     type('Their name', 'Pat Lee');
@@ -99,10 +100,18 @@ describe('inbox', () => {
   it('marks one answered', async () => {
     vi.spyOn(crmAppApi, 'listCrmInquiries').mockResolvedValue({ ready: true, inquiries: [question] });
     const set = vi.spyOn(crmAppApi, 'setCrmInquiryStatus').mockResolvedValue({ ...question, status: 'answered' });
-    render(<InboxPage currentUserRole="admin" />);
+    render(<MemoryRouter><InboxPage currentUserRole="admin" /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Open question from Pat Lee' }));
     click('Mark answered');
     await screen.findByText('No questions match.');
     expect(set).toHaveBeenCalledWith('q1', 'answered');
+  });
+
+  it('opens the deal already made from a question', async () => {
+    vi.spyOn(crmAppApi, 'listCrmInquiries').mockResolvedValue({ ready: true, inquiries: [{ ...question, dealId: 'd1' }] });
+    render(<MemoryRouter><InboxPage currentUserRole="admin" /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open question from Pat Lee' }));
+    expect(screen.getByRole('link', { name: 'Open deal' })).toHaveAttribute('href', '/crm/deals/d1');
+    expect(screen.queryByRole('button', { name: 'Make deal' })).not.toBeInTheDocument();
   });
 });

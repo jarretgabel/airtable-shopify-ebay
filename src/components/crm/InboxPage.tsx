@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
@@ -10,12 +11,13 @@ import { ProfileDrawer } from './ContactProfileForm';
 import { formatDay } from './contactDirectory';
 import { formatPhone } from './contactProfile';
 import { DealFormDrawer } from './DealForm';
+import { dealPath } from './deals';
 import {
   CHANNEL_LABELS, countByStatus, filterInquiries, INQUIRY_CHANNELS, isLate, profileFromInquiry, senderLabel, STATUS_LABELS, waitingLabel,
   type CrmInquiry, type InboxFilter, type InquiryChannel, type InquiryStatus,
 } from './inbox';
 import { LogInquiryDrawer } from './LogInquiryDrawer';
-import { draftFromInquiry } from './pipeline';
+import { draftFromInquiry, newDealInput } from './pipeline';
 import { ReplyPickerDrawer } from './SavedRepliesPage';
 import { firstNameOf } from './savedReplies';
 import { useSave } from './useSave';
@@ -52,6 +54,7 @@ type Drawer =
 /** Signal Path CRM: open questions from every channel in one list. The team logs them by hand until channels are connected. */
 export function InboxPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
+  const navigate = useNavigate();
   const [state, setState] = useState<{ ready: boolean; inquiries: CrmInquiry[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -179,7 +182,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
         </>
       )}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Questions are logged by hand until eBay, Shopify and email are connected. Make contact and Make deal open the forms, but those two don't save yet.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Questions are logged by hand until eBay, Shopify and email are connected. Make contact opens the form, but it doesn't save yet.</p>
 
       {drawer?.mode === 'view' ? (
         <InquiryPanel
@@ -193,7 +196,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
         />
       ) : null}
       {drawer?.mode === 'contact' ? <ProfileDrawer title="New contact" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={profileFromInquiry(drawer.inquiry)} onClose={close} /> : null}
-      {drawer?.mode === 'deal' ? <DealFormDrawer title="New deal" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={draftFromInquiry(drawer.inquiry)} onClose={close} /> : null}
+      {drawer?.mode === 'deal' ? <DealFormDrawer title="New deal" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={draftFromInquiry(drawer.inquiry)} onSave={async (draft) => navigate(dealPath((await crmAppApi.addCrmDeal(newDealInput(draft))).id))} onClose={close} /> : null}
       {drawer?.mode === 'reply' ? (
         <ReplyPickerDrawer
           to={drawer.inquiry.fromEmail}
@@ -247,7 +250,7 @@ function InquiryPanel({ inquiry, now, onClose, onSaved, onMakeContact, onMakeDea
       {error ? <p role="alert" className="m-0 px-5 pb-3 text-xs text-[var(--chip-danger-ink)] sm:px-6">{error}</p> : null}
       <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6">
         {inquiry.contactId ? null : <button type="button" onClick={onMakeContact} className={buttonClass}>Make contact</button>}
-        {inquiry.dealId ? null : <button type="button" onClick={onMakeDeal} className={`${buttonClass} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Make deal</button>}
+        {inquiry.dealId ? <Link to={dealPath(inquiry.dealId)} className={buttonClass}>Open deal</Link> : <button type="button" onClick={onMakeDeal} className={`${buttonClass} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Make deal</button>}
         <button type="button" onClick={onReply} className={buttonClass}>Use a saved reply</button>
         {inquiry.fromEmail ? <a href={`mailto:${inquiry.fromEmail}?subject=${encodeURIComponent(`Re: ${inquiry.subject ?? 'your question'}`)}`} className={buttonClass}>Reply by email</a> : null}
         {inquiry.fromPhone ? <a href={`tel:${inquiry.fromPhone}`} className={buttonClass}>Call</a> : null}

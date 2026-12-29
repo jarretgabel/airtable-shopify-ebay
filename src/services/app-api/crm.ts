@@ -4,6 +4,7 @@ import { getJson } from './http';
 import { listOr404 } from './optionalList';
 import type { CrmContactRow } from './dashboard';
 
+export * from './crmDeals';
 export * from './crmDesk';
 export * from './crmDeskSaves';
 export * from './crmRecords';
@@ -63,7 +64,7 @@ export type DealStage =
   | 'accepted' | 'scheduled' | 'picked-up' | 'unqualified'
   | 'new' | 'contacted' | 'quoted' | 'won' | 'lost';
 
-/** One deal as the Pipeline page expects it from GET /api/dashboard/crm/deals (not built yet; plan migration 0027). */
+/** One deal, from GET /api/dashboard/crm/deals. */
 export interface CrmDeal {
   id: string;
   track: DealTrack;
@@ -72,10 +73,13 @@ export interface CrmDeal {
   contactId: string | null;
   contactName: string | null;
   contactEmail: string | null;
+  contactPhone?: string | null;
   valueCents: number | null;
   owner: string | null;
   nextStep: string | null;
   expectedOn: string | null;
+  /** The lead it was made from. */
+  leadId?: string | null;
   inquiryId: string | null;
   /** Where the deal came from, e.g. "Quote form". */
   source: string | null;
@@ -90,7 +94,7 @@ export interface CrmDeal {
   createdAt: string;
 }
 
-/** Deals. No deals table yet: the route answers 404, which the page shows as "not set up yet". */
+/** Every deal. Before the backend has the route it answers 404, which the page shows as "not set up yet". */
 export async function listCrmDeals(): Promise<{ ready: boolean; deals: CrmDeal[] }> {
   try {
     return { ready: true, deals: (await getJson<{ deals: CrmDeal[] }>('/api/dashboard/crm/deals')).deals };
@@ -105,7 +109,7 @@ export type InquiryStatus = 'open' | 'answered' | 'closed';
 
 /**
  * One question in the Inbox, from GET /api/dashboard/crm/inquiries. The team logs them by hand; no channel feeds them yet.
- * `dealId` is always null until deals can be made from a question.
+ * `dealId` is the newest deal made from the question, if any.
  */
 export interface CrmInquiry {
   id: string;

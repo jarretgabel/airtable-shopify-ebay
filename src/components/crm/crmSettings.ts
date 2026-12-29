@@ -1,6 +1,6 @@
 /** Signal Path CRM: the lists the team can change (#65). The built-in ones show until a list is saved. */
 import type { CrmOption, CrmOptionKind, DealStage } from '@/services/app-api/crm';
-import { DEFAULT_AFTER_DAYS, FOLLOW_UP_AFTER_DAYS } from './deals';
+import { DEFAULT_AFTER_DAYS, FOLLOW_UP_AFTER_DAYS, type StageDays } from './deals';
 import { LEAD_REASONS } from './leadStatus';
 import { CLOSED_STAGES, CLOSE_REASONS, DEAL_SOURCES, TRACK_STAGES } from './pipeline';
 
@@ -33,6 +33,9 @@ export function stageTimings(options: CrmOption[]): StageTiming[] {
     stage, days: options.find((option) => option.kind === 'deal-stage' && option.value === stage)?.followUpDays ?? FOLLOW_UP_AFTER_DAYS[stage] ?? DEFAULT_AFTER_DAYS,
   }));
 }
+
+/** The same timings by stage, for the follow-up flags. */
+export const stageDays = (options: CrmOption[]): StageDays => Object.fromEntries(stageTimings(options).map(({ stage, days }) => [stage, days]));
 
 /** What is wrong with an edited list, or null when it can be saved. */
 export function listProblem(values: string[]): string | null {

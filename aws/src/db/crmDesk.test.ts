@@ -101,6 +101,12 @@ if (url) {
       await updateInquiryStatus(client, id, 'open', BY);
       assert.equal((await getInquiry(client, id))?.resolvedAt, null);
 
+      assert.equal((await getInquiry(client, id))?.dealId, null);
+      const dealId = (await client.query(`INSERT INTO crm_deals (track, stage, title, inquiry_id) VALUES ('sell', 'new', 'Amp', $1) RETURNING id`, [id])).rows[0].id;
+      assert.equal((await getInquiry(client, id))?.dealId, dealId);
+      await client.query(`UPDATE crm_deals SET archived_at = now() WHERE id = $1`, [dealId]);
+      assert.equal((await getInquiry(client, id))?.dealId, null);
+
       const unknown = await createInquiry(client, { ...input, fromEmail: null }, BY);
       assert.equal((await getInquiry(client, unknown))?.contactId, null);
       assert.equal((await listInquiries(client)).length, 2);

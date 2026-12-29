@@ -4,7 +4,7 @@ import test, { after, before, describe } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { addInteraction, getContactDetail } from './crm.js';
-import { addLeadImage, listLeadImages } from './crmImages.js';
+import { addImage, listImages } from './crmImages.js';
 import {
   addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateHandLead, updateLead,
 } from './crmLeads.js';
@@ -162,9 +162,9 @@ if (url) {
       const id = await ensureLead(client, '1001', BY);
       assert.ok(id);
       const image = { storageKey: `crm/leads/${id}/a.jpg`, filename: 'a.jpg', contentType: 'image/jpeg', sizeBytes: 4 };
-      await addLeadImage(client, id, image, BY);
-      await addLeadImage(client, id, image, BY);
-      assert.equal((await listLeadImages(client, id)).length, 1);
+      await addImage(client, 'lead', id, image, BY);
+      await addImage(client, 'lead', id, image, BY);
+      assert.equal((await listImages(client, 'lead', id)).length, 1);
     });
 
     test('saving a list replaces it in order, and a removed entry can come back', async () => {

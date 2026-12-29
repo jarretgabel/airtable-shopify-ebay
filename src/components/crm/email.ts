@@ -54,5 +54,5 @@ export function mailTime(at: string, now: Date): string {
 export const brokenMailboxes = (mailboxes: CrmMailbox[]): CrmMailbox[] => mailboxes.filter((mailbox) => mailbox.status === 'needs-attention');
 
 export function draftFromThread(thread: CrmEmailThread): DealDraft {
-  return { ...emptyDeal('buy'), title: threadSubject(thread), contactId: thread.contactId, contactLabel: thread.personName ?? thread.personEmail ?? '', source: 'Email' };
+  return { ...emptyDeal('buy'), title: threadSubject(thread), contactId: thread.contactId, contactLabel: thread.personName ?? thread.personEmail ?? '', email: thread.personEmail, source: 'Email' };
 }

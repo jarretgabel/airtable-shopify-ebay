@@ -30,7 +30,7 @@ export function TradeInForm({ initial, onSave, onCancel }: { initial: TradeInDra
               id={`${id}-contact`}
               draft={draft}
               invalid={Boolean(shown('contact'))}
-              nameOnly
+              looseNote="It will save with just this name."
               onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: contact.name ?? contact.email }))}
               onType={(text) => setDraft((current) => ({ ...current, contactId: null, contactLabel: text }))}
               onBlur={() => touch('contact')}
