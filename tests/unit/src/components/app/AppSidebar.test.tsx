@@ -76,7 +76,7 @@ describe('AppSidebar', () => {
     const onOpen = vi.fn();
     const groups = [
       { id: 'main', title: 'Main', tabs: [tab('dashboard', 'Dashboard')] },
-      { id: 'crm', title: 'CRM', tabs: [tab('people', 'Contacts', { active: true })], onOpen },
+      { id: 'crm', title: 'CRM', tabs: [tab('crm', 'Contacts', { active: true })], onOpen },
     ];
     renderSidebar({ groups, strip: true });
     expect(screen.queryByRole('button', { name: 'Contacts' })).not.toBeInTheDocument();

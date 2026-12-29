@@ -23,8 +23,8 @@ export interface CrmNavSection {
 }
 
 interface CrmNavInput {
-  /** The Contacts tab (`people` permission); every CRM page rides on it. */
-  peopleTab?: AppTab;
+  /** The Contacts tab (`crm` permission); every CRM page rides on it. */
+  contactsTab?: AppTab;
   /** The Revenue tab (/sales, `sales` permission), only for those who have it. */
   revenueTab?: AppTab;
   path: string;
@@ -36,18 +36,18 @@ interface CrmNavInput {
 }
 
 /** The CRM section's own menu: what Ed works in first, then tools, then the numbers. */
-export function buildCrmNav({ peopleTab, revenueTab, path, search, navigate, dueFollowUps, leadCounts }: CrmNavInput): CrmNavSection[] {
+export function buildCrmNav({ contactsTab, revenueTab, path, search, navigate, dueFollowUps, leadCounts }: CrmNavInput): CrmNavSection[] {
   const manage: CrmNavSection = { id: 'manage', title: 'Manage', tabs: revenueTab ? [revenueTab] : [] };
-  if (!peopleTab) return manage.tabs.length ? [manage] : [];
+  if (!contactsTab) return manage.tabs.length ? [manage] : [];
 
   const page = (id: string, label: string, to: string, extra: Partial<AppTab> = {}): AppTab => (
-    { ...peopleTab, id, label, badgeCount: undefined, active: peopleTab.active && path === to, onClick: () => navigate(to), ...extra }
+    { ...contactsTab, id, label, badgeCount: undefined, active: contactsTab.active && path === to, onClick: () => navigate(to), ...extra }
   );
-  const onLeads = peopleTab.active && path === CRM_LEADS_PATH;
-  const onLead = peopleTab.active && path.startsWith(`${CRM_LEADS_PATH}/`);
+  const onLeads = contactsTab.active && path === CRM_LEADS_PATH;
+  const onLead = contactsTab.active && path.startsWith(`${CRM_LEADS_PATH}/`);
   const view = leadViewFrom(search);
-  const onDeals = peopleTab.active && path === CRM_DEALS_PATH;
-  const onDeal = peopleTab.active && path.startsWith(`${CRM_DEALS_PATH}/`);
+  const onDeals = contactsTab.active && path === CRM_DEALS_PATH;
+  const onDeal = contactsTab.active && path.startsWith(`${CRM_DEALS_PATH}/`);
   const dealView = dealViewFrom(search);
 
   return [
@@ -57,7 +57,7 @@ export function buildCrmNav({ peopleTab, revenueTab, path, search, navigate, due
       tabs: [
         page('crm-my-day', 'My day', CRM_MY_DAY_PATH),
         page('crm-inbox', 'Inbox', CRM_INBOX_PATH),
-        page('crm-email', 'Email', CRM_EMAIL_PATH, { active: peopleTab.active && (path === CRM_EMAIL_PATH || path.startsWith(`${CRM_EMAIL_PATH}/`)) }),
+        page('crm-email', 'Email', CRM_EMAIL_PATH, { active: contactsTab.active && (path === CRM_EMAIL_PATH || path.startsWith(`${CRM_EMAIL_PATH}/`)) }),
         // On the list, the open view is the current page; on one lead, Leads itself is.
         page('crm-leads', 'Leads', CRM_LEADS_PATH, { active: onLead }),
         ...LEAD_VIEWS.map(({ value, label }) => page(`crm-leads-${value}`, label, leadViewPath(value), {
@@ -70,7 +70,7 @@ export function buildCrmNav({ peopleTab, revenueTab, path, search, navigate, due
         page('crm-trade-ins', 'Trade-ins', CRM_TRADE_INS_PATH, { parentId: 'crm-deals' }),
         page('crm-pickups', 'Pickups', CRM_PICKUPS_PATH, { parentId: 'crm-deals' }),
         // Contacts is the page itself: active on the list, duplicates and a contact's profile.
-        { ...peopleTab, active: peopleTab.active && (path === '/crm/contacts' || path === CRM_DUPLICATES_PATH || path.startsWith('/crm/contacts/')) },
+        { ...contactsTab, active: contactsTab.active && (path === '/crm/contacts' || path === CRM_DUPLICATES_PATH || path.startsWith('/crm/contacts/')) },
         page('crm-vendors', 'Vendors', CRM_VENDORS_PATH),
       ],
     },

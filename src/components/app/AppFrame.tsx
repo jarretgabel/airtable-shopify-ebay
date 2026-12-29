@@ -56,13 +56,13 @@ export function AppFrame({
   );
   // Follow-ups rides on the Contacts page permission, so it shows wherever Contacts does.
   // Its badge counts follow-ups due today or late (a refused request shows no badge).
-  const hasCrm = (businessTabs ?? []).some((tab) => tab.key === 'people');
+  const hasCrm = (businessTabs ?? []).some((tab) => tab.key === 'crm');
   const dueFollowUps = useDueFollowUps(hasCrm);
   // The CRM has its own menu (#59): clicking CRM opens it beside the main one, which narrows to a strip of icons.
   // Revenue is the old Business → Sales page (same /sales path and `sales` permission), shown only to those who have it.
   const leadCounts = useCrmLeadCountsStore((state) => state.counts);
   const crmSections = buildCrmNav({
-    peopleTab: (businessTabs ?? []).find((tab) => CRM_TAB_SET.has(tab.key as Tab)),
+    contactsTab: (businessTabs ?? []).find((tab) => CRM_TAB_SET.has(tab.key as Tab)),
     revenueTab: (businessTabs ?? []).find((tab) => tab.key === 'sales'),
     path,
     search: location.search,

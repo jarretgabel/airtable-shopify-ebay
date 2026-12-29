@@ -72,8 +72,8 @@ function getTabLoadingLabel(tab: AppTabContentProps['activeTab']): string {
       return 'assistant usage';
     case 'issues':
       return 'issues';
-    case 'people':
-      return 'people';
+    case 'crm':
+      return 'crm';
     case 'workflow-guide':
       return 'user guide';
     case 'workflow-guide-editor':
@@ -366,7 +366,7 @@ export function AppTabContent({
         return <AssistantInsightsTab />;
       case 'issues':
         return <IssuesTab />;
-      case 'people':
+      case 'crm':
         return <CrmPage currentUserRole={currentUserRole} currentUserName={currentUserName} />;
       case 'dashboard': {
         const dashboardViewModel = buildDashboardTabViewModel({

@@ -3,7 +3,7 @@ import type { AppPage } from '@/auth/pages';
 
 export interface AppTab {
   key: AppPage;
-  /** Set when two menu items share one page key (CRM Contacts and Follow-ups both use `people`). */
+  /** Set when two menu items share one page key (CRM Contacts and Follow-ups both use `crm`). */
   id?: string;
   label: string;
   active: boolean;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppTab } from '@/components/app/appFrameTypes';
 import { sidebarRows } from '@/components/app/sidebarRows';
 
-const tab = (id: string, extra: Partial<AppTab> = {}): AppTab => ({ key: 'people', id, label: id, active: false, onClick: () => {}, ...extra });
+const tab = (id: string, extra: Partial<AppTab> = {}): AppTab => ({ key: 'crm', id, label: id, active: false, onClick: () => {}, ...extra });
 
 describe('sidebarRows', () => {
   const tabs = [

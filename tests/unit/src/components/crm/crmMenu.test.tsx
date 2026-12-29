@@ -4,9 +4,9 @@ import type { AppTab } from '@/components/app/appFrameTypes';
 import { CrmMenu } from '@/components/crm/CrmMenu';
 import { buildCrmNav, crmPages, isInCrm } from '@/components/crm/crmNav';
 
-const people = (active: boolean): AppTab => ({ key: 'people', label: 'Contacts', active, onClick: vi.fn() });
+const contacts = (active: boolean): AppTab => ({ key: 'crm', label: 'Contacts', active, onClick: vi.fn() });
 const revenue: AppTab = { key: 'sales', label: 'Revenue', active: false, onClick: vi.fn() };
-const nav = (path: string, search = '', navigate = vi.fn()) => buildCrmNav({ peopleTab: people(true), revenueTab: revenue, path, search, navigate });
+const nav = (path: string, search = '', navigate = vi.fn()) => buildCrmNav({ contactsTab: contacts(true), revenueTab: revenue, path, search, navigate });
 const activeIds = (sections: ReturnType<typeof nav>) => sections.flatMap((section) => section.tabs).filter((tab) => tab.active).map((tab) => tab.id ?? tab.key);
 
 describe('CRM menu', () => {
@@ -16,7 +16,7 @@ describe('CRM menu', () => {
     expect(activeIds(nav('/crm/leads/sub-1'))).toEqual(['crm-leads']);
     expect(activeIds(nav('/crm/deals', '?view=closed'))).toEqual(['crm-deals-closed']);
     expect(activeIds(nav('/crm/deals/d1'))).toEqual(['crm-deals']);
-    expect(activeIds(nav('/crm/contacts/c1'))).toEqual(['people']);
+    expect(activeIds(nav('/crm/contacts/c1'))).toEqual(['crm']);
     expect(activeIds(nav('/crm/pickups'))).toEqual(['crm-pickups']);
     expect(activeIds(nav('/crm/email/t1'))).toEqual(['crm-email']);
     expect(activeIds(nav('/crm/calendar'))).toEqual(['crm-calendar']);
@@ -26,7 +26,7 @@ describe('CRM menu', () => {
 
   it('knows when someone is in the CRM, and leaves the lead views out of the main menu', () => {
     expect(isInCrm(nav('/crm/leads'))).toBe(true);
-    expect(isInCrm(buildCrmNav({ peopleTab: people(false), revenueTab: revenue, path: '/workflow-hub', search: '', navigate: vi.fn() }))).toBe(false);
+    expect(isInCrm(buildCrmNav({ contactsTab: contacts(false), revenueTab: revenue, path: '/workflow-hub', search: '', navigate: vi.fn() }))).toBe(false);
     const pages = crmPages(nav('/crm/leads'));
     expect(pages.filter((tab) => tab.id?.startsWith('crm-leads')).map((tab) => [tab.id, tab.active])).toEqual([['crm-leads', true]]);
     expect(crmPages(nav('/crm/deals')).filter((tab) => tab.active).map((tab) => tab.id)).toEqual(['crm-deals']);
@@ -41,7 +41,7 @@ describe('CRM menu', () => {
 
   it('never adds the overlapping lead views up on a folded Leads row', () => {
     const sections = buildCrmNav({
-      peopleTab: people(true), path: '/crm/deals', search: '', navigate: vi.fn(), leadCounts: { open: 40, new: 5, reply: 0, due: 2, cold: 0, junk: 0, deal: 0, unqualified: 3 },
+      contactsTab: contacts(true), path: '/crm/deals', search: '', navigate: vi.fn(), leadCounts: { open: 40, new: 5, reply: 0, due: 2, cold: 0, junk: 0, deal: 0, unqualified: 3 },
     });
     render(<CrmMenu sections={sections} mobileOpen={false} onCloseMobile={vi.fn()} onShowMain={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Leads' })).toBeInTheDocument();

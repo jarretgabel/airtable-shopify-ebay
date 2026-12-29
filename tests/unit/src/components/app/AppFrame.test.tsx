@@ -8,7 +8,7 @@ import { getCrmDueFollowUps } from '@/services/app-api/dashboard';
 vi.mock('@/services/app-api/dashboard', () => ({ getCrmDueFollowUps: vi.fn(async () => []) }));
 
 const revenue: AppTab = { key: 'sales', label: 'Revenue', active: true, onClick: vi.fn() };
-const contacts: AppTab = { key: 'people', label: 'Contacts', active: false, onClick: vi.fn() };
+const contacts: AppTab = { key: 'crm', label: 'Contacts', active: false, onClick: vi.fn() };
 
 function renderFrame(businessTabs: AppTab[]) {
   render(

@@ -238,17 +238,17 @@ describe('useAuthRouteGuard', () => {
   });
 
 
-  it('sends the old People address to CRM Contacts, keeping a search', () => {
+  it('treats the old People address as unknown, even for someone with the CRM', () => {
     const navigate = vi.fn();
-    render(<GuardHarness normalizedPath="/people" search="?contactSearch=pat" navigate={navigate} />);
+    render(<GuardHarness normalizedPath="/people" navigate={navigate} />);
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('/crm/contacts?contactSearch=pat', { replace: true });
+    expect(navigate).toHaveBeenCalledWith('/dashboard', { replace: true });
   });
 
   it('sends someone without the CRM away from its pages', () => {
-    for (const normalizedPath of ['/crm/leads', '/crm/deals/d1', '/crm/contacts']) {
+    for (const normalizedPath of ['/crm', '/crm/leads', '/crm/deals/d1', '/crm/contacts']) {
       const navigate = vi.fn();
-      render(<GuardHarness normalizedPath={normalizedPath} canAccessPage={(tab) => tab !== 'people'} navigate={navigate} />);
+      render(<GuardHarness normalizedPath={normalizedPath} canAccessPage={(tab) => tab !== 'crm'} navigate={navigate} />);
       expect(navigate).toHaveBeenCalledWith('/dashboard', { replace: true });
     }
   });

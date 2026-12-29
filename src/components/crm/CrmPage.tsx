@@ -38,7 +38,7 @@ import { ReportsPage } from './ReportsPage';
 import { CRM_SETTINGS_PATH } from './crmSettings';
 import { CrmSettingsPage } from './CrmSettingsPage';
 
-/** The CRM pages share the Contacts page permission (`people`), developers only for now. */
+/** The CRM pages share one page permission (`crm`), developers only for now. */
 export function CrmPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/+$/, '');
@@ -46,6 +46,7 @@ export function CrmPage({ currentUserRole, currentUserName }: { currentUserRole:
   const leadId = parseLeadId(path);
   const dealId = parseDealId(path);
   const threadId = parseThreadId(path);
+  if (path === '/crm') return <Navigate to={CRM_LEADS_PATH} replace />;
   if (path === CRM_LEADS_PATH) return <LeadsPage currentUserRole={currentUserRole} />;
   if (leadId) return <LeadPage key={leadId} currentUserRole={currentUserRole} currentUserName={currentUserName} leadId={leadId} />;
   if (path === CRM_PIPELINE_PATH) return <Navigate to={CRM_DEALS_PATH} replace />;

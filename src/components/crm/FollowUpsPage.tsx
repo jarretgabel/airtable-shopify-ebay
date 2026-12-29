@@ -81,7 +81,7 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
   const contactsButton = (
     <button
       type="button"
-      onClick={() => navigate(PAGE_DEFINITIONS.people.path)}
+      onClick={() => navigate(PAGE_DEFINITIONS.crm.path)}
       className="rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-sm font-semibold text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--ink)]"
     >
       All contacts

@@ -39,7 +39,7 @@ const PAGE_ICONS: Record<string, IconName> = {
   'seo-stereobuyers': 'search',
   'assistant-insights': 'chat',
   issues: 'bug',
-  people: 'people',
+  crm: 'people',
   'workflow-guide': 'book',
   'workflow-guide-editor': 'book',
   'manual-intake': 'form',

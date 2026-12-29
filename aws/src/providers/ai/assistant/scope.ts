@@ -122,7 +122,7 @@ export function resolveItemLink(scope: AssistantScope, recordId: string, status:
 const PAGE_LINKS: Record<string, { label: string; path: string }> = {
   dashboard: { label: 'Dashboard', path: '/dashboard' },
   sales: { label: 'Sales', path: '/sales' },
-  people: { label: 'Contacts', path: '/crm/contacts' },
+  crm: { label: 'Contacts', path: '/crm/contacts' },
   'workflow-guide': { label: 'User Guide', path: '/workflow-guide' },
   'manual-intake': { label: 'Manual Intake', path: '/manual-intake' },
   'create-intake-item': { label: 'Create Intake Item', path: '/create-intake-item' },

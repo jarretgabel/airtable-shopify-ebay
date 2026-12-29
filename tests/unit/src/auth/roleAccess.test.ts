@@ -55,10 +55,10 @@ describe('roleAccess', () => {
   });
 
   it('limits the CRM to developers, even from a stored bundle that has it', () => {
-    expect(normalizeRolePages([], 'developer')).toContain('people');
+    expect(normalizeRolePages([], 'developer')).toContain('crm');
     for (const role of ['admin', 'owner', 'tester', 'photographer'] as const) {
-      expect(getRoleDefaultPages(role)).not.toContain('people');
-      expect(normalizeRolePages(['people'], role)).not.toContain('people');
+      expect(getRoleDefaultPages(role)).not.toContain('crm');
+      expect(normalizeRolePages(['crm'], role)).not.toContain('crm');
     }
   });
 
