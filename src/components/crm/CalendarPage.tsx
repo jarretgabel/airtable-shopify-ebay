@@ -109,7 +109,7 @@ export function CalendarPage({ currentUserRole }: { currentUserRole: UserRole })
                 </section>
               </div>
               <p className="m-0 text-xs text-[var(--muted)]">
-                Shows what is still open. Follow-ups are read up to {CALENDAR_DAYS_AHEAD} days ahead.{data.partial ? ' Some coming up may be missing; the page reads a limited number of contacts.' : ''}
+                Shows what is still open. Follow-ups are read up to {CALENDAR_DAYS_AHEAD} days ahead.{data.partial ? ' There are a lot open, so the furthest ones may be missing.' : ''}
               </p>
             </>
           )}

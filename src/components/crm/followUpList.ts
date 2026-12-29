@@ -1,18 +1,24 @@
-import type { CrmContactDetail, CrmDueFollowUp } from '@/services/app-api/crm';
+import type { CrmDueFollowUp } from '@/services/app-api/crm';
 
 /**
- * Signal Path CRM: the Follow-ups page, built from what the app already serves.
- * "Due" comes from GET /crm/follow-ups/due (open and due now or earlier).
- * "Coming up" comes from the open follow-ups on contact details. Marking one done is in useFollowUpDone.ts.
+ * Signal Path CRM: the Follow-ups page. Rows come from GET /crm/follow-ups/due, on a contact, lead or deal.
+ * Marking one done is in useFollowUpDone.ts.
  */
 export const CRM_FOLLOW_UPS_PATH = '/crm/follow-ups';
 
 export interface FollowUpRow {
   id: string;
-  contactId: string;
+  /** Null for someone who isn't a saved contact. */
+  contactId: string | null;
   name?: string | null;
   /** Null when we only have a phone number. */
   email: string | null;
+  dealId?: string | null;
+  leadKey?: string | null;
+  /** The deal or lead it is about. */
+  title?: string | null;
+  /** A teammate's email. */
+  owner?: string | null;
   dueAt: string;
   note: string | null;
 }
@@ -37,22 +43,20 @@ export function daysLate(dueAt: string, now: Date): number {
 }
 
 export function fromDue(rows: CrmDueFollowUp[]): FollowUpRow[] {
-  return rows.map((row) => ({ id: row.id, contactId: row.contactId, name: row.contactName ?? null, email: row.contactEmail, dueAt: row.dueAt, note: row.note }));
+  return rows.map((row) => ({
+    id: row.id, contactId: row.contactId, name: row.contactName ?? null, email: row.contactEmail, dealId: row.dealId ?? null, leadKey: row.leadKey ?? null,
+    title: row.title ?? null, owner: row.owner ?? null, dueAt: row.dueAt, note: row.note,
+  }));
 }
 
-/** Open follow-ups from contact details that are not due yet, within the window. */
-export function upcomingFromDetails(details: CrmContactDetail[], now: Date, windowDays = 14): FollowUpRow[] {
-  const end = startOfDay(now) + (windowDays + 1) * DAY_MS;
-  const rows: FollowUpRow[] = [];
-  for (const detail of details) {
-    for (const followUp of detail.followUps) {
-      const due = new Date(followUp.dueAt).getTime();
-      if (followUp.status !== 'open' || Number.isNaN(due) || due <= now.getTime() || due >= end) continue;
-      rows.push({ id: followUp.id, contactId: detail.contact.id, name: detail.contact.name, email: detail.contact.email, dueAt: followUp.dueAt, note: followUp.note });
-    }
-  }
-  return rows;
+/** Leaves out rows due after the next `days` whole days, in the viewer's time zone. */
+export function dueWithin(rows: FollowUpRow[], now: Date, days: number): FollowUpRow[] {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days + 1).getTime();
+  return rows.filter((row) => new Date(row.dueAt).getTime() < end);
 }
+
+/** The person, else what the deal or lead is about. */
+export const followUpWho = (row: FollowUpRow): string => row.name?.trim() || row.email?.trim() || row.title?.trim() || 'Unknown contact';
 
 /** Splits rows into overdue (before today), due today, and upcoming; each list oldest first, no repeats. */
 export function bucketFollowUps(rows: FollowUpRow[], now: Date): FollowUpBuckets {

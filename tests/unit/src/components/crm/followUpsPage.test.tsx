@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FollowUpsPage } from '@/components/crm/FollowUpsPage';
 import { AppApiHttpError } from '@/services/app-api/errors';
@@ -7,16 +7,20 @@ import { AppApiHttpError } from '@/services/app-api/errors';
 const { close } = vi.hoisted(() => ({ close: vi.fn() }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('@/components/crm/useDueFollowUps', () => ({ refreshDueFollowUps: refresh }));
-vi.mock('@/services/app-api', () => ({ crmAppApi: { closeCrmFollowUp: close, getBuyers: () => Promise.resolve({ buyers: [] }) } }));
+vi.mock('@/services/app-api', () => ({ crmAppApi: { closeCrmFollowUp: close, getBuyers: () => Promise.resolve({ buyers: [] }), listCrmContacts: () => Promise.resolve([]) } }));
 vi.mock('@/components/crm/followUpData', () => ({
-  UPCOMING_CONTACT_LIMIT: 20,
   loadOpenFollowUps: () => Promise.resolve({
-    rows: ['ann', 'bob'].map((name) => ({ id: name, contactId: name, email: `${name}@example.com`, dueAt: '2026-01-02T12:00:00Z', note: `Call ${name}` })), contacts: [], partial: false,
+    rows: [
+      ...['ann', 'bob'].map((name) => ({ id: name, contactId: name, email: `${name}@example.com`, dueAt: '2026-01-02T12:00:00Z', note: `Call ${name}` })),
+      { id: 'deal', contactId: null, name: 'Pat Lee', email: null, dealId: 'd1', title: 'MC275', owner: 'gone@example.com', dueAt: '2026-01-03T12:00:00Z', note: 'Send offer' },
+    ],
+    partial: false,
   }),
 }));
 
+const Where = () => <p>{useLocation().pathname}</p>;
 const open = async () => {
-  render(<MemoryRouter><FollowUpsPage currentUserRole="admin" /></MemoryRouter>);
+  render(<MemoryRouter><FollowUpsPage currentUserRole="admin" /><Where /></MemoryRouter>);
   return screen.findByRole('button', { name: 'Mark done: ann@example.com' });
 };
 beforeEach(() => { close.mockReset(); refresh.mockReset(); });
@@ -39,6 +43,13 @@ describe('marking a follow-up done', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('busy');
     expect(screen.getByRole('button', { name: 'Mark done: ann@example.com' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('lists one on a deal with no contact, and opens the deal', async () => {
+    await open();
+    expect(screen.getByText('Deal: MC275 · For gone@example.com')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Pat Lee' }));
+    expect(screen.getByText('/crm/deals/d1')).toBeInTheDocument();
   });
 
   it('drops one a teammate already closed', async () => {

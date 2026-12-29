@@ -2,7 +2,7 @@ import type { InteractionKind } from './dashboard';
 import { postJson } from './http';
 import { listOr404 } from './optionalList';
 
-/** Signal Path CRM: what the team adds to one lead or deal: notes (#68) and photos (#69). A deal also returns what was added to its lead. */
+/** Signal Path CRM: what the team adds to one lead or deal: notes (#68), photos (#69) and follow-ups (#105). A deal also returns what was added to its lead. */
 
 export type CrmRecordKind = 'lead' | 'deal';
 
@@ -26,6 +26,10 @@ export interface CrmRecordImage {
   createdAt: string;
 }
 
+/** An open reminder on a lead or deal. */
+export interface CrmRecordFollowUp { id: string; dueAt: string; note: string | null; owner: string | null; createdBy: string | null }
+export interface CrmNewFollowUp { dueAt: string; note: string; owner: string | null }
+
 const recordPath = (kind: CrmRecordKind, id: string, part: string): string => `/api/dashboard/crm/${kind}s/${encodeURIComponent(id)}/${part}`;
 
 export function listCrmRecordInteractions(kind: CrmRecordKind, id: string): Promise<{ ready: boolean; rows: CrmRecordInteraction[] }> {
@@ -34,6 +38,15 @@ export function listCrmRecordInteractions(kind: CrmRecordKind, id: string): Prom
 
 export function listCrmRecordImages(kind: CrmRecordKind, id: string): Promise<{ ready: boolean; rows: CrmRecordImage[] }> {
   return listOr404<CrmRecordImage>(recordPath(kind, id, 'images'), 'images');
+}
+
+export function listCrmRecordFollowUps(kind: CrmRecordKind, id: string): Promise<{ ready: boolean; rows: CrmRecordFollowUp[] }> {
+  return listOr404<CrmRecordFollowUp>(recordPath(kind, id, 'follow-ups'), 'followUps');
+}
+
+/** Saves a reminder and returns every open one on the record. */
+export async function addCrmRecordFollowUp(kind: CrmRecordKind, id: string, followUp: CrmNewFollowUp): Promise<CrmRecordFollowUp[]> {
+  return (await postJson<{ followUps: CrmRecordFollowUp[] }>(recordPath(kind, id, 'follow-ups'), followUp)).followUps;
 }
 
 /** Saves a team note and returns every note and contact on the record. */

@@ -9,13 +9,13 @@ export interface FollowUpDone {
   savingId: string | null;
   error: string | null;
   message: string | null;
-  mark: (row: FollowUpRow, who: string) => void;
+  mark: (row: Pick<FollowUpRow, 'id' | 'note'>, who: string) => void;
 }
 
 /** Marks a follow-up done with one click, then drops it from the list and the sidebar count. */
 export function useFollowUpDone(onDone: (id: string) => void): FollowUpDone {
   const [state, setState] = useState<Omit<FollowUpDone, 'mark'>>({ savingId: null, error: null, message: null });
-  const mark = (row: FollowUpRow, who: string) => {
+  const mark = (row: Pick<FollowUpRow, 'id' | 'note'>, who: string) => {
     if (state.savingId) return;
     setState({ savingId: row.id, error: null, message: null });
     crmAppApi.closeCrmFollowUp(row.id, 'done')

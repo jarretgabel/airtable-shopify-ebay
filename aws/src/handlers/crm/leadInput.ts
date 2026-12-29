@@ -83,6 +83,20 @@ export function parseInteraction(body: Body): { kind: InteractionKind; summary: 
   return { kind, summary: requireText(body.summary, 'summary'), important: body.important === true, mentions: [...new Set(emails)] };
 }
 
+/** A reminder on a lead or deal. */
+export function parseFollowUp(body: Body): { dueAt: string; note: string; owner: string | null } {
+  const due = new Date(typeof body.dueAt === 'string' ? body.dueAt : '');
+  if (Number.isNaN(due.getTime())) throw invalid('dueAt must be a valid date');
+  return { dueAt: due.toISOString(), note: requireText(body.note, 'note'), owner: optionalEmail(body.owner, 'owner') };
+}
+
+/** How many days ahead to list follow-ups; 0 (the default) is only what is due already. */
+export function parseDaysAhead(value: string | undefined): number {
+  const days = Number(value ?? 0);
+  if (!Number.isInteger(days) || days < 0 || days > 90) throw invalid('days must be 0 to 90');
+  return days;
+}
+
 /** One whole list from CRM settings: `[{ value }]`, or `[{ value, followUpDays }]` for the deal stages. */
 export function parseOptions(kind: unknown, body: Body): { kind: OptionKind; entries: OptionInput[] } {
   if (!OPTION_KINDS.includes(kind as OptionKind)) throw invalid('This list is not supported');

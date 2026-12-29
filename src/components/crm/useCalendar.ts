@@ -24,9 +24,7 @@ export function useCalendar(enabled: boolean, attempt: number): { data: Calendar
         if (cancelled) return;
         const ready: Record<CalendarKind, boolean> = { 'follow-up': true, pickup: pickups.ready, deal: deals.ready };
         setData({
-          events: buildEvents({
-            followUps: followUps.rows, names: new Map(followUps.contacts.map((contact) => [contact.id, contact.name])), pickups: pickups.rows, deals: deals.deals,
-          }),
+          events: buildEvents({ followUps: followUps.rows, pickups: pickups.rows, deals: deals.deals }),
           missing: (Object.keys(KIND_LABELS) as CalendarKind[]).filter((kind) => !ready[kind]),
           partial: followUps.partial,
         });

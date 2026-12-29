@@ -13,15 +13,21 @@ const deal = (id: string, extra: Partial<CrmDeal>): CrmDeal => ({
 
 describe('calendar', () => {
   it('puts each thing on its own day, once', () => {
-    const row = { id: 'f1', contactId: 'c1', email: 'pat@example.com', dueAt: new Date(2026, 11, 28, 23, 30).toISOString(), note: 'Call back' };
+    const row = { id: 'f1', contactId: 'c1', name: 'Pat Lee', email: 'pat@example.com', dueAt: new Date(2026, 11, 28, 23, 30).toISOString(), note: 'Call back' };
     const events = buildEvents({
-      followUps: [row, row], names: new Map([['c1', 'Pat Lee']]),
+      followUps: [row, row],
       pickups: [pickup('p1', {}), pickup('p2', { status: 'done' }), pickup('p3', { day: null, status: 'requested' })],
       deals: [deal('d1', {}), deal('d2', { stage: 'won' }), deal('d3', { expectedOn: null })],
     });
     expect(events.map((event) => [event.id, event.day])).toEqual([['deal-d1', '2026-12-28'], ['follow-up-f1', '2026-12-28'], ['pickup-p1', '2026-12-29']]);
     expect(events[1]).toMatchObject({ title: 'Pat Lee', time: '11:30 PM', to: '/crm/contacts/c1' });
     expect(byDay(events).get('2026-12-28')).toHaveLength(2);
+  });
+
+  it('opens the deal or lead a follow-up is about, even with no contact', () => {
+    const row = { id: 'f1', contactId: null, email: null, title: 'MC275', leadKey: 'PU 1', dueAt: new Date(2026, 11, 28, 9).toISOString(), note: null };
+    const events = buildEvents({ followUps: [row, { ...row, id: 'f2', name: 'Pat Lee', dealId: 'd1' }], pickups: [], deals: [] });
+    expect(events.map((event) => [event.title, event.to])).toEqual([['MC275', '/crm/leads/PU%201'], ['Pat Lee', '/crm/deals/d1']]);
   });
 
   it('lays a month out in whole weeks', () => {

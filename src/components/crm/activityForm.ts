@@ -51,12 +51,17 @@ export function validateActivity(draft: ActivityDraft, now = new Date()): Activi
   return errors;
 }
 
+/** 9am on a YYYY-MM-DD day, viewer's time: when a follow-up is due. */
+export function dueAtNine(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year, month - 1, date, 9).toISOString();
+}
+
 /** The bodies the two existing routes expect; the follow-up is due at 9am on the chosen day, viewer's time. */
 export function activityRequests(draft: ActivityDraft): { interaction: { kind: InteractionKind; summary: string }; followUp: { dueAt: string; note: string } | null } {
-  const [year, month, day] = draft.followUpDate.split('-').map(Number);
   return {
     interaction: { kind: draft.kind, summary: draft.summary.trim() },
-    followUp: draft.followUp ? { dueAt: new Date(year, month - 1, day, 9).toISOString(), note: draft.followUpNote.trim() } : null,
+    followUp: draft.followUp ? { dueAt: dueAtNine(draft.followUpDate), note: draft.followUpNote.trim() } : null,
   };
 }
 

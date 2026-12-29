@@ -3,7 +3,8 @@ import path from 'node:path';
 import test, { after, before, describe } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { addFollowUp, addInteraction, closeFollowUp, getContactDetail, listContacts, listDueFollowUps } from './crm.js';
+import { addFollowUp, addInteraction, closeFollowUp, getContactDetail, listContacts } from './crm.js';
+import { listDueFollowUps } from './crmFollowUps.js';
 import { applyMigrations, loadMigrations } from './migrator.js';
 
 // Needs a scratch Postgres: POSTGRES_TEST_URL=postgres://... npm test. Skipped otherwise.

@@ -3,7 +3,8 @@ import path from 'node:path';
 import test, { after, before, describe } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { addFollowUp, listDueFollowUps } from './crm.js';
+import { addFollowUp, closeFollowUp, getContactDetail } from './crm.js';
+import { addRecordFollowUp, listDueFollowUps, listRecordFollowUps } from './crmFollowUps.js';
 import {
   addDealInteraction, createDeal, DEAL_STAGES, findLeadDeal, getDeal, listDealInteractions, listDeals, missingRecords, updateDeal, type NewDeal,
 } from './crmDeals.js';
@@ -123,12 +124,41 @@ if (url) {
       await assert.rejects(createDeal(client, { ...DEAL, stage: 'lost' }, null, BY), /crm_deals_reason_check/);
     });
 
-    test('a follow-up can be on a deal without a contact, and contact follow-ups still list', async () => {
+    test('follow-ups list with or without a contact, soonest first, and only as far ahead as asked', async () => {
       const id = await createDeal(client, DEAL, null, BY);
-      await client.query(`INSERT INTO follow_ups (deal_id, due_at, owner_email) VALUES ($1, now(), $2)`, [id, BY]);
+      const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      await addRecordFollowUp(client, 'deal', id, { dueAt: '2026-12-02T00:00:00Z', note: 'Chase', owner: BY }, BY);
+      await addRecordFollowUp(client, 'deal', id, { dueAt: soon, note: 'Later', owner: null }, BY);
       await assert.rejects(client.query(`INSERT INTO follow_ups (due_at) VALUES (now())`), /follow_ups_about_check/);
       assert.equal(await addFollowUp(client, contactId, '2026-12-01T00:00:00Z', 'Call', BY), true);
-      assert.deepEqual((await listDueFollowUps(client)).map((row) => row.note), ['Call']);
+      const due = await listDueFollowUps(client);
+      assert.deepEqual(due.map((row) => [row.note, row.contactName, row.contactId, row.dealId, row.title, row.owner]), [
+        ['Call', 'Ann Smith', contactId, null, null, null], ['Chase', 'Ann', null, id, 'MC275', BY],
+      ]);
+      assert.deepEqual((await listDueFollowUps(client, 2)).map((row) => row.note), ['Call', 'Chase']);
+      assert.deepEqual((await listDueFollowUps(client, 4)).map((row) => row.note), ['Call', 'Chase', 'Later']);
+      assert.equal(await closeFollowUp(client, due[1].id, 'done'), true);
+      assert.deepEqual((await listRecordFollowUps(client, 'deal', id)).map((row) => row.note), ['Later']);
+      await client.query(`DELETE FROM follow_ups`);
+    });
+
+    test("a lead's follow-up names the seller, moves to its deal, and shows on their contact", async () => {
+      await client.query(
+        `INSERT INTO records (base_id, table_id, record_id, fields) VALUES ('b', 't', 'recF', '{"Workflow Status":"Pending Review","Pick Up ID":"PU-9","Make":"Marantz","Model":"2270","Acquired From":"Sam"}'::jsonb)`,
+      );
+      const leadId = await ensureLead(client, 'PU-9', BY);
+      assert.ok(leadId);
+      await addRecordFollowUp(client, 'lead', leadId, { dueAt: '2026-12-01T00:00:00Z', note: 'Ask for photos', owner: null }, BY);
+      const [onLead] = await listDueFollowUps(client);
+      assert.deepEqual([onLead.contactName, onLead.leadKey, onLead.title, onLead.dealId, onLead.contactId], ['Sam', 'PU-9', 'Marantz 2270', null, null]);
+
+      const dealId = await createDeal(client, { ...DEAL, contactId }, leadId, BY);
+      const rows = await listDueFollowUps(client);
+      assert.deepEqual(rows.map((row) => [row.dealId, row.contactName]), [[dealId, 'Ann Smith']]);
+      assert.deepEqual((await listRecordFollowUps(client, 'deal', dealId)).map((row) => row.note), ['Ask for photos']);
+      await addRecordFollowUp(client, 'deal', dealId, { dueAt: '2026-12-03T00:00:00Z', note: 'Book pickup', owner: null }, BY);
+      assert.deepEqual((await getContactDetail(client, contactId))?.followUps.map((row) => row.note), ['Book pickup']);
+      assert.deepEqual((await listRecordFollowUps(client, 'lead', leadId)).map((row) => row.note), ['Ask for photos']);
     });
   });
 } else {

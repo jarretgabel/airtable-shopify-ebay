@@ -1,13 +1,14 @@
 import { addDealInteraction, createDeal, findLeadDeal, getDeal, listDealInteractions, listDeals, missingRecords, updateDeal } from '../../db/crmDeals.js';
+import { addRecordFollowUp, listRecordFollowUps } from '../../db/crmFollowUps.js';
 import { ensureLead } from '../../db/crmLeads.js';
 import { parseDealChanges, parseNewDeal } from './dealInput.js';
-import { parseInteraction } from './leadInput.js';
+import { parseFollowUp, parseInteraction } from './leadInput.js';
 import { finishPhoto, presentPhotos, startPhoto } from './recordPhotos.js';
 import { badRequest, conflict, crmHandler, inTransaction, notFound, requireBody, requireUuidParam } from './shared.js';
 
 const BASE = '/api/dashboard/crm/deals';
 
-/** Deals, with their notes and photos. A deal made with a `leadKey` also marks that lead as converted. */
+/** Deals, with their notes, follow-ups and photos. A deal made with a `leadKey` also marks that lead as converted. */
 export const handler = crmHandler('handle a deal request', async (event, pool, user) => {
   const route = event.routeKey;
   if (route === `GET ${BASE}`) return { deals: await listDeals(pool) };
@@ -38,6 +39,11 @@ export const handler = crmHandler('handle a deal request', async (event, pool, u
   if (route === `POST ${BASE}/{dealId}/interactions`) {
     await addDealInteraction(pool, id, parseInteraction(requireBody(event)), user.email);
     return { interactions: await listDealInteractions(pool, id) };
+  }
+  if (route === `GET ${BASE}/{dealId}/follow-ups`) return { followUps: await listRecordFollowUps(pool, 'deal', id) };
+  if (route === `POST ${BASE}/{dealId}/follow-ups`) {
+    await addRecordFollowUp(pool, 'deal', id, parseFollowUp(requireBody(event)), user.email);
+    return { followUps: await listRecordFollowUps(pool, 'deal', id) };
   }
   if (route === `GET ${BASE}/{dealId}/images`) return { images: await presentPhotos(pool, 'deal', id) };
   if (route === `POST ${BASE}/{dealId}/images`) return { upload: await startPhoto('deal', id, requireBody(event)) };

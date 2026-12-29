@@ -19,8 +19,10 @@ import { LogActivityDrawer } from './LogActivityForm';
 import { LoadError, PanelMessage } from './pageParts';
 import { dealPath } from './deals';
 import { draftFromLead, newDealInput } from './pipeline';
+import { FollowUpDrawer, FollowUpsCard } from './RecordFollowUps';
 import { TeamNoteDrawer } from './TeamNotes';
 import { useLeadContext, useLeads } from './useLeads';
+import { refreshDueFollowUps } from './useDueFollowUps';
 import { useRecordExtras } from './useRecordExtras';
 import { useSave } from './useSave';
 import { buildThreadLookup } from './waiting';
@@ -34,13 +36,13 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(0);
   const [contextAttempt, setContextAttempt] = useState(0);
-  const [drawer, setDrawer] = useState<'log' | 'deal' | 'unqualified' | 'edit' | 'note' | 'photos' | null>(null);
+  const [drawer, setDrawer] = useState<'log' | 'deal' | 'unqualified' | 'edit' | 'note' | 'photos' | 'follow-up' | null>(null);
   const { data, failed, showSaved } = useLeads(fullAccess, attempt);
   // An open lead wins when part of the same submission was already rejected.
   const lead = useMemo(() => data?.leads.find((item) => item.id === leadId) ?? null, [data, leadId]);
   const others = useMemo(() => (lead && data ? sameSeller(lead, data.leads) : []), [lead, data]);
   const context = useLeadContext(lead, contextAttempt);
-  const { notes, images, showSaved: showExtras } = useRecordExtras('lead', lead?.id ?? null);
+  const { notes, images, followUps, showSaved: showExtras } = useRecordExtras('lead', lead?.id ?? null);
   const statusSave = useSave();
   const contactId = context.contact?.contact.id ?? null;
   const threads = useMemo(() => (lead && data ? buildThreadLookup(data.threads)({ leadId: lead.id, contactId, email: lead.email }) : []), [lead, data, contactId]);
@@ -98,6 +100,7 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
         <div className="min-w-0 space-y-5">
           {request ? <GearCard gear={lead.gear} /> : <LeadCard title="Gear"><p className="m-0 text-[0.95rem] font-semibold leading-snug text-[var(--ink)]">{gearSummary(lead)}</p></LeadCard>}
           <SellerCard lead={lead} />
+          <FollowUpsCard followUps={followUps} onAdd={() => setDrawer('follow-up')} onDone={(id) => showExtras({ followUps: followUps && { ...followUps, rows: followUps.rows.filter((row) => row.id !== id) } })} />
         </div>
         <ConversationColumn
           threads={threads}
@@ -118,6 +121,7 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
       {drawer === 'edit' ? <LeadFormDrawer leads={data.leads} editing={lead} onSave={async (details) => { await saveLead({ details }); setDrawer(null); }} onOpenLead={(id) => navigate(leadPath(id))} onClose={closeDrawer} /> : null}
       {drawer === 'deal' ? <DealFormDrawer title="New deal" subtitle={lead.byHand ? `From ${leadName(lead)}` : `From ${leadName(lead)}'s quote request`} initial={{ ...draftFromLead(lead), contactId }} onSave={async (draft) => navigate(dealPath((await crmAppApi.addCrmDeal(newDealInput(draft, lead.id))).id))} onClose={closeDrawer} /> : null}
       {drawer === 'note' ? <TeamNoteDrawer name={leadName(lead)} onSave={async (note) => { showExtras({ notes: { ready: true, rows: await crmAppApi.addCrmRecordNote('lead', lead.id, note) } }); setDrawer(null); }} onClose={closeDrawer} /> : null}
+      {drawer === 'follow-up' ? <FollowUpDrawer name={leadName(lead)} onSave={async (followUp) => { showExtras({ followUps: { ready: true, rows: await crmAppApi.addCrmRecordFollowUp('lead', lead.id, followUp) } }); refreshDueFollowUps(); setDrawer(null); }} onClose={closeDrawer} /> : null}
       {drawer === 'photos' ? <AddPhotosDrawer name={leadName(lead)} onSave={async (file) => showExtras({ images: { ready: true, rows: await crmAppApi.addCrmRecordPhoto('lead', lead.id, file) } })} onClose={closeDrawer} /> : null}
       {drawer === 'log' ? <LogActivityDrawer name={leadName(lead)} contactId={contactId} onClose={closeDrawer} onSaved={() => { setDrawer(null); setContextAttempt((value) => value + 1); }} /> : null}
     </AppPageLayout>

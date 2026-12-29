@@ -6,11 +6,14 @@ import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
 import type { BuyerRow } from '@/services/app-api/crm';
+import { useAuthStore } from '@/stores/auth/authStore';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { ContactPanel } from './ContactPanel';
-import { buildDirectory, displayName, initials, type DirectoryEntry } from './contactDirectory';
-import { loadOpenFollowUps, UPCOMING_CONTACT_LIMIT } from './followUpData';
-import { bucketFollowUps, dueLabel, type FollowUpRow } from './followUpList';
+import { buildDirectory, initials, type DirectoryEntry } from './contactDirectory';
+import { loadOpenFollowUps } from './followUpData';
+import { followUpPath } from './followUpDraft';
+import { bucketFollowUps, dueLabel, followUpWho, type FollowUpRow } from './followUpList';
+import { personName } from './noteDraft';
 import { useFollowUpDone, type FollowUpDone } from './useFollowUpDone';
 
 const UPCOMING_DAYS = 14;
@@ -37,8 +40,9 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
     setError(null);
     setData(null);
     (async () => {
-      const [{ rows, contacts, partial }, buyers] = await Promise.all([
+      const [{ rows, partial }, contacts, buyers] = await Promise.all([
         loadOpenFollowUps(UPCOMING_DAYS),
+        crmAppApi.listCrmContacts('', 200),
         crmAppApi.getBuyers({}).then((result) => result.buyers).catch(() => [] as BuyerRow[]),
       ]);
       if (cancelled) return;
@@ -60,13 +64,14 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
       types: ['contact'], soldCount: 0, boughtCount: 0, spent: 0, lastPurchase: null, openFollowUps: 0, buyer: null,
     };
   }, [data, openContactId]);
-  const entryFor = useCallback((contactId: string) => data?.directory.find((entry) => entry.contactId === contactId) ?? null, [data]);
+  const entryFor = useCallback((contactId: string | null) => data?.directory.find((entry) => entry.contactId === contactId) ?? null, [data]);
 
   /** Shows a changed name in the list, without the page going back to "Loading". */
   const reload = useCallback(async () => {
-    const { rows, contacts, partial } = await loadOpenFollowUps(UPCOMING_DAYS);
+    const [{ rows, partial }, contacts] = await Promise.all([loadOpenFollowUps(UPCOMING_DAYS), crmAppApi.listCrmContacts('', 200)]);
     setData((current) => current && { rows, directory: buildDirectory(contacts, current.directory.flatMap((entry) => entry.buyer ?? [])), upcomingPartial: partial });
   }, []);
+  const openRow = useCallback((row: FollowUpRow) => { if (row.dealId || row.leadKey) navigate(followUpPath(row)); else setOpenContactId(row.contactId); }, [navigate]);
   const closePanel = useCallback(() => setOpenContactId(null), []);
   const openItemSearch = useCallback((term: string) => {
     navigate(`${PAGE_DEFINITIONS.inventory.path}?inventoryDirectorySearch=${encodeURIComponent(term)}`);
@@ -120,16 +125,16 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
         </div>
       ) : (
         <div className="space-y-5">
-          <FollowUpSection title="Late" tone="late" rows={buckets.overdue} now={now} entryFor={entryFor} onOpen={setOpenContactId} done={done} />
-          <FollowUpSection title="Due today" tone="today" rows={buckets.today} now={now} entryFor={entryFor} onOpen={setOpenContactId} done={done} />
-          <FollowUpSection title={`Next ${UPCOMING_DAYS} days`} tone="upcoming" rows={buckets.upcoming} now={now} entryFor={entryFor} onOpen={setOpenContactId} done={done} />
+          <FollowUpSection title="Late" tone="late" rows={buckets.overdue} now={now} entryFor={entryFor} onOpen={openRow} done={done} />
+          <FollowUpSection title="Due today" tone="today" rows={buckets.today} now={now} entryFor={entryFor} onOpen={openRow} done={done} />
+          <FollowUpSection title={`Next ${UPCOMING_DAYS} days`} tone="upcoming" rows={buckets.upcoming} now={now} entryFor={entryFor} onOpen={openRow} done={done} />
         </div>
       )}
 
       {data ? (
         <p className="m-0 text-xs text-[var(--muted)]">
-          Add one with Log activity on a contact.
-          {data.upcomingPartial ? ` "Next ${UPCOMING_DAYS} days" may be missing some; it checks the first ${UPCOMING_CONTACT_LIMIT} contacts with open follow-ups.` : ''}
+          Add one from a deal, a lead or a contact.
+          {data.upcomingPartial ? ` There are a lot open, so "Next ${UPCOMING_DAYS} days" may be missing some.` : ''}
         </p>
       ) : null}
 
@@ -157,10 +162,11 @@ function FollowUpSection({ title, tone, rows, now, entryFor, onOpen, done }: {
   tone: Tone;
   rows: FollowUpRow[];
   now: Date;
-  entryFor: (contactId: string) => DirectoryEntry | null;
-  onOpen: (contactId: string) => void;
+  entryFor: (contactId: string | null) => DirectoryEntry | null;
+  onOpen: (row: FollowUpRow) => void;
   done: FollowUpDone;
 }) {
+  const users = useAuthStore((state) => state.users);
   if (rows.length === 0) return null;
   return (
     <section aria-label={title}>
@@ -172,13 +178,15 @@ function FollowUpSection({ title, tone, rows, now, entryFor, onOpen, done }: {
         {rows.map((row) => {
           const entry = entryFor(row.contactId);
           const name = entry?.name ?? row.name ?? null;
-          const who = displayName({ name, email: row.email });
+          const who = followUpWho({ ...row, name });
+          const about = row.title && row.title !== who ? `${row.dealId ? 'Deal' : 'Lead'}: ${row.title}` : null;
+          const extra = [about, name ? row.email : null, row.owner ? `For ${personName(users, row.owner)}` : null].filter(Boolean).join(' · ');
           const due = new Date(row.dueAt);
           return (
             <li key={row.id} className="flex items-center gap-3 pr-4">
               <button
                 type="button"
-                onClick={() => onOpen(row.contactId)}
+                onClick={() => onOpen(row)}
                 aria-label={`Open ${who}`}
                 className={`relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center gap-2 px-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-4 py-3.5 text-left transition before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full hover:bg-[var(--panel-soft)] ${TONE_BAR[tone]}`}
               >
@@ -187,7 +195,7 @@ function FollowUpSection({ title, tone, rows, now, entryFor, onOpen, done }: {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-[var(--ink)]">{who}</span>
                     <span className={`block text-sm ${row.note ? 'text-[var(--ink)] opacity-85' : 'italic text-[var(--muted)]'}`}>{row.note || 'No note'}</span>
-                    {name ? <span className="block truncate text-xs text-[var(--muted)]">{row.email}</span> : null}
+                    {extra ? <span className="block truncate text-xs text-[var(--muted)]">{extra}</span> : null}
                   </span>
                 </span>
                 <span className="flex flex-wrap items-center gap-2 pl-12 sm:flex-col sm:items-end sm:gap-1 sm:pl-0">
