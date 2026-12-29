@@ -7,6 +7,7 @@ import type { CrmContactRow } from './dashboard';
 export * from './crmDesk';
 export * from './crmDeskSaves';
 export * from './crmRecords';
+export * from './crmTriage';
 
 /** Signal Path CRM calls. Step 1 is read-only: it only uses the GET routes Jarret built under /api/dashboard/crm. */
 export async function listCrmContacts(search = '', limit = 200): Promise<CrmContactRow[]> {

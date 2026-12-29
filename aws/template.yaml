@@ -1671,6 +1671,27 @@ Resources:
         StatusEvents:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/status-events' }
+        Triage:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/lead-triage' }
+        TriageFeedback:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/leads/{leadKey}/triage-feedback' }
+
+  # Hourly AI check of new quote requests (tracker 101). It only writes its own table; no lead is changed.
+  CrmLeadTriageFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/crm/triageLeads.handler
+      Timeout: 300
+      Events:
+        Hourly:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 hour)
 
   CrmOptionsFunction:
     Type: AWS::Serverless::Function
