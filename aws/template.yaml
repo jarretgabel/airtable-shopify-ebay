@@ -1802,6 +1802,33 @@ Resources:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/inquiries/{inquiryId}' }
 
+  MarketingFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/marketing/content.handler
+      Events:
+        ListContent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/marketing/content' }
+        AddContent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/marketing/content' }
+        SaveContent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/marketing/content/{contentId}' }
+        ListFacts:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/marketing/facts' }
+        AddFact:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/marketing/facts' }
+        SaveFact:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/marketing/facts/{factId}' }
+
   CrmPagesFunction:
     Type: AWS::Serverless::Function
     Metadata:
