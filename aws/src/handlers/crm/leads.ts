@@ -1,9 +1,10 @@
 import {
   addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateHandLead, updateLead,
 } from '../../db/crmLeads.js';
+import { listLeadTriage, saveTriageFeedback } from '../../db/crmLeadTriage.js';
 import type { Queryable } from '../../db/sellersSummary.js';
 import { requirePathParam } from '../../shared/http.js';
-import { parseDateParam, parseHandLead, parseInteraction, parseLeadChanges } from './leadInput.js';
+import { parseDateParam, parseHandLead, parseInteraction, parseLeadChanges, parseTriageFeedback } from './leadInput.js';
 import { finishLeadPhoto, presentLeadPhotos, startLeadPhoto } from './leadPhotos.js';
 import { badRequest, crmHandler, inTransaction, notFound, requireBody } from './shared.js';
 
@@ -25,6 +26,8 @@ export const handler = crmHandler('handle a lead request', async (event, pool, u
     return { lead: await getLead(pool, await inTransaction(pool, (db) => createHandLead(db, input, user.email))) };
   }
 
+  if (route === `GET ${BASE}/lead-triage`) return { triage: await listLeadTriage(pool) };
+
   const key = requirePathParam(event, 'leadKey', 'crm', 'CRM_MISSING_PARAM');
   const save = <T>(run: (db: Queryable, leadId: string) => Promise<T>): Promise<T> => inTransaction(pool, async (db) => {
     const leadId = await ensureLead(db, key, user.email);
@@ -39,6 +42,12 @@ export const handler = crmHandler('handle a lead request', async (event, pool, u
       await updateLead(db, id, changes, user.email);
       return getLead(db, id);
     }) };
+  }
+  if (route === `POST ${BASE}/leads/{leadKey}/triage-feedback`) {
+    // Not `save`: an opinion on the check must not create or change a lead.
+    const triage = await saveTriageFeedback(pool, key, parseTriageFeedback(requireBody(event)), user.email);
+    if (!triage) throw notFound('Lead check');
+    return { triage };
   }
   if (route === `GET ${BASE}/leads/{leadKey}/interactions`) {
     const id = await findLeadId(pool, key);
