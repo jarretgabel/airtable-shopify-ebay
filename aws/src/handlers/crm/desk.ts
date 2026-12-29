@@ -1,12 +1,13 @@
 import {
   createInquiry, createPickup, createTradeIn, getInquiry, getPickup, getTradeIn, listInquiries, listPickups, listTradeIns, updateInquiry, updatePickup, updateTradeIn,
 } from '../../db/crmDesk.js';
-import { parseInquiry, parseInquiryChanges, parsePickup, parsePickupChanges, parseTradeIn } from './deskInput.js';
+import { parseInquiry, parseInquiryChanges, parseListingRef, parsePickup, parsePickupChanges, parseTradeIn } from './deskInput.js';
+import { draftInquiryAnswer, listListings } from './draftAnswer.js';
 import { crmHandler, inTransaction, notFound, requireBody, requireUuidParam } from './shared.js';
 
 const BASE = '/api/dashboard/crm';
 
-/** Pickups, trade-ins and Inbox questions. One function for all three, to stay under the stack's resource limit. */
+/** Pickups, trade-ins and Inbox questions, with draft answers. One function for all of them, to stay under the stack's resource limit. */
 export const handler = crmHandler('handle a pickup, trade-in or question', async (event, pool, user) => {
   const by = user.email;
   switch (event.routeKey) {
@@ -42,6 +43,12 @@ export const handler = crmHandler('handle a pickup, trade-in or question', async
       const changes = parseInquiryChanges(requireBody(event));
       if (!(await inTransaction(pool, (db) => updateInquiry(db, id, changes, by)))) throw notFound('Question');
       return { inquiry: await getInquiry(pool, id) };
+    }
+    case `GET ${BASE}/listings`: return listListings();
+    // Answers with a draft and saves nothing. A person edits it and sends it themselves.
+    case `POST ${BASE}/inquiries/{inquiryId}/draft`: {
+      const id = requireUuidParam(event, 'inquiryId');
+      return { draft: await draftInquiryAnswer(pool, id, parseListingRef(requireBody(event))) };
     }
     default: throw notFound('Route');
   }

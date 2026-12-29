@@ -1773,6 +1773,8 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/crm/desk.handler
+      # Draft answers wait on Shopify and the AI provider.
+      Timeout: 30
       Events:
         ListPickup:
           Type: HttpApi
@@ -1801,6 +1803,12 @@ Resources:
         UpdateInquiry:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/inquiries/{inquiryId}' }
+        DraftInquiryAnswer:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/inquiries/{inquiryId}/draft' }
+        ListListing:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/listings' }
 
   MarketingFunction:
     Type: AWS::Serverless::Function
