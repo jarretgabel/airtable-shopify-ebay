@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { crmAppApi } from '@/services/app-api';
 import { CrmDrawer } from './CrmDrawer';
@@ -5,18 +6,22 @@ import { formatDay } from './contactDirectory';
 import { CRM_CONTACTS_PATH, formatPhone } from './contactProfile';
 import { dealPath } from './deals';
 import { CHANNEL_LABELS, senderLabel, STATUS_LABELS, waitingLabel, type CrmInquiry, type InquiryStatus } from './inbox';
+import { OwnerSelect } from './OwnerSelect';
 import { useSave } from './useSave';
 
 /** One question, with everything the team can do next. */
-export function InquiryPanel({ inquiry, now, onClose, onSaved, onMakeContact, onMakeDeal, onReply }: {
+export function InquiryPanel({ inquiry, now, onClose, onSaved, onOwner, onMakeContact, onMakeDeal, onReply }: {
   inquiry: CrmInquiry;
   now: Date;
   onClose: () => void;
   onSaved: (inquiry: CrmInquiry) => void;
+  /** Saved, with the panel still open. */
+  onOwner: (inquiry: CrmInquiry) => void;
   onMakeContact: () => void;
   onMakeDeal: () => void;
   onReply: () => void;
 }) {
+  const ownerId = useId();
   const { saving, error, run } = useSave();
   const moves: Array<[InquiryStatus, string]> = inquiry.status === 'open' ? [['answered', 'Mark answered'], ['closed', 'Close']] : [['open', 'Reopen']];
   const rows: Array<[string, string]> = [
@@ -43,6 +48,10 @@ export function InquiryPanel({ inquiry, now, onClose, onSaved, onMakeContact, on
               <dd className="m-0 text-[var(--ink)] [overflow-wrap:anywhere]">{value}</dd>
             </div>
           ))}
+          <dt className="self-center text-[var(--muted)]"><label htmlFor={ownerId}>Owner</label></dt>
+          <dd className="m-0">
+            <OwnerSelect id={ownerId} value={inquiry.owner ?? ''} disabled={saving} onChange={(owner) => void run(async () => onOwner(await crmAppApi.updateCrmInquiry(inquiry.id, { owner: owner || null })))} />
+          </dd>
         </dl>
       </div>
       {error ? <p role="alert" className="m-0 px-5 pb-3 text-xs text-[var(--chip-danger-ink)] sm:px-6">{error}</p> : null}
@@ -53,7 +62,7 @@ export function InquiryPanel({ inquiry, now, onClose, onSaved, onMakeContact, on
         {inquiry.fromEmail ? <a href={`mailto:${inquiry.fromEmail}?subject=${encodeURIComponent(`Re: ${inquiry.subject ?? 'your question'}`)}`} className={buttonClass}>Reply by email</a> : null}
         {inquiry.fromPhone ? <a href={`tel:${inquiry.fromPhone}`} className={buttonClass}>Call</a> : null}
         {moves.map(([status, label]) => (
-          <button key={status} type="button" disabled={saving} onClick={() => void run(async () => onSaved(await crmAppApi.setCrmInquiryStatus(inquiry.id, status)))} className={buttonClass}>{label}</button>
+          <button key={status} type="button" disabled={saving} onClick={() => void run(async () => onSaved(await crmAppApi.updateCrmInquiry(inquiry.id, { status })))} className={buttonClass}>{label}</button>
         ))}
       </div>
     </CrmDrawer>

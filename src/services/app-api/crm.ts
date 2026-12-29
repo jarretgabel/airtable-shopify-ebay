@@ -124,6 +124,8 @@ export interface CrmInquiry {
   fromPhone: string | null;
   itemLabel: string | null;
   dealId: string | null;
+  /** The teammate answering it, by email. */
+  owner?: string | null;
   receivedAt: string;
   resolvedAt: string | null;
 }

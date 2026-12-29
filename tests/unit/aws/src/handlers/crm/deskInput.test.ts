@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseInquiry, parseInquiryStatus, parsePickup, parsePickupChanges, parseTradeIn } from '../../../../../../aws/src/handlers/crm/deskInput.js';
+import { parseInquiry, parseInquiryChanges, parsePickup, parsePickupChanges, parseTradeIn } from '../../../../../../aws/src/handlers/crm/deskInput.js';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const pickup = { personName: ' Pat ', address: '1 Main St', items: '2 speakers' };
@@ -39,5 +39,13 @@ test('a question needs a sender and a message', () => {
   assert.throws(() => parseInquiry({ ...question, fromName: '' }), /name, email or phone/);
   assert.throws(() => parseInquiry({ ...question, fromEmail: 'pat' }), /not a valid email/);
   assert.throws(() => parseInquiry({ ...question, channel: 'fax' }), /channel is not supported/);
-  assert.throws(() => parseInquiryStatus({ status: 'done' }), /not supported/);
+});
+
+test('a question change is a status, an owner or both', () => {
+  assert.deepEqual(parseInquiryChanges({ status: 'answered' }), { status: 'answered' });
+  assert.deepEqual(parseInquiryChanges({ owner: ' Ed@X.com ' }), { owner: 'ed@x.com' });
+  assert.deepEqual(parseInquiryChanges({ owner: null }), { owner: null });
+  assert.throws(() => parseInquiryChanges({ status: 'done' }), /not supported/);
+  assert.throws(() => parseInquiryChanges({ owner: 'Ed' }), /not a valid email/);
+  assert.throws(() => parseInquiryChanges({}), /Nothing to save/);
 });

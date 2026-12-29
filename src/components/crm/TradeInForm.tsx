@@ -3,6 +3,7 @@ import type { CrmTradeInInput } from '@/services/app-api/crm';
 import { displayName } from './contactDirectory';
 import { ContactPicker, Field, fieldClass, SaveFooter, Section } from './formParts';
 import { TRADE_IN_STAGE_LABELS, TRADE_IN_STAGES, tradeInInput, validateTradeIn, type TradeInDraft } from './tradeIns';
+import { OwnerSelect } from './OwnerSelect';
 import { useSave } from './useSave';
 
 /** New trade-in, or edit one by starting from its draft. */
@@ -56,7 +57,7 @@ export function TradeInForm({ initial, onSave, onCancel }: { initial: TradeInDra
             </Field>
           </div>
           <Field id={`${id}-owner`} label="Owner" hint="Optional">
-            <input id={`${id}-owner`} value={draft.owner} onChange={(event) => set('owner', event.target.value)} placeholder="Who's on it" className={`${fieldClass} border-[var(--line)]`} />
+            <OwnerSelect id={`${id}-owner`} value={draft.owner} onChange={(owner) => set('owner', owner)} />
           </Field>
         </Section>
         <Section title="Notes">

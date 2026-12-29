@@ -39,8 +39,8 @@ export async function addCrmInquiry(input: CrmInquiryInput): Promise<CrmInquiry>
   return (await postJson<{ inquiry: CrmInquiry }>('/api/dashboard/crm/inquiries', input)).inquiry;
 }
 
-export async function setCrmInquiryStatus(id: string, status: InquiryStatus): Promise<CrmInquiry> {
-  return (await patchJson<{ inquiry: CrmInquiry }>(`/api/dashboard/crm/inquiries/${encodeURIComponent(id)}`, { status })).inquiry;
+export async function updateCrmInquiry(id: string, changes: { status?: InquiryStatus; owner?: string | null }): Promise<CrmInquiry> {
+  return (await patchJson<{ inquiry: CrmInquiry }>(`/api/dashboard/crm/inquiries/${encodeURIComponent(id)}`, changes)).inquiry;
 }
 
 /** The team's own marks on a conversation. They never change the mailbox itself. A null dealId takes the link off. */
