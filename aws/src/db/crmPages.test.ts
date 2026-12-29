@@ -39,7 +39,8 @@ if (url) {
       try {
         const all = await loadMigrations(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../db/migrations'));
         const late = { version: '0033', name: 'late', sql: 'CREATE TABLE late (id int)', checksum: 'x' };
-        const rest = all.filter((migration) => migration.version !== '0033');
+        // Later ones may build on 0033, so they can't go first.
+        const rest = all.filter((migration) => migration.version !== '0033' && migration.version <= '0035');
         await applyMigrations(client, rest);
         assert.deepEqual((await applyMigrations(client, [...rest, late])).applied, ['0033']);
       } finally {
