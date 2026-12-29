@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isCrmPath, isMarketingPath, MARKETING_SUB_PATHS } from '@/app/sectionPaths';
 import {
-  articlesByQuestion, contentByFact, groupContent, rankFacts, readiness, STARTER_CONTENT, STARTER_FACTS, validateContent, emptyContent,
+  articlesByQuestion, contentByFact, groupContent, rankFacts, readiness, STARTER_CONTENT, STARTER_FACTS,
   MARKETING_CONTENT_PATH, MARKETING_FACTS_PATH,
 } from '@/components/marketing/contentPlan';
+import { changedFields, contentInput, draftFromContent, emptyContent, factInput, factsWarning, validateContent, validateFact } from '@/components/marketing/drafts';
 import { countStatuses, filterTopics, isGap, QUESTIONS, statusFor, topicRows } from '@/components/marketing/questionBank';
 import { change, formatChange, formatScore, pagesLabel, MARKETING_TOPICS_PATH, MARKETING_VISIBILITY_PATH, siteVisibility } from '@/components/marketing/visibility';
-import type { MarketingFact } from '@/services/app-api/marketing';
+import type { ContentInput, MarketingFact } from '@/services/app-api/marketing';
 import type { SeoCitationCheck, SeoSummary } from '@/services/app-api/seo';
 
 const check = (question: string, mentioned: boolean, cited: boolean, extra: Partial<SeoCitationCheck> = {}): SeoCitationCheck => ({
@@ -88,10 +89,33 @@ describe('content plan', () => {
     expect(contentByFact([{ ...STARTER_CONTENT[0], stage: 'published' }]).size).toBe(0);
   });
 
-  it('needs a title and a real date', () => {
-    expect(validateContent(emptyContent())).toEqual(['Add a title.']);
-    expect(validateContent({ ...emptyContent([], 'A title'), dueOn: '12/31' })).toEqual(['Due date should look like 2026-12-31.']);
+  it('needs a title, known questions, a real date and https links', () => {
+    expect(validateContent(emptyContent())).toEqual({ title: 'Add a title.' });
+    expect(validateContent({ ...emptyContent(['s8', 'S99'], 'A title'), dueOn: '12/31', draftUrl: 'docs.google.com/x', publishedUrl: 'https://a.com/b' })).toEqual({
+      questionIds: 'Not on the Article topics page: S99.', dueOn: 'Due date should look like 2026-12-31.', draftUrl: 'Links start with https://',
+    });
     expect(emptyContent(['S8'], 'Q', 'stereobuyers')).toMatchObject({ questionIds: 'S8', title: 'Q', site: 'stereobuyers', stage: 'idea' });
+  });
+});
+
+describe('drafts', () => {
+  const a1 = STARTER_CONTENT[0];
+
+  it('sends an untouched article back unchanged, and only what changed otherwise', () => {
+    expect(changedFields<ContentInput>(a1, contentInput(draftFromContent(a1)))).toEqual({});
+    expect(changedFields<ContentInput>(a1, contentInput({ ...draftFromContent(a1), stage: 'drafting', questionIds: 's8 g2, S8' }))).toEqual({ stage: 'drafting', questionIds: ['S8', 'G2'] });
+  });
+
+  it('warns once an article is being written with unconfirmed facts', () => {
+    expect(factsWarning(a1, STARTER_FACTS)).toBeNull();
+    expect(factsWarning({ ...a1, stage: 'drafting' }, STARTER_FACTS)).toContain('4 facts are not confirmed yet');
+    expect(factsWarning({ ...a1, stage: 'published' }, STARTER_FACTS.map((fact) => ({ ...fact, status: 'confirmed' as const })))).toBeNull();
+  });
+
+  it('needs an answer before a fact is confirmed', () => {
+    const draft = { topic: 'Selling', question: 'Pickup?', answer: ' ', confirmed: true };
+    expect(validateFact(draft)).toEqual({ answer: 'Add the answer before confirming it.' });
+    expect(factInput({ ...draft, confirmed: false })).toEqual({ topic: 'Selling', question: 'Pickup?', answer: null, status: 'to-confirm' });
   });
 });
 

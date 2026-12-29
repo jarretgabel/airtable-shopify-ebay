@@ -76,7 +76,7 @@ export interface Readiness {
 }
 
 /** How many of an article's facts Adam has confirmed. A fact id with no row counts as missing. */
-export function readiness(item: ContentItem, facts: MarketingFact[]): Readiness {
+export function readiness(item: Pick<ContentItem, 'factIds'>, facts: MarketingFact[]): Readiness {
   const byId = new Map(facts.map((fact) => [fact.id, fact]));
   const missing: MarketingFact[] = [];
   let confirmed = 0;
@@ -116,25 +116,4 @@ export function rankFacts(facts: MarketingFact[], items: ContentItem[]): Array<M
   return facts
     .map((fact) => ({ ...fact, blocks: blocking.get(fact.id) ?? [] }))
     .sort((a, b) => Number(a.status === 'confirmed') - Number(b.status === 'confirmed') || b.blocks.length - a.blocks.length || a.topic.localeCompare(b.topic));
-}
-
-export interface ContentDraft {
-  title: string;
-  site: ContentItem['site'];
-  stage: ContentStage;
-  questionIds: string;
-  owner: string;
-  dueOn: string;
-  notes: string;
-}
-
-export function emptyContent(questionIds: string[] = [], title = '', site: ContentItem['site'] = 'resolutionav'): ContentDraft {
-  return { title, site, stage: 'idea', questionIds: questionIds.join(', '), owner: '', dueOn: '', notes: '' };
-}
-
-export function validateContent(draft: ContentDraft): string[] {
-  const errors: string[] = [];
-  if (!draft.title.trim()) errors.push('Add a title.');
-  if (draft.dueOn && !/^\d{4}-\d{2}-\d{2}$/.test(draft.dueOn)) errors.push('Due date should look like 2026-12-31.');
-  return errors;
 }
