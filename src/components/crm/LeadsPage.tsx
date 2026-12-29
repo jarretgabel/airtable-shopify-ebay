@@ -10,6 +10,7 @@ import { RatingChip } from './leadParts';
 import { countLeads, gearSummary, LEAD_VIEWS, leadAge, leadName, leadPath, leadsInView, leadViewFrom, leadViewPath, leadWaitDate, searchLeads, unqualifiedReason, type CrmLead, type LeadView } from './leads';
 import { LEAD_STATUS_LABELS, leadStatus, statusOptions, withStatus, type LeadStatusFilter } from './leadStatus';
 import { FilterChips, LoadError, PanelMessage, PrimaryButton, SearchBox, Toolbar } from './pageParts';
+import { TriageAnswer } from './TriageAnswer';
 import { useLeads } from './useLeads';
 import { buildThreadLookup, waitingNote } from './waiting';
 
@@ -21,8 +22,11 @@ const EMPTY_VIEW: Record<LeadView, string> = {
   reply: 'No one is waiting on a reply.',
   due: 'No open lead has a follow-up due.',
   cold: 'No open lead has gone quiet.',
+  junk: 'Nothing looks like junk right now. New quote requests are checked every hour.',
   unqualified: 'No unqualified leads.',
 };
+
+const JUNK_NOTE = 'An AI check thinks these aren’t worth a reply. It makes mistakes, and nothing has been declined or hidden: they are all still under All open. Your answers show how far to trust it.';
 
 const GRID = 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.7fr)_7.5rem_7rem] md:items-center md:gap-4';
 
@@ -57,14 +61,15 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const [status, setStatus] = useState<LeadStatusFilter>('all');
   const now = useMemo(() => new Date(), []);
   const closeAdd = useCallback(() => setAdding(false), []);
-  const { data, failed } = useLeads(fullAccess, attempt);
+  const { data, failed, showTriage } = useLeads(fullAccess, attempt);
 
-  const signals = useMemo(() => ({ states: data?.states ?? null, threadsFor: buildThreadLookup(data?.threads ?? []) }), [data]);
+  const signals = useMemo(() => ({ states: data?.states ?? null, threadsFor: buildThreadLookup(data?.threads ?? []), triage: data?.triage ?? null }), [data]);
   const counts = useMemo(() => (data ? countLeads(data.leads, data.due, now, signals) : null), [data, now, signals]);
   const inView = useMemo(() => (data ? leadsInView(data.leads, view, data.due, now, signals) : []), [data, view, now, signals]);
-  const note = data ? waitingNote(view, data.email) : null;
+  const noCheck = data !== null && data.triage === null;
+  const note = !data ? null : view === 'junk' ? (noCheck ? 'The junk check could not load. Reload the page to try again.' : JUNK_NOTE) : waitingNote(view, data.email);
   // With no mailbox there is no telling who is waiting, so that view shows no number instead of a 0.
-  const countOf = (value: LeadView) => (value === 'reply' && data?.email !== 'ready' ? undefined : counts?.[value]);
+  const countOf = (value: LeadView) => ((value === 'reply' && data?.email !== 'ready') || (value === 'junk' && noCheck) ? undefined : counts?.[value]);
   const total = countOf(view);
   const states = data?.states ?? null;
   // The Unqualified view is a single status already.
@@ -103,7 +108,7 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
           {states ? null : <p role="status" className="m-0 text-sm text-[var(--chip-warning-ink)]">Saved statuses and leads added by hand could not load. Reload the page to try again.</p>}
           {note && shown.length ? <p className="m-0 text-sm text-[var(--muted)]">{note}</p> : null}
           {shown.length === 0 ? (
-            <PanelMessage>{search.trim() ? 'No leads match that search.' : view === 'reply' && note ? note : EMPTY_VIEW[view]}</PanelMessage>
+            <PanelMessage>{search.trim() ? 'No leads match that search.' : (view === 'reply' || (view === 'junk' && noCheck)) && note ? note : EMPTY_VIEW[view]}</PanelMessage>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
               <div aria-hidden="true" className={`hidden border-b border-[var(--line)] px-5 py-2.5 text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--muted)] ${GRID}`}>
@@ -111,7 +116,10 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
               </div>
               <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
                 {shown.slice(0, limit).map((lead) => (
-                  <li key={`${lead.open ? 'open' : 'closed'}-${lead.id}`}><LeadRow lead={lead} statusLabel={states ? LEAD_STATUS_LABELS[leadStatus(lead, states)] : null} since={leadWaitDate(lead, view, signals)} now={now} onOpen={() => navigate(leadPath(lead.id))} /></li>
+                  <li key={`${lead.open ? 'open' : 'closed'}-${lead.id}`}>
+                    <LeadRow lead={lead} statusLabel={states ? LEAD_STATUS_LABELS[leadStatus(lead, states)] : null} since={leadWaitDate(lead, view, signals)} now={now} onOpen={() => navigate(leadPath(lead.id))} />
+                    {view === 'junk' && data.triage?.get(lead.id) ? <TriageAnswer lead={lead} triage={data.triage.get(lead.id)!} onAnswer={async (feedback) => showTriage(await crmAppApi.saveCrmTriageFeedback(lead.id, feedback))} /> : null}
+                  </li>
                 ))}
               </ul>
               {shown.length > limit ? (
