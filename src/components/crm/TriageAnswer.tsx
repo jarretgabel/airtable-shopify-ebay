@@ -8,7 +8,7 @@ const ANSWERS: Array<{ value: TriageFeedback; label: string }> = [{ value: 'agre
 export function TriageAnswer({ lead, triage, onAnswer }: { lead: CrmLead; triage: CrmLeadTriage; onAnswer: (feedback: TriageFeedback | null) => Promise<void> }) {
   const { saving, error, run } = useSave();
   return (
-    <div className="flex flex-col gap-2 px-4 pb-3.5 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-4">
+    <div className="flex basis-full flex-col gap-2 px-4 pb-3.5 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-4">
       <p className="m-0 min-w-0 text-sm text-[var(--muted)]">{triage.explanation ?? 'No reason given.'}</p>
       <div role="group" aria-label={`Is the lead from ${leadName(lead)} junk?`} className="flex shrink-0 flex-wrap items-center gap-1.5 md:justify-end">
         {ANSWERS.map(({ value, label }) => {

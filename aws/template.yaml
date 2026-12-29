@@ -1677,8 +1677,14 @@ Resources:
         TriageFeedback:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/leads/{leadKey}/triage-feedback' }
+        ListValues:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/lead-values' }
+        ValueFeedback:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/leads/{leadKey}/value-feedback' }
 
-  # Hourly AI check of new quote requests (tracker 101). It only writes its own table; no lead is changed.
+  # Hourly AI checks of open quote requests: likely junk (tracker 101), then value (102). They only write their own tables.
   CrmLeadTriageFunction:
     Type: AWS::Serverless::Function
     Metadata:
@@ -1686,7 +1692,7 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/crm/triageLeads.handler
-      Timeout: 300
+      Timeout: 600
       Events:
         Hourly:
           Type: Schedule

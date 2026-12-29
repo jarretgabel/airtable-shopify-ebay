@@ -1,5 +1,4 @@
-import { HttpError } from '../../shared/errors.js';
-import { requireSecret } from '../../shared/secrets.js';
+import { askForJson, unusableAnswer, type TokenUsage } from './jsonAnswer.js';
 import { LEAD_TRIAGE_SYSTEM_PROMPT } from './leadTriagePrompt.js';
 
 /** Its own model on purpose: ANTHROPIC_MODEL also writes the listing copy, and the accuracy was measured on this one. */
@@ -33,7 +32,7 @@ export interface TriageVerdict {
   keepScore: number;
   reason: TriageReason;
   explanation: string;
-  usage: { input: number; output: number };
+  usage: TokenUsage;
 }
 
 const REGIONS = ['Greater NYC', 'Ship to StereoBuyers', 'Florida', 'Colorado', 'California Bay Area'];
@@ -82,7 +81,8 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-const invalidAnswer = (detail: string) => new HttpError(502, `Lead triage gave no usable answer: ${detail}`, { service: 'ai', code: 'AI_INVALID_RESPONSE', retryable: true });
+const LABEL = 'Lead triage';
+const invalidAnswer = (detail: string) => unusableAnswer(LABEL, detail);
 
 export function parseTriageAnswer(text: string): Omit<TriageVerdict, 'usage'> {
   let answer: { keep_score?: unknown; reason?: unknown; explanation?: unknown };
@@ -96,33 +96,6 @@ export function parseTriageAnswer(text: string): Omit<TriageVerdict, 'usage'> {
 
 /** Asks for one lead. Throws when there is no clear answer, and the caller then leaves the lead unmarked. */
 export async function triageLead(lead: TriageLead, model = LEAD_TRIAGE_MODEL, system = LEAD_TRIAGE_SYSTEM_PROMPT): Promise<TriageVerdict> {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-api-key': requireSecret('ANTHROPIC_API_KEY'), 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({
-      model,
-      max_tokens: 4000,
-      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-      messages: [{ role: 'user', content: `<lead>\n${describeLead(lead)}\n</lead>` }],
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({})) as { error?: { message?: string } };
-    throw new HttpError(response.status, `Anthropic API error ${response.status}: ${body.error?.message ?? 'no details'}`, {
-      service: 'ai', code: 'AI_PROVIDER_ERROR', retryable: response.status >= 500 || response.status === 429,
-    });
-  }
-  const data = await response.json() as {
-    stop_reason?: string; content?: Array<{ type?: string; text?: string }>;
-    usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
-  };
-  if (data.stop_reason !== 'end_turn') throw invalidAnswer(`stopped with ${data.stop_reason}`);
-  const text = (data.content ?? []).filter((block) => block.type === 'text').map((block) => block.text ?? '').join('');
-  const usage = data.usage ?? {};
-  return {
-    ...parseTriageAnswer(text),
-    usage: { input: (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0), output: usage.output_tokens ?? 0 },
-  };
+  const { text, usage } = await askForJson({ model, system, schema: SCHEMA, content: `<lead>\n${describeLead(lead)}\n</lead>`, label: LABEL });
+  return { ...parseTriageAnswer(text), usage };
 }
