@@ -258,3 +258,70 @@ test('every item is saved before any photo is copied, with one lookup of existin
   await ingest('form-abc', 'sub-123');
   assert.deepEqual(steps, ['lookup', 'create', 'create', 'photos', 'photos']);
 });
+
+function buildRetryHarness(responses: Array<JotFormSubmission | null>) {
+  const calls = { fetches: 0, waits: [] as number[], created: [] as unknown[], lookups: 0 };
+  const ingest = createIngestJotFormSubmissionWorkflow({
+    getSubmission: async () => {
+      const response = responses[Math.min(calls.fetches, responses.length - 1)];
+      calls.fetches += 1;
+      return response as JotFormSubmission;
+    },
+    wait: async (ms) => { calls.waits.push(ms); },
+    getConfiguredRecords: async () => { calls.lookups += 1; return []; },
+    createConfiguredRecord: async (_source, fields) => {
+      calls.created.push(fields['JotForm Submission ID']);
+      return buildRecord('rec-new-1', fields);
+    },
+    updateConfiguredRecord: async (_source, recordId, fields) => buildRecord(recordId, fields),
+    archiveIntakeImagesForRecord: async () => [],
+  });
+  return { calls, ingest };
+}
+
+const blankAnswers: JotFormSubmission['answers'] = {
+  '243': { name: 'brand243', order: '40', text: 'Brand', type: 'control_textbox' },
+  '244': { name: 'model244', order: '41', text: 'Model', type: 'control_textbox', answer: ' ' },
+  '249': { name: 'pictures249', order: '46', text: 'Pictures', type: 'control_fileupload', answer: [] },
+};
+
+test('a submission that is empty at first is read again and saved once', async () => {
+  const { calls, ingest } = buildRetryHarness([
+    buildSubmission({ answers: {} }),
+    buildSubmission({ answers: blankAnswers }),
+    buildSubmission(),
+  ]);
+  const result = await ingest('form-abc', 'sub-123');
+  assert.deepEqual(calls.waits, [2000, 4000]);
+  assert.equal(calls.fetches, 3);
+  assert.deepEqual(calls.created, ['sub-123-slot1']);
+  assert.equal(result.items.length, 1);
+});
+
+test('a submission that stays empty stops after the last retry with an error and saves nothing', async () => {
+  for (const empty of [null, buildSubmission({ answers: {} }), buildSubmission({ answers: blankAnswers })]) {
+    const { calls, ingest } = buildRetryHarness([empty]);
+    await assert.rejects(ingest('form-abc', 'sub-123'), { statusCode: 502, code: 'JOTFORM_SUBMISSION_EMPTY' });
+    assert.deepEqual(calls.waits, [2000, 4000, 8000]);
+    assert.equal(calls.fetches, 4);
+    assert.deepEqual(calls.created, []);
+    assert.equal(calls.lookups, 0);
+  }
+});
+
+test('a normal submission is read once with no wait', async () => {
+  const { calls, ingest } = buildRetryHarness([buildSubmission()]);
+  await ingest('form-abc', 'sub-123');
+  assert.equal(calls.fetches, 1);
+  assert.deepEqual(calls.waits, []);
+  assert.deepEqual(calls.created, ['sub-123-slot1']);
+});
+
+test('answers without a brand or model finish without an error or a blank item', async () => {
+  const { calls, ingest } = buildRetryHarness([buildSubmission({
+    answers: { '3': { name: 'name', order: '3', text: 'Name', type: 'control_fullname', answer: { first: 'Pat', last: 'Seller' } } },
+  })]);
+  assert.deepEqual((await ingest('form-abc', 'sub-123')).items, []);
+  assert.equal(calls.fetches, 4);
+  assert.deepEqual(calls.created, []);
+});

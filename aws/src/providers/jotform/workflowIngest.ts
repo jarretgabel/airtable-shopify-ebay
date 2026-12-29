@@ -12,7 +12,7 @@ import { mapJotFormSubmissionToWorkflowItems, type NormalizedJotFormWorkflowItem
 import { buildUsedGearItemTitle } from '../../shared/contracts/usedGearItemTitle.js';
 import { normalizeProductImageFilename } from '../../shared/imageNaming.js';
 import { HttpError } from '../../shared/errors.js';
-import { logError } from '../../shared/logging.js';
+import { logError, logInfo } from '../../shared/logging.js';
 import { isEbayHostedImageCache, type EbayHostedImageCache } from '../../shared/contracts/ebayImages.js';
 
 export interface JotFormWorkflowIngestItemResult {
@@ -47,6 +47,23 @@ interface WorkflowIngestDependencies {
   createConfiguredRecord?: typeof createConfiguredRecord;
   updateConfiguredRecord?: typeof updateConfiguredRecord;
   archiveIntakeImagesForRecord?: (recordId: string, imageUrls: string[]) => Promise<Array<{ id: string; url: string; filename: string }>>;
+  wait?: (ms: number) => Promise<void>;
+}
+
+// JotForm can call the webhook a second or two before its API has the answers, and it does not call again.
+// Waits total 14 s so the reply still fits API Gateway's 30 s limit.
+const EMPTY_SUBMISSION_RETRY_DELAYS_MS = [2000, 4000, 8000];
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function hasAnyAnswer(submission: JotFormSubmission | null): boolean {
+  return Object.values(submission?.answers ?? {}).some(({ answer }) => (
+    typeof answer === 'string' ? answer.trim().length > 0 : Object.values(answer ?? {}).some(Boolean)
+  ));
 }
 
 function readStringField(record: AirtableRecord, fieldName: string): string {
@@ -310,18 +327,37 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
 
 export function createIngestJotFormSubmissionWorkflow(dependencies: WorkflowIngestDependencies = {}) {
   const fetchSubmission = dependencies.getSubmission ?? getSubmission;
+  const wait = dependencies.wait ?? sleep;
   const saveItems = createSaveWorkflowIntakeItems(dependencies);
+
+  async function fetchItems(formId: string, submissionId: string) {
+    const submission: JotFormSubmission | null = await fetchSubmission(submissionId);
+    return {
+      hasAnswers: hasAnyAnswer(submission),
+      items: submission ? mapJotFormSubmissionToWorkflowItems({ ...submission, form_id: formId }) : [],
+    };
+  }
 
   return async function ingestJotFormSubmissionWorkflow(
     formId: string,
     submissionId: string,
   ): Promise<JotFormWorkflowIngestResult> {
-    const submission = await fetchSubmission(submissionId);
-    const effectiveSubmission = submission.form_id === formId
-      ? submission
-      : ({ ...submission, form_id: formId } satisfies JotFormSubmission);
+    let { hasAnswers, items } = await fetchItems(formId, submissionId);
+    for (const delayMs of EMPTY_SUBMISSION_RETRY_DELAYS_MS) {
+      if (items.length > 0) break;
+      logInfo('JotForm submission has no items yet, reading it again', { formId, submissionId, hasAnswers, delayMs });
+      await wait(delayMs);
+      ({ hasAnswers, items } = await fetchItems(formId, submissionId));
+    }
 
-    const items = mapJotFormSubmissionToWorkflowItems(effectiveSubmission);
+    // Answers without a brand or model are a real request with no item; no answers at all means the request would be lost.
+    if (items.length === 0 && !hasAnswers) {
+      throw new HttpError(502, `JotForm submission ${submissionId} is still empty after ${EMPTY_SUBMISSION_RETRY_DELAYS_MS.length} retries.`, {
+        service: 'jotform',
+        code: 'JOTFORM_SUBMISSION_EMPTY',
+        retryable: true,
+      });
+    }
 
     return {
       formId,
