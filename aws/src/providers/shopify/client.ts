@@ -445,7 +445,7 @@ function buildShopifyWebhookCallbackUrl(callbackPath: string): string {
   return `${getShopifyWebhookBaseUrl()}${normalizedPath}`;
 }
 
-function parseShopifyNumericId(value: string | number): number {
+export function parseShopifyNumericId(value: string | number): number {
   if (typeof value === 'number') return value;
 
   const match = value.match(/\/(\d+)(?:\?.*)?$/);
@@ -456,11 +456,11 @@ function parseShopifyNumericId(value: string | number): number {
   return Number(match[1]);
 }
 
-function toShopifyProductGid(productId: number): string {
+export function toShopifyProductGid(productId: number): string {
   return `gid://shopify/Product/${productId}`;
 }
 
-async function graphQlRequest<TData>(
+export async function graphQlRequest<TData>(
   query: string,
   variables?: Record<string, unknown>,
   onApiVersion?: (version: string | null) => void,

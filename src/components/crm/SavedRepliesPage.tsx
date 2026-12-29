@@ -137,8 +137,10 @@ function SavedReplies({ currentUserName }: { currentUserName?: string }) {
   );
 }
 
-/** The filled-in reply with Copy and Open in email. Used on this page and from an Inbox question. */
-export function ReplyPreview({ reply, values, to, extraAction }: { reply: SavedReply; values: Partial<Record<ReplyField, string | null>>; to: string | null; extraAction?: ReactNode }) {
+/** The filled-in reply with Copy and Open in email. Used on this page and from an Inbox question. eBay replies go in eBay, so they are only copied. */
+export function ReplyPreview({ reply, values, to, emailable = true, intro, extraAction }: {
+  reply: SavedReply; values: Partial<Record<ReplyField, string | null>>; to: string | null; emailable?: boolean; intro?: ReactNode; extraAction?: ReactNode;
+}) {
   const [subject, setSubject] = useState(() => fillReply(reply.subject, values));
   const [body, setBody] = useState(() => fillReply(reply.body, values));
   const [copied, setCopied] = useState(false);
@@ -152,11 +154,12 @@ export function ReplyPreview({ reply, values, to, extraAction }: { reply: SavedR
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5 sm:px-6">
-        <div>
+        {intro}
+        <div className={emailable ? undefined : 'hidden'}>
           <label htmlFor={`${id}-subject`} className="mb-1.5 block text-xs font-semibold text-[var(--ink)]">Subject</label>
           <input id={`${id}-subject`} value={subject} onChange={(event) => setSubject(event.target.value)} className={`${fieldClass} border-[var(--line)]`} />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 grow flex-col">
           <label htmlFor={`${id}-body`} className="mb-1.5 block text-xs font-semibold text-[var(--ink)]">Message <span className="font-normal text-[var(--muted)]">(edit before sending)</span></label>
           <textarea id={`${id}-body`} value={body} onChange={(event) => setBody(event.target.value)} rows={12} className={`${fieldClass} min-h-[14rem] flex-1 resize-y border-[var(--line)] leading-relaxed`} />
         </div>
@@ -168,8 +171,8 @@ export function ReplyPreview({ reply, values, to, extraAction }: { reply: SavedR
         ) : null}
       </div>
       <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6">
-        <a href={mailtoHref(to, subject, body)} className={primaryClass}>Open in email</a>
-        <button type="button" onClick={copy} className={buttonClass}>{copied ? 'Copied' : 'Copy text'}</button>
+        {emailable ? <a href={mailtoHref(to, subject, body)} className={primaryClass}>Open in email</a> : null}
+        <button type="button" onClick={copy} className={emailable ? buttonClass : primaryClass}>{copied ? 'Copied' : 'Copy text'}</button>
         {extraAction}
       </div>
     </>

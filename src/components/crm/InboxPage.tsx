@@ -8,6 +8,7 @@ import type { CrmInquiryInput } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { ProfileDrawer } from './ContactProfileForm';
 import { contactInput, type ContactProfileDraft } from './contactProfile';
+import { DraftReplyDrawer } from './DraftReplyDrawer';
 import { DealFormDrawer } from './DealForm';
 import { dealPath } from './deals';
 import {
@@ -46,6 +47,7 @@ type Drawer =
   | { mode: 'contact'; inquiry: CrmInquiry }
   | { mode: 'deal'; inquiry: CrmInquiry }
   | { mode: 'reply'; inquiry: CrmInquiry }
+  | { mode: 'draft'; inquiry: CrmInquiry }
   | { mode: 'log' }
   | null;
 
@@ -203,6 +205,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
           onMakeContact={() => setDrawer({ mode: 'contact', inquiry: drawer.inquiry })}
           onMakeDeal={() => setDrawer({ mode: 'deal', inquiry: drawer.inquiry })}
           onReply={() => setDrawer({ mode: 'reply', inquiry: drawer.inquiry })}
+          onDraft={() => setDrawer({ mode: 'draft', inquiry: drawer.inquiry })}
         />
       ) : null}
       {drawer?.mode === 'contact' ? <ProfileDrawer title="New contact" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={profileFromInquiry(drawer.inquiry)} onSave={(draft) => makeContact(drawer.inquiry, draft)} onClose={close} /> : null}
@@ -215,6 +218,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
           onClose={close}
         />
       ) : null}
+      {drawer?.mode === 'draft' ? <DraftReplyDrawer inquiry={drawer.inquiry} currentUserName={currentUserName} onClose={close} /> : null}
       {drawer?.mode === 'log' ? <LogInquiryDrawer onSave={log} onClose={close} /> : null}
     </AppPageLayout>
   );

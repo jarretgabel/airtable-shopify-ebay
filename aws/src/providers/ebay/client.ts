@@ -992,7 +992,7 @@ async function requestToken(body: URLSearchParams): Promise<EbayTokenResponse> {
   return response.json() as Promise<EbayTokenResponse>;
 }
 
-async function getValidUserToken(): Promise<string> {
+export async function getValidUserToken(): Promise<string> {
   if (cachedUserToken && Date.now() < cachedUserToken.expiresAt) {
     return cachedUserToken.accessToken;
   }
@@ -1172,7 +1172,7 @@ function buildPackageTypesRequestBody(): string {
   ].join('');
 }
 
-function extractTagValue(block: string, tagName: string): string {
+export function extractTagValue(block: string, tagName: string): string {
   const match = block.match(new RegExp(`<${tagName}>([\\s\\S]*?)<\\/${tagName}>`, 'i'));
   return decodeXmlEntities(match?.[1]?.trim() ?? '');
 }
@@ -1699,7 +1699,7 @@ async function validateFulfillmentPolicyForMarketplace(
   }
 }
 
-async function callTradingApi(token: string, callName: string, body: BodyInit, siteId = '0'): Promise<string> {
+export async function callTradingApi(token: string, callName: string, body: BodyInit, siteId = '0'): Promise<string> {
   const response = await fetch(`${getApiBaseUrl()}/ws/api.dll`, {
     method: 'POST',
     headers: {

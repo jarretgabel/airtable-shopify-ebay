@@ -2,6 +2,7 @@ import {
   INQUIRY_CHANNELS, INQUIRY_STATUSES, TRADE_IN_STAGES, type InquiryChannel, type InquiryChanges, type InquiryInput, type InquiryStatus, type PickupChanges, type PickupInput,
   type TradeInInput, type TradeInStage,
 } from '../../db/crmDesk.js';
+import { LISTING_SOURCES, type ListingSource } from '../../providers/publicListing.js';
 import { optionalEmail } from './leadInput.js';
 import { badRequest, requireText } from './shared.js';
 
@@ -98,4 +99,11 @@ export function parseInquiryChanges(body: Body): InquiryChanges {
   if (body.owner !== undefined) changes.owner = optionalEmail(body.owner, 'owner');
   if (Object.keys(changes).length === 0) throw invalid('Nothing to save');
   return changes;
+}
+
+/** Which listing to answer from. Ids are digits in both places, so one can go into a request as it is. */
+export function parseListingRef(body: Body): { source: ListingSource; id: string } {
+  if (!LISTING_SOURCES.includes(body.source as ListingSource)) throw invalid('source is not supported');
+  if (typeof body.listingId !== 'string' || !/^\d{1,15}$/.test(body.listingId)) throw invalid('listingId is not valid');
+  return { source: body.source as ListingSource, id: body.listingId };
 }

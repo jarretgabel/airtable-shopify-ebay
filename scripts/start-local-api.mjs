@@ -77,6 +77,8 @@ const ROUTES = [
   ['GET', '/api/dashboard/crm/inquiries', 'handlers/crm/desk.js', 'handler'],
   ['POST', '/api/dashboard/crm/inquiries', 'handlers/crm/desk.js', 'handler'],
   ['PATCH', '/api/dashboard/crm/inquiries/{inquiryId}', 'handlers/crm/desk.js', 'handler'],
+  ['POST', '/api/dashboard/crm/inquiries/{inquiryId}/draft', 'handlers/crm/desk.js', 'handler'],
+  ['GET', '/api/dashboard/crm/listings', 'handlers/crm/desk.js', 'handler'],
   ['GET', '/api/dashboard/crm/mailboxes', 'handlers/crm/email.js', 'handler'],
   ['GET', '/api/dashboard/crm/email/threads', 'handlers/crm/email.js', 'handler'],
   ['GET', '/api/dashboard/crm/email/threads/{threadId}', 'handlers/crm/email.js', 'handler'],

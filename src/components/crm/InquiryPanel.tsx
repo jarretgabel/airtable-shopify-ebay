@@ -10,7 +10,7 @@ import { OwnerSelect } from './OwnerSelect';
 import { useSave } from './useSave';
 
 /** One question, with everything the team can do next. */
-export function InquiryPanel({ inquiry, now, onClose, onSaved, onOwner, onMakeContact, onMakeDeal, onReply }: {
+export function InquiryPanel({ inquiry, now, onClose, onSaved, onOwner, onMakeContact, onMakeDeal, onReply, onDraft }: {
   inquiry: CrmInquiry;
   now: Date;
   onClose: () => void;
@@ -20,6 +20,8 @@ export function InquiryPanel({ inquiry, now, onClose, onSaved, onOwner, onMakeCo
   onMakeContact: () => void;
   onMakeDeal: () => void;
   onReply: () => void;
+  /** Draft an answer from the listing. */
+  onDraft: () => void;
 }) {
   const ownerId = useId();
   const { saving, error, run } = useSave();
@@ -58,6 +60,7 @@ export function InquiryPanel({ inquiry, now, onClose, onSaved, onOwner, onMakeCo
       <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6">
         {inquiry.contactId ? <Link to={`${CRM_CONTACTS_PATH}/${inquiry.contactId}`} className={buttonClass}>Open contact</Link> : <button type="button" onClick={onMakeContact} className={buttonClass}>Make contact</button>}
         {inquiry.dealId ? <Link to={dealPath(inquiry.dealId)} className={buttonClass}>Open deal</Link> : <button type="button" onClick={onMakeDeal} className={`${buttonClass} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Make deal</button>}
+        <button type="button" disabled={!inquiry.message} onClick={onDraft} className={buttonClass}>Draft from listing</button>
         <button type="button" onClick={onReply} className={buttonClass}>Use a saved reply</button>
         {inquiry.fromEmail ? <a href={`mailto:${inquiry.fromEmail}?subject=${encodeURIComponent(`Re: ${inquiry.subject ?? 'your question'}`)}`} className={buttonClass}>Reply by email</a> : null}
         {inquiry.fromPhone ? <a href={`tel:${inquiry.fromPhone}`} className={buttonClass}>Call</a> : null}

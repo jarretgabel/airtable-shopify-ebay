@@ -7,7 +7,7 @@ export interface TokenUsage { input: number; output: number }
 export const unusableAnswer = (label: string, detail: string) => new HttpError(502, `${label} gave no usable answer: ${detail}`, { service: 'ai', code: 'AI_INVALID_RESPONSE', retryable: true });
 
 /** One short question to Claude with an answer in a fixed JSON shape. The caller still checks the values. */
-export async function askForJson({ model, system, schema, content, label }: { model: string; system: string; schema: object; content: string; label: string }): Promise<{ text: string; usage: TokenUsage }> {
+export async function askForJson({ model, system, schema, content, label, timeoutMs = 60_000 }: { model: string; system: string; schema: object; content: string; label: string; timeoutMs?: number }): Promise<{ text: string; usage: TokenUsage }> {
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': requireSecret('ANTHROPIC_API_KEY'), 'anthropic-version': '2023-06-01' },
@@ -18,7 +18,7 @@ export async function askForJson({ model, system, schema, content, label }: { mo
       output_config: { effort: 'low', format: { type: 'json_schema', schema } },
       messages: [{ role: 'user', content }],
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({})) as { error?: { message?: string } };
