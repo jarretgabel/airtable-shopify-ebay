@@ -53,6 +53,7 @@ describe('saving a deal', () => {
     vi.spyOn(crmAppApi, 'listCrmDeals').mockResolvedValue({ ready: true, deals: [deal] });
     vi.spyOn(crmAppApi, 'listCrmRecordInteractions').mockResolvedValue({ ready: true, rows: [] });
     vi.spyOn(crmAppApi, 'listCrmRecordImages').mockResolvedValue({ ready: true, rows: [] });
+    vi.spyOn(crmAppApi, 'listCrmRecordFollowUps').mockResolvedValue({ ready: true, rows: [] });
     vi.spyOn(crmAppApi, 'listCrmMailboxes').mockResolvedValue({ ready: false, rows: [] });
     vi.spyOn(crmAppApi, 'listCrmEmailThreads').mockResolvedValue({ ready: false, rows: [] });
     const update = vi.spyOn(crmAppApi, 'updateCrmDeal').mockResolvedValue({ ...deal, stage: 'quote-sent', stageChangedAt: new Date().toISOString() });

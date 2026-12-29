@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bucketFollowUps, daysLate, dueLabel, fromDue, upcomingFromDetails } from '@/components/crm/followUpList';
-import type { CrmContactDetail } from '@/services/app-api/crm';
+import { bucketFollowUps, daysLate, dueLabel, dueWithin, followUpWho, fromDue } from '@/components/crm/followUpList';
 
 const now = new Date(2026, 11, 15, 11, 30);
 const at = (day: number, hour = 9) => new Date(2026, 11, day, hour).toISOString();
@@ -25,19 +24,11 @@ describe('followUpList', () => {
     expect(buckets.upcoming.map((row) => row.id)).toEqual(['3']);
   });
 
-  it('takes only open, not-yet-due follow-ups inside the window from contact details', () => {
-    const detail = {
-      contact: { id: 'c1', email: 'c1@x.com', name: null, phone: null, location: null, mailingListOptIn: false },
-      items: [],
-      interactions: [],
-      followUps: [
-        { id: 'past', dueAt: at(14), status: 'open', note: null },
-        { id: 'soon', dueAt: at(20), status: 'open', note: 'Check in' },
-        { id: 'done', dueAt: at(21), status: 'done', note: null },
-        { id: 'far', dueAt: new Date(2027, 0, 30).toISOString(), status: 'open', note: null },
-      ],
-    } satisfies CrmContactDetail;
-    expect(upcomingFromDetails([detail], now, 14).map((row) => row.id)).toEqual(['soon']);
+  it('keeps whole days up to the window, and everything late', () => {
+    const rows = fromDue([at(1), at(29, 23), at(30, 1)].map((dueAt, index) => ({ id: String(index), contactId: null, contactEmail: null, dealId: 'd1', title: 'MC275', dueAt, note: null })));
+    expect(dueWithin(rows, now, 14).map((row) => row.id)).toEqual(['0', '1']);
+    expect(followUpWho(rows[0])).toBe('MC275');
+    expect(followUpWho({ ...rows[0], name: 'Pat Lee' })).toBe('Pat Lee');
   });
 
   it('labels due dates in plain words', () => {

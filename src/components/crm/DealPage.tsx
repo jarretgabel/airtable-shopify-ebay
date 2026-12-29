@@ -21,9 +21,11 @@ import { DetailList, LoadError, PanelMessage } from './pageParts';
 import {
   CLOSED_STAGES, dealChanges, daysInStage, draftFromDeal, FOLLOW_UP_STAGES, formatCents, movesFrom, STAGE_LABELS, stageAgeLabel, type CrmDeal, type DealStage,
 } from './pipeline';
+import { FollowUpDrawer, FollowUpsCard } from './RecordFollowUps';
 import { TeamNoteDrawer } from './TeamNotes';
 import { useDealContext, useDeals } from './useDeals';
 import { useEmail } from './useEmail';
+import { refreshDueFollowUps } from './useDueFollowUps';
 import { useRecordExtras } from './useRecordExtras';
 import { useSave } from './useSave';
 import { buildThreadLookup } from './waiting';
@@ -50,13 +52,13 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
   const now = useMemo(() => new Date(), []);
   const [attempt, setAttempt] = useState(0);
   const [contextAttempt, setContextAttempt] = useState(0);
-  const [drawer, setDrawer] = useState<'log' | 'note' | 'photos' | 'edit' | 'close' | null>(null);
+  const [drawer, setDrawer] = useState<'log' | 'note' | 'photos' | 'follow-up' | 'edit' | 'close' | null>(null);
   const users = useAuthStore((state) => state.users);
   const stageSave = useSave();
   const { data, failed, showSaved } = useDeals(fullAccess, attempt);
   const deal = useMemo(() => data?.deals.find((item) => item.id === dealId) ?? null, [data, dealId]);
   const { contact, contactFailed, gear, photos, gearFailed } = useDealContext(deal, contextAttempt);
-  const { notes, images, showSaved: showExtras } = useRecordExtras('deal', deal?.id ?? null);
+  const { notes, images, followUps, showSaved: showExtras } = useRecordExtras('deal', deal?.id ?? null);
   const mail = useEmail(fullAccess, attempt);
   const contactId = deal?.contactId ?? contact?.contact.id ?? null;
   const contactEmail = deal?.contactEmail ?? contact?.contact.email ?? null;
@@ -127,6 +129,7 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
             ]} />
             {deal.notes ? <p className="m-0 mt-4 whitespace-pre-line border-t border-[var(--line)] pt-4 text-sm leading-relaxed text-[var(--ink)]">{deal.notes}</p> : null}
           </LeadCard>
+          <FollowUpsCard followUps={followUps} onAdd={() => setDrawer('follow-up')} onDone={(id) => showExtras({ followUps: followUps && { ...followUps, rows: followUps.rows.filter((row) => row.id !== id) } })} />
           {gear?.length ? <GearCard gear={gear} /> : null}
         </div>
         <ConversationColumn
@@ -147,6 +150,7 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
       {drawer === 'edit' ? <DealFormDrawer title="Edit deal" subtitle={deal.title} initial={draft} onSave={async (next) => { const changes = dealChanges(draft, next); if (changes) await saveDeal(changes); else setDrawer(null); }} onClose={closeDrawer} /> : null}
       {drawer === 'close' ? <CloseDealDrawer name={deal.title} track={deal.track} onSave={saveDeal} onClose={closeDrawer} /> : null}
       {drawer === 'note' ? <TeamNoteDrawer name={deal.title} onSave={async (note) => { showExtras({ notes: { ready: true, rows: await crmAppApi.addCrmRecordNote('deal', deal.id, note) } }); setDrawer(null); }} onClose={closeDrawer} /> : null}
+      {drawer === 'follow-up' ? <FollowUpDrawer name={deal.title} owner={deal.owner} onSave={async (followUp) => { showExtras({ followUps: { ready: true, rows: await crmAppApi.addCrmRecordFollowUp('deal', deal.id, followUp) } }); refreshDueFollowUps(); setDrawer(null); }} onClose={closeDrawer} /> : null}
       {drawer === 'photos' ? <AddPhotosDrawer name={deal.title} onSave={async (file) => showExtras({ images: { ready: true, rows: await crmAppApi.addCrmRecordPhoto('deal', deal.id, file) } })} onClose={closeDrawer} /> : null}
       {drawer === 'log' ? <LogActivityDrawer name={name ?? contactEmail ?? deal.title} contactId={contact?.contact.id ?? null} onClose={closeDrawer} onSaved={() => { setDrawer(null); setContextAttempt((value) => value + 1); }} /> : null}
     </AppPageLayout>

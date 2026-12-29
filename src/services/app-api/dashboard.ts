@@ -83,7 +83,21 @@ export interface CrmContactDetail {
   interactions: Array<{ id: string; kind: InteractionKind; occurredAt: string; summary: string | null; createdBy: string | null }>;
   followUps: Array<{ id: string; dueAt: string; status: string; note: string | null }>;
 }
-export interface CrmDueFollowUp { id: string; contactId: string; contactEmail: string | null; contactName?: string | null; dueAt: string; note: string | null }
+export interface CrmDueFollowUp {
+  id: string;
+  /** Null for someone who isn't a saved contact. */
+  contactId: string | null;
+  contactEmail: string | null;
+  contactName?: string | null;
+  dealId?: string | null;
+  /** The lead's id on the Leads page. */
+  leadKey?: string | null;
+  /** The deal or lead it is about. */
+  title?: string | null;
+  owner?: string | null;
+  dueAt: string;
+  note: string | null;
+}
 
 export async function searchCrmContacts(search: string): Promise<CrmContactRow[]> {
   return (await getJson<{ contacts: CrmContactRow[] }>('/api/dashboard/crm/contacts', { search: search || undefined })).contacts;
@@ -93,8 +107,9 @@ export function getCrmContact(contactId: string): Promise<CrmContactDetail> {
   return getJson<CrmContactDetail>(`/api/dashboard/crm/contacts/${encodeURIComponent(contactId)}`);
 }
 
-export async function getCrmDueFollowUps(): Promise<CrmDueFollowUp[]> {
-  return (await getJson<{ followUps: CrmDueFollowUp[] }>('/api/dashboard/crm/follow-ups/due')).followUps;
+/** Open follow-ups that are late or due now, plus those due in the next `days`. */
+export async function getCrmDueFollowUps(days = 0): Promise<CrmDueFollowUp[]> {
+  return (await getJson<{ followUps: CrmDueFollowUp[] }>('/api/dashboard/crm/follow-ups/due', { days: days || undefined })).followUps;
 }
 
 export function addCrmInteraction(contactId: string, kind: InteractionKind, summary: string): Promise<{ saved: true }> {

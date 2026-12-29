@@ -1,8 +1,8 @@
 /** Signal Path CRM: the calendar (#63). Follow-ups are stored today; pickups and deals join once they have tables. */
 import type { CrmDeal, CrmPickup } from '@/services/app-api/crm';
-import { displayName } from './contactDirectory';
 import { dealPath } from './deals';
-import type { FollowUpRow } from './followUpList';
+import { followUpPath } from './followUpDraft';
+import { followUpWho, type FollowUpRow } from './followUpList';
 import { CRM_PICKUPS_PATH, todayIso } from './pickups';
 import { CLOSED_STAGES } from './pipeline';
 
@@ -26,8 +26,8 @@ export interface CalendarEvent {
   to: string;
 }
 
-export function buildEvents({ followUps, names, pickups, deals }: {
-  followUps: FollowUpRow[]; names: ReadonlyMap<string, string | null>; pickups: CrmPickup[]; deals: CrmDeal[];
+export function buildEvents({ followUps, pickups, deals }: {
+  followUps: FollowUpRow[]; pickups: CrmPickup[]; deals: CrmDeal[];
 }): CalendarEvent[] {
   const events: CalendarEvent[] = [];
   const seen = new Set<string>();
@@ -37,7 +37,7 @@ export function buildEvents({ followUps, names, pickups, deals }: {
     seen.add(row.id);
     events.push({
       id: `follow-up-${row.id}`, kind: 'follow-up', day: todayIso(due), time: due.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-      title: names.get(row.contactId) ?? displayName(row), detail: row.note, to: `/crm/contacts/${encodeURIComponent(row.contactId)}`,
+      title: followUpWho(row), detail: row.note, to: followUpPath(row),
     });
   }
   for (const pickup of pickups) {
