@@ -6,9 +6,8 @@ import {
 import {
   EBAY_BODY_ABOUT_DEFAULT_TEXT,
   EBAY_BODY_ABOUT_FALLBACK_EDITOR_FIELD,
-  resolveEbayListingTemplateHtml,
+  EBAY_LISTING_TEMPLATE_HTML,
   resolveEbayTemplateCopyValue,
-  type EbayListingTemplateId,
 } from '@/components/approval/listingApprovalEbayConstants';
 import {
   isEbayGlobalShippingFieldName,
@@ -16,6 +15,7 @@ import {
   isRemovedCombinedEbayPriceFieldName,
 } from '@/components/approval/listingApprovalFieldHelpers';
 import { buildEbayBodyHtmlFromTemplate } from '@/services/ebayBodyHtml';
+import { fillEbayTemplatePhotos } from '@/services/ebayTemplatePhotos';
 import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromRecords';
 import { buildShopifyDraftProductFromApprovalFields } from '@/services/shopifyDraftFromRecordsProduct';
 import { resolveShopifyBodyHtml } from '@/services/shopifyDraftFromRecordsBody';
@@ -116,7 +116,6 @@ interface UseListingApprovalPreviewStateParams {
   formValues: Record<string, string>;
   setDerivedFormValue: (fieldName: string, value: string) => void;
   ebayCategoryLabelsById: Record<string, string>;
-  selectedEbayTemplateId: EbayListingTemplateId;
   combinedEbayBodyHtmlFieldName: string;
   combinedEbayTestingNotesFieldName: string;
   combinedEbayTitleFieldName: string;
@@ -134,7 +133,6 @@ export function useListingApprovalPreviewState({
   formValues,
   setDerivedFormValue,
   ebayCategoryLabelsById,
-  selectedEbayTemplateId,
   combinedEbayBodyHtmlFieldName,
   combinedEbayTestingNotesFieldName,
   combinedEbayTitleFieldName,
@@ -143,7 +141,11 @@ export function useListingApprovalPreviewState({
   combinedModelFieldName,
   combinedSharedKeyFeaturesFieldName,
 }: UseListingApprovalPreviewStateParams) {
-  const selectedEbayTemplateHtml = resolveEbayListingTemplateHtml(selectedEbayTemplateId);
+  const imageMetadata = formValues['Workflow Image Metadata JSON'] ?? selectedRecord?.fields['Workflow Image Metadata JSON'];
+  const selectedEbayTemplateHtml = useMemo(
+    () => fillEbayTemplatePhotos(EBAY_LISTING_TEMPLATE_HTML, imageMetadata),
+    [imageMetadata],
+  );
   const {
     ebayApprovalPreview,
     isEbayPayloadPreviewContext,

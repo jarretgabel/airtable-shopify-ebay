@@ -27,13 +27,10 @@ function renderCombinedFieldState(record: ListingRecord) {
     selectedRecordId: record.id,
     actualFieldNames: Object.keys(record.fields),
     allFieldNames: Object.keys(record.fields),
-    approvalChannel: 'combined',
     isCombinedApproval: true,
     formValues: Object.fromEntries(Object.keys(record.fields).map((fieldName) => [fieldName, String(record.fields[fieldName] ?? '')])),
     setFormValue: vi.fn(),
     setDerivedFormValue: vi.fn(),
-    selectedEbayTemplateId: 'classic',
-    setSelectedEbayTemplateId: vi.fn(),
   }));
 }
 
@@ -43,13 +40,10 @@ function renderCombinedFieldStateWithFormValues(record: ListingRecord, formValue
     selectedRecordId: record.id,
     actualFieldNames: Object.keys(record.fields),
     allFieldNames: Object.keys(record.fields),
-    approvalChannel: 'combined',
     isCombinedApproval: true,
     formValues,
     setFormValue: vi.fn(),
     setDerivedFormValue: vi.fn(),
-    selectedEbayTemplateId: 'classic',
-    setSelectedEbayTemplateId: vi.fn(),
   }));
 }
 
@@ -69,13 +63,10 @@ describe('useListingApprovalCombinedFieldState', () => {
       selectedRecordId: record.id,
       actualFieldNames: ['Title'],
       allFieldNames: ['Title', 'Description'],
-      approvalChannel: 'combined',
       isCombinedApproval: true,
       formValues: { Title: 'Sansui AU-717', Description: 'Unsaved draft' },
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      setSelectedEbayTemplateId: vi.fn(),
     }));
 
     expect(result.current.combinedDescriptionFieldName).toBe('');
@@ -90,13 +81,10 @@ describe('useListingApprovalCombinedFieldState', () => {
       selectedRecordId: record.id,
       actualFieldNames: ['Title', 'Description'],
       allFieldNames: ['Title', 'Description'],
-      approvalChannel: 'combined',
       isCombinedApproval: true,
       formValues: { Title: 'Sansui AU-717', Description: '' },
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      setSelectedEbayTemplateId: vi.fn(),
     }));
 
     expect(result.current.combinedDescriptionFieldName).toBe('Description');
@@ -113,7 +101,6 @@ describe('useListingApprovalCombinedFieldState', () => {
       selectedRecordId: record.id,
       actualFieldNames: ['Title', 'Shopify Body Description'],
       allFieldNames: ['Title', 'Shopify Body Description', 'Description'],
-      approvalChannel: 'combined',
       isCombinedApproval: true,
       formValues: {
         Title: 'Sansui AU-717',
@@ -122,8 +109,6 @@ describe('useListingApprovalCombinedFieldState', () => {
       },
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      setSelectedEbayTemplateId: vi.fn(),
     }));
 
     expect(result.current.combinedDescriptionFieldName).toBe('Shopify Body Description');
@@ -267,7 +252,6 @@ describe('useListingApprovalCombinedFieldState', () => {
       selectedRecordId: record.id,
       actualFieldNames: Object.keys(record.fields),
       allFieldNames: Object.keys(record.fields),
-      approvalChannel: 'combined',
       isCombinedApproval: true,
       initialFormValues: { Quantity: '1' },
       formValues: {
@@ -276,8 +260,6 @@ describe('useListingApprovalCombinedFieldState', () => {
       },
       setFormValue: vi.fn(),
       setDerivedFormValue,
-      selectedEbayTemplateId: 'classic',
-      setSelectedEbayTemplateId: vi.fn(),
     }));
 
     expect(result.current.combinedSharedFieldNames).toContain('Quantity');

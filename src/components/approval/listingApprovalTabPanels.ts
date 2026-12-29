@@ -4,7 +4,6 @@ import type {
   ShopifyApprovalPayloadPreviewData,
 } from '@/components/approval/ListingApprovalRecordPayloadPanels';
 import type { ListingApprovalSelectedRecordPanelProps } from '@/components/approval/ListingApprovalSelectedRecordPanel';
-import type { EbayListingTemplateId } from '@/components/approval/listingApprovalEbayConstants';
 import { buildListingApprovalQueuePanelProps } from '@/components/approval/listingApprovalQueuePanelProps';
 import { buildListingApprovalSelectedRecordPanelProps } from '@/components/approval/listingApprovalSelectedRecordPanelProps';
 import { buildListingApprovalSelectedRecordStatusProps } from '@/components/approval/listingApprovalSelectedRecordStatusProps';
@@ -150,8 +149,6 @@ interface BuildListingApprovalTabPanelsParams {
   sharedDrawerRequiredStatus: { hasRequired: boolean; allFilled: boolean };
   combinedShopifyOnlyFieldNames: string[];
   shopifyDrawerRequiredStatus: { hasRequired: boolean; allFilled: boolean };
-  selectedEbayTemplateId: EbayListingTemplateId;
-  setSelectedEbayTemplateId: Dispatch<SetStateAction<EbayListingTemplateId>>;
   combinedShopifyBodyHtmlFieldName: string;
   combinedShopifyBodyHtmlValue: string;
   currentPageProductDescriptionResolution: { sourceFieldName: string; sourceType: string };
@@ -265,8 +262,6 @@ export function buildListingApprovalTabPanels({
   sharedDrawerRequiredStatus,
   combinedShopifyOnlyFieldNames,
   shopifyDrawerRequiredStatus,
-  selectedEbayTemplateId,
-  setSelectedEbayTemplateId,
   combinedShopifyBodyHtmlFieldName,
   combinedShopifyBodyHtmlValue,
   currentPageProductDescriptionResolution,
@@ -416,8 +411,6 @@ export function buildListingApprovalTabPanels({
       sharedDrawerRequiredStatus,
       combinedShopifyOnlyFieldNames,
       shopifyDrawerRequiredStatus,
-      selectedEbayTemplateId,
-      setSelectedEbayTemplateId,
       combinedShopifyBodyHtmlFieldName,
       combinedShopifyBodyHtmlValue,
       currentPageProductDescriptionResolution,

@@ -1,5 +1,4 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { EbayListingTemplateId } from '@/components/approval/listingApprovalEbayConstants';
 import type {
   EbayApprovalPayloadPreviewData,
   ShopifyApprovalPayloadPreviewData,
@@ -42,8 +41,6 @@ interface BuildListingApprovalSelectedRecordViewPropsParams {
   sharedDrawerRequiredStatus: DrawerRequiredStatus;
   combinedShopifyOnlyFieldNames: string[];
   shopifyDrawerRequiredStatus: DrawerRequiredStatus;
-  selectedEbayTemplateId: EbayListingTemplateId;
-  setSelectedEbayTemplateId: Dispatch<SetStateAction<EbayListingTemplateId>>;
   combinedShopifyBodyHtmlFieldName: string;
   combinedShopifyBodyHtmlValue: string;
   currentPageProductDescriptionResolution: { sourceFieldName: string; sourceType: string };
@@ -108,8 +105,6 @@ export function buildListingApprovalSelectedRecordViewProps({
   sharedDrawerRequiredStatus,
   combinedShopifyOnlyFieldNames,
   shopifyDrawerRequiredStatus,
-  selectedEbayTemplateId,
-  setSelectedEbayTemplateId,
   combinedShopifyBodyHtmlFieldName,
   combinedShopifyBodyHtmlValue,
   currentPageProductDescriptionResolution,
@@ -201,8 +196,6 @@ export function buildListingApprovalSelectedRecordViewProps({
       combinedShopifyOnlyFieldNames,
       shopifyDrawerRequiredStatus,
       currentPageShopifyBodyHtml,
-      selectedEbayTemplateId,
-      setSelectedEbayTemplateId,
       combinedShopifyBodyHtmlFieldName,
       combinedShopifyBodyHtmlValue,
       currentPageProductDescriptionResolution,
@@ -261,8 +254,6 @@ export function buildListingApprovalSelectedRecordViewProps({
       onOpenOperationalRecord,
       onOpenTestingForm,
       onOpenPhotosForm,
-      selectedEbayTemplateId,
-      onEbayTemplateIdChange: setSelectedEbayTemplateId,
     },
     payloadPanelProps: {
       approvalChannel,

@@ -1,4 +1,3 @@
-import type { EbayListingTemplateId } from './approvalFormFieldsEbayHelpersBasic';
 import type { WorkflowListingImageAttachment } from './workflowListingImageHelpers';
 
 export type ApprovalChannel = 'shopify' | 'ebay' | 'combined' | undefined;
@@ -20,8 +19,6 @@ export interface ApprovalFormFieldSetupParams {
   normalizedShopifyCollectionLabelsById: Record<string, string>;
   setFormValue: (fieldName: string, value: string) => void;
   setDerivedFormValue: (fieldName: string, value: string) => void;
-  selectedEbayTemplateId?: string;
-  onEbayTemplateIdChange?: (templateId: EbayListingTemplateId) => void;
 }
 
 export interface WorkflowListingImageSelectionSupport {

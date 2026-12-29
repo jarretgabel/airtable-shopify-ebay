@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ApprovalTabViewModel } from '@/app/appTabViewModels';
 import {
   CONDITION_FIELD_CANDIDATES,
@@ -17,7 +17,6 @@ import {
   EBAY_PRICE_FIELD_CANDIDATES,
   EBAY_TESTING_NOTES_FIELD_CANDIDATES,
   EBAY_TITLE_FIELD_CANDIDATES,
-  type EbayListingTemplateId,
 } from '@/components/approval/listingApprovalEbayConstants';
 import {
   isEbayTestingNotesField,
@@ -46,14 +45,11 @@ interface UseListingApprovalCombinedFieldStateParams {
   selectedRecordId: ApprovalTabViewModel['selectedRecordId'];
   actualFieldNames: string[];
   allFieldNames: string[];
-  approvalChannel: 'shopify' | 'ebay' | 'combined';
   isCombinedApproval: boolean;
   formValues: Record<string, string>;
   initialFormValues?: Record<string, string>;
   setFormValue: (fieldName: string, value: string) => void;
   setDerivedFormValue: (fieldName: string, value: string) => void;
-  selectedEbayTemplateId: EbayListingTemplateId;
-  setSelectedEbayTemplateId: Dispatch<SetStateAction<EbayListingTemplateId>>;
 }
 
 function normalizeListingFieldName(fieldName: string): string {
@@ -79,12 +75,10 @@ export function useListingApprovalCombinedFieldState({
   selectedRecordId,
   actualFieldNames,
   allFieldNames,
-  approvalChannel,
   isCombinedApproval,
   formValues,
   initialFormValues = {},
   setDerivedFormValue,
-  setSelectedEbayTemplateId,
 }: UseListingApprovalCombinedFieldStateParams) {
   const selectedRecordFromQueue = useMemo(
     () => records.find((record) => record.id === selectedRecordId) ?? null,
@@ -252,14 +246,11 @@ export function useListingApprovalCombinedFieldState({
   }, [isCombinedApproval, selectedRecordFieldNames]);
 
   useListingApprovalCombinedFieldSync({
-    allFieldNames,
-    approvalChannel,
     isCombinedApproval,
     formValues,
     setDerivedFormValue,
     combinedSharedKeyFeaturesFieldName,
     combinedEbayTestingNotesFieldName,
-    setSelectedEbayTemplateId,
   });
 
   const combinedShopifyOnlyFieldNames = useMemo(() => {

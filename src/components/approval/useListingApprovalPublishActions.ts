@@ -5,6 +5,7 @@ import { confirmUnfinishedListingPhotos } from '@/components/approval/confirmUnf
 import { publishApprovalRecord } from '@/services/app-api/approval';
 import { getConfiguredRecord, inspectWorkflowImageMetadata, updateConfiguredRecord } from '@/services/app-api/records';
 import { uploadImageUrlToEbayHostedPictures } from '@/services/app-api/ebay';
+import { replaceEbayBodyPhotoUrls } from '@/services/ebayTemplatePhotos';
 import { mergeEbayImageCaches } from '@/services/ebayImageCache';
 import { isEbayHostedImageCache, type EbayHostedImageCache } from '@contracts/ebayImages';
 import { buildEbayDraftPayloadBundleFromApprovalFields } from '@/services/ebayDraftFromRecords';
@@ -358,8 +359,12 @@ export function useListingApprovalPublishActions({
       throw new Error(`Could not upload eBay image ${firstFailure.imageNumber} after ${firstFailure.attempts} ${firstFailure.attempts === 1 ? 'attempt' : 'attempts'}: ${reason}`);
     }
 
+    const bodyHtml = fields['Ebay Body (HTML)'];
     return {
       ...fields,
+      ...(typeof bodyHtml === 'string'
+        ? { 'Ebay Body (HTML)': replaceEbayBodyPhotoUrls(bodyHtml, imageUrls, hostedUrls) }
+        : {}),
       'eBay Inventory Product Image URLs JSON': JSON.stringify(hostedUrls),
     };
   };

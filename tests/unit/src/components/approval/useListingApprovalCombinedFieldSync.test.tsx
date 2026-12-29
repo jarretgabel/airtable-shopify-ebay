@@ -5,23 +5,18 @@ import { useListingApprovalCombinedFieldSync } from '@/components/approval/useLi
 interface HarnessProps {
   formValues: Record<string, string>;
   setDerivedFormValue: ReturnType<typeof vi.fn>;
-  setSelectedEbayTemplateId?: ReturnType<typeof vi.fn>;
 }
 
 function CombinedFieldSyncHarness({
   formValues,
   setDerivedFormValue,
-  setSelectedEbayTemplateId = vi.fn(),
 }: HarnessProps) {
   useListingApprovalCombinedFieldSync({
-    allFieldNames: ['Key Features', 'Testing Notes', 'eBay Body HTML Template'],
-    approvalChannel: 'combined',
     isCombinedApproval: true,
     formValues,
     setDerivedFormValue,
     combinedSharedKeyFeaturesFieldName: 'Key Features',
     combinedEbayTestingNotesFieldName: 'Testing Notes',
-    setSelectedEbayTemplateId,
   });
 
   return null;

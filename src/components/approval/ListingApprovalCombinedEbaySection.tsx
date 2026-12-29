@@ -7,8 +7,6 @@ import { AppPageSectionSurface } from '@/components/app/AppPageSectionSurface';
 import { AppSectionTitle } from '@/components/app/AppSectionTitle';
 import { isDeveloperRole } from '@/auth/roleAccess';
 import {
-  EBAY_LISTING_TEMPLATE_OPTIONS,
-  normalizeEbayListingTemplateId,
 } from '@/components/approval/listingApprovalEbayConstants';
 import { DrawerStatusIcon } from '@/components/approval/listingApprovalRequiredFieldHelpers';
 import {
@@ -53,8 +51,6 @@ export function ListingApprovalCombinedEbaySection({
   ebayCategoryLabelsById,
   setEbayCategoryLabelsById,
   setBodyHtmlPreview,
-  selectedEbayTemplateId,
-  setSelectedEbayTemplateId,
   combinedEbayBodyHtmlFieldName,
   combinedEbayBodyHtmlValue,
   bodyHtmlPreview,
@@ -162,8 +158,6 @@ export function ListingApprovalCombinedEbaySection({
           normalizedEbayCategoryLabelsById={ebayCategoryLabelsById}
           onEbayCategoryLabelsChange={(labelsById) => setEbayCategoryLabelsById((current) => ({ ...current, ...labelsById }))}
           onBodyHtmlPreviewChange={setBodyHtmlPreview}
-          selectedEbayTemplateId={selectedEbayTemplateId}
-          onEbayTemplateIdChange={setSelectedEbayTemplateId}
         />
 
         <ApprovalFormFields
@@ -192,8 +186,6 @@ export function ListingApprovalCombinedEbaySection({
           normalizedEbayCategoryLabelsById={ebayCategoryLabelsById}
           onEbayCategoryLabelsChange={(labelsById) => setEbayCategoryLabelsById((current) => ({ ...current, ...labelsById }))}
           onBodyHtmlPreviewChange={setBodyHtmlPreview}
-          selectedEbayTemplateId={selectedEbayTemplateId}
-          onEbayTemplateIdChange={setSelectedEbayTemplateId}
         />
 
         <div
@@ -219,10 +211,6 @@ export function ListingApprovalCombinedEbaySection({
             <BodyHtmlPreview
               value={effectiveEbayBodyHtmlForPreview}
               previewOnly
-              showTemplateSelector={false}
-              templateOptions={EBAY_LISTING_TEMPLATE_OPTIONS}
-              selectedTemplateId={selectedEbayTemplateId}
-              onTemplateChange={(templateId) => setSelectedEbayTemplateId(normalizeEbayListingTemplateId(templateId))}
             />
           </div>
         </details>

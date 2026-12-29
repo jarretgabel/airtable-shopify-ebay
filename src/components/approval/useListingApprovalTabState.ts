@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ApprovalTabViewModel } from '@/app/appTabViewModels';
 import type { ListingApprovalSelectedRecordPanelProps } from '@/components/approval/ListingApprovalSelectedRecordPanel';
-import type { EbayListingTemplateId } from '@/components/approval/listingApprovalEbayConstants';
 import { buildListingApprovalQueuePanelProps } from '@/components/approval/listingApprovalQueuePanelProps';
 import { buildListingApprovalTabPanels } from '@/components/approval/listingApprovalTabPanels';
 import { useListingApprovalInteractionState } from '@/components/approval/useListingApprovalInteractionState';
@@ -125,7 +124,6 @@ export function useListingApprovalTabState({
 
   const [creatingShopifyListing, setCreatingShopifyListing] = useState(false);
   const [bodyHtmlPreview, setBodyHtmlPreview] = useState('');
-  const [selectedEbayTemplateId, setSelectedEbayTemplateId] = useState<EbayListingTemplateId>('classic');
   const [ebayCategoryLabelsById, setEbayCategoryLabelsById] = useState<Record<string, string>>({});
   const [directSelectedRecord, setDirectSelectedRecord] = useState<ListingRecord | null>(null);
   const [directSelectedRecordLoading, setDirectSelectedRecordLoading] = useState(false);
@@ -368,8 +366,6 @@ export function useListingApprovalTabState({
     setFormValue,
     setDerivedFormValue,
     ebayCategoryLabelsById,
-    selectedEbayTemplateId,
-    setSelectedEbayTemplateId,
     tableReference,
     tableName,
   });
@@ -522,8 +518,6 @@ export function useListingApprovalTabState({
     sharedDrawerRequiredStatus,
     combinedShopifyOnlyFieldNames,
     shopifyDrawerRequiredStatus,
-    selectedEbayTemplateId,
-    setSelectedEbayTemplateId,
     combinedShopifyBodyHtmlFieldName,
     combinedShopifyBodyHtmlValue,
     currentPageProductDescriptionResolution,

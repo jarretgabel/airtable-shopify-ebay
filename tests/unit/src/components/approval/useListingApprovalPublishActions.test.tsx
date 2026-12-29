@@ -299,6 +299,7 @@ describe('publish lifecycle writeback', () => {
     const params = createParams();
     params.selectedRecord = { ...params.selectedRecord!, fields };
     params.mergedDraftSourceFields = fields;
+    params.ebayGeneratedBodyHtml = `<img src="${metadata[0].url}" alt=""><img src="${metadata[1].url}" alt="">`;
     uploadMock.mockImplementation(async (sourceUrl: string) => sourceUrl.includes('old-photo')
       ? { ...existingCache, reused: true }
       : { ...addedCache, reused: false });
@@ -322,6 +323,8 @@ describe('publish lifecycle writeback', () => {
     expect(params.setDerivedFormValue).toHaveBeenCalledWith('Workflow Image Metadata JSON', JSON.stringify(savedMetadata));
     expect(publishMock.mock.calls[0][3].fields['eBay Inventory Product Image URLs JSON'])
       .toBe(JSON.stringify([addedCache.url, existingCache.url]));
+    expect(publishMock.mock.calls[0][3].fields['Ebay Body (HTML)'])
+      .toBe(`<img src="${addedCache.url}" alt=""><img src="${existingCache.url}" alt="">`);
     expect(params.pushInlineActionNotice).toHaveBeenCalledWith(
       'info', 'Checking eBay images', '2/2 images ready: 1 reused, 1 uploaded.',
       { id: 'ebay-publish-progress', persistent: true },

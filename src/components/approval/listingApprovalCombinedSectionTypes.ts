@@ -1,6 +1,5 @@
 import type { ComponentProps, Dispatch, SetStateAction } from 'react';
 import type { ApprovalFormFields } from '@/components/approval/ApprovalFormFields';
-import type { EbayListingTemplateId } from '@/components/approval/listingApprovalEbayConstants';
 import type {
   EbayApprovalPayloadPreviewData,
   ShopifyApprovalPayloadPreviewData,
@@ -64,8 +63,6 @@ export interface ListingApprovalCombinedShopifySectionProps extends CombinedSect
   currentPageShopifyTagValues: string[];
   currentPageShopifyCollectionIds: string[];
   currentPageShopifyCollectionLabelsById: Record<string, string>;
-  selectedEbayTemplateId: EbayListingTemplateId;
-  setSelectedEbayTemplateId: (templateId: EbayListingTemplateId) => void;
   combinedShopifyBodyHtmlFieldName: string;
   combinedShopifyBodyHtmlValue: string;
   currentPageProductDescriptionResolution: {
@@ -101,8 +98,6 @@ export interface ListingApprovalCombinedEbaySectionProps extends CombinedSection
   ebayCategoryLabelsById: Record<string, string>;
   setEbayCategoryLabelsById: Dispatch<SetStateAction<Record<string, string>>>;
   setBodyHtmlPreview: (value: string) => void;
-  selectedEbayTemplateId: EbayListingTemplateId;
-  setSelectedEbayTemplateId: (templateId: EbayListingTemplateId) => void;
   combinedEbayBodyHtmlFieldName: string;
   combinedEbayBodyHtmlValue: string;
   bodyHtmlPreview: string;

@@ -1,6 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
 import type { ApprovalTabViewModel } from '@/app/appTabViewModels';
-import type { EbayListingTemplateId } from '@/components/approval/listingApprovalEbayConstants';
 import { useListingApprovalCombinedFieldState } from '@/components/approval/useListingApprovalCombinedFieldState';
 import { useListingApprovalPreviewState } from '@/components/approval/useListingApprovalPreviewState';
 import { useListingApprovalPublishState } from '@/components/approval/useListingApprovalPublishState';
@@ -19,8 +17,6 @@ interface UseListingApprovalDerivedStateParams {
   setFormValue: (fieldName: string, value: string) => void;
   setDerivedFormValue: (fieldName: string, value: string) => void;
   ebayCategoryLabelsById: Record<string, string>;
-  selectedEbayTemplateId: EbayListingTemplateId;
-  setSelectedEbayTemplateId: Dispatch<SetStateAction<EbayListingTemplateId>>;
   tableReference: string;
   tableName?: string;
 }
@@ -38,8 +34,6 @@ export function useListingApprovalDerivedState({
   setFormValue,
   setDerivedFormValue,
   ebayCategoryLabelsById,
-  selectedEbayTemplateId,
-  setSelectedEbayTemplateId,
   tableReference,
   tableName,
 }: UseListingApprovalDerivedStateParams) {
@@ -48,14 +42,11 @@ export function useListingApprovalDerivedState({
     selectedRecordId,
     actualFieldNames,
     allFieldNames,
-    approvalChannel,
     isCombinedApproval,
     formValues,
     initialFormValues,
     setFormValue,
     setDerivedFormValue,
-    selectedEbayTemplateId,
-    setSelectedEbayTemplateId,
   });
 
   const previewState = useListingApprovalPreviewState({
@@ -66,7 +57,6 @@ export function useListingApprovalDerivedState({
     formValues,
     setDerivedFormValue,
     ebayCategoryLabelsById,
-    selectedEbayTemplateId,
     combinedEbayBodyHtmlFieldName: combinedFieldState.combinedEbayBodyHtmlFieldName,
     combinedEbayTestingNotesFieldName: combinedFieldState.combinedEbayTestingNotesFieldName,
     combinedEbayTitleFieldName: combinedFieldState.combinedEbayTitleFieldName,
