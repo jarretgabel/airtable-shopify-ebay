@@ -1844,6 +1844,27 @@ Resources:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/vendors/{vendorId}' }
 
+  CrmEmailFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/crm/email.handler
+      Events:
+        ListMailbox:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/mailboxes' }
+        ListThread:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/email/threads' }
+        ListMessage:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/email/threads/{threadId}' }
+        UpdateThread:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/email/threads/{threadId}' }
+
   CrmListContactsFunction:
     Type: AWS::Serverless::Function
     Metadata:
