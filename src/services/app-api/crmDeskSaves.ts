@@ -1,7 +1,7 @@
-import type { CrmInquiry, CrmPickup, CrmTradeIn, InquiryChannel, InquiryStatus, TradeInStage } from './crm';
+import type { CrmEmailThread, CrmInquiry, CrmPickup, CrmTradeIn, InquiryChannel, InquiryStatus, TradeInStage } from './crm';
 import { patchJson, postJson } from './http';
 
-/** Saves for pickups (#88), trade-ins (#89) and questions logged in the Inbox (#82). Each answers the saved row. */
+/** Saves for pickups (#88), trade-ins (#89), questions logged in the Inbox (#82) and email conversations (#62). Each answers the saved row. */
 
 /** A contact, or a name when they aren't one yet. */
 interface Person { contactId: string | null; personName: string | null }
@@ -41,4 +41,9 @@ export async function addCrmInquiry(input: CrmInquiryInput): Promise<CrmInquiry>
 
 export async function setCrmInquiryStatus(id: string, status: InquiryStatus): Promise<CrmInquiry> {
   return (await patchJson<{ inquiry: CrmInquiry }>(`/api/dashboard/crm/inquiries/${encodeURIComponent(id)}`, { status })).inquiry;
+}
+
+/** The team's own marks on a conversation. They never change the mailbox itself. A null dealId takes the link off. */
+export async function updateCrmEmailThread(id: string, changes: { archived?: boolean; unread?: boolean; dealId?: string | null }): Promise<CrmEmailThread> {
+  return (await patchJson<{ thread: CrmEmailThread }>(`/api/dashboard/crm/email/threads/${encodeURIComponent(id)}`, changes)).thread;
 }

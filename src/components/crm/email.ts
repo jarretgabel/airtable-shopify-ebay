@@ -1,4 +1,4 @@
-/** Signal Path CRM: email conversations (#62), in place of Zendesk's Communication Center. No mailbox is connected yet, so the routes answer 404. */
+/** Signal Path CRM: email conversations (#62), in place of Zendesk's Communication Center. Until a mailbox is connected the lists are empty and the pages say so. */
 import type { CrmEmailThread, CrmMailbox } from '@/services/app-api/crm';
 import { formatDay } from './contactDirectory';
 import { emptyDeal, type DealDraft } from './pipeline';
