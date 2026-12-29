@@ -70,7 +70,7 @@ export function TopicsPage() {
       <WorkflowPageHeader eyebrow="Marketing" title="Article topics" detail={checks ? `${counts.gaps} questions with no article yet` : undefined} />
 
       <p className="m-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3 text-sm text-[var(--muted)]">
-        What people ask ChatGPT, Claude and Gemini when they want to buy, sell or hear hi-fi. A question the site misses is an article to write. S and R come from the nightly AI check; G are the extra questions from the GMG plan, not checked yet.
+        What people ask ChatGPT, Claude and Gemini when they want to buy, sell or hear hi-fi. A question the site misses is an article to write. The nightly AI check asks all of them: S and R are the original questions, G are the extra ones from the GMG plan.
       </p>
 
       <Toolbar>
@@ -127,7 +127,7 @@ export function TopicsPage() {
         </ul>
       )}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Cited: the answer linked the site. Named: it said the name without a link. Adding the G questions to the nightly check is a small change for Jarret.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Cited: the answer linked the site. Named: it said the name without a link.</p>
 
       {drawer?.mode === 'view' ? (
         <QuestionPanel row={drawer.row} titleFor={titleFor} onClose={close} onPlan={() => setDrawer({ mode: 'plan', row: drawer.row })} onOpenBoard={() => navigate(MARKETING_CONTENT_PATH)} />
