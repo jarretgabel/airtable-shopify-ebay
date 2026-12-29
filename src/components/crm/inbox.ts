@@ -1,9 +1,8 @@
 /**
  * Signal Path CRM: the Inbox. Open questions from eBay, Shopify, email, phone and the website in one list;
- * each one can become a contact and a deal. The `inquiries` table exists (migration 0004) but nothing writes to it yet,
- * and there is no read route: the page reads GET /api/dashboard/crm/inquiries, which answers 404 for now.
+ * each one can become a contact and a deal. The team logs questions by hand; no channel feeds them yet.
  */
-import type { CrmInquiry, InquiryChannel, InquiryStatus } from '@/services/app-api/crm';
+import type { CrmInquiry, CrmInquiryInput, InquiryChannel, InquiryStatus } from '@/services/app-api/crm';
 import { EMPTY_PROFILE, formatPhone, splitName, type ContactProfileDraft } from './contactProfile';
 
 export type { CrmInquiry, InquiryChannel, InquiryStatus };
@@ -82,6 +81,14 @@ export interface InquiryDraft {
 }
 
 export const EMPTY_INQUIRY: InquiryDraft = { channel: 'phone', fromName: '', fromEmail: '', fromPhone: '', subject: '', message: '' };
+
+export function inquiryInput(draft: InquiryDraft): CrmInquiryInput {
+  const optional = (value: string) => value.trim() || null;
+  return {
+    channel: draft.channel, fromName: optional(draft.fromName), fromEmail: optional(draft.fromEmail), fromPhone: optional(draft.fromPhone),
+    subject: optional(draft.subject), message: draft.message.trim(),
+  };
+}
 
 export type InquiryErrors = Partial<Record<'from' | 'fromEmail' | 'fromPhone' | 'message', string>>;
 
