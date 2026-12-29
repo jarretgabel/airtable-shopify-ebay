@@ -7,7 +7,7 @@ import { AppApiHttpError } from '@/services/app-api/errors';
 const { close } = vi.hoisted(() => ({ close: vi.fn() }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('@/components/crm/useDueFollowUps', () => ({ refreshDueFollowUps: refresh }));
-vi.mock('@/services/app-api', () => ({ crmAppApi: { closeCrmFollowUp: close, getBuyers: () => Promise.resolve({ buyers: [] }), listCrmContacts: () => Promise.resolve([]) } }));
+vi.mock('@/services/app-api', () => ({ crmAppApi: { closeCrmFollowUp: close, getBuyers: () => Promise.resolve({ buyers: [{ key: 'b1', name: 'Some Buyer', email: null }] }), listCrmContacts: () => Promise.resolve([]) } }));
 vi.mock('@/components/crm/followUpData', () => ({
   loadOpenFollowUps: () => Promise.resolve({
     rows: [
@@ -50,6 +50,12 @@ describe('marking a follow-up done', () => {
     expect(screen.getByText('Deal: MC275 · For gone@example.com')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open Pat Lee' }));
     expect(screen.getByText('/crm/deals/d1')).toBeInTheDocument();
+  });
+
+  it("does not name someone with no contact after a buyer who has none either", async () => {
+    await open();
+    expect(screen.getByRole('button', { name: 'Mark done: Pat Lee' })).toBeInTheDocument();
+    expect(screen.queryByText('Some Buyer')).toBeNull();
   });
 
   it('drops one a teammate already closed', async () => {

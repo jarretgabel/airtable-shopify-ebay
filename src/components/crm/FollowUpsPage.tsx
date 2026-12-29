@@ -64,7 +64,8 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
       types: ['contact'], soldCount: 0, boughtCount: 0, spent: 0, lastPurchase: null, openFollowUps: 0, buyer: null,
     };
   }, [data, openContactId]);
-  const entryFor = useCallback((contactId: string | null) => data?.directory.find((entry) => entry.contactId === contactId) ?? null, [data]);
+  // Buyers who aren't saved contacts have a null contactId too, so null must never match.
+  const entryFor = useCallback((contactId: string | null) => (contactId ? data?.directory.find((entry) => entry.contactId === contactId) : null) ?? null, [data]);
 
   /** Shows a changed name in the list, without the page going back to "Loading". */
   const reload = useCallback(async () => {
