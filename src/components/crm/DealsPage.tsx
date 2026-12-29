@@ -3,12 +3,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
+import { crmAppApi } from '@/services/app-api';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { DealFormDrawer } from './DealForm';
 import { DealBoard, DealList } from './dealParts';
 import { buildBoard, DEAL_VIEWS, dealPath, dealsInView, dealViewFrom, dealViewPath, searchDeals, summarizeDeals, type DealView } from './deals';
 import { FilterChips, LoadError, NotReadyNote, PanelMessage, PrimaryButton, SearchBox, Toolbar } from './pageParts';
-import { DEAL_TRACK_LABELS, DEAL_TRACKS, emptyDeal, formatCents, type CrmDeal, type DealTrack } from './pipeline';
+import { DEAL_TRACK_LABELS, DEAL_TRACKS, emptyDeal, formatCents, newDealInput, type CrmDeal, type DealTrack } from './pipeline';
 import { useDeals } from './useDeals';
 import { useEmail } from './useEmail';
 import { buildThreadLookup, waitingNote } from './waiting';
@@ -39,9 +40,10 @@ export function DealsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const note = email.failed || email.data ? waitingNote(view, email.failed ? 'failed' : email.data?.ready ? 'ready' : 'off') : null;
 
   const deals = useMemo(() => data?.deals ?? [], [data]);
-  const inView = useMemo(() => dealsInView(deals, track, view, now, threadsFor), [deals, track, view, now, threadsFor]);
+  const days = useMemo(() => data?.days ?? {}, [data]);
+  const inView = useMemo(() => dealsInView(deals, track, view, now, days, threadsFor), [deals, track, view, now, days, threadsFor]);
   const shown = useMemo(() => searchDeals(inView, search), [inView, search]);
-  const board = useMemo(() => buildBoard(shown, track, now), [shown, track, now]);
+  const board = useMemo(() => buildBoard(shown, track, now, days), [shown, track, now, days]);
   const summary = summarizeDeals(inView);
   // With no mailbox there is no telling who is waiting, so that view shows no number instead of a 0.
   const counted = view !== 'reply' || Boolean(email.data?.ready);
@@ -71,9 +73,9 @@ export function DealsPage({ currentUserRole }: { currentUserRole: UserRole }) {
         <PanelMessage>Loading deals…</PanelMessage>
       ) : (
         <>
-          {!data.ready ? <NotReadyNote>Not set up yet: deals need a table in the database. You can look around and try the New deal form, but nothing saves.</NotReadyNote> : null}
+          {!data.ready ? <NotReadyNote>Not set up yet: deals need a table in the database. Nothing saves until then.</NotReadyNote> : null}
           <Toolbar>
-            <FilterChips label="Deal type" options={DEAL_TRACKS.map((value) => ({ value, label: DEAL_TRACK_LABELS[value], count: counted ? dealsInView(deals, value, view, now, threadsFor).length : undefined }))} value={track} onChange={setTrack} />
+            <FilterChips label="Deal type" options={DEAL_TRACKS.map((value) => ({ value, label: DEAL_TRACK_LABELS[value], count: counted ? dealsInView(deals, value, view, now, days, threadsFor).length : undefined }))} value={track} onChange={setTrack} />
             <SearchBox label="Search deals" value={search} onChange={setSearch} placeholder="Search by gear, person or next step" />
             {/* On a computer the views are in the CRM menu. */}
             <div className="md:hidden">
@@ -82,14 +84,14 @@ export function DealsPage({ currentUserRole }: { currentUserRole: UserRole }) {
           </Toolbar>
 
           {note && shown.length ? <p className="m-0 text-sm text-[var(--muted)]">{note}</p> : null}
-          {view === 'board' ? <DealBoard columns={board} now={now} onOpen={open} /> : shown.length ? <DealList deals={shown} now={now} onOpen={open} /> : null}
+          {view === 'board' ? <DealBoard columns={board} now={now} days={days} onOpen={open} /> : shown.length ? <DealList deals={shown} now={now} days={days} onOpen={open} /> : null}
           {shown.length === 0 && (data.ready || view !== 'board') ? (
             <PanelMessage>{search.trim() ? 'No deals match that search.' : view === 'reply' && note ? note : EMPTY_VIEW[view]}</PanelMessage>
           ) : null}
         </>
       )}
 
-      {adding ? <DealFormDrawer title="New deal" subtitle="Something being bought in or sold." initial={emptyDeal(track)} onClose={() => setAdding(false)} /> : null}
+      {adding ? <DealFormDrawer title="New deal" subtitle="Something being bought in or sold." initial={emptyDeal(track)} onSave={async (draft) => navigate(dealPath((await crmAppApi.addCrmDeal(newDealInput(draft))).id))} onClose={() => setAdding(false)} /> : null}
     </AppPageLayout>
   );
 }

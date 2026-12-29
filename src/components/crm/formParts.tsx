@@ -28,12 +28,12 @@ export function Field({ id, label, hint, error, children }: { id: string; label:
 }
 
 /** Who the deal is with: type to search the contacts the app already has. */
-export function ContactPicker({ id, draft, invalid, unsavedHint = 'Not a saved contact yet. Pick one from the list, or make the contact first.', onPick, onType, onBlur }: {
+export function ContactPicker({ id, draft, invalid, looseNote = 'Pick one from the list, or make the contact first.', onPick, onType, onBlur }: {
   id: string;
   draft: { contactId: string | null; contactLabel: string };
   invalid: boolean;
-  /** Shown when the typed name isn't linked to a contact. */
-  unsavedHint?: string;
+  /** What happens with a name that isn't a contact. */
+  looseNote?: string;
   onPick: (contact: CrmContactRow) => void;
   onType: (text: string) => void;
   onBlur: () => void;
@@ -67,7 +67,7 @@ export function ContactPicker({ id, draft, invalid, unsavedHint = 'Not a saved c
       {draft.contactId ? (
         <p className="m-0 mt-1 text-xs text-[var(--chip-success-ink)]">Linked to a contact.</p>
       ) : text.trim() ? (
-        <p className="m-0 mt-1 text-xs text-[var(--muted)]">{unsavedHint}</p>
+        <p className="m-0 mt-1 text-xs text-[var(--muted)]">Not a saved contact yet. {looseNote}</p>
       ) : null}
       {open && matches.length > 0 ? (
         <ul className="m-0 mt-1 list-none overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--panel)] p-0" role="listbox" aria-label="Matching contacts">

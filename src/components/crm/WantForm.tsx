@@ -40,7 +40,7 @@ export function WantFormDrawer({ stock, editing, off, onSave, onClose }: {
                 id={`${id}-contact`}
                 draft={draft}
                 invalid={Boolean(shown('contact'))}
-                unsavedHint="Not a saved contact. Pick one from the list, or add a phone number or email below."
+                looseNote="Pick one from the list, or add a phone number or email below."
                 onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: contact.name ?? contact.email }))}
                 onType={(text) => setDraft((current) => ({ ...current, contactId: null, contactLabel: text }))}
                 onBlur={() => setTouched((current) => ({ ...current, contact: true }))}

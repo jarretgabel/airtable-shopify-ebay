@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { CrmDrawer } from './CrmDrawer';
-import { SaveFooter, SaveOffFooter } from './formParts';
+import { SaveFooter } from './formParts';
 import { addPhotos, MAX_PHOTOS, PHOTO_ACCEPT } from './recordPhotosDraft';
 import { useSave } from './useSave';
 
-/** Pick photos for a lead or deal (#69) and see them before they are saved. Without `onSave` (deals, until they have a table) it is a preview. */
-export function AddPhotosDrawer({ name, onSave, onClose }: { name: string; onSave?: (file: File) => Promise<void>; onClose: () => void }) {
+/** Pick photos for a lead or deal (#69) and see them before they are saved. */
+export function AddPhotosDrawer({ name, onSave, onClose }: { name: string; onSave: (file: File) => Promise<void>; onClose: () => void }) {
   const id = useId();
   const [files, setFiles] = useState<File[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -16,7 +16,7 @@ export function AddPhotosDrawer({ name, onSave, onClose }: { name: string; onSav
   const close = () => { if (!saving) onClose(); };
   /** One at a time. Each saved photo leaves the list, so trying again after a failure only sends the rest. */
   const submit = async () => {
-    if (!onSave || !files.length) return;
+    if (!files.length) return;
     const saved = await run(async () => {
       for (const file of files) {
         await onSave(file);
@@ -60,9 +60,7 @@ export function AddPhotosDrawer({ name, onSave, onClose }: { name: string; onSav
             </ul>
           ) : null}
         </div>
-        {onSave
-          ? <SaveFooter id={id} problems={files.length ? 0 : 1} note={saving ? `${files.length} left.` : undefined} saving={saving} error={error} saveLabel={saveLabel} onCancel={close} />
-          : <SaveOffFooter id={id} problems={files.length ? 0 : 1} note="Saving is off in this preview. The database needs a deals table first." saveLabel={saveLabel} onCancel={onClose} />}
+        <SaveFooter id={id} problems={files.length ? 0 : 1} note={saving ? `${files.length} left.` : undefined} saving={saving} error={error} saveLabel={saveLabel} onCancel={close} />
       </form>
     </CrmDrawer>
   );

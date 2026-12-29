@@ -1,5 +1,5 @@
 import type { CrmDeal } from '@/services/app-api/crm';
-import { BOARD_COLUMNS, isDealDue, type DealColumn } from './deals';
+import { BOARD_COLUMNS, isDealDue, type DealColumn, type StageDays } from './deals';
 import { CLOSED_STAGES, daysInStage, FOLLOW_UP_STAGES, formatCents, STAGE_LABELS, stageAgeLabel } from './pipeline';
 
 const TONES = {
@@ -14,14 +14,14 @@ export function StageChip({ stage }: { stage: CrmDeal['stage'] }) {
 }
 
 /** Days in the stage, amber once it is time to chase it. */
-export function DealAge({ deal, now }: { deal: CrmDeal; now: Date }) {
-  const due = isDealDue(deal, now);
+export function DealAge({ deal, now, days }: { deal: CrmDeal; now: Date; days: StageDays }) {
+  const due = isDealDue(deal, now, days);
   return <span className={`whitespace-nowrap text-xs ${due ? 'font-semibold text-[var(--chip-warning-ink)]' : 'text-[var(--muted)]'}`}>{stageAgeLabel(daysInStage(deal, now))}</span>;
 }
 
 const dealWith = (deal: CrmDeal): string => deal.contactName ?? deal.contactEmail ?? 'No contact';
 
-function DealCard({ deal, now, onOpen }: { deal: CrmDeal; now: Date; onOpen: () => void }) {
+function DealCard({ deal, now, days, onOpen }: { deal: CrmDeal; now: Date; days: StageDays; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} aria-label={`Open ${deal.title}`} className="block w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3 text-left transition hover:border-[var(--accent)]">
       <span className="block text-sm font-semibold leading-snug text-[var(--ink)] [overflow-wrap:anywhere]">{deal.title}</span>
@@ -29,7 +29,7 @@ function DealCard({ deal, now, onOpen }: { deal: CrmDeal; now: Date; onOpen: () 
       {FOLLOW_UP_STAGES.includes(deal.stage) ? <span className="mt-2 block"><StageChip stage={deal.stage} /></span> : null}
       <span className="mt-2 flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ink)]">{deal.valueCents === null ? '' : formatCents(deal.valueCents)}</span>
-        <DealAge deal={deal} now={now} />
+        <DealAge deal={deal} now={now} days={days} />
       </span>
       {deal.nextStep ? <span className="mt-2 block truncate border-t border-[var(--line)] pt-2 text-xs text-[var(--muted)]">Next: {deal.nextStep}</span> : null}
     </button>
@@ -37,7 +37,7 @@ function DealCard({ deal, now, onOpen }: { deal: CrmDeal; now: Date; onOpen: () 
 }
 
 /** Columns side by side on a computer; stacked on a phone, where empty stages are left out. */
-export function DealBoard({ columns, now, onOpen }: { columns: DealColumn[]; now: Date; onOpen: (deal: CrmDeal) => void }) {
+export function DealBoard({ columns, now, days, onOpen }: { columns: DealColumn[]; now: Date; days: StageDays; onOpen: (deal: CrmDeal) => void }) {
   return (
     <div className="md:-mx-1 md:overflow-x-auto md:pb-2">
       <ol aria-label="Deals by stage" className="m-0 flex list-none flex-col gap-3 p-0 md:flex-row md:px-1">
@@ -49,7 +49,7 @@ export function DealBoard({ columns, now, onOpen }: { columns: DealColumn[]; now
             </div>
             {column.deals.length ? (
               <ul className="m-0 flex list-none flex-col gap-2 p-2.5">
-                {column.deals.map((deal) => <li key={deal.id}><DealCard deal={deal} now={now} onOpen={() => onOpen(deal)} /></li>)}
+                {column.deals.map((deal) => <li key={deal.id}><DealCard deal={deal} now={now} days={days} onOpen={() => onOpen(deal)} /></li>)}
               </ul>
             ) : <p className="m-0 px-3.5 py-6 text-center text-xs text-[var(--muted)]">No deals</p>}
           </li>
@@ -62,7 +62,7 @@ export function DealBoard({ columns, now, onOpen }: { columns: DealColumn[]; now
 const GRID = 'md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.6fr)_7rem_6rem_5.5rem] md:items-center md:gap-4';
 
 /** The Follow-up due and Closed views: one row per deal. */
-export function DealList({ deals, now, onOpen }: { deals: CrmDeal[]; now: Date; onOpen: (deal: CrmDeal) => void }) {
+export function DealList({ deals, now, days, onOpen }: { deals: CrmDeal[]; now: Date; days: StageDays; onOpen: (deal: CrmDeal) => void }) {
   return (
     <ul className="m-0 list-none divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-0">
       {deals.map((deal) => (
@@ -75,7 +75,7 @@ export function DealList({ deals, now, onOpen }: { deals: CrmDeal[]; now: Date; 
             <span className="w-full min-w-0 truncate text-sm text-[var(--muted)]">{(CLOSED_STAGES.has(deal.stage) ? deal.closeReason : deal.nextStep) ?? ''}</span>
             <span><StageChip stage={deal.stage} /></span>
             <span className="text-sm font-semibold text-[var(--ink)] md:text-right">{deal.valueCents === null ? '' : formatCents(deal.valueCents)}</span>
-            <span className="ml-auto md:text-right"><DealAge deal={deal} now={now} /></span>
+            <span className="ml-auto md:text-right"><DealAge deal={deal} now={now} days={days} /></span>
           </button>
         </li>
       ))}
