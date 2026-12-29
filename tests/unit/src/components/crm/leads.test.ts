@@ -27,7 +27,7 @@ describe('leads', () => {
 
   it('sorts leads into views and counts them', () => {
     const due = [{ id: 'f1', contactId: 'c1', contactEmail: 'pat@example.com', dueAt: '2026-12-25T09:00:00Z', note: null }];
-    expect(countLeads(leads, due, NOW)).toEqual({ open: 2, new: 1, reply: 0, due: 1, cold: 1, unqualified: 1 });
+    expect(countLeads(leads, due, NOW)).toEqual({ open: 2, new: 1, reply: 0, due: 1, cold: 1, junk: 0, unqualified: 1 });
     expect(leadsInView(leads, 'due', due, NOW).map((lead) => lead.id)).toEqual(['sub-1']);
     expect(leadsInView(leads, 'unqualified', due, NOW)[0].gear[0].reason).toBe('Not HiFi');
   });
