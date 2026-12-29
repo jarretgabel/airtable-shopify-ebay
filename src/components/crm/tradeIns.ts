@@ -64,8 +64,8 @@ export function summarizeTradeIns(rows: TradeInRow[]): TradeInSummary {
 
 export type TradeInView = 'open' | 'late' | 'closed' | 'all';
 
-/** Open first, late ones at the top, then oldest in stage. */
-export function filterTradeIns(rows: TradeInRow[], view: TradeInView, search: string): TradeInRow[] {
+/** Open first, late ones at the top, then oldest in stage. `ownerName` lets a search find an owner by name. */
+export function filterTradeIns(rows: TradeInRow[], view: TradeInView, search: string, ownerName: (owner: string) => string = (owner) => owner): TradeInRow[] {
   const term = search.trim().toLowerCase();
   return rows
     .filter((row) => {
@@ -73,7 +73,7 @@ export function filterTradeIns(rows: TradeInRow[], view: TradeInView, search: st
       if (view === 'open' && !open) return false;
       if (view === 'late' && !row.late) return false;
       if (view === 'closed' && open) return false;
-      return !term || `${row.tradingIn} ${row.toward ?? ''} ${row.contactName ?? ''} ${row.contactEmail ?? ''} ${row.owner ?? ''}`.toLowerCase().includes(term);
+      return !term || `${row.tradingIn} ${row.toward ?? ''} ${row.contactName ?? ''} ${row.contactEmail ?? ''} ${row.owner ? `${row.owner} ${ownerName(row.owner)}` : ''}`.toLowerCase().includes(term);
     })
     .sort((a, b) => Number(OPEN_TRADE_IN_STAGES.has(b.stage)) - Number(OPEN_TRADE_IN_STAGES.has(a.stage)) || Number(b.late) - Number(a.late) || b.days - a.days);
 }

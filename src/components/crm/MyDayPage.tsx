@@ -6,11 +6,14 @@ import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { getTodayGreeting } from '@/components/dashboard/todayGreeting';
 import { crmAppApi } from '@/services/app-api';
 import type { BuyerRow, CrmDueFollowUp, CrmInquiry, CrmPickup, CrmTradeIn } from '@/services/app-api/crm';
+import { useAuthStore } from '@/stores/auth/authStore';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { followUpPath } from './followUpDraft';
 import { bucketFollowUps, CRM_FOLLOW_UPS_PATH, dueLabel, followUpWho, fromDue } from './followUpList';
 import { CRM_INBOX_PATH, isLate, senderLabel, waitingLabel } from './inbox';
 import { CRM_DEALS_PATH, dealPath, isDealDue } from './deals';
+import { forWhom, type WhoseWork } from './owners';
+import { FilterChips } from './pageParts';
 import { daysInStage, formatCents, STAGE_LABELS } from './pipeline';
 import { CRM_PICKUPS_PATH, pickupsOn, todayIso } from './pickups';
 import { CRM_REVIEWS_PATH, REVIEW_WINDOW, reviewCandidates } from './reviewRequests';
@@ -21,11 +24,13 @@ export const CRM_MY_DAY_PATH = '/crm/today';
 
 type Load<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'off' } | { status: 'error' };
 
-/** Signal Path CRM: what needs doing today, in one place. Everyone's for now; "mine" needs owners on records. */
+/** Signal Path CRM: what needs doing today, in one place, for you or for everyone (#80). Pickups and review requests have no owner, so everyone sees them. */
 export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const navigate = useNavigate();
   const now = useMemo(() => new Date(), []);
+  const me = useAuthStore((state) => state.users.find((user) => user.id === state.currentUserId) ?? null);
+  const [whose, setWhose] = useState<WhoseWork>('mine');
   const [followUps, setFollowUps] = useState<Load<CrmDueFollowUp[]>>({ status: 'loading' });
   const [inquiries, setInquiries] = useState<Load<CrmInquiry[]>>({ status: 'loading' });
   const [deals, setDeals] = useState<Load<DealsData>>({ status: 'loading' });
@@ -48,12 +53,17 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
   }, [fullAccess, now]);
 
   const due = useMemo(() => (followUps.status === 'ready' ? bucketFollowUps(fromDue(followUps.value), now) : null), [followUps, now]);
-  const dueRows = due ? [...due.overdue, ...due.today] : [];
+  const mineOnly = whose === 'mine' && me !== null;
+  const myFollowUps = forWhom(due ? [...due.overdue, ...due.today] : [], whose, me);
   const openQuestions = useMemo(() => (inquiries.status === 'ready' ? inquiries.value.filter((q) => q.status === 'open').sort((a, b) => a.receivedAt.localeCompare(b.receivedAt)) : []), [inquiries]);
   const dueDeals = useMemo(() => (deals.status === 'ready' ? deals.value.deals.filter((d) => isDealDue(d, now, deals.value.days)).sort((a, b) => daysInStage(b, now) - daysInStage(a, now)) : []), [deals, now]);
   const reviews = useMemo(() => (buyers.status === 'ready' ? reviewCandidates(buyers.value, now) : []), [buyers, now]);
   const pickupsToday = useMemo(() => (pickups.status === 'ready' ? pickupsOn(pickups.value, todayIso(now)).sort((a, b) => (a.window ?? '\uffff').localeCompare(b.window ?? '\uffff')) : []), [pickups, now]);
   const lateTradeIns = useMemo(() => (tradeIns.status === 'ready' ? tradeInRows(tradeIns.value, now).filter((row) => row.late).sort((a, b) => b.days - a.days) : []), [tradeIns, now]);
+
+  const myQuestions = forWhom(openQuestions, whose, me);
+  const myDeals = forWhom(dueDeals, whose, me);
+  const myTradeIns = forWhom(lateTradeIns, whose, me);
 
   if (!fullAccess) {
     return (
@@ -64,29 +74,35 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
     );
   }
 
-  const total = dueRows.length + openQuestions.length + dueDeals.length + reviews.length + pickupsToday.length + lateTradeIns.length;
+  const total = myFollowUps.rows.length + myQuestions.rows.length + myDeals.rows.length + reviews.length + pickupsToday.length + myTradeIns.rows.length;
   const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const seeAll = () => setWhose('everyone');
   const allLoaded = [followUps, inquiries, deals, buyers, pickups, tradeIns].every((load) => load.status !== 'loading');
 
   return (
     <AppPageLayout>
-      <WorkflowPageHeader eyebrow="My day" title={getTodayGreeting(currentUserName, now)} detail={`${dateLine}${allLoaded ? ` · ${total === 0 ? 'nothing waiting' : `${total} thing${total === 1 ? '' : 's'} to do`}` : ''}`} />
+      <WorkflowPageHeader
+        eyebrow="My day"
+        title={getTodayGreeting(currentUserName, now)}
+        detail={`${dateLine}${allLoaded ? ` · ${total === 0 ? 'nothing waiting' : `${total} thing${total === 1 ? '' : 's'} to do`}` : ''}`}
+        actions={me ? <FilterChips label="Whose work" value={whose} onChange={setWhose} options={[{ value: 'mine', label: 'Mine' }, { value: 'everyone', label: 'Everyone' }]} /> : undefined}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Follow-ups due" count={dueRows.length} load={followUps.status} action={{ label: 'All follow-ups', onClick: () => navigate(CRM_FOLLOW_UPS_PATH) }} empty="Nothing due today.">
-          {dueRows.slice(0, 6).map((row) => (
+        <Card title="Follow-ups due" count={myFollowUps.rows.length} unowned={myFollowUps.unowned} onSeeAll={seeAll} load={followUps.status} action={{ label: 'All follow-ups', onClick: () => navigate(CRM_FOLLOW_UPS_PATH) }} empty={mineOnly ? 'None of yours are due today.' : 'Nothing due today.'}>
+          {myFollowUps.rows.slice(0, 6).map((row) => (
             <Row key={row.id} onClick={() => navigate(followUpPath(row))} title={followUpWho(row)} sub={row.note ?? 'No note'} right={dueLabel(row.dueAt, now)} warn={due?.overdue.includes(row)} />
           ))}
         </Card>
 
-        <Card title="Questions waiting" count={openQuestions.length} load={inquiries.status} action={{ label: 'Inbox', onClick: () => navigate(CRM_INBOX_PATH) }} empty="No open questions." off="Not connected yet: questions show up once eBay, Shopify and email feed the Inbox.">
-          {openQuestions.slice(0, 6).map((q) => (
+        <Card title="Questions waiting" count={myQuestions.rows.length} unowned={myQuestions.unowned} onSeeAll={seeAll} load={inquiries.status} action={{ label: 'Inbox', onClick: () => navigate(CRM_INBOX_PATH) }} empty={mineOnly ? 'No open questions of yours.' : 'No open questions.'} off="Not connected yet: questions show up once eBay, Shopify and email feed the Inbox.">
+          {myQuestions.rows.slice(0, 6).map((q) => (
             <Row key={q.id} onClick={() => navigate(CRM_INBOX_PATH)} title={senderLabel(q)} sub={q.subject ?? q.message ?? 'No subject'} right={waitingLabel(q.receivedAt, now)} warn={isLate(q, now)} />
           ))}
         </Card>
 
-        <Card title="Deals to follow up" count={dueDeals.length} load={deals.status} action={{ label: 'Deals', onClick: () => navigate(CRM_DEALS_PATH) }} empty="No deals waiting on a follow-up." off="Not set up yet: deals need a table.">
-          {dueDeals.slice(0, 6).map((d) => (
+        <Card title="Deals to follow up" count={myDeals.rows.length} unowned={myDeals.unowned} onSeeAll={seeAll} load={deals.status} action={{ label: 'Deals', onClick: () => navigate(CRM_DEALS_PATH) }} empty={mineOnly ? 'None of your deals are waiting on a follow-up.' : 'No deals waiting on a follow-up.'} off="Not set up yet: deals need a table.">
+          {myDeals.rows.slice(0, 6).map((d) => (
             <Row key={d.id} onClick={() => navigate(dealPath(d.id))} title={d.title} sub={`${STAGE_LABELS[d.stage]}${d.nextStep ? ` · Next: ${d.nextStep}` : ''}`} right={`${daysInStage(d, now)} days${d.valueCents ? ` · ${formatCents(d.valueCents)}` : ''}`} warn />
           ))}
         </Card>
@@ -97,8 +113,8 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
           ))}
         </Card>
 
-        <Card title="Trade-ins waiting too long" count={lateTradeIns.length} load={tradeIns.status} action={{ label: 'Trade-ins', onClick: () => navigate(CRM_TRADE_INS_PATH) }} empty="No trade-ins waiting." off="Not set up yet: trade-ins need a table.">
-          {lateTradeIns.slice(0, 6).map((t) => (
+        <Card title="Trade-ins waiting too long" count={myTradeIns.rows.length} unowned={myTradeIns.unowned} onSeeAll={seeAll} load={tradeIns.status} action={{ label: 'Trade-ins', onClick: () => navigate(CRM_TRADE_INS_PATH) }} empty={mineOnly ? 'None of your trade-ins are waiting.' : 'No trade-ins waiting.'} off="Not set up yet: trade-ins need a table.">
+          {myTradeIns.rows.slice(0, 6).map((t) => (
             <Row key={t.id} onClick={() => navigate(CRM_TRADE_INS_PATH)} title={t.tradingIn} sub={`${TRADE_IN_STAGE_LABELS[t.stage]}${t.contactName ? ` · ${t.contactName}` : ''}`} right={`${t.days} days`} warn />
           ))}
         </Card>
@@ -110,14 +126,17 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
         </Card>
       </div>
 
-      <p className="m-0 text-xs text-[var(--muted)]">Shows everyone's work for now. Once deals, follow-ups and questions have an owner (Jarret), this shows only yours.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">{mineOnly ? 'Mine shows the follow-ups, questions, deals and trade-ins you own. Pickups and review requests have no owner, so everyone sees them.' : "Showing everyone's work."}</p>
     </AppPageLayout>
   );
 }
 
-function Card({ title, count, load, action, empty, off, children }: {
+function Card({ title, count, unowned = 0, onSeeAll, load, action, empty, off, children }: {
   title: string;
   count: number;
+  /** Left out of Mine because nobody owns them. */
+  unowned?: number;
+  onSeeAll?: () => void;
   load: Load<unknown>['status'];
   action: { label: string; onClick: () => void };
   empty: string;
@@ -138,6 +157,11 @@ function Card({ title, count, load, action, empty, off, children }: {
           : load === 'off' ? <p className="m-0 px-4 py-6 text-center text-sm text-[var(--muted)]">{off}</p>
             : count === 0 ? <p className="m-0 px-4 py-6 text-center text-sm text-[var(--muted)]">{empty}</p>
               : <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">{children}</ul>}
+      {load === 'ready' && unowned > 0 ? (
+        <button type="button" onClick={onSeeAll} className="border-0 border-t border-solid border-[var(--line)] px-4 py-2 text-left text-xs font-semibold text-[var(--chip-warning-ink)] hover:underline">
+          {unowned} with no owner. See everyone's →
+        </button>
+      ) : null}
     </section>
   );
 }

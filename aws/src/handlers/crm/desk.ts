@@ -1,7 +1,7 @@
 import {
-  createInquiry, createPickup, createTradeIn, getInquiry, getPickup, getTradeIn, listInquiries, listPickups, listTradeIns, updateInquiryStatus, updatePickup, updateTradeIn,
+  createInquiry, createPickup, createTradeIn, getInquiry, getPickup, getTradeIn, listInquiries, listPickups, listTradeIns, updateInquiry, updatePickup, updateTradeIn,
 } from '../../db/crmDesk.js';
-import { parseInquiry, parseInquiryStatus, parsePickup, parsePickupChanges, parseTradeIn } from './deskInput.js';
+import { parseInquiry, parseInquiryChanges, parsePickup, parsePickupChanges, parseTradeIn } from './deskInput.js';
 import { crmHandler, inTransaction, notFound, requireBody, requireUuidParam } from './shared.js';
 
 const BASE = '/api/dashboard/crm';
@@ -39,8 +39,8 @@ export const handler = crmHandler('handle a pickup, trade-in or question', async
     }
     case `PATCH ${BASE}/inquiries/{inquiryId}`: {
       const id = requireUuidParam(event, 'inquiryId');
-      const status = parseInquiryStatus(requireBody(event));
-      if (!(await inTransaction(pool, (db) => updateInquiryStatus(db, id, status, by)))) throw notFound('Question');
+      const changes = parseInquiryChanges(requireBody(event));
+      if (!(await inTransaction(pool, (db) => updateInquiry(db, id, changes, by)))) throw notFound('Question');
       return { inquiry: await getInquiry(pool, id) };
     }
     default: throw notFound('Route');

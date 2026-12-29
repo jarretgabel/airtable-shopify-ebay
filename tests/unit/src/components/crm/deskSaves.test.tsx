@@ -8,6 +8,8 @@ import { draftFromPickup, pickupInput, validatePickup } from '@/components/crm/p
 import { TradeInsPage } from '@/components/crm/TradeInsPage';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmPickup, CrmTradeIn } from '@/services/app-api/crm';
+import { useAuthStore } from '@/stores/auth/authStore';
+import type { AppUser } from '@/stores/auth/authTypes';
 
 const pickup: CrmPickup = {
   id: 'p1', contactId: null, contactName: 'Pat Lee', contactPhone: null, address: '1 Main St', day: '2020-01-02', window: null, items: '2 speakers', crew: null,
@@ -21,11 +23,12 @@ const question: CrmInquiry = {
   id: 'q1', channel: 'phone', status: 'open', subject: 'Marantz', message: 'Still here?', contactId: null, contactName: null, fromName: 'Pat Lee', fromEmail: null,
   fromPhone: null, itemLabel: null, dealId: null, receivedAt: '2026-12-15T10:00:00Z', resolvedAt: null,
 };
+const ana = { id: 'ana', name: 'Ana Ruiz', email: 'ana@example.com', role: 'admin' } as AppUser;
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 beforeEach(() => { vi.spyOn(crmAppApi, 'listCrmContacts').mockResolvedValue([]); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); useAuthStore.setState({ users: [], currentUserId: null }); });
 
 describe('pickups', () => {
   it('lets an overdue pickup be corrected without moving it', () => {
@@ -81,6 +84,20 @@ describe('trade-ins', () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith('t1', expect.objectContaining({ contactId: 'c1', personName: null, stage: 'offered', offerCents: 180050 })));
     expect(await screen.findByText('Offer made')).toBeInTheDocument();
   });
+
+  it('picks the owner from the team, and keeps a name typed before', async () => {
+    useAuthStore.setState({ users: [ana], currentUserId: 'ana' });
+    vi.spyOn(crmAppApi, 'listCrmTradeIns').mockResolvedValue({ ready: true, rows: [{ ...trade, owner: 'Old Name' }] });
+    const update = vi.spyOn(crmAppApi, 'updateCrmTradeIn').mockResolvedValue({ ...trade, owner: ana.email });
+    render(<TradeInsPage currentUserRole="admin" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Krell amp/ }));
+    click('Edit trade-in');
+    expect(screen.getByLabelText(/^Owner/)).toHaveValue('Old Name');
+    type(/^Owner/, ana.email);
+    click('Save trade-in');
+    await waitFor(() => expect(update).toHaveBeenCalledWith('t1', expect.objectContaining({ owner: ana.email })));
+    expect(await screen.findByText(/Ana Ruiz/)).toBeInTheDocument();
+  });
 });
 
 describe('inbox', () => {
@@ -99,12 +116,23 @@ describe('inbox', () => {
 
   it('marks one answered', async () => {
     vi.spyOn(crmAppApi, 'listCrmInquiries').mockResolvedValue({ ready: true, inquiries: [question] });
-    const set = vi.spyOn(crmAppApi, 'setCrmInquiryStatus').mockResolvedValue({ ...question, status: 'answered' });
+    const set = vi.spyOn(crmAppApi, 'updateCrmInquiry').mockResolvedValue({ ...question, status: 'answered' });
     render(<MemoryRouter><InboxPage currentUserRole="admin" /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Open question from Pat Lee' }));
     click('Mark answered');
     await screen.findByText('No questions match.');
-    expect(set).toHaveBeenCalledWith('q1', 'answered');
+    expect(set).toHaveBeenCalledWith('q1', { status: 'answered' });
+  });
+
+  it('gives a question an owner and keeps the panel open', async () => {
+    useAuthStore.setState({ users: [ana], currentUserId: 'ana' });
+    vi.spyOn(crmAppApi, 'listCrmInquiries').mockResolvedValue({ ready: true, inquiries: [question] });
+    const update = vi.spyOn(crmAppApi, 'updateCrmInquiry').mockResolvedValue({ ...question, owner: ana.email });
+    render(<MemoryRouter><InboxPage currentUserRole="admin" /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open question from Pat Lee' }));
+    type('Owner', ana.email);
+    await waitFor(() => expect(screen.getByLabelText('Owner')).toHaveValue(ana.email));
+    expect(update).toHaveBeenCalledWith('q1', { owner: ana.email });
   });
 
   it('opens the deal already made from a question', async () => {

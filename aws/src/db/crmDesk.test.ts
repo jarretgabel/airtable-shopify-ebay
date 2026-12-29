@@ -4,7 +4,7 @@ import test, { after, before, describe } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import {
-  createInquiry, createPickup, createTradeIn, getInquiry, getPickup, getTradeIn, listInquiries, listPickups, listTradeIns, updateInquiryStatus, updatePickup, updateTradeIn,
+  createInquiry, createPickup, createTradeIn, getInquiry, getPickup, getTradeIn, listInquiries, listPickups, listTradeIns, updateInquiry, updatePickup, updateTradeIn,
   type PickupInput, type TradeInInput,
 } from './crmDesk.js';
 import { applyMigrations, loadMigrations } from './migrator.js';
@@ -93,13 +93,18 @@ if (url) {
       const saved = await getInquiry(client, id);
       assert.deepEqual([saved?.status, saved?.contactId, saved?.fromName, saved?.fromEmail, saved?.resolvedAt], ['open', contactId, 'Ann', 'old@x.com', null]);
 
-      await updateInquiryStatus(client, id, 'answered', BY);
+      await updateInquiry(client, id, { status: 'answered' }, BY);
       const answeredAt = (await getInquiry(client, id))?.resolvedAt;
       assert.ok(answeredAt);
-      await updateInquiryStatus(client, id, 'answered', BY);
+      await updateInquiry(client, id, { status: 'answered' }, BY);
       assert.equal((await getInquiry(client, id))?.resolvedAt, answeredAt);
-      await updateInquiryStatus(client, id, 'open', BY);
+      await updateInquiry(client, id, { status: 'open' }, BY);
       assert.equal((await getInquiry(client, id))?.resolvedAt, null);
+      await updateInquiry(client, id, { owner: BY }, BY);
+      const owned = await getInquiry(client, id);
+      assert.deepEqual([owned?.owner, owned?.status], [BY, 'open']);
+      await updateInquiry(client, id, { owner: null }, BY);
+      assert.equal((await getInquiry(client, id))?.owner, null);
 
       assert.equal((await getInquiry(client, id))?.dealId, null);
       const dealId = (await client.query(`INSERT INTO crm_deals (track, stage, title, inquiry_id) VALUES ('sell', 'new', 'Amp', $1) RETURNING id`, [id])).rows[0].id;

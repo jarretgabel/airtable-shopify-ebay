@@ -4,9 +4,11 @@ import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmTradeIn, CrmTradeInInput } from '@/services/app-api/crm';
+import { useAuthStore } from '@/stores/auth/authStore';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { CrmDrawer } from './CrmDrawer';
 import { formatDay } from './contactDirectory';
+import { personName } from './noteDraft';
 import { DetailList, FilterChips, LoadError, NotReadyNote, PanelHeading, PanelMessage, PrimaryButton, SearchBox, Toolbar } from './pageParts';
 import { formatCents, stageAgeLabel } from './pipeline';
 import { TradeInForm } from './TradeInForm';
@@ -26,6 +28,7 @@ export function TradeInsPage({ currentUserRole }: { currentUserRole: UserRole })
   const [view, setView] = useState<TradeInView>('open');
   const [search, setSearch] = useState('');
   const [drawer, setDrawer] = useState<Drawer>(null);
+  const users = useAuthStore((state) => state.users);
   const now = useMemo(() => new Date(), []);
 
   useEffect(() => {
@@ -41,7 +44,7 @@ export function TradeInsPage({ currentUserRole }: { currentUserRole: UserRole })
 
   const rows = useMemo(() => tradeInRows(state?.rows ?? [], now), [state, now]);
   const summary = useMemo(() => summarizeTradeIns(rows), [rows]);
-  const shown = useMemo(() => filterTradeIns(rows, view, search), [rows, view, search]);
+  const shown = useMemo(() => filterTradeIns(rows, view, search, (owner) => personName(users, owner)), [rows, view, search, users]);
   const close = useCallback(() => setDrawer(null), []);
   const save = async (input: CrmTradeInInput, id?: string) => {
     const saved = id ? await crmAppApi.updateCrmTradeIn(id, input) : await crmAppApi.addCrmTradeIn(input);
@@ -97,7 +100,7 @@ export function TradeInsPage({ currentUserRole }: { currentUserRole: UserRole })
               <button type="button" onClick={() => setDrawer({ mode: 'view', row })} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left hover:bg-[var(--accent-soft-bg)] sm:flex-row sm:items-center sm:gap-4">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-[var(--ink)]">{row.tradingIn}{row.toward ? <span className="font-normal text-[var(--muted)]"> toward {row.toward}</span> : null}</span>
-                  <span className="block truncate text-xs text-[var(--muted)]">{[row.contactName ?? row.contactEmail, row.owner].filter(Boolean).join(' · ')}</span>
+                  <span className="block truncate text-xs text-[var(--muted)]">{[row.contactName ?? row.contactEmail, row.owner && personName(users, row.owner)].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-3 text-xs">
                   {row.offerCents !== null ? <span className="font-semibold text-[var(--ink)]">{formatCents(row.offerCents)}</span> : null}
@@ -124,6 +127,7 @@ export function TradeInsPage({ currentUserRole }: { currentUserRole: UserRole })
 }
 
 function TradeInPanel({ row, onClose, onEdit }: { row: TradeInRow; onClose: () => void; onEdit: () => void }) {
+  const users = useAuthStore((state) => state.users);
   const button = 'inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] no-underline hover:border-[var(--accent)]';
   return (
     <CrmDrawer title={row.tradingIn} subtitle={`${TRADE_IN_STAGE_LABELS[row.stage]} · ${stageAgeLabel(row.days)}`} onClose={onClose}>
@@ -132,7 +136,7 @@ function TradeInPanel({ row, onClose, onEdit }: { row: TradeInRow; onClose: () =
           ['Customer', row.contactName ?? row.contactEmail ?? '—'],
           ['Toward', row.toward ?? '—'],
           ['Offer', formatCents(row.offerCents)],
-          ['Owner', row.owner ?? '—'],
+          ['Owner', row.owner ? personName(users, row.owner) : '—'],
           ['Opened', formatDay(row.createdAt)],
         ]} />
         <section>

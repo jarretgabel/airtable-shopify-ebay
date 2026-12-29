@@ -24,6 +24,7 @@ export interface TradeInInput extends Person {
 export interface InquiryInput {
   channel: InquiryChannel; fromName: string | null; fromEmail: string | null; fromPhone: string | null; subject: string | null; message: string;
 }
+export interface InquiryChanges { status?: InquiryStatus; owner?: string | null }
 
 type Row = Record<string, unknown>;
 interface Kind { table: 'crm_pickups' | 'crm_trade_ins' | 'inquiries'; entity: 'pickup' | 'trade-in' | 'inquiry' }
@@ -141,7 +142,7 @@ const SELECT_INQUIRIES = `
 const mapInquiry = (row: Row) => ({
   id: String(row.id), channel: String(row.channel), status: String(row.status), subject: text(row.subject), message: text(row.message),
   contactId: text(row.contact_id), contactName: text(row.contact_name), fromName: text(row.from_name), fromEmail: text(row.sender_email), fromPhone: text(row.sender_phone),
-  itemLabel: text(row.item_label), dealId: text(row.deal_id), receivedAt: iso(row.received_at), resolvedAt: row.resolved_at ? iso(row.resolved_at) : null,
+  itemLabel: text(row.item_label), dealId: text(row.deal_id), owner: text(row.owner_email), receivedAt: iso(row.received_at), resolvedAt: row.resolved_at ? iso(row.resolved_at) : null,
 });
 
 /** Every open question, then the 500 newest of the rest. */
@@ -165,5 +166,8 @@ export async function createInquiry(db: Queryable, input: InquiryInput, by: stri
   }, by);
 }
 
-export const updateInquiryStatus = (db: Queryable, id: string, status: InquiryStatus, by: string): Promise<boolean> =>
-  updateRow(db, INQUIRY, id, (before) => (before.status === status ? {} : { status, resolved_at: status === 'open' ? null : new Date().toISOString() }), by);
+export const updateInquiry = (db: Queryable, id: string, { status, owner }: InquiryChanges, by: string): Promise<boolean> =>
+  updateRow(db, INQUIRY, id, (before) => ({
+    ...(status === undefined || before.status === status ? {} : { status, resolved_at: status === 'open' ? null : new Date().toISOString() }),
+    ...(owner === undefined ? {} : { owner_email: owner }),
+  }), by);

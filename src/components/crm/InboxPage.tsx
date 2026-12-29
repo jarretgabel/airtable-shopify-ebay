@@ -79,7 +79,8 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
   const shown = useMemo(() => filterInquiries(inquiries, status, channel, search), [inquiries, status, channel, search]);
   const lateCount = useMemo(() => inquiries.filter((inquiry) => isLate(inquiry, now)).length, [inquiries, now]);
   const close = useCallback(() => setDrawer(null), []);
-  const saved = (inquiry: CrmInquiry) => { setState((current) => ({ ready: true, inquiries: withSaved(current?.inquiries ?? [], inquiry) })); setDrawer(null); };
+  const show = (inquiry: CrmInquiry) => setState((current) => ({ ready: true, inquiries: withSaved(current?.inquiries ?? [], inquiry) }));
+  const saved = (inquiry: CrmInquiry) => { show(inquiry); setDrawer(null); };
   const log = async (input: CrmInquiryInput) => saved(await crmAppApi.addCrmInquiry(input));
 
   const makeContact = async (inquiry: CrmInquiry, draft: ContactProfileDraft) => {
@@ -198,6 +199,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
           now={now}
           onClose={close}
           onSaved={saved}
+          onOwner={(inquiry) => { show(inquiry); setDrawer({ mode: 'view', inquiry }); }}
           onMakeContact={() => setDrawer({ mode: 'contact', inquiry: drawer.inquiry })}
           onMakeDeal={() => setDrawer({ mode: 'deal', inquiry: drawer.inquiry })}
           onReply={() => setDrawer({ mode: 'reply', inquiry: drawer.inquiry })}

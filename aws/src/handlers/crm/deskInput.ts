@@ -1,7 +1,8 @@
 import {
-  INQUIRY_CHANNELS, INQUIRY_STATUSES, TRADE_IN_STAGES, type InquiryChannel, type InquiryInput, type InquiryStatus, type PickupChanges, type PickupInput,
+  INQUIRY_CHANNELS, INQUIRY_STATUSES, TRADE_IN_STAGES, type InquiryChannel, type InquiryChanges, type InquiryInput, type InquiryStatus, type PickupChanges, type PickupInput,
   type TradeInInput, type TradeInStage,
 } from '../../db/crmDesk.js';
+import { optionalEmail } from './leadInput.js';
 import { badRequest, requireText } from './shared.js';
 
 type Body = Record<string, unknown>;
@@ -88,7 +89,13 @@ export function parseInquiry(body: Body): InquiryInput {
   return inquiry;
 }
 
-export function parseInquiryStatus(body: Body): InquiryStatus {
-  if (!INQUIRY_STATUSES.includes(body.status as InquiryStatus)) throw invalid('status is not supported');
-  return body.status as InquiryStatus;
+export function parseInquiryChanges(body: Body): InquiryChanges {
+  const changes: InquiryChanges = {};
+  if (body.status !== undefined) {
+    if (!INQUIRY_STATUSES.includes(body.status as InquiryStatus)) throw invalid('status is not supported');
+    changes.status = body.status as InquiryStatus;
+  }
+  if (body.owner !== undefined) changes.owner = optionalEmail(body.owner, 'owner');
+  if (Object.keys(changes).length === 0) throw invalid('Nothing to save');
+  return changes;
 }
