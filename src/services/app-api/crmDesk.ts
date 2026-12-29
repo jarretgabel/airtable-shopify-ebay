@@ -46,7 +46,7 @@ export async function updateCrmLead(leadKey: string, changes: { status?: LeadSta
 
 export type MailboxStatus = 'connected' | 'needs-attention' | 'off';
 
-/** One connected mailbox (#62), from GET /api/dashboard/crm/mailboxes (not built yet). */
+/** One connected mailbox (#62), from GET /api/dashboard/crm/mailboxes. */
 export interface CrmMailbox {
   id: string;
   address: string;
@@ -55,7 +55,7 @@ export interface CrmMailbox {
   lastSyncedAt: string | null;
 }
 
-/** One email conversation in the list, from GET /api/dashboard/crm/email/threads (not built yet). */
+/** One email conversation in the list, from GET /api/dashboard/crm/email/threads. */
 export interface CrmEmailThread {
   id: string;
   mailboxId: string;

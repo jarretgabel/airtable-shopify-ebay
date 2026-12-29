@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmEmailMessage, CrmEmailThread, CrmMailbox } from '@/services/app-api/crm';
+import { withSaved } from './withSaved';
 
 export interface EmailData { ready: boolean; mailboxes: CrmMailbox[]; threads: CrmEmailThread[] }
 
@@ -10,7 +11,7 @@ export async function loadEmail(): Promise<EmailData> {
 }
 
 /** The conversation list. `ready` is false until the app has the email tables and at least one mailbox. */
-export function useEmail(enabled: boolean, attempt: number): { data: EmailData | null; failed: boolean } {
+export function useEmail(enabled: boolean, attempt: number): { data: EmailData | null; failed: boolean; showSaved: (thread: CrmEmailThread) => void } {
   const [data, setData] = useState<EmailData | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -25,7 +26,9 @@ export function useEmail(enabled: boolean, attempt: number): { data: EmailData |
     return () => { cancelled = true; };
   }, [enabled, attempt]);
 
-  return { data, failed };
+  const showSaved = useCallback((thread: CrmEmailThread) => setData((current) => current && { ...current, threads: withSaved(current.threads, thread) }), []);
+
+  return { data, failed, showSaved };
 }
 
 /** One conversation's messages, oldest first; undefined while loading, null when they could not load. */
