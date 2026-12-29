@@ -70,14 +70,13 @@ export function AppFrame({
     dueFollowUps: dueFollowUps?.total,
     leadCounts,
   });
-  const inCrm = isInCrm(crmSections);
+  // Without CRM access only Revenue is left, so it sits in a plain Business group with no CRM menu.
+  const inCrm = hasCrm && isInCrm(crmSections);
   /** Phones show one menu at a time; true while someone in the CRM has gone back to the main one. */
   const [mobileMain, setMobileMain] = useState(false);
   const openCrm = () => {
     setMobileMain(false);
-    if (inCrm) return;
-    if (hasCrm) navigate(CRM_LEADS_PATH);
-    else crmPages(crmSections)[0]?.onClick();
+    if (!inCrm) navigate(CRM_LEADS_PATH);
   };
   const closeMobile = () => { setMobileOpen(false); setMobileMain(false); };
   const marketingTabs: AppTab[] = (utilityTabs ?? []).filter((tab) => MARKETING_TAB_SET.has(tab.key as Tab)).flatMap((tab) => (
@@ -93,7 +92,9 @@ export function AppFrame({
   ));
   const groups: SidebarGroup[] = [
     { id: 'main', title: 'Main', tabs },
-    { id: 'crm', title: 'CRM', tabs: crmPages(crmSections), onOpen: openCrm },
+    hasCrm
+      ? { id: 'crm', title: 'CRM', tabs: crmPages(crmSections), onOpen: openCrm }
+      : { id: 'business', title: 'Business', tabs: crmPages(crmSections) },
     { id: 'intake', title: 'Intake', tabs: intakeTabs },
     { id: 'processing', title: 'Processing', tabs: inventoryProcessingTabs },
     { id: 'selling', title: 'Selling', tabs: [...listingsTabs, ...postPublishTabs, ...postEbayTabs] },

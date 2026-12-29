@@ -141,6 +141,11 @@ export function resolveRouteAccessRequirement(event: APIGatewayProxyEventV2): Ro
     return { anyPage: ['market'] };
   }
 
+  // The CRM is developers-only while it is being tested (see DEVELOPER_ONLY_PAGES in appPages.ts).
+  if (path.startsWith('/api/dashboard/crm/')) {
+    return { roles: ['developer'] };
+  }
+
   // Seller contact details are personal data: full-access roles only.
   if (path.startsWith('/api/dashboard/')) {
     return { adminOnly: true };

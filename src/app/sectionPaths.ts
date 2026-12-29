@@ -1,6 +1,6 @@
 /**
- * Sub-pages that ride on an existing page permission, so no one's page access changes:
- * the CRM pages use the Contacts permission (`people`), the Marketing pages use the SEO one (`seo`).
+ * Sub-pages that ride on an existing page permission:
+ * the CRM pages use the Contacts permission (`people`, developers only for now), the Marketing pages use the SEO one (`seo`).
  * One list here, used by the router, the route guard and the sidebar.
  */
 export const CRM_SUB_PATHS = [

@@ -54,6 +54,14 @@ describe('roleAccess', () => {
     expect(ASSIGNABLE_PAGES).not.toContain('intake-api-test');
   });
 
+  it('limits the CRM to developers, even from a stored bundle that has it', () => {
+    expect(normalizeRolePages([], 'developer')).toContain('people');
+    for (const role of ['admin', 'owner', 'tester', 'photographer'] as const) {
+      expect(getRoleDefaultPages(role)).not.toContain('people');
+      expect(normalizeRolePages(['people'], role)).not.toContain('people');
+    }
+  });
+
   it('no longer offers a processor role', () => {
     expect(USER_ROLE_OPTIONS.map((option) => option.value)).not.toContain('processor');
   });

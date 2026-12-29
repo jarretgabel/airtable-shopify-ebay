@@ -38,7 +38,7 @@ import { ReportsPage } from './ReportsPage';
 import { CRM_SETTINGS_PATH } from './crmSettings';
 import { CrmSettingsPage } from './CrmSettingsPage';
 
-/** The CRM pages share the Contacts page permission (`people`), so no one's page access changes. */
+/** The CRM pages share the Contacts page permission (`people`), developers only for now. */
 export function CrmPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/+$/, '');

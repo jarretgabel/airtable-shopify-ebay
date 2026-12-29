@@ -58,6 +58,8 @@ export function isDeveloperRole(role: UserRole): boolean {
   return role === 'developer';
 }
 
+// The CRM (`people`) is developers-only while it is being tested. To open it up, add `people` back here, in
+// aws/src/shared/appPages.ts, and relax the /api/dashboard/crm/ rule in aws/src/shared/access.ts.
 export const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
   admin: [
     'dashboard',
@@ -66,7 +68,6 @@ export const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
     'seo-stereobuyers',
     'assistant-insights',
     'issues',
-    'people',
     'workflow-guide',
     'workflow-guide-editor',
     'manual-intake',
@@ -98,7 +99,6 @@ export const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
     'seo-stereobuyers',
     'assistant-insights',
     'issues',
-    'people',
     'workflow-guide',
     'workflow-guide-editor',
     'manual-intake',

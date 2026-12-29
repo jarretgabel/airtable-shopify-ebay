@@ -237,4 +237,12 @@ describe('useAuthRouteGuard', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+
+  it('sends someone without the CRM away from its pages', () => {
+    for (const normalizedPath of ['/crm/leads', '/crm/deals/d1', '/crm/contacts', '/people']) {
+      const navigate = vi.fn();
+      render(<GuardHarness normalizedPath={normalizedPath} canAccessPage={(tab) => tab !== 'people'} navigate={navigate} />);
+      expect(navigate).toHaveBeenCalledWith('/dashboard', { replace: true });
+    }
+  });
 });
