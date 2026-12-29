@@ -11,7 +11,7 @@ import { settingsLists, stageTimings, type SettingsList } from './crmSettings';
 import { LeadCard } from './leadParts';
 import { LoadError, NotReadyNote, PanelMessage } from './pageParts';
 import { STAGE_LABELS } from './pipeline';
-import { CRM_REPLIES_PATH, STARTER_REPLIES } from './savedReplies';
+import { CRM_REPLIES_PATH } from './savedReplies';
 
 const MAILBOX_LABELS: Record<MailboxStatus, string> = { connected: 'Connected', 'needs-attention': 'Stopped updating', off: 'Off' };
 const editClass = 'text-xs font-semibold text-[var(--accent)] hover:underline';
@@ -89,7 +89,7 @@ export function CrmSettingsPage({ currentUserRole }: { currentUserRole: UserRole
                     ) : <p className="m-0 text-sm text-[var(--muted)]">None connected. Reading a mailbox needs Adam&apos;s OK first.</p>}
                   </LeadCard>
                   <LeadCard title="Saved replies" aside={<button type="button" onClick={() => navigate(CRM_REPLIES_PATH)} className={editClass}>Open</button>}>
-                    <p className="m-0 text-sm text-[var(--muted)]">{STARTER_REPLIES.length} starter replies, edited on their own page.</p>
+                    <p className="m-0 text-sm text-[var(--muted)]">Edited on their own page.</p>
                   </LeadCard>
                 </div>
               </div>

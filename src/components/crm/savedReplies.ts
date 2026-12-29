@@ -1,14 +1,15 @@
 /**
  * Signal Path CRM: saved replies for the questions RAV gets over and over.
- * There is no table for them yet, so the page shows a starter set. The wording is a draft: anything in
+ * The app has a starter set; the team's edits and own replies are saved over it. The starter wording is a draft: anything in
  * [square brackets] is a fact RAV has to fill in (we don't guess their policies). Replies are copied or opened
  * in the person's own email; nothing is sent from the app.
  */
+import type { CrmReply, CrmReplyCategory } from '@/services/app-api/crm';
 import { splitName } from './contactProfile';
 
 export const CRM_REPLIES_PATH = '/crm/replies';
 
-export type ReplyCategory = 'selling-to-us' | 'buying' | 'shipping' | 'general';
+export type ReplyCategory = CrmReplyCategory;
 
 export const REPLY_CATEGORIES: ReplyCategory[] = ['buying', 'selling-to-us', 'shipping', 'general'];
 
@@ -20,7 +21,11 @@ export const REPLY_CATEGORY_LABELS: Record<ReplyCategory, string> = {
 };
 
 export interface SavedReply {
+  /** A starter reply keeps its built-in id after the team edits it. */
   id: string;
+  /** The saved row, when there is one. */
+  rowId?: string;
+  starterKey?: string;
   title: string;
   category: ReplyCategory;
   subject: string;
@@ -96,6 +101,20 @@ export const STARTER_REPLIES: SavedReply[] = [
     body: 'Hi {first_name},\n\nThanks for reaching out. We got your message and will get back to you [when].\n\n{my_name}\nResolution AV',
   },
 ];
+
+/** The starter set with the team's edits over it, then the replies they added. Removed ones are left out. */
+export function mergeReplies(rows: CrmReply[]): SavedReply[] {
+  const fromRow = (row: CrmReply): SavedReply => ({
+    id: row.starterKey ?? row.id, rowId: row.id, starterKey: row.starterKey ?? undefined, title: row.title, category: row.category, subject: row.subject, body: row.body,
+  });
+  const edited = new Map(rows.filter((row) => row.starterKey).map((row) => [row.starterKey, row]));
+  const starters = STARTER_REPLIES.flatMap((starter) => {
+    const row = edited.get(starter.id);
+    if (!row) return [{ ...starter, starterKey: starter.id }];
+    return row.removed ? [] : [fromRow(row)];
+  });
+  return [...starters, ...rows.filter((row) => !row.starterKey && !row.removed).map(fromRow)];
+}
 
 /** Fills {fields}; a missing value leaves a readable blank, so nothing goes out as "{item}". */
 export function fillReply(text: string, values: Partial<Record<ReplyField, string | null>>): string {

@@ -69,7 +69,7 @@ describe('want list', () => {
 
   it('validates who, brand and budget', () => {
     expect(Object.keys(validateWant(emptyWant()))).toEqual(['contact', 'brand']);
-    expect(validateWant({ ...emptyWant(), contactLabel: 'Pat', brand: 'Krell', maxPrice: 'lots' })).toEqual({ maxPrice: 'Use a dollar amount, like 4,500.' });
+    expect(validateWant({ ...emptyWant(), contactLabel: 'Pat', phone: '555', brand: 'Krell', maxPrice: 'lots' })).toEqual({ maxPrice: 'Use a dollar amount, like 4,500.' });
   });
 });
 
