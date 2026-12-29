@@ -1790,6 +1790,48 @@ Resources:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/inquiries/{inquiryId}' }
 
+  CrmPagesFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/crm/pages.handler
+      Events:
+        ListReplies:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/replies' }
+        AddReply:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/replies' }
+        SaveReply:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/replies/{replyId}' }
+        ListWants:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/wants' }
+        AddWant:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/wants' }
+        SaveWant:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/wants/{wantId}' }
+        ListReviewRequests:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/review-requests' }
+        SaveReviewRequest:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/review-requests' }
+        ListVendors:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/vendors' }
+        AddVendor:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/vendors' }
+        SaveVendor:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/vendors/{vendorId}' }
+
   CrmListContactsFunction:
     Type: AWS::Serverless::Function
     Metadata:

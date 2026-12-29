@@ -6,6 +6,7 @@ import type { CrmContactRow } from './dashboard';
 
 export * from './crmDeals';
 export * from './crmDesk';
+export * from './crmPages';
 export * from './crmDeskSaves';
 export * from './crmRecords';
 export * from './crmTriage';
@@ -21,7 +22,7 @@ export type { BuyerRow, CrmContactDetail, CrmContactRow, CrmDueFollowUp } from '
 
 export type VendorKind = 'distributor' | 'brand' | 'service';
 
-/** One vendor row as the page expects it from GET /api/dashboard/crm/vendors (not built yet). */
+/** One vendor row as the page expects it from GET /api/dashboard/crm/vendors. */
 export interface CrmVendor {
   id: string;
   name: string;
@@ -37,10 +38,7 @@ export interface CrmVendor {
   updatedAt: string | null;
 }
 
-/**
- * Vendors. There is no vendors table yet (plan migration 0026, Jarret's call): this route doesn't exist and answers 404,
- * which the page shows as "not set up yet". `ready` is false until the route answers.
- */
+/** Vendors. `ready` is false until the route is deployed; until then it answers 404. */
 export async function listCrmVendors(): Promise<{ ready: boolean; vendors: CrmVendor[] }> {
   try {
     return { ready: true, vendors: (await getJson<{ vendors: CrmVendor[] }>('/api/dashboard/crm/vendors')).vendors };
@@ -141,7 +139,7 @@ export async function listCrmInquiries(): Promise<{ ready: boolean; inquiries: C
 
 export type WantStatus = 'open' | 'told' | 'closed';
 
-/** One customer want ("tell me when a McIntosh MC275 comes in"), from GET /api/dashboard/crm/wants (not built yet). */
+/** One customer want ("tell me when a McIntosh MC275 comes in"), from GET /api/dashboard/crm/wants. */
 export interface CrmWant {
   id: string;
   contactId: string | null;
