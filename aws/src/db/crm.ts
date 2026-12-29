@@ -1,5 +1,5 @@
 import type { ContactProfileInput, ContactType } from './crmContacts.js';
-import type { Queryable } from './sellersSummary.js';
+import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
 export const INTERACTION_KINDS = ['email', 'call', 'text', 'visit', 'note', 'other'] as const;
 export type InteractionKind = (typeof INTERACTION_KINDS)[number];
@@ -29,6 +29,7 @@ export interface ContactDetail {
 const iso = (value: unknown): string => new Date(value as string | Date).toISOString();
 const text = (value: unknown): string | null => (value == null ? null : String(value));
 
+/** Merged contacts are left out, but searching for one's details finds the contact that was kept. */
 export async function listContacts(db: Queryable, search = '', limit = 50): Promise<ContactListRow[]> {
   const rowLimit = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
   const pattern = `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`;
@@ -37,7 +38,10 @@ export async function listContacts(db: Queryable, search = '', limit = 50): Prom
             (SELECT count(*)::int FROM items i WHERE i.seller_contact_id = c.id AND i.deleted_at IS NULL) AS item_count,
             (SELECT count(*)::int FROM follow_ups f WHERE f.contact_id = c.id AND f.status = 'open') AS open_follow_ups
      FROM contacts c
-     WHERE c.email ILIKE $1 OR c.name ILIKE $1 OR c.company ILIKE $1 OR c.phone ILIKE $1 OR c.mobile_phone ILIKE $1 OR c.office_phone ILIKE $1
+     WHERE c.merged_into IS NULL AND EXISTS (
+       SELECT 1 FROM contacts m WHERE (m.id = c.id OR m.merged_into = c.id)
+         AND (m.email ILIKE $1 OR m.name ILIKE $1 OR m.company ILIKE $1 OR m.phone ILIKE $1 OR m.mobile_phone ILIKE $1 OR m.office_phone ILIKE $1)
+     )
      ORDER BY open_follow_ups DESC, item_count DESC, c.email, c.id
      LIMIT $2`,
     [pattern, rowLimit],
@@ -48,13 +52,15 @@ export async function listContacts(db: Queryable, search = '', limit = 50): Prom
   }));
 }
 
-export async function getContactDetail(db: Queryable, contactId: string): Promise<ContactDetail | null> {
+/** An old link to a merged contact opens the one that was kept. */
+export async function getContactDetail(db: Queryable, requestedId: string): Promise<ContactDetail | null> {
   const contact = await db.query(
     `SELECT id, email, name, best_phone, location, mailing_list_opt_in, first_name, last_name, company, mobile_phone, office_phone, types, profile_saved_at
-     FROM contacts WHERE id = $1`, [contactId],
+     FROM contacts WHERE id = (SELECT ${KEPT_CONTACT_ID} FROM contacts WHERE id = $1)`, [requestedId],
   );
   const c = contact.rows[0];
   if (!c) return null;
+  const contactId = String(c.id);
   const items = await db.query(
     `SELECT source_record_id, sku, make, model, workflow_status FROM items
      WHERE seller_contact_id = $1 AND deleted_at IS NULL ORDER BY source_created_at DESC NULLS LAST LIMIT 100`, [contactId],
@@ -67,7 +73,7 @@ export async function getContactDetail(db: Queryable, contactId: string): Promis
   );
   return {
     contact: {
-      id: String(c.id), email: text(c.email), name: text(c.name), phone: text(c.best_phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true,
+      id: contactId, email: text(c.email), name: text(c.name), phone: text(c.best_phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true,
       profile: c.profile_saved_at ? {
         firstName: text(c.first_name), lastName: text(c.last_name), company: text(c.company),
         mobilePhone: text(c.mobile_phone), officePhone: text(c.office_phone), types: c.types as ContactType[],

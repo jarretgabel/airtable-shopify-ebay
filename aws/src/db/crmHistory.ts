@@ -1,4 +1,4 @@
-import type { Queryable } from './sellersSummary.js';
+import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
 /** What every CRM record keeps when it changes. Call these in the same transaction as the change. */
 
@@ -17,4 +17,4 @@ export async function addStatusChange(db: Queryable, entity: CrmEntity, id: stri
 }
 
 /** The contact with this email, as SQL; `param` is a placeholder like $3. */
-export const contactForEmail = (param: string): string => `(SELECT id FROM contacts WHERE lower(email) = ${param} OR ${param} = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a) LIMIT 1)`;
+export const contactForEmail = (param: string): string => `(SELECT ${KEPT_CONTACT_ID} FROM contacts WHERE lower(email) = ${param} OR ${param} = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a) LIMIT 1)`;

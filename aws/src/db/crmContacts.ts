@@ -1,6 +1,6 @@
 import { addAudit } from './crmHistory.js';
 import { lockContacts } from './normalizeApply.js';
-import type { Queryable } from './sellersSummary.js';
+import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
 /** Contact profiles typed by staff (#78). Run every save in a transaction. */
 
@@ -26,10 +26,11 @@ const profileRow = (input: ContactProfileInput): Row => ({
   email: input.email, mobile_phone: input.mobilePhone, office_phone: input.officePhone, types: input.types,
 });
 
+/** A merged contact still holds its email, for the contact it was merged into. */
 async function ownerOfEmail(db: Queryable, email: string | null, exceptId: string | null = null): Promise<string | null> {
   if (!email) return null;
   const result = await db.query(
-    `SELECT id FROM contacts WHERE id IS DISTINCT FROM $2::uuid AND (lower(email) = $1 OR $1 = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a))
+    `SELECT ${KEPT_CONTACT_ID} AS id FROM contacts WHERE id IS DISTINCT FROM $2::uuid AND (lower(email) = $1 OR $1 = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a))
      ORDER BY (lower(email) = $1) DESC NULLS LAST LIMIT 1`,
     [email, exceptId],
   );
@@ -77,7 +78,7 @@ export async function createContact(db: Queryable, input: ContactProfileInput, i
 /** Saves the fields that changed, with their history. */
 export async function updateContact(db: Queryable, id: string, input: ContactProfileInput, by: string): Promise<SaveContactResult> {
   await lockContacts(db);
-  const before = (await db.query(`SELECT to_jsonb(c) AS row FROM contacts c WHERE id = $1 FOR UPDATE`, [id])).rows[0]?.row as Row | undefined;
+  const before = (await db.query(`SELECT to_jsonb(c) AS row FROM contacts c WHERE id = $1 AND merged_into IS NULL FOR UPDATE`, [id])).rows[0]?.row as Row | undefined;
   if (!before) return { status: 'missing' };
   // An unchanged email keeps the spelling the seller sync stored.
   const next = { ...profileRow(input), ...(String(before.email ?? '').toLowerCase() === (input.email ?? '') ? { email: before.email ?? null } : {}) };
