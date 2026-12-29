@@ -1,9 +1,7 @@
 /**
  * Signal Path CRM: vendors (the companies Resolution AV buys from or works with).
- * There is no vendors table yet: this is the shape the page expects from GET /api/dashboard/crm/vendors once
- * Jarret adds `companies` (plan migration 0026). Until then the route answers 404 and the page shows an empty state.
  */
-import type { CrmVendor, VendorKind } from '@/services/app-api/crm';
+import type { CrmVendor, CrmVendorInput, VendorKind } from '@/services/app-api/crm';
 import { formatPhone } from './contactProfile';
 
 export type { CrmVendor, VendorKind };
@@ -78,6 +76,15 @@ export function draftFromVendor(vendor: CrmVendor): VendorDraft {
     contactPhone: vendor.contactPhone ? formatPhone(vendor.contactPhone) : '',
     brands: [...vendor.brands],
     notes: vendor.notes ?? '',
+  };
+}
+
+/** What the form saves. Call it only when `validateVendor` finds nothing, so there is a kind. */
+export function vendorInput(draft: VendorDraft & { kind: VendorKind }): CrmVendorInput {
+  const text = (value: string) => value.trim() || null;
+  return {
+    name: draft.name.trim(), kind: draft.kind, website: text(draft.website), accountNumber: text(draft.accountNumber), terms: text(draft.terms),
+    contactName: text(draft.contactName), contactEmail: text(draft.contactEmail), contactPhone: text(draft.contactPhone), brands: draft.brands, notes: text(draft.notes),
   };
 }
 

@@ -2,9 +2,9 @@
  * Signal Path CRM: who to ask for a Google review. Recent buyers, a few days after their purchase.
  * Nothing sends on its own: a person opens the draft in their own email and presses Send.
  * eBay buyers are left out (eBay doesn't allow pulling buyers off eBay), and so are masked eBay addresses.
- * "Already asked" needs a table to remember it (Jarret); until then the list can't hide people who were asked.
+ * The app can't see whether a draft was sent, so a person marks who was asked. Each buyer is asked once, ever.
  */
-import type { BuyerRow } from '@/services/app-api/crm';
+import type { BuyerRow, CrmReviewRequest } from '@/services/app-api/crm';
 import { firstNameOf } from './savedReplies';
 
 export const CRM_REVIEWS_PATH = '/crm/reviews';
@@ -42,6 +42,16 @@ export function reviewCandidates(buyers: BuyerRow[], now: Date): ReviewCandidate
     result.push({ key: buyer.key, name: buyer.name, email, item: latest.title, boughtAt: latest.soldAt, daysAgo, soldVia: latest.soldVia });
   }
   return result.sort((a, b) => a.daysAgo - b.daysAgo);
+}
+
+/** Who is still to ask, and who on this list was asked already. */
+export function splitAsked(candidates: ReviewCandidate[], requests: CrmReviewRequest[]): { toAsk: ReviewCandidate[]; asked: Array<ReviewCandidate & { askedAt: string }> } {
+  const askedAt = new Map(requests.map((request) => [request.email, request.askedAt]));
+  const at = (candidate: ReviewCandidate) => askedAt.get(candidate.email.toLowerCase());
+  return {
+    toAsk: candidates.filter((candidate) => !at(candidate)),
+    asked: candidates.flatMap((candidate) => { const when = at(candidate); return when ? [{ ...candidate, askedAt: when }] : []; }),
+  };
 }
 
 export const REVIEW_SUBJECT = 'How is the {item} working out?';
