@@ -112,18 +112,15 @@ describe('team notes', () => {
     expect(onAdd).toHaveBeenCalled();
   });
 
-  it('picks people and saves, but stays off for deals', async () => {
+  it('picks people and saves', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
-    const { rerender } = render(<TeamNoteDrawer name="Pat Lee" onSave={onSave} onClose={vi.fn()} />);
+    render(<TeamNoteDrawer name="Pat Lee" onSave={onSave} onClose={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/^Note/), { target: { value: 'Check the serial number' } });
     fireEvent.click(screen.getByRole('button', { name: '@Ana Admin' }));
     expect(screen.getByRole('button', { name: '@Ana Admin' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/Ready to save/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ summary: 'Check the serial number', important: false, mentions: ['ana@example.com'] }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save note' })).toBeEnabled());
-    rerender(<TeamNoteDrawer name="A deal" onClose={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
   });
 });
 
@@ -152,15 +149,15 @@ describe('add photos', () => {
     expect(onSave.mock.calls.map(([sent]) => sent.name)).toEqual(['front.jpg', 'back.jpg', 'back.jpg']);
   });
 
-  it('previews what was picked, frees it on close, and stays off for deals', () => {
+  it('previews what was picked, and frees it on close', () => {
     const revoke = vi.fn();
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (made: File) => `blob:${made.name}`, revokeObjectURL: revoke }));
-    const { unmount } = render(<AddPhotosDrawer name="Pat Lee" onClose={vi.fn()} />);
+    const { unmount } = render(<AddPhotosDrawer name="Pat Lee" onSave={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/Choose photos/), { target: { files: [file('front.jpg'), file('back.jpg')] } });
     expect(screen.getByAltText('front.jpg')).toHaveAttribute('src', 'blob:front.jpg');
     fireEvent.click(screen.getByRole('button', { name: 'Remove front.jpg' }));
     expect(screen.queryByAltText('front.jpg')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save photo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save photo' })).toBeEnabled();
     unmount();
     expect(revoke).toHaveBeenCalledWith('blob:back.jpg');
   });

@@ -25,6 +25,7 @@ const EMPTY_VIEW: Record<LeadView, string> = {
   due: 'No open lead has a follow-up due.',
   cold: 'No open lead has gone quiet.',
   junk: 'Nothing looks like junk right now. New quote requests are checked every hour.',
+  deal: 'No lead has been made into a deal yet.',
   unqualified: 'No unqualified leads.',
 };
 
@@ -77,9 +78,10 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const countOf = (value: LeadView) => ((value === 'reply' && data?.email !== 'ready') || (value === 'junk' && noCheck) ? undefined : counts?.[value]);
   const total = countOf(view);
   const states = data?.states ?? null;
-  // The Unqualified view is a single status already.
-  const statuses = states && view !== 'unqualified' ? statusOptions(inView, states) : null;
-  const values = view === 'unqualified' ? null : data?.values ?? null;
+  // These views are a single status already, and there is nothing left to pick between by value.
+  const decided = view === 'unqualified' || view === 'deal';
+  const statuses = states && !decided ? statusOptions(inView, states) : null;
+  const values = decided ? null : data?.values ?? null;
   const matching = searchLeads(statuses?.some((option) => option.value === status) ? withStatus(inView, status, states) : inView, search);
   const shown = values && sort === 'value' ? byValue(matching, values) : matching;
   const title = view === 'open' ? 'Leads' : LEAD_VIEWS.find((option) => option.value === view)?.label ?? 'Leads';

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { CrmEmailMessage, CrmEmailThread } from '@/services/app-api/crm';
+import { crmAppApi } from '@/services/app-api';
 import { DealFormDrawer } from './DealForm';
 import { draftFromThread, mailTime, threadPerson, threadSubject } from './email';
 import { LeadCard, ReplyCard } from './leadParts';
 import { LoadError, PanelMessage } from './pageParts';
+import { newDealInput } from './pipeline';
 
 const linkButton = 'rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)]';
 
@@ -76,7 +78,7 @@ export function Conversation({ thread, messages, now, currentUserName, onRetry, 
         </div>
       </LeadCard>
       <ReplyCard key={thread.id} to={thread.personEmail} name={thread.personName} item={thread.dealTitle ?? threadSubject(thread)} currentUserName={currentUserName} startWith={thread.dealId ? 'offer-follow-up' : undefined} />
-      {converting ? <DealFormDrawer title="New deal" subtitle={`From ${threadPerson(thread)}'s email`} initial={draftFromThread(thread)} onClose={() => setConverting(false)} /> : null}
+      {converting ? <DealFormDrawer title="New deal" subtitle={`From ${threadPerson(thread)}'s email`} initial={draftFromThread(thread)} onSave={async (draft) => onOpenDeal((await crmAppApi.addCrmDeal(newDealInput(draft))).id)} onClose={() => setConverting(false)} /> : null}
     </div>
   );
 }

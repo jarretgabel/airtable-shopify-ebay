@@ -43,7 +43,7 @@ export function leadAges(leads: CrmLead[], now: Date): ReportRow[] {
   for (const lead of leads) {
     const days = (now.getTime() - Date.parse(lead.submittedAt)) / DAY_MS;
     const index = AGES.findIndex(({ under }) => days < under);
-    if (lead.open && index >= 0) rows[index].value += 1;
+    if (lead.open && !lead.dealId && index >= 0) rows[index].value += 1;
   }
   return rows;
 }

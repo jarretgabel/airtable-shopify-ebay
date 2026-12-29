@@ -1,9 +1,8 @@
 /**
  * Signal Path CRM: deal stages, dates and the deal form (#60). Two tracks: buying gear in (StereoBuyers) and selling (retail).
  * The buying stages are the ones Ed uses in Zendesk Sell. The board and views are in deals.ts.
- * There is no deals table yet: the pages read GET /api/dashboard/crm/deals, which answers 404 for now.
  */
-import type { CrmDeal, CrmInquiry, DealStage, DealTrack } from '@/services/app-api/crm';
+import type { CrmDeal, CrmDealFields, CrmInquiry, CrmNewDeal, DealStage, DealTrack } from '@/services/app-api/crm';
 import { formatMoney } from './contactDirectory';
 import { gearSummary, leadName, type CrmLead } from './leads';
 
@@ -85,6 +84,9 @@ export interface DealDraft {
   title: string;
   contactId: string | null;
   contactLabel: string;
+  /** How to reach someone who isn't a contact yet. Only used when the deal is made. */
+  email: string | null;
+  phone: string | null;
   value: string;
   owner: string;
   nextStep: string;
@@ -97,7 +99,7 @@ export interface DealDraft {
 }
 
 export function emptyDeal(track: DealTrack = 'sell'): DealDraft {
-  return { track, stage: TRACK_STAGES[track][0], title: '', contactId: null, contactLabel: '', value: '', owner: '', nextStep: '', expectedOn: '', notes: '', inquiryId: null, source: null, closeReason: '', itemRecordIds: [] };
+  return { track, stage: TRACK_STAGES[track][0], title: '', contactId: null, contactLabel: '', email: null, phone: null, value: '', owner: '', nextStep: '', expectedOn: '', notes: '', inquiryId: null, source: null, closeReason: '', itemRecordIds: [] };
 }
 
 export function draftFromDeal(deal: CrmDeal): DealDraft {
@@ -107,6 +109,8 @@ export function draftFromDeal(deal: CrmDeal): DealDraft {
     title: deal.title,
     contactId: deal.contactId,
     contactLabel: deal.contactName ?? deal.contactEmail ?? '',
+    email: null,
+    phone: null,
     value: deal.valueCents === null ? '' : String(deal.valueCents / 100),
     owner: deal.owner ?? '',
     nextStep: deal.nextStep ?? '',
@@ -125,6 +129,8 @@ export function draftFromLead(lead: CrmLead): DealDraft {
     ...emptyDeal('buy'),
     title: gearSummary(lead),
     contactLabel: leadName(lead),
+    email: lead.email,
+    phone: lead.phone,
     source: lead.source,
     itemRecordIds: lead.gear.map((item) => item.recordId),
   };
@@ -138,9 +144,35 @@ export function draftFromInquiry(inquiry: CrmInquiry, track: DealTrack = 'sell')
     title: (inquiry.subject ?? inquiry.itemLabel ?? '').trim(),
     contactId: inquiry.contactId,
     contactLabel: who,
+    email: inquiry.fromEmail,
+    phone: inquiry.fromPhone,
     notes: inquiry.message ? `From the ${inquiry.channel} inquiry: ${inquiry.message}`.slice(0, 2000) : '',
     inquiryId: inquiry.id,
   };
+}
+
+const orNull = (value: string): string | null => value.trim() || null;
+
+function dealFields(draft: DealDraft): CrmDealFields {
+  return {
+    track: draft.track, stage: draft.stage, closeReason: CLOSE_REASONS[draft.stage] ? orNull(draft.closeReason) : null, title: draft.title.trim(),
+    valueCents: parseDollars(draft.value), expectedOn: orNull(draft.expectedOn), contactId: draft.contactId, personName: orNull(draft.contactLabel),
+    owner: orNull(draft.owner), nextStep: orNull(draft.nextStep), source: draft.source, notes: orNull(draft.notes),
+  };
+}
+
+/** What to save for a new deal. */
+export function newDealInput(draft: DealDraft, leadKey?: string): CrmNewDeal {
+  return { ...dealFields(draft), email: orNull(draft.email ?? ''), phone: orNull(draft.phone ?? ''), inquiryId: draft.inquiryId, itemRecordIds: draft.itemRecordIds, leadKey };
+}
+
+/** Only what was changed on the form, or null when nothing was. */
+export function dealChanges(before: DealDraft, after: DealDraft): Partial<CrmDealFields> | null {
+  const old = dealFields(before);
+  const changed = (Object.entries(dealFields(after)) as Array<[keyof CrmDealFields, unknown]>).filter(([key, value]) => value !== old[key]);
+  if (!changed.length) return null;
+  // A new way of closing needs its reason sent along, even when the reason is the same.
+  return { ...Object.fromEntries(changed), ...(changed.some(([key]) => key === 'stage') ? { closeReason: dealFields(after).closeReason } : {}) };
 }
 
 export type DealErrors = Partial<Record<'title' | 'contact' | 'value' | 'expectedOn' | 'stage' | 'closeReason', string>>;
