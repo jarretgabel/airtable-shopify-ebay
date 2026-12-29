@@ -5,29 +5,28 @@ import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { CrmDrawer } from '@/components/crm/CrmDrawer';
 import { formatDay } from '@/components/crm/contactDirectory';
 import { DetailList, FilterChips, LoadError, NotReadyNote, PanelHeading, PanelMessage, PrimaryButton, SearchBox, Toolbar } from '@/components/crm/pageParts';
-import type { ContentItem, MarketingFact } from '@/services/app-api/marketing';
+import type { ContentInput, ContentItem, MarketingFact } from '@/services/app-api/marketing';
 import { ContentFormDrawer } from './ContentForm';
-import {
-  CONTENT_STAGE_HINTS, CONTENT_STAGE_LABELS, emptyContent, groupContent, MARKETING_FACTS_PATH, readiness, type ContentDraft,
-} from './contentPlan';
+import { CONTENT_STAGE_HINTS, CONTENT_STAGE_LABELS, groupContent, MARKETING_FACTS_PATH, readiness } from './contentPlan';
+import { draftFromContent, factsWarning } from './drafts';
 import { QUESTIONS, SITE_LABELS } from './questionBank';
 import { useMarketingContent } from './useMarketingContent';
 
 type Drawer = { mode: 'view'; item: ContentItem } | { mode: 'edit'; item: ContentItem } | { mode: 'new' } | null;
 
-function draftFrom(item: ContentItem): ContentDraft {
-  return { title: item.title, site: item.site, stage: item.stage, questionIds: item.questionIds.join(', '), owner: item.owner ?? '', dueOn: item.dueOn ?? '', notes: item.notes ?? '' };
-}
-
 /** Content production: every article from idea to published, with the facts each one waits on. */
 export function ContentPage() {
   const navigate = useNavigate();
-  const { ready, items, facts, error, loading, retry } = useMarketingContent();
+  const { ready, items, facts, error, loading, retry, off, saveItem } = useMarketingContent();
   const [site, setSite] = useState<'all' | ContentItem['site']>('all');
   const [search, setSearch] = useState('');
   const [drawer, setDrawer] = useState<Drawer>(null);
   const columns = useMemo(() => groupContent(items, site, search), [items, site, search]);
   const close = useCallback(() => setDrawer(null), []);
+  const save = (before?: ContentItem) => async (input: ContentInput) => {
+    const item = await saveItem(input, before);
+    setDrawer({ mode: 'view', item });
+  };
   const waiting = items.filter((item) => item.stage === 'facts').length;
 
   return (
@@ -83,8 +82,8 @@ export function ContentPage() {
       {drawer?.mode === 'view' ? (
         <ContentPanel item={drawer.item} facts={facts} onClose={close} onEdit={() => setDrawer({ mode: 'edit', item: drawer.item })} onFacts={() => navigate(MARKETING_FACTS_PATH)} />
       ) : null}
-      {drawer?.mode === 'edit' ? <ContentFormDrawer title={drawer.item.title} subtitle="Editing article" initial={draftFrom(drawer.item)} onClose={close} /> : null}
-      {drawer?.mode === 'new' ? <ContentFormDrawer title="New article" subtitle="Start from a question people ask." initial={emptyContent()} onClose={close} /> : null}
+      {drawer?.mode === 'edit' ? <ContentFormDrawer title={drawer.item.title} subtitle="Editing article" initial={draftFromContent(drawer.item)} facts={facts} off={off} onSave={save(drawer.item)} onClose={close} /> : null}
+      {drawer?.mode === 'new' ? <ContentFormDrawer title="New article" subtitle="Start from a question people ask." facts={facts} off={off} onSave={save()} onClose={close} /> : null}
     </AppPageLayout>
   );
 }
@@ -115,8 +114,13 @@ function ContentCard({ item, facts, onOpen }: { item: ContentItem; facts: Market
   );
 }
 
+function PageLink({ url }: { url: string | null }) {
+  return url?.startsWith('https://') ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-[var(--accent)] hover:underline">Open</a> : <>—</>;
+}
+
 function ContentPanel({ item, facts, onClose, onEdit, onFacts }: { item: ContentItem; facts: MarketingFact[]; onClose: () => void; onEdit: () => void; onFacts: () => void }) {
   const ready = readiness(item, facts);
+  const warning = factsWarning(item, facts);
   const questions = QUESTIONS.filter((question) => item.questionIds.includes(question.id));
   return (
     <CrmDrawer title={item.title} subtitle={`${SITE_LABELS[item.site]} · ${CONTENT_STAGE_LABELS[item.stage]}`} onClose={onClose}>
@@ -125,8 +129,10 @@ function ContentPanel({ item, facts, onClose, onEdit, onFacts }: { item: Content
           ['Stage', CONTENT_STAGE_LABELS[item.stage]],
           ['Writer', item.owner ?? '—'],
           ['Due', item.dueOn ? formatDay(item.dueOn) : '—'],
-          ['Live page', item.publishedUrl?.startsWith('https://') ? <a href={item.publishedUrl} target="_blank" rel="noreferrer noopener" className="text-[var(--accent)] hover:underline">Open</a> : '—'],
+          ['Draft', <PageLink key="draft" url={item.draftUrl} />],
+          ['Live page', <PageLink key="live" url={item.publishedUrl} />],
         ]} />
+        {warning ? <NotReadyNote>{warning}</NotReadyNote> : null}
         <section>
           <PanelHeading>Answers</PanelHeading>
           {questions.length === 0 ? <p className="m-0 text-sm text-[var(--muted)]">No question linked.</p> : (

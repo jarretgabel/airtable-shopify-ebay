@@ -7,7 +7,8 @@ import { DetailList, FilterChips, NotReadyNote, PanelHeading, PanelMessage, Sear
 import { seoAppApi } from '@/services/app-api';
 import type { SeoCitationCheck, SeoSiteId } from '@/services/app-api/seo';
 import { ContentFormDrawer } from './ContentForm';
-import { articlesByQuestion, emptyContent, MARKETING_CONTENT_PATH } from './contentPlan';
+import { articlesByQuestion, MARKETING_CONTENT_PATH } from './contentPlan';
+import { emptyContent } from './drafts';
 import {
   countStatuses, filterTopics, QUESTION_GROUP_LABELS, QUESTIONS, SITE_LABELS, STATUS_LABELS, topicRows,
   type QuestionStatus, type TopicFilter, type TopicRow,
@@ -132,7 +133,7 @@ export function TopicsPage() {
         <QuestionPanel row={drawer.row} titleFor={titleFor} onClose={close} onPlan={() => setDrawer({ mode: 'plan', row: drawer.row })} onOpenBoard={() => navigate(MARKETING_CONTENT_PATH)} />
       ) : null}
       {drawer?.mode === 'plan' ? (
-        <ContentFormDrawer title="New article" subtitle={`Answers ${drawer.row.id}`} initial={emptyContent([drawer.row.id], drawer.row.text, drawer.row.site)} onClose={close} />
+        <ContentFormDrawer title="New article" subtitle={`Answers ${drawer.row.id}`} initial={emptyContent([drawer.row.id], drawer.row.text, drawer.row.site)} facts={content.facts} off={content.off} onSave={async (input) => { await content.saveItem(input); close(); }} onClose={close} />
       ) : null}
     </AppPageLayout>
   );
