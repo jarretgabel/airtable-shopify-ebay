@@ -1,6 +1,7 @@
 # Project Reference Summary Sync Check
-
-This workflow ensures that any PR which modifies core architecture, documentation, or instruction files also updates the canonical docs/PROJECT_REFERENCE_SUMMARY.md reference file.
+#
+# Any PR that changes core architecture, documentation or instruction files must
+# also update docs/PROJECT_REFERENCE_SUMMARY.md.
 
 name: Project Reference Summary Sync
 
@@ -18,12 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The PR's merge commit and its parents, so the diff below works.
+          fetch-depth: 2
       - name: Check for summary update
         run: |
           set -e
-          # List files changed in the PR
-          git fetch origin ${{ github.base_ref }}
-          git diff --name-only origin/${{ github.base_ref }} > changed_files.txt
+          # List files changed in the PR (first parent of the merge commit is the base branch)
+          git diff --name-only HEAD^1 HEAD > changed_files.txt
           cat changed_files.txt
           # If any core doc/instruction file changed, PROJECT_REFERENCE_SUMMARY.md must also be changed
           if grep -E 'docs/(architecture-conventions|PROJECT_REFERENCE_SUMMARY)\.md|docs/(forms|used-gear-workflow|migrations)/.*\.md|\.github/(copilot-instructions|engineering-rules|code-review-checklist|CONTRIBUTING)\.md|src/services/userGuideContent\.ts|src/components/tabs/workflowGuideContent\.ts' changed_files.txt; then
