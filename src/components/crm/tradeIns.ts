@@ -1,4 +1,4 @@
-import type { CrmTradeIn, TradeInStage } from '@/services/app-api/crm';
+import type { CrmTradeIn, CrmTradeInInput, TradeInStage } from '@/services/app-api/crm';
 import { daysInStage, parseDollars } from './pipeline';
 
 export const CRM_TRADE_INS_PATH = '/crm/trade-ins';
@@ -103,6 +103,14 @@ export function draftFromTradeIn(row: CrmTradeIn): TradeInDraft {
     offer: row.offerCents === null ? '' : String(row.offerCents / 100),
     owner: row.owner ?? '',
     notes: row.notes ?? '',
+  };
+}
+
+export function tradeInInput(draft: TradeInDraft): CrmTradeInInput {
+  const optional = (value: string) => value.trim() || null;
+  return {
+    contactId: draft.contactId, personName: draft.contactId ? null : draft.contactLabel.trim(), tradingIn: draft.tradingIn.trim(), toward: optional(draft.toward),
+    offerCents: parseDollars(draft.offer), stage: draft.stage, owner: optional(draft.owner), notes: optional(draft.notes),
   };
 }
 

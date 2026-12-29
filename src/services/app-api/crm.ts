@@ -7,6 +7,7 @@ import type { CrmContactRow } from './dashboard';
 export * from './crmDeals';
 export * from './crmDesk';
 export * from './crmPages';
+export * from './crmDeskSaves';
 export * from './crmRecords';
 export * from './crmTriage';
 
@@ -105,9 +106,8 @@ export type InquiryChannel = 'ebay' | 'shopify' | 'email' | 'phone' | 'web' | 'o
 export type InquiryStatus = 'open' | 'answered' | 'closed';
 
 /**
- * One inquiry as the Inbox expects it from GET /api/dashboard/crm/inquiries (not built yet).
- * The `inquiries` table exists (migration 0004) but nothing writes to it, and it has no sender columns:
- * fromName / fromEmail / fromPhone and dealId are proposed additions for an unknown sender.
+ * One question in the Inbox, from GET /api/dashboard/crm/inquiries. The team logs them by hand; no channel feeds them yet.
+ * `dealId` is the newest deal made from the question, if any.
  */
 export interface CrmInquiry {
   id: string;
@@ -126,7 +126,7 @@ export interface CrmInquiry {
   resolvedAt: string | null;
 }
 
-/** Inquiries. No read route yet: it answers 404, which the Inbox shows as "not set up yet". */
+/** Questions. A 404 means the backend is older than this page, which the Inbox shows as "not set up yet". */
 export async function listCrmInquiries(): Promise<{ ready: boolean; inquiries: CrmInquiry[] }> {
   try {
     return { ready: true, inquiries: (await getJson<{ inquiries: CrmInquiry[] }>('/api/dashboard/crm/inquiries')).inquiries };
@@ -161,12 +161,15 @@ export function listCrmWants(): Promise<{ ready: boolean; rows: CrmWant[] }> {
 
 export type PickupStatus = 'requested' | 'scheduled' | 'done' | 'cancelled';
 
-/** One gear pickup at a seller's place, from GET /api/dashboard/crm/pickups (not built yet). */
+/** One gear pickup at a seller's place, from GET /api/dashboard/crm/pickups. */
 export interface CrmPickup {
   id: string;
   contactId: string | null;
   contactName: string | null;
+  /** The number saved on the pickup, else the contact's. */
   contactPhone: string | null;
+  /** Only the number saved on the pickup itself. */
+  phone?: string | null;
   address: string;
   /** YYYY-MM-DD, null until a day is agreed. */
   day: string | null;
@@ -184,7 +187,7 @@ export function listCrmPickups(): Promise<{ ready: boolean; rows: CrmPickup[] }>
 
 export type TradeInStage = 'requested' | 'evaluating' | 'offered' | 'accepted' | 'declined';
 
-/** One trade-in: gear a customer brings in toward something RAV sells, from GET /api/dashboard/crm/trade-ins (not built yet). */
+/** One trade-in: gear a customer brings in toward something RAV sells, from GET /api/dashboard/crm/trade-ins. */
 export interface CrmTradeIn {
   id: string;
   contactId: string | null;
