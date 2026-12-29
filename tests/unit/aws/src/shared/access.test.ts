@@ -145,3 +145,12 @@ test('marketing routes follow the SEO pages permission', () => {
     assert.deepEqual(requirement.anyPage, ['seo', 'seo-stereobuyers']);
   }
 });
+
+test('CRM routes are developers-only; the other dashboard and marketing routes are not', () => {
+  for (const rawPath of ['/api/dashboard/crm/leads', '/api/dashboard/crm/contacts/c1/interactions', '/api/dashboard/crm/follow-ups/due']) {
+    assert.deepEqual(resolveRouteAccessRequirement(createEvent({ rawPath })).roles, ['developer'], rawPath);
+  }
+  for (const rawPath of ['/api/dashboard/sellers-summary', '/api/marketing/content']) {
+    assert.equal(resolveRouteAccessRequirement(createEvent({ rawPath })).roles, undefined, rawPath);
+  }
+});

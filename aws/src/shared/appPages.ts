@@ -38,9 +38,13 @@ export function hasFullAccessRole(role: UserRole): boolean {
   return role === 'admin' || role === 'owner' || role === 'developer';
 }
 
+// The CRM (`people`) is developers-only while it is being tested; src/auth/roleAccess.ts and access.ts match.
+const DEVELOPER_ONLY_PAGES: AppPage[] = ['people'];
+const FULL_ACCESS_PAGES: AppPage[] = APP_PAGES.filter((page) => !DEVELOPER_ONLY_PAGES.includes(page));
+
 const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
-  admin: [...APP_PAGES],
-  owner: [...APP_PAGES],
+  admin: FULL_ACCESS_PAGES,
+  owner: FULL_ACCESS_PAGES,
   developer: [...APP_PAGES],
   tester: ['dashboard', 'issues', 'workflow-guide', 'inventory', 'testing-queue', 'testing'],
   photographer: ['dashboard', 'issues', 'workflow-guide', 'inventory', 'photography-queue', 'photos', 'imagelab'],

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_PAGES, normalizeAllowedPages } from '../../../../../aws/src/shared/appPages.js';
 
-test('admins get every page, including HiFi Shark and Image Lab', () => {
+test('admins get every page except the CRM, including HiFi Shark and Image Lab', () => {
   const pages = normalizeAllowedPages([...APP_PAGES], 'admin');
 
-  assert.deepEqual(pages, [...APP_PAGES]);
+  assert.deepEqual(pages, APP_PAGES.filter((page) => page !== 'people'));
   assert.equal(pages.includes('market'), true);
   assert.equal(pages.includes('imagelab'), true);
 });
@@ -46,5 +46,12 @@ test('limited-role normalization does not expand beyond the provided bundle', ()
 test('every role gets Workflow Hub, even from a stored bundle that predates it', () => {
   for (const role of ['admin', 'owner', 'developer', 'tester', 'photographer'] as const) {
     assert.equal(normalizeAllowedPages(['dashboard'], role).includes('inventory'), true, role);
+  }
+});
+
+test('only developers get the CRM, even from a stored bundle that has it', () => {
+  assert.equal(normalizeAllowedPages(['people'], 'developer').includes('people'), true);
+  for (const role of ['admin', 'owner', 'tester', 'photographer'] as const) {
+    assert.equal(normalizeAllowedPages(['people'], role).includes('people'), false, role);
   }
 });
