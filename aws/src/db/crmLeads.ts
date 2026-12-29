@@ -159,11 +159,13 @@ export async function ensureLead(db: Queryable, key: string, by: string): Promis
   return id;
 }
 
+/** The contact with this email, as SQL; `param` is a placeholder like $3. */
+const contactForEmail = (param: string) => `(SELECT id FROM contacts WHERE lower(email) = ${param} OR ${param} = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a) LIMIT 1)`;
+
 export async function createHandLead(db: Queryable, input: HandLeadInput, by: string): Promise<string> {
   const result = await db.query(
     `INSERT INTO crm_leads (by_hand, title, person_name, email, phone, zip_code, source, contact_id, created_by, updated_by)
-     VALUES (true, $1, $2, $3, $4, $5, $6,
-       (SELECT id FROM contacts WHERE lower(email) = $3 OR $3 = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a) LIMIT 1), $7, $7)
+     VALUES (true, $1, $2, $3, $4, $5, $6, ${contactForEmail('$3')}, $7, $7)
      RETURNING id`,
     [input.title, input.personName, input.email, input.phone, input.zipCode, input.source, by],
   );
@@ -171,6 +173,24 @@ export async function createHandLead(db: Queryable, input: HandLeadInput, by: st
   await audit(db, id, 'create', { ...input }, by);
   await addStatusEvent(db, id, null, 'new', null, by);
   return id;
+}
+
+/** Corrects a lead typed in by hand. False for a quote request, whose details live on its items. Run it in a transaction. */
+export async function updateHandLead(db: Queryable, id: string, input: HandLeadInput, by: string): Promise<boolean> {
+  const before = (await db.query(`SELECT by_hand, title, person_name, email, phone, zip_code, source FROM crm_leads WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+  if (!before?.by_hand) return false;
+  const next = { title: input.title, person_name: input.personName, email: input.email, phone: input.phone, zip_code: input.zipCode, source: input.source };
+  const changed = Object.entries(next).filter(([column, value]) => text(before[column]) !== value);
+  if (changed.length === 0) return true;
+  // A new email can belong to a different contact.
+  await db.query(
+    `UPDATE crm_leads SET title = $2, person_name = $3, phone = $5, zip_code = $6, source = $7, updated_by = $8, updated_at = now(),
+       contact_id = CASE WHEN email IS DISTINCT FROM $4 THEN ${contactForEmail('$4')} ELSE contact_id END, email = $4
+     WHERE id = $1`,
+    [id, next.title, next.person_name, next.email, next.phone, next.zip_code, next.source, by],
+  );
+  await audit(db, id, 'update', Object.fromEntries(changed.map(([column, value]) => [column, { from: before[column] ?? null, to: value }])), by);
+  return true;
 }
 
 /** Saves what changed, with its history. Run it in a transaction. */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmRecordImage, CrmRecordInteraction, CrmRecordKind } from '@/services/app-api/crm';
 
@@ -7,7 +7,7 @@ export type Extra<T> = { ready: boolean; rows: T[] } | null | undefined;
 export interface RecordExtras { notes: Extra<CrmRecordInteraction>; images: Extra<CrmRecordImage> }
 
 /** What the team has added to one lead or deal. Notes and photos load on their own, so one failing never hides the other. */
-export function useRecordExtras(kind: CrmRecordKind, id: string | null): RecordExtras {
+export function useRecordExtras(kind: CrmRecordKind, id: string | null): RecordExtras & { showSaved: (next: Partial<RecordExtras>) => void } {
   const [loaded, setLoaded] = useState<RecordExtras & { key: string }>({ key: '', notes: undefined, images: undefined });
   const key = `${kind}:${id ?? ''}`;
 
@@ -21,6 +21,9 @@ export function useRecordExtras(kind: CrmRecordKind, id: string | null): RecordE
     return () => { cancelled = true; };
   }, [kind, id, key]);
 
+  /** Shows what a save returned, unless the page has moved on to another record. */
+  const showSaved = useCallback((next: Partial<RecordExtras>) => setLoaded((current) => (current.key === key ? { ...current, ...next } : current)), [key]);
+
   // Never show the last lead's notes while the next one loads.
-  return loaded.key === key ? loaded : { notes: undefined, images: undefined };
+  return loaded.key === key ? { ...loaded, showSaved } : { notes: undefined, images: undefined, showSaved };
 }

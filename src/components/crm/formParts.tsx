@@ -90,19 +90,26 @@ export function ContactPicker({ id, draft, invalid, onPick, onType, onBlur }: {
   );
 }
 
+interface FooterProps { id: string; problems: number; saveLabel: string; onCancel: () => void }
 
-/** The bottom bar of a form while saving is off: what's left to finish, why Save is off, Cancel and a disabled Save. */
-export function SaveOffFooter({ id, problems, note, saveLabel, onCancel }: { id: string; problems: number; note: string; saveLabel: string; onCancel: () => void }) {
+/** The bottom bar of a form: what's left to finish, what went wrong, Cancel and Save. */
+export function SaveFooter({ id, problems, note, saveLabel, saving = false, error, off = false, onCancel }: FooterProps & { note?: string; saving?: boolean; error?: string | null; off?: boolean }) {
   return (
     <div className="border-t border-[var(--line)] px-5 py-4 sm:px-6">
       <p id={`${id}-save-note`} className="m-0 mb-3 flex items-center gap-2 text-xs text-[var(--muted)]">
         <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${problems === 0 ? 'bg-[var(--chip-success-ink)]' : 'bg-[var(--chip-warning-ink)]'}`} aria-hidden="true" />
-        <span>{problems === 0 ? 'Ready to save.' : `${problems} thing${problems === 1 ? '' : 's'} to finish.`} {note}</span>
+        <span>{problems === 0 ? 'Ready to save.' : `${problems} thing${problems === 1 ? '' : 's'} to finish.`}{note ? ` ${note}` : ''}</span>
       </p>
+      {error ? <p role="alert" className="m-0 mb-3 text-xs text-[var(--chip-danger-ink)]">{error}</p> : null}
       <div className="flex gap-2">
-        <button type="button" onClick={onCancel} className="inline-flex flex-1 items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Cancel</button>
-        <button type="submit" disabled aria-describedby={`${id}-save-note`} className="inline-flex flex-1 cursor-not-allowed items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] opacity-45">{saveLabel}</button>
+        <button type="button" onClick={onCancel} disabled={saving} className="inline-flex flex-1 items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45">Cancel</button>
+        <button type="submit" disabled={off || saving} aria-describedby={`${id}-save-note`} className="inline-flex flex-1 items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-45">{saving ? 'Saving…' : saveLabel}</button>
       </div>
     </div>
   );
+}
+
+/** The same bar while saving is off, with the reason. */
+export function SaveOffFooter(props: FooterProps & { note: string }) {
+  return <SaveFooter {...props} off />;
 }

@@ -1,4 +1,4 @@
-/** Signal Path CRM: where each lead has got to (#61). Statuses match Ed's Zendesk; there is no table yet, so nothing saves. */
+/** Signal Path CRM: where each lead has got to (#61). Statuses match Ed's Zendesk. */
 import type { CrmLeadState, LeadStatus } from '@/services/app-api/crm';
 import type { CrmLead } from './leads';
 
@@ -20,7 +20,7 @@ export const LEAD_REASONS = [
   'Too far away', 'Already sold', 'General email, not a lead', 'Spam', 'Other',
 ];
 
-/** Statuses by lead id, or null until the app has a leads table. */
+/** Statuses by lead id, or null when they could not load. */
 export type LeadStates = ReadonlyMap<string, CrmLeadState>;
 
 /** A rejected quote request is unqualified whatever was saved here; with nothing saved, a lead is new. */
@@ -43,8 +43,7 @@ export function statusOptions(leads: CrmLead[], states: LeadStates | null): Arra
   return [{ value: 'all', label: 'All', count: leads.length }, ...used.map((status) => ({ value: status, label: LEAD_STATUS_LABELS[status], count: counts.get(status) ?? 0 }))];
 }
 
-export interface LeadStatusDraft { status: LeadStatus; reason: string }
-
-export function validateLeadStatus(draft: LeadStatusDraft): { reason?: string } {
-  return draft.status === 'unqualified' && !draft.reason ? { reason: 'Say why it is unqualified.' } : {};
+/** Swaps in a row that was just saved, so the page shows it without loading everything again. */
+export function withSavedRow(rows: CrmLeadState[], saved: CrmLeadState): CrmLeadState[] {
+  return [...rows.filter((row) => row.id !== saved.id), saved];
 }
