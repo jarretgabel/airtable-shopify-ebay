@@ -6,7 +6,8 @@ import { formatPhone } from './contactProfile';
 import { gearSummary, leadAge, type CrmLead, type LeadGear } from './leads';
 import { DetailList } from './pageParts';
 import { ReplyPreview } from './SavedRepliesPage';
-import { firstNameOf, STARTER_REPLIES } from './savedReplies';
+import { firstNameOf } from './savedReplies';
+import { REPLIES_FAILED_NOTE, useSavedReplies } from './useSavedReplies';
 import type { LeadContext, LeadPhoto } from './useLeads';
 import type { Extra } from './useRecordExtras';
 
@@ -79,25 +80,26 @@ export function SellerCard({ lead }: { lead: CrmLead }) {
   );
 }
 
-const LEAD_REPLIES = STARTER_REPLIES.filter((reply) => reply.category === 'selling-to-us' || reply.category === 'general');
-
 /** Write back from a saved reply. It opens in the person's own email; sending from Signal Path needs a mailbox first. */
 export function ReplyCard({ to, name, item, currentUserName, startWith }: {
   to: string | null; name: string | null; item: string; currentUserName?: string; /** The saved reply to open with. */ startWith?: string;
 }) {
-  const [replyId, setReplyId] = useState(startWith ?? LEAD_REPLIES[0].id);
-  const reply = LEAD_REPLIES.find((item) => item.id === replyId) ?? LEAD_REPLIES[0];
+  const { replies, failed } = useSavedReplies();
+  const [replyId, setReplyId] = useState(startWith);
+  const choices = (replies ?? []).filter((item) => item.category === 'selling-to-us' || item.category === 'general');
+  const reply = choices.find((item) => item.id === replyId) ?? choices[0];
   return (
     <LeadCard
       title="Reply"
       flush
-      aside={(
+      aside={reply ? (
         <select aria-label="Saved reply" value={reply.id} onChange={(event) => setReplyId(event.target.value)} className="min-w-0 max-w-[15rem] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--ink)]">
-          {LEAD_REPLIES.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+          {choices.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
         </select>
-      )}
+      ) : undefined}
     >
-      <ReplyPreview key={reply.id} reply={reply} to={to} values={{ first_name: firstNameOf(name), item, my_name: currentUserName ?? '' }} />
+      {failed ? <p className="m-0 px-5 pt-4 text-xs text-[var(--chip-warning-ink)] sm:px-6">{REPLIES_FAILED_NOTE}</p> : null}
+      {!reply ? <p className="m-0 px-5 py-4 text-sm text-[var(--muted)] sm:px-6">{replies ? 'No saved replies for selling to us yet.' : 'Loading saved replies…'}</p> : <ReplyPreview key={reply.id} reply={reply} to={to} values={{ first_name: firstNameOf(name), item, my_name: currentUserName ?? '' }} />}
       <p className="m-0 border-t border-[var(--line)] px-5 py-3 text-xs text-[var(--muted)] sm:px-6">Opens in your own email. Log it under Activity so the team can see it.</p>
     </LeadCard>
   );

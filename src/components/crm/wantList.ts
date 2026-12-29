@@ -1,4 +1,4 @@
-import type { CrmWant, WantStatus } from '@/services/app-api/crm';
+import type { CrmWant, CrmWantInput, WantStatus } from '@/services/app-api/crm';
 import { parseDollars } from './pipeline';
 
 export const CRM_WANTS_PATH = '/crm/wants';
@@ -92,6 +92,9 @@ export function wantEmail(want: CrmWant, item: StockItem, senderName: string): {
 export interface WantDraft {
   contactId: string | null;
   contactLabel: string;
+  /** Only for someone who isn't a saved contact. */
+  phone: string;
+  email: string;
   brand: string;
   model: string;
   category: string;
@@ -100,12 +103,32 @@ export interface WantDraft {
 }
 
 export function emptyWant(): WantDraft {
-  return { contactId: null, contactLabel: '', brand: '', model: '', category: '', maxPrice: '', notes: '' };
+  return { contactId: null, contactLabel: '', phone: '', email: '', brand: '', model: '', category: '', maxPrice: '', notes: '' };
 }
 
-export function validateWant(draft: WantDraft): Partial<Record<'contact' | 'brand' | 'maxPrice', string>> {
-  const errors: Partial<Record<'contact' | 'brand' | 'maxPrice', string>> = {};
+export function draftFromWant(want: CrmWant): WantDraft {
+  return {
+    contactId: want.contactId, contactLabel: want.contactName ?? want.contactEmail ?? '', phone: want.contactId ? '' : want.contactPhone ?? '', email: want.contactId ? '' : want.contactEmail ?? '',
+    brand: want.brand, model: want.model ?? '', category: want.category ?? '', maxPrice: want.maxPriceCents === null ? '' : String(want.maxPriceCents / 100), notes: want.notes ?? '',
+  };
+}
+
+export function wantInput(draft: WantDraft): CrmWantInput {
+  const text = (value: string) => value.trim() || null;
+  const typed = !draft.contactId;
+  return {
+    contactId: draft.contactId, personName: typed ? text(draft.contactLabel) : null, phone: typed ? text(draft.phone) : null, email: typed ? text(draft.email) : null,
+    brand: draft.brand.trim(), model: text(draft.model), category: text(draft.category), maxPriceCents: parseDollars(draft.maxPrice), notes: text(draft.notes),
+  };
+}
+
+export type WantErrors = Partial<Record<'contact' | 'phone' | 'email' | 'brand' | 'maxPrice', string>>;
+
+export function validateWant(draft: WantDraft): WantErrors {
+  const errors: WantErrors = {};
   if (!draft.contactId && !draft.contactLabel.trim()) errors.contact = 'Who wants it?';
+  else if (!draft.contactId && !draft.phone.trim() && !draft.email.trim()) errors.phone = 'Add a phone number or an email.';
+  if (!draft.contactId && draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) errors.email = 'That doesn\'t look like an email address.';
   if (!draft.brand.trim()) errors.brand = 'Add the brand.';
   if (Number.isNaN(parseDollars(draft.maxPrice))) errors.maxPrice = 'Use a dollar amount, like 4,500.';
   return errors;

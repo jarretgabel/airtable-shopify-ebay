@@ -4,10 +4,15 @@ import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { CrmDrawer } from './CrmDrawer';
+import { saveOff } from './formParts';
+import { LoadError, NotReadyNote, PanelMessage, PrimaryButton } from './pageParts';
+import { ReplyFormDrawer } from './ReplyForm';
 import {
-  fillReply, filterReplies, mailtoHref, openBlanks, REPLY_CATEGORIES, REPLY_CATEGORY_LABELS, STARTER_REPLIES, validateReply,
-  type ReplyCategory, type ReplyDraft, type ReplyErrors, type ReplyField, type SavedReply,
+  fillReply, filterReplies, mailtoHref, openBlanks, REPLY_CATEGORIES, REPLY_CATEGORY_LABELS,
+  type ReplyCategory, type ReplyDraft, type ReplyField, type SavedReply,
 } from './savedReplies';
+import { useSave } from './useSave';
+import { REPLIES_FAILED_NOTE, useSavedReplies } from './useSavedReplies';
 
 const fieldClass = 'w-full rounded-lg border bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]';
 const buttonClass = 'inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] no-underline hover:border-[var(--accent)]';
@@ -15,36 +20,63 @@ const primaryClass = `${buttonClass} !border-transparent bg-[var(--accent)] !tex
 
 type Drawer = { mode: 'view'; reply: SavedReply } | { mode: 'edit'; reply: SavedReply } | { mode: 'new' } | null;
 
-/** Signal Path CRM: saved answers to common questions. Starter set only; saving needs a table (Jarret). */
-export function SavedRepliesPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
-  const fullAccess = hasFullAccessRole(currentUserRole);
+/** Signal Path CRM: saved answers to common questions. The team edits the starter set and adds their own. */
+export function SavedRepliesPage(props: { currentUserRole: UserRole; currentUserName?: string }) {
+  if (hasFullAccessRole(props.currentUserRole)) return <SavedReplies currentUserName={props.currentUserName} />;
+  return (
+    <AppPageLayout>
+      <WorkflowPageHeader eyebrow="CRM" title="Saved replies" />
+      <PanelMessage>Saved replies are limited to admin, owner and developer accounts.</PanelMessage>
+    </AppPageLayout>
+  );
+}
+
+function SavedReplies({ currentUserName }: { currentUserName?: string }) {
+  const { replies, failed, ready, retry, save } = useSavedReplies();
+  const removing = useSave();
+  const [removed, setRemoved] = useState<SavedReply | null>(null);
   const [category, setCategory] = useState<ReplyCategory | 'all'>('all');
   const [search, setSearch] = useState('');
   const [drawer, setDrawer] = useState<Drawer>(null);
-  const shown = useMemo(() => filterReplies(STARTER_REPLIES, category, search), [category, search]);
+  const shown = useMemo(() => filterReplies(replies ?? [], category, search), [replies, category, search]);
   const close = useCallback(() => setDrawer(null), []);
 
-  if (!fullAccess) {
-    return (
-      <AppPageLayout>
-        <WorkflowPageHeader eyebrow="CRM" title="Saved replies" />
-        <p className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-10 text-center text-sm text-[var(--muted)]">Saved replies are limited to admin, owner and developer accounts.</p>
-      </AppPageLayout>
-    );
-  }
+  const off = saveOff(replies !== null, ready, 'saved replies');
+  const saveForm = (reply?: SavedReply) => async (draft: ReplyDraft) => {
+    await save(draft, reply);
+    setRemoved(null);
+    close();
+  };
+  /** Closes the panel either way, because the message shows on the page behind it. */
+  const setGone = (reply: SavedReply, gone: boolean) => removing.run(async () => {
+    const { title, category: kind, subject, body } = reply;
+    await save({ title, category: kind, subject, body, removed: gone }, reply);
+    setRemoved(gone ? reply : null);
+  }).then(close);
 
   return (
     <AppPageLayout>
       <WorkflowPageHeader
         eyebrow="CRM"
         title="Saved replies"
-        detail={`${STARTER_REPLIES.length} starter replies`}
-        actions={<button type="button" onClick={() => setDrawer({ mode: 'new' })} className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-110">+ New reply</button>}
+        detail={replies && !failed ? `${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}` : undefined}
+        actions={failed ? undefined : <PrimaryButton onClick={() => setDrawer({ mode: 'new' })}>+ New reply</PrimaryButton>}
       />
 
       <p className="m-0 rounded-xl border border-[var(--chip-warning-border)] bg-[var(--chip-warning-bg)] px-4 py-3 text-sm text-[var(--chip-warning-ink)]">
-        Draft wording for Adam and the team to edit. Anything in [square brackets] is a fact only RAV can fill in, like shipping or pickup terms. Saving your own replies needs a table first (Jarret).
+        Draft wording for Adam and the team to edit. Anything in [square brackets] is a fact only RAV can fill in, like shipping or pickup terms.
       </p>
+      {ready ? null : <NotReadyNote>Saving is off until the database has a saved replies table. These are the starter replies.</NotReadyNote>}
+      {removed || removing.error ? (
+        <div className="fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3 text-sm shadow-lg">
+          {removing.error ? <p role="alert" className="m-0 text-[var(--chip-danger-ink)]">{removing.error}</p> : null}
+          {removed ? (
+            <p role="status" className="m-0 text-[var(--ink)]">
+              Removed {removed.title}. <button type="button" disabled={removing.saving} onClick={() => void setGone(removed, false)} className="font-semibold text-[var(--accent)] hover:underline">Undo</button>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-3 lg:flex-row lg:items-center">
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 focus-within:border-[var(--accent)] lg:min-w-[14rem]">
@@ -67,8 +99,10 @@ export function SavedRepliesPage({ currentUserRole, currentUserName }: { current
         </div>
       </div>
 
-      {shown.length === 0 ? (
-        <p className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-10 text-center text-sm text-[var(--muted)]">No replies match.</p>
+      {failed ? <LoadError message="Saved replies could not load. The database may be busy; try again in a moment." onRetry={retry} /> : replies === null ? (
+        <PanelMessage>Loading saved replies…</PanelMessage>
+      ) : shown.length === 0 ? (
+        <PanelMessage>No replies match.</PanelMessage>
       ) : (
         <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((reply) => {
@@ -89,11 +123,16 @@ export function SavedRepliesPage({ currentUserRole, currentUserName }: { current
 
       {drawer?.mode === 'view' ? (
         <CrmDrawer title={drawer.reply.title} subtitle={REPLY_CATEGORY_LABELS[drawer.reply.category]} onClose={close}>
-          <ReplyPreview reply={drawer.reply} values={{ my_name: currentUserName ?? '' }} to={null} extraAction={<button type="button" onClick={() => setDrawer({ mode: 'edit', reply: drawer.reply })} className={buttonClass}>Edit reply</button>} />
+          <ReplyPreview reply={drawer.reply} values={{ my_name: currentUserName ?? '' }} to={null} extraAction={(
+            <>
+              <button type="button" onClick={() => setDrawer({ mode: 'edit', reply: drawer.reply })} className={buttonClass}>Edit reply</button>
+              <button type="button" disabled={!ready || removing.saving} onClick={() => void setGone(drawer.reply, true)} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-45`}>{removing.saving ? 'Removing…' : 'Remove'}</button>
+            </>
+          )} />
         </CrmDrawer>
       ) : null}
-      {drawer?.mode === 'edit' ? <ReplyFormDrawer title={drawer.reply.title} initial={drawer.reply} onClose={close} /> : null}
-      {drawer?.mode === 'new' ? <ReplyFormDrawer title="New reply" onClose={close} /> : null}
+      {drawer?.mode === 'edit' ? <ReplyFormDrawer title={drawer.reply.title} initial={drawer.reply} off={off} onSave={saveForm(drawer.reply)} onClose={close} /> : null}
+      {drawer?.mode === 'new' ? <ReplyFormDrawer title="New reply" off={off} onSave={saveForm()} onClose={close} /> : null}
     </AppPageLayout>
   );
 }
@@ -140,6 +179,7 @@ export function ReplyPreview({ reply, values, to, extraAction }: { reply: SavedR
 /** Pick a saved reply for one question, then preview it filled in. */
 export function ReplyPickerDrawer({ to, values, subtitle, onClose }: { to: string | null; values: Partial<Record<ReplyField, string | null>>; subtitle?: string; onClose: () => void }) {
   const [picked, setPicked] = useState<SavedReply | null>(null);
+  const { replies: all, failed } = useSavedReplies();
   if (picked) {
     return (
       <CrmDrawer title={picked.title} subtitle={subtitle} onClose={onClose}>
@@ -150,8 +190,9 @@ export function ReplyPickerDrawer({ to, values, subtitle, onClose }: { to: strin
   return (
     <CrmDrawer title="Use a saved reply" subtitle={subtitle} onClose={onClose}>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6">
-        {REPLY_CATEGORIES.map((category) => {
-          const replies = STARTER_REPLIES.filter((reply) => reply.category === category);
+        {failed ? <NotReadyNote>{REPLIES_FAILED_NOTE}</NotReadyNote> : null}
+        {all === null ? <p className="m-0 text-sm text-[var(--muted)]">Loading saved replies…</p> : REPLY_CATEGORIES.map((category) => {
+          const replies = all.filter((reply) => reply.category === category);
           if (!replies.length) return null;
           return (
             <section key={category}>
@@ -167,59 +208,6 @@ export function ReplyPickerDrawer({ to, values, subtitle, onClose }: { to: strin
           );
         })}
       </div>
-    </CrmDrawer>
-  );
-}
-
-function ReplyFormDrawer({ title, initial, onClose }: { title: string; initial?: SavedReply; onClose: () => void }) {
-  const id = useId();
-  const [draft, setDraft] = useState<ReplyDraft>(() => ({ title: initial?.title ?? '', category: initial?.category ?? 'general', subject: initial?.subject ?? '', body: initial?.body ?? '' }));
-  const [touched, setTouched] = useState<Partial<Record<keyof ReplyErrors, boolean>>>({});
-  const errors = useMemo(() => validateReply(draft), [draft]);
-  const problems = Object.keys(errors).length;
-  const set = <K extends keyof ReplyDraft>(key: K, value: ReplyDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const shown = (key: keyof ReplyErrors) => (touched[key] ? errors[key] : undefined);
-  const border = (key: keyof ReplyErrors) => (shown(key) ? 'border-[var(--chip-danger-border)]' : 'border-[var(--line)]');
-
-  return (
-    <CrmDrawer title={title} subtitle={initial ? 'Editing reply' : 'A reply the team can reuse.'} onClose={onClose}>
-      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => event.preventDefault()} noValidate aria-label="Saved reply">
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5 sm:px-6">
-          <div>
-            <label htmlFor={`${id}-title`} className="mb-1.5 block text-xs font-semibold text-[var(--ink)]">Name</label>
-            <input id={`${id}-title`} value={draft.title} onChange={(event) => set('title', event.target.value)} onBlur={() => setTouched((t) => ({ ...t, title: true }))} className={`${fieldClass} ${border('title')}`} />
-            {shown('title') ? <p className="m-0 mt-1 text-xs text-[var(--chip-danger-ink)]">{errors.title}</p> : null}
-          </div>
-          <div>
-            <label htmlFor={`${id}-cat`} className="mb-1.5 block text-xs font-semibold text-[var(--ink)]">Category</label>
-            <select id={`${id}-cat`} value={draft.category} onChange={(event) => set('category', event.target.value as ReplyCategory)} className={`${fieldClass} border-[var(--line)]`}>
-              {REPLY_CATEGORIES.map((key) => <option key={key} value={key}>{REPLY_CATEGORY_LABELS[key]}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor={`${id}-subject`} className="mb-1.5 block text-xs font-semibold text-[var(--ink)]">Subject</label>
-            <input id={`${id}-subject`} value={draft.subject} onChange={(event) => set('subject', event.target.value)} className={`${fieldClass} border-[var(--line)]`} />
-          </div>
-          <div>
-            <label htmlFor={`${id}-body`} className="mb-1.5 flex items-baseline justify-between gap-2 text-xs font-semibold text-[var(--ink)]">
-              <span>Reply</span>
-              <span className="font-normal text-[var(--muted)]">Use {'{first_name}'}, {'{item}'}, {'{my_name}'}</span>
-            </label>
-            <textarea id={`${id}-body`} rows={12} value={draft.body} onChange={(event) => set('body', event.target.value)} onBlur={() => setTouched((t) => ({ ...t, body: true }))} className={`${fieldClass} resize-y leading-relaxed ${border('body')}`} />
-            {shown('body') ? <p className="m-0 mt-1 text-xs text-[var(--chip-danger-ink)]">{errors.body}</p> : null}
-          </div>
-        </div>
-        <div className="border-t border-[var(--line)] px-5 py-4 sm:px-6">
-          <p id={`${id}-note`} className="m-0 mb-3 flex items-center gap-2 text-xs text-[var(--muted)]">
-            <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${problems === 0 ? 'bg-[var(--chip-success-ink)]' : 'bg-[var(--chip-warning-ink)]'}`} aria-hidden="true" />
-            <span>{problems === 0 ? 'Ready to save.' : `${problems} thing${problems === 1 ? '' : 's'} to finish.`} Saving is off in this preview. The database needs a saved replies table first.</span>
-          </p>
-          <div className="flex gap-2">
-            <button type="button" onClick={onClose} className={`${buttonClass} flex-1`}>Cancel</button>
-            <button type="submit" disabled aria-describedby={`${id}-note`} className="inline-flex flex-1 cursor-not-allowed items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] opacity-45">Save reply</button>
-          </div>
-        </div>
-      </form>
     </CrmDrawer>
   );
 }

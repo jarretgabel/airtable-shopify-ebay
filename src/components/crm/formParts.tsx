@@ -92,6 +92,12 @@ export function ContactPicker({ id, draft, invalid, looseNote = 'Pick one from t
   );
 }
 
+/** Why a form can't save: its list is still loading, or there is no table yet. Undefined when it can. */
+export function saveOff(loaded: boolean, ready: boolean, table: string): string | undefined {
+  if (!loaded) return 'Still loading.';
+  return ready ? undefined : `Saving is off until the database has a ${table} table.`;
+}
+
 interface FooterProps { id: string; problems: number; saveLabel: string; onCancel: () => void }
 
 /** The bottom bar of a form: what's left to finish, what went wrong, Cancel and Save. */
