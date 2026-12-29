@@ -69,6 +69,7 @@
     "listings:clean-shipping-dims": "node --import tsx scripts/clean-shipping-dims.ts",
     "listings:clear-airtable-image-links": "node --import tsx scripts/clear-airtable-image-links.ts",
     "listings:photo-coverage": "node --import tsx scripts/report-photo-coverage.ts",
+    "data:check": "node --import tsx scripts/report-data-check.ts",
     "shopify:webhooks:probe": "node scripts/probe-shopify-webhook.mjs",
     "ebay:oauth": "node scripts/ebay-oauth.mjs",
     "ebay:notifications:setup": "node --import tsx scripts/setup-ebay-notifications.ts",
