@@ -3,9 +3,11 @@ import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
+import type { CrmVendorInput } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { CrmDrawer } from './CrmDrawer';
 import { formatPhone } from './contactProfile';
+import { saveOff } from './formParts';
 import { VendorFormDrawer } from './VendorForm';
 import {
   brandSummary, countByKind, draftFromVendor, filterVendors, VENDOR_KIND_LABELS, websiteHref,
@@ -36,7 +38,7 @@ function vendorInitials(name: string): string {
 
 type Drawer = { mode: 'view'; vendor: CrmVendor } | { mode: 'edit'; vendor: CrmVendor } | { mode: 'new' } | null;
 
-/** Signal Path CRM: the companies Resolution AV buys from or works with. Read-only; Save is off until the vendors table exists. */
+/** Signal Path CRM: the companies Resolution AV buys from or works with. */
 export function VendorsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const [state, setState] = useState<{ ready: boolean; vendors: CrmVendor[] } | null>(null);
@@ -69,6 +71,12 @@ export function VendorsPage({ currentUserRole }: { currentUserRole: UserRole }) 
   const counts = useMemo(() => countByKind(vendors), [vendors]);
   const shown = useMemo(() => filterVendors(vendors, filter, search), [vendors, filter, search]);
   const close = useCallback(() => setDrawer(null), []);
+  const save = (id?: string) => async (input: CrmVendorInput) => {
+    const vendor = await crmAppApi.saveCrmVendor(input, id);
+    setState((current) => ({ ready: true, vendors: [...(current?.vendors ?? []).filter((item) => item.id !== vendor.id), vendor] }));
+    setDrawer({ mode: 'view', vendor });
+  };
+  const off = saveOff(state !== null, state?.ready === true, 'vendors');
 
   const newButton = (
     <button type="button" onClick={() => setDrawer({ mode: 'new' })} className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-110">
@@ -166,11 +174,11 @@ export function VendorsPage({ currentUserRole }: { currentUserRole: UserRole }) 
         </>
       )}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Read-only preview: adding and editing vendors needs a vendors table (Jarret). The brand picker uses the store's saved brand list.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">The brand picker uses the store's saved brand list.</p>
 
       {drawer?.mode === 'view' ? <VendorPanel vendor={drawer.vendor} onClose={close} onEdit={() => setDrawer({ mode: 'edit', vendor: drawer.vendor })} /> : null}
-      {drawer?.mode === 'edit' ? <VendorFormDrawer title={drawer.vendor.name} subtitle="Editing vendor" initial={draftFromVendor(drawer.vendor)} allBrands={brands} onClose={close} /> : null}
-      {drawer?.mode === 'new' ? <VendorFormDrawer title="New vendor" subtitle="A distributor, brand or service company." allBrands={brands} onClose={close} /> : null}
+      {drawer?.mode === 'edit' ? <VendorFormDrawer title={drawer.vendor.name} subtitle="Editing vendor" initial={draftFromVendor(drawer.vendor)} allBrands={brands} off={off} onSave={save(drawer.vendor.id)} onClose={close} /> : null}
+      {drawer?.mode === 'new' ? <VendorFormDrawer title="New vendor" subtitle="A distributor, brand or service company." allBrands={brands} off={off} onSave={save()} onClose={close} /> : null}
     </AppPageLayout>
   );
 }

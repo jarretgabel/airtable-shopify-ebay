@@ -1,13 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReplyCard } from '@/components/crm/leadParts';
+import { ReviewRequestsPage } from '@/components/crm/ReviewRequestsPage';
 import { SavedRepliesPage } from '@/components/crm/SavedRepliesPage';
 import { mergeReplies, STARTER_REPLIES } from '@/components/crm/savedReplies';
+import { VendorsPage } from '@/components/crm/VendorsPage';
 import { WantListPage } from '@/components/crm/WantListPage';
-import type { CrmReply, CrmWant } from '@/services/app-api/crm';
+import type { CrmReply, CrmVendor, CrmWant } from '@/services/app-api/crm';
 
 const api = vi.hoisted(() => ({
   listCrmReplies: vi.fn(), saveCrmReply: vi.fn(), listCrmWants: vi.fn(), addCrmWant: vi.fn(), updateCrmWant: vi.fn(), listCrmContacts: vi.fn(),
+  getBuyers: vi.fn(), listCrmReviewRequests: vi.fn(), saveCrmReviewRequest: vi.fn(), listCrmVendors: vi.fn(), saveCrmVendor: vi.fn(), listBrandNames: vi.fn(),
 }));
 vi.mock('@/services/app-api', () => ({ crmAppApi: api, shopifyAppApi: { getProducts: () => Promise.resolve([]) } }));
 
@@ -23,6 +26,7 @@ beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
   api.listCrmReplies.mockResolvedValue({ ready: true, rows: [] });
   api.listCrmContacts.mockResolvedValue([]);
+  api.listBrandNames.mockResolvedValue([]);
   api.listCrmWants.mockResolvedValue({ ready: true, rows: [want] });
 });
 afterEach(cleanup);
@@ -120,5 +124,61 @@ describe('want list', () => {
     expect(screen.getByLabelText('Customer')).toHaveValue('Pat');
     expect(screen.getByLabelText('Phone')).toHaveValue('212-555-0100');
     expect(screen.getByLabelText(/^Up to/)).toHaveValue('4500');
+  });
+});
+
+describe('review requests', () => {
+  const soldAt = new Date(Date.now() - 5 * 86_400_000).toISOString();
+  beforeEach(() => {
+    api.getBuyers.mockResolvedValue({ buyers: ['Ann', 'Bob'].map((name) => ({ key: name, name, email: `${name}@X.com`, phone: null, shipTo: null, itemCount: 1, totalSpent: 1, lastPurchase: soldAt, items: [{ recordId: name, sku: null, title: 'MC275', price: 1, soldAt, soldVia: 'Shopify', order: null }] })) });
+    api.listCrmReviewRequests.mockResolvedValue({ ready: true, rows: [{ email: 'bob@x.com', askedAt: soldAt, askedBy: null }] });
+  });
+
+  it('drops people who were asked, and undo brings one back', async () => {
+    api.saveCrmReviewRequest.mockResolvedValue([]);
+    render(<ReviewRequestsPage currentUserRole="admin" />);
+    expect(await screen.findByRole('button', { name: 'Mark Ann as asked' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mark Bob as asked' })).toBeNull();
+    click('Undo: Bob was not asked');
+    expect(await screen.findByRole('button', { name: 'Mark Bob as asked' })).toBeInTheDocument();
+    expect(api.saveCrmReviewRequest).toHaveBeenCalledWith({ email: 'Bob@X.com', personName: 'Bob', item: 'MC275', asked: false });
+  });
+
+  it('shows no one when it cannot tell who was asked', async () => {
+    api.listCrmReviewRequests.mockRejectedValue(new Error('busy'));
+    render(<ReviewRequestsPage currentUserRole="admin" />);
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText('Ann')).toBeNull();
+  });
+});
+
+describe('vendors', () => {
+  const vendor: CrmVendor = { id: 'v1', name: 'Sound Co', kind: 'service', website: null, accountNumber: null, terms: null, contactName: null, contactEmail: null, contactPhone: null, brands: [], notes: null, updatedAt: null };
+
+  it('checks the form, saves a new vendor and shows it', async () => {
+    api.listCrmVendors.mockResolvedValue({ ready: true, vendors: [] });
+    api.saveCrmVendor.mockResolvedValue(vendor);
+    render(<VendorsPage currentUserRole="admin" />);
+    await screen.findByText('No vendors yet');
+    fireEvent.click(screen.getAllByRole('button', { name: '+ New vendor' })[0]);
+    type('Company name', ' Sound Co ');
+    click('Save vendor');
+    expect(screen.getByText('Pick what kind of vendor this is.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Service/ }));
+    click('Save vendor');
+    expect(await screen.findByRole('dialog', { name: 'Sound Co' })).toBeInTheDocument();
+    expect(api.saveCrmVendor).toHaveBeenCalledWith(expect.objectContaining({ name: 'Sound Co', kind: 'service', website: null, brands: [] }), undefined);
+  });
+
+  it('saves changes over the same vendor', async () => {
+    api.listCrmVendors.mockResolvedValue({ ready: true, vendors: [vendor] });
+    api.saveCrmVendor.mockResolvedValue({ ...vendor, terms: 'Net 30' });
+    render(<VendorsPage currentUserRole="admin" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Sound Co' }));
+    click('Edit vendor');
+    type(/^Terms/, 'Net 30');
+    click('Save vendor');
+    await waitFor(() => expect(api.saveCrmVendor).toHaveBeenCalledWith(expect.objectContaining({ terms: 'Net 30' }), 'v1'));
+    expect(await screen.findByRole('button', { name: 'Open Sound Co' })).toHaveTextContent('Net 30');
   });
 });
