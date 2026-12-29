@@ -16,7 +16,8 @@ export interface RecordRef { baseId: string; tableId: string; recordId: string }
 export interface TriageCandidate { ref: RecordRef; lead: TriageLead; checkedHash: string | null; failures: number }
 export interface LeadTriage { submissionKey: string; likelyJunk: boolean; explanation: string | null; checkedAt: string; feedback: TriageFeedback | null }
 
-const KEY = `coalesce(nullif(btrim(r.fields->>'Pick Up ID'), ''), r.record_id)`;
+/** What the Leads page groups by: the Pick Up ID, or the record id without one. */
+export const LEAD_KEY = `coalesce(nullif(btrim(r.fields->>'Pick Up ID'), ''), r.record_id)`;
 
 /** Field values can be text, yes/no or a list, depending on how the form sent them. */
 export function fieldText(value: unknown): string | null {
@@ -34,7 +35,7 @@ const toItem = (fields: Record<string, unknown>): TriageItem => ({
 /** Quote form requests still waiting for a decision, newest first. One nobody has touched, or only marked "new". */
 export async function listTriageCandidates(db: Queryable): Promise<TriageCandidate[]> {
   const { rows } = await db.query(
-    `SELECT ${KEY} AS key, r.base_id, r.table_id, r.record_id, r.source_created_at,
+    `SELECT ${LEAD_KEY} AS key, r.base_id, r.table_id, r.record_id, r.source_created_at,
        (SELECT jsonb_object_agg(f.key, f.value) FROM jsonb_each(r.fields) f WHERE f.key = ANY ($1)) AS fields,
        t.record_id AS anchor, t.input_hash, t.failures
      FROM records r
@@ -89,7 +90,7 @@ export async function saveFailure(db: Queryable, ref: RecordRef, inputHash: stri
 }
 
 const SELECT_TRIAGE = `
-  SELECT DISTINCT ON (key) ${KEY} AS key, t.keep_score, t.explanation, t.checked_at, t.feedback
+  SELECT DISTINCT ON (key) ${LEAD_KEY} AS key, t.keep_score, t.explanation, t.checked_at, t.feedback
   FROM crm_lead_triage t
   JOIN records r ON r.base_id = t.base_id AND r.table_id = t.table_id AND r.record_id = t.record_id AND r.deleted_at IS NULL
   WHERE t.keep_score IS NOT NULL`;
@@ -111,9 +112,9 @@ export async function saveTriageFeedback(db: Queryable, key: string, feedback: T
     `UPDATE crm_lead_triage t SET feedback = $2::text, feedback_by = CASE WHEN $2::text IS NULL THEN NULL ELSE $3 END,
        feedback_at = CASE WHEN $2::text IS NULL THEN NULL ELSE now() END
      FROM records r
-     WHERE r.base_id = t.base_id AND r.table_id = t.table_id AND r.record_id = t.record_id AND r.deleted_at IS NULL AND ${KEY} = $1`,
+     WHERE r.base_id = t.base_id AND r.table_id = t.table_id AND r.record_id = t.record_id AND r.deleted_at IS NULL AND ${LEAD_KEY} = $1`,
     [key, feedback, by],
   );
-  const row = (await db.query(`${SELECT_TRIAGE} AND ${KEY} = $1 ORDER BY key, t.checked_at DESC`, [key])).rows[0];
+  const row = (await db.query(`${SELECT_TRIAGE} AND ${LEAD_KEY} = $1 ORDER BY key, t.checked_at DESC`, [key])).rows[0];
   return row ? mapTriage(row) : null;
 }
