@@ -1,6 +1,6 @@
 import type { ClientBase } from 'pg';
 import { normalizeListing, phoneKey, type ContactRow, type ItemRow } from './normalize.js';
-import type { Queryable } from './sellersSummary.js';
+import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
 export interface MirrorRecord {
   recordId: string;
@@ -165,7 +165,8 @@ export interface RecordContact {
 /** Merges the sellers of every record and lists the contacts rows that are missing or out of date. Reads only. */
 export async function planContacts(client: ClientBase, rows: RecordContact[]) {
   const { contacts, primaryByEmail } = mergeContacts(rows.flatMap((row) => (row.contact ? [row.contact] : [])));
-  const stored = await client.query(`SELECT id, ${CONTACT_COLUMNS.join(', ')} FROM contacts`);
+  // A merged contact's row keeps its own details, but its items belong to the contact that was kept.
+  const stored = await client.query(`SELECT ${KEPT_CONTACT_ID} AS id, ${CONTACT_COLUMNS.join(', ')} FROM contacts`);
   const idByEmail = new Map<string, string>(stored.rows.map((row) => [row.email, row.id]));
   const storedKeys = new Map<string, string>(
     stored.rows.map((row) => [row.email, JSON.stringify(CONTACT_COLUMNS.map((column) => row[column]))]),
@@ -185,7 +186,7 @@ export async function writeContacts(client: ClientBase, rows: RecordContact[]): 
   const { primaryByEmail, idByEmail, changed } = await planContacts(client, rows);
   const written = await bulkWrite(client, 'contacts', CONTACT_COLUMNS, changed, {
     conflict: `ON CONFLICT (email) DO UPDATE SET ${upsertSet(CONTACT_COLUMNS, ['email'])}, updated_at = now()`,
-    returning: 'id, email',
+    returning: `${KEPT_CONTACT_ID} AS id, email`,
   });
   for (const row of written) idByEmail.set(row.email, row.id);
 

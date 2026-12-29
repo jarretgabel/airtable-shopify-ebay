@@ -1,5 +1,5 @@
 import { addAudit } from './crmHistory.js';
-import type { Queryable } from './sellersSummary.js';
+import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
 /** Email conversations (#62): what the Email, lead and deal pages read, and the team's own marks on a conversation. */
 
@@ -19,14 +19,14 @@ export async function listMailboxes(db: Queryable) {
   }));
 }
 
-/** One contact per address: a main address wins over someone else's alternate one. */
+/** One contact per address: a main address wins over someone else's alternate one, and a merged contact's go to the kept one. */
 const SELECT_THREADS = `
   WITH addresses AS (
-    SELECT DISTINCT ON (address) address, id, name FROM (
-      SELECT lower(email) AS address, id, name, 0 AS rank FROM contacts WHERE email IS NOT NULL
+    SELECT DISTINCT ON (address) address, k.id, k.name FROM (
+      SELECT lower(email) AS address, ${KEPT_CONTACT_ID} AS kept_id, 0 AS rank FROM contacts WHERE email IS NOT NULL
       UNION ALL
-      SELECT lower(a), id, name, 1 FROM contacts, unnest(alternate_emails) AS a
-    ) every_address ORDER BY address, rank, id
+      SELECT lower(a), ${KEPT_CONTACT_ID}, 1 FROM contacts, unnest(alternate_emails) AS a
+    ) every_address JOIN contacts k ON k.id = kept_id ORDER BY address, rank, k.id
   )
   SELECT t.*, c.id AS contact_id, c.name AS contact_name, d.title AS deal_title, CASE WHEN d.id IS NULL THEN NULL ELSE t.deal_id END AS live_deal_id
   FROM crm_email_threads t

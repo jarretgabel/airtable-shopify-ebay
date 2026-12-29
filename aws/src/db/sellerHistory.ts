@@ -1,3 +1,4 @@
+import { contactForEmail } from './crmHistory.js';
 import type { Queryable } from './sellersSummary.js';
 
 export interface SellerHistory {
@@ -30,14 +31,14 @@ const RELATED_LIMIT = 50;
 
 const num = (value: unknown): number | null => (value === null || value === undefined ? null : Number(value));
 
-// Read-only. Matches the primary or an alternate (merged) email, case-insensitively. Returns null when no contact matches.
+// Read-only. Matches the primary or an alternate email, or one of a contact merged into this one, case-insensitively. Returns null when no contact matches.
 export async function getSellerHistory(db: Queryable, email: string): Promise<SellerHistory | null> {
   const needle = email.trim().toLowerCase();
   if (!needle) return null;
 
   const contactResult = await db.query(
     `SELECT id, email, alternate_emails, name, phone, location, mailing_list_opt_in
-     FROM contacts WHERE lower(email) = $1 OR $1 = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a) LIMIT 1`,
+     FROM contacts WHERE id = ${contactForEmail('$1')}`,
     [needle],
   );
   const contact = contactResult.rows[0];

@@ -66,6 +66,16 @@ async function orderByDependencies(pool: Queryable, tables: string[]): Promise<s
   return ordered;
 }
 
+/** Columns that point to another row of the same table, like contacts.merged_into. */
+async function selfReferences(pool: Queryable, quoted: string): Promise<string[]> {
+  const result = await pool.query<{ name: string }>(
+    `SELECT a.attname AS name FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+     WHERE c.contype = 'f' AND c.conrelid = $1::regclass AND c.confrelid = c.conrelid`,
+    [quoted],
+  );
+  return result.rows.map((row) => row.name);
+}
+
 const BATCH = 500;
 
 /** Loads a backup into an already-migrated, empty database and checks the row counts against the manifest. */
@@ -91,7 +101,11 @@ export async function restoreBackup(pool: Queryable, store: BackupStore, prefix:
     const columns = cols.rows.map((c) => assertSafe(c.column_name)).join(', ');
     if (table === 'schema_migrations') await pool.query(`DELETE FROM ${quoted}`);
     const text = gunzipSync(await store.get(`${prefix}${table}.ndjson.gz`)).toString('utf8');
-    const rows = text ? text.split('\n').map((line) => JSON.parse(line) as unknown) : [];
+    const rows = text ? text.split('\n').map((line) => JSON.parse(line) as Record<string, unknown>) : [];
+    // Rows that point to nothing go first, so the ones that point to them load after. Enough while no pointer leads to another.
+    const self = await selfReferences(pool, quoted);
+    const points = (row: Record<string, unknown>) => Number(self.some((column) => row[column] != null));
+    if (self.length) rows.sort((a, b) => points(a) - points(b));
     for (let i = 0; i < rows.length; i += BATCH) {
       await pool.query(
         `INSERT INTO ${quoted} (${columns}) SELECT ${columns} FROM jsonb_populate_recordset(NULL::${quoted}, $1::jsonb)`,
