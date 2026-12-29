@@ -20,7 +20,7 @@ const MONTH_DAYS = 30;
 const count = (value: number): string => value.toLocaleString('en-US');
 
 function LeadReport({ leads, now }: { leads: CrmLead[]; now: Date }) {
-  const open = leads.filter((lead) => lead.open);
+  const open = leads.filter((lead) => lead.open && !lead.dealId);
   const closed = leads.filter((lead) => !lead.open);
   const within = (days: number) => open.filter((lead) => now.getTime() - Date.parse(lead.submittedAt) < days * 86_400_000).length;
   return (
@@ -36,7 +36,7 @@ function LeadReport({ leads, now }: { leads: CrmLead[]; now: Date }) {
         <BarReport title="How sellers heard of us" rows={tally(open.map((lead) => lead.heard))} unit="open leads" empty="No open leads." note="From the question on the quote form, for open leads." />
         <BarReport title="Why leads were unqualified" rows={tally(closed.map(unqualifiedReason))} unit="leads" empty="No unqualified leads." />
       </div>
-      <p className="m-0 text-xs text-[var(--muted)]">Accepted requests move to the Parking Lot and are not counted here.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Accepted requests move to the Parking Lot, and leads that became deals are on the Deals report. Neither is counted here.</p>
     </>
   );
 }

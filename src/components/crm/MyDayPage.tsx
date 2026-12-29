@@ -5,7 +5,7 @@ import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { getTodayGreeting } from '@/components/dashboard/todayGreeting';
 import { crmAppApi } from '@/services/app-api';
-import type { BuyerRow, CrmDeal, CrmDueFollowUp, CrmInquiry, CrmPickup, CrmTradeIn } from '@/services/app-api/crm';
+import type { BuyerRow, CrmDueFollowUp, CrmInquiry, CrmPickup, CrmTradeIn } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { CRM_CONTACTS_PATH } from './contactProfile';
 import { bucketFollowUps, CRM_FOLLOW_UPS_PATH, dueLabel, fromDue } from './followUpList';
@@ -14,6 +14,7 @@ import { CRM_DEALS_PATH, dealPath, isDealDue } from './deals';
 import { daysInStage, formatCents, STAGE_LABELS } from './pipeline';
 import { CRM_PICKUPS_PATH, pickupsOn, todayIso } from './pickups';
 import { CRM_REVIEWS_PATH, REVIEW_WINDOW, reviewCandidates } from './reviewRequests';
+import { loadDeals, type DealsData } from './useDeals';
 import { CRM_TRADE_INS_PATH, TRADE_IN_STAGE_LABELS, tradeInRows } from './tradeIns';
 
 export const CRM_MY_DAY_PATH = '/crm/today';
@@ -27,7 +28,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
   const now = useMemo(() => new Date(), []);
   const [followUps, setFollowUps] = useState<Load<CrmDueFollowUp[]>>({ status: 'loading' });
   const [inquiries, setInquiries] = useState<Load<CrmInquiry[]>>({ status: 'loading' });
-  const [deals, setDeals] = useState<Load<CrmDeal[]>>({ status: 'loading' });
+  const [deals, setDeals] = useState<Load<DealsData>>({ status: 'loading' });
   const [buyers, setBuyers] = useState<Load<BuyerRow[]>>({ status: 'loading' });
   const [pickups, setPickups] = useState<Load<CrmPickup[]>>({ status: 'loading' });
   const [tradeIns, setTradeIns] = useState<Load<CrmTradeIn[]>>({ status: 'loading' });
@@ -38,7 +39,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
     const guard = <T,>(set: (value: Load<T>) => void) => (value: Load<T>) => { if (!cancelled) set(value); };
     crmAppApi.getCrmDueFollowUps().then((value) => guard(setFollowUps)({ status: 'ready', value })).catch(() => guard(setFollowUps)({ status: 'error' }));
     crmAppApi.listCrmInquiries().then((r) => guard(setInquiries)(r.ready ? { status: 'ready', value: r.inquiries } : { status: 'off' })).catch(() => guard(setInquiries)({ status: 'error' }));
-    crmAppApi.listCrmDeals().then((r) => guard(setDeals)(r.ready ? { status: 'ready', value: r.deals } : { status: 'off' })).catch(() => guard(setDeals)({ status: 'error' }));
+    loadDeals().then((r) => guard(setDeals)(r.ready ? { status: 'ready', value: r } : { status: 'off' })).catch(() => guard(setDeals)({ status: 'error' }));
     const from = new Date(now.getTime() - (REVIEW_WINDOW.maxDays + 1) * 86_400_000).toISOString().slice(0, 10);
     crmAppApi.getBuyers({ from }).then((r) => guard(setBuyers)({ status: 'ready', value: r.buyers })).catch(() => guard(setBuyers)({ status: 'error' }));
     crmAppApi.listCrmPickups().then((r) => guard(setPickups)(r.ready ? { status: 'ready', value: r.rows } : { status: 'off' })).catch(() => guard(setPickups)({ status: 'error' }));
@@ -49,7 +50,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
   const due = useMemo(() => (followUps.status === 'ready' ? bucketFollowUps(fromDue(followUps.value), now) : null), [followUps, now]);
   const dueRows = due ? [...due.overdue, ...due.today] : [];
   const openQuestions = useMemo(() => (inquiries.status === 'ready' ? inquiries.value.filter((q) => q.status === 'open').sort((a, b) => a.receivedAt.localeCompare(b.receivedAt)) : []), [inquiries]);
-  const dueDeals = useMemo(() => (deals.status === 'ready' ? deals.value.filter((d) => isDealDue(d, now)).sort((a, b) => daysInStage(b, now) - daysInStage(a, now)) : []), [deals, now]);
+  const dueDeals = useMemo(() => (deals.status === 'ready' ? deals.value.deals.filter((d) => isDealDue(d, now, deals.value.days)).sort((a, b) => daysInStage(b, now) - daysInStage(a, now)) : []), [deals, now]);
   const reviews = useMemo(() => (buyers.status === 'ready' ? reviewCandidates(buyers.value, now) : []), [buyers, now]);
   const pickupsToday = useMemo(() => (pickups.status === 'ready' ? pickupsOn(pickups.value, todayIso(now)).sort((a, b) => (a.window ?? '\uffff').localeCompare(b.window ?? '\uffff')) : []), [pickups, now]);
   const lateTradeIns = useMemo(() => (tradeIns.status === 'ready' ? tradeInRows(tradeIns.value, now).filter((row) => row.late).sort((a, b) => b.days - a.days) : []), [tradeIns, now]);

@@ -41,7 +41,7 @@ describe('CRM menu', () => {
 
   it('never adds the overlapping lead views up on a folded Leads row', () => {
     const sections = buildCrmNav({
-      peopleTab: people(true), path: '/crm/deals', search: '', navigate: vi.fn(), leadCounts: { open: 40, new: 5, reply: 0, due: 2, cold: 0, unqualified: 3 },
+      peopleTab: people(true), path: '/crm/deals', search: '', navigate: vi.fn(), leadCounts: { open: 40, new: 5, reply: 0, due: 2, cold: 0, deal: 0, unqualified: 3 },
     });
     render(<CrmMenu sections={sections} mobileOpen={false} onCloseMobile={vi.fn()} onShowMain={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Leads' })).toBeInTheDocument();
