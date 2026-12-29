@@ -9,11 +9,11 @@ const OPEN_BUY_STAGES = ['potential', 'quote-sent', 'follow-up-1', 'follow-up-2'
 
 const invalid = (message: string) => badRequest(message, 'CRM_INVALID_BODY');
 
-function optionalText(value: unknown, label: string, maxLength: number): string | null {
+export function optionalText(value: unknown, label: string, maxLength: number): string | null {
   return value == null || value === '' ? null : requireText(value, label, maxLength);
 }
 
-function optionalEmail(value: unknown, label: string): string | null {
+export function optionalEmail(value: unknown, label: string): string | null {
   const email = optionalText(value, label, 254)?.toLowerCase() ?? null;
   if (email && !EMAIL.test(email)) throw invalid(`${label} is not a valid email`);
   return email;
