@@ -8,7 +8,7 @@ import { crmAppApi } from '@/services/app-api';
 import type { BuyerRow } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { ContactPanel } from './ContactPanel';
-import { buildDirectory, initials, type DirectoryEntry } from './contactDirectory';
+import { buildDirectory, displayName, initials, type DirectoryEntry } from './contactDirectory';
 import { loadOpenFollowUps, UPCOMING_CONTACT_LIMIT } from './followUpData';
 import { bucketFollowUps, dueLabel, type FollowUpRow } from './followUpList';
 import { useFollowUpDone, type FollowUpDone } from './useFollowUpDone';
@@ -56,12 +56,17 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
     if (found) return found;
     const row = data.rows.find((item) => item.contactId === openContactId);
     return {
-      key: `c:${openContactId}`, contactId: openContactId, name: null, email: row?.email ?? null, location: null,
+      key: `c:${openContactId}`, contactId: openContactId, name: row?.name ?? null, email: row?.email ?? null, location: null,
       types: ['contact'], soldCount: 0, boughtCount: 0, spent: 0, lastPurchase: null, openFollowUps: 0, buyer: null,
     };
   }, [data, openContactId]);
   const entryFor = useCallback((contactId: string) => data?.directory.find((entry) => entry.contactId === contactId) ?? null, [data]);
 
+  /** Shows a changed name in the list, without the page going back to "Loading". */
+  const reload = useCallback(async () => {
+    const { rows, contacts, partial } = await loadOpenFollowUps(UPCOMING_DAYS);
+    setData((current) => current && { rows, directory: buildDirectory(contacts, current.directory.flatMap((entry) => entry.buyer ?? [])), upcomingPartial: partial });
+  }, []);
   const closePanel = useCallback(() => setOpenContactId(null), []);
   const openItemSearch = useCallback((term: string) => {
     navigate(`${PAGE_DEFINITIONS.inventory.path}?inventoryDirectorySearch=${encodeURIComponent(term)}`);
@@ -128,7 +133,7 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
         </p>
       ) : null}
 
-      {openEntry ? <ContactPanel entry={openEntry} onClose={closePanel} onOpenItem={openItemSearch} /> : null}
+      {openEntry ? <ContactPanel entry={openEntry} onClose={closePanel} onOpenItem={openItemSearch} onSaved={reload} /> : null}
     </AppPageLayout>
   );
 }
@@ -166,8 +171,8 @@ function FollowUpSection({ title, tone, rows, now, entryFor, onOpen, done }: {
       <ul className="m-0 list-none divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-0">
         {rows.map((row) => {
           const entry = entryFor(row.contactId);
-          const name = entry?.name ?? null;
-          const who = name || row.email;
+          const name = entry?.name ?? row.name ?? null;
+          const who = displayName({ name, email: row.email });
           const due = new Date(row.dueAt);
           return (
             <li key={row.id} className="flex items-center gap-3 pr-4">

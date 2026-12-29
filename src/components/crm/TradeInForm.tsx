@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { CrmTradeInInput } from '@/services/app-api/crm';
+import { displayName } from './contactDirectory';
 import { ContactPicker, Field, fieldClass, SaveFooter, Section } from './formParts';
 import { TRADE_IN_STAGE_LABELS, TRADE_IN_STAGES, tradeInInput, validateTradeIn, type TradeInDraft } from './tradeIns';
 import { useSave } from './useSave';
@@ -31,7 +32,7 @@ export function TradeInForm({ initial, onSave, onCancel }: { initial: TradeInDra
               draft={draft}
               invalid={Boolean(shown('contact'))}
               looseNote="It will save with just this name."
-              onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: contact.name ?? contact.email }))}
+              onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: displayName(contact) }))}
               onType={(text) => setDraft((current) => ({ ...current, contactId: null, contactLabel: text }))}
               onBlur={() => touch('contact')}
             />

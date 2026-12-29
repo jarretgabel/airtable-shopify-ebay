@@ -1,26 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmInquiryInput } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
-import { CrmDrawer } from './CrmDrawer';
 import { ProfileDrawer } from './ContactProfileForm';
-import { formatDay } from './contactDirectory';
-import { formatPhone } from './contactProfile';
+import { contactInput, type ContactProfileDraft } from './contactProfile';
 import { DealFormDrawer } from './DealForm';
 import { dealPath } from './deals';
 import {
-  CHANNEL_LABELS, countByStatus, filterInquiries, INQUIRY_CHANNELS, isLate, profileFromInquiry, senderLabel, STATUS_LABELS, waitingLabel,
-  type CrmInquiry, type InboxFilter, type InquiryChannel, type InquiryStatus,
+  CHANNEL_LABELS, countByStatus, filterInquiries, INQUIRY_CHANNELS, isLate, profileFromInquiry, senderLabel, waitingLabel,
+  type CrmInquiry, type InboxFilter, type InquiryChannel,
 } from './inbox';
+import { InquiryPanel } from './InquiryPanel';
 import { LogInquiryDrawer } from './LogInquiryDrawer';
 import { draftFromInquiry, newDealInput } from './pipeline';
 import { ReplyPickerDrawer } from './SavedRepliesPage';
 import { firstNameOf } from './savedReplies';
-import { useSave } from './useSave';
 import { withSaved } from './withSaved';
 
 const STATUS_FILTERS: Array<{ key: InboxFilter; label: string }> = [
@@ -62,6 +60,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
   const [channel, setChannel] = useState<InquiryChannel | 'all'>('all');
   const [search, setSearch] = useState('');
   const [drawer, setDrawer] = useState<Drawer>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const now = useMemo(() => new Date(), []);
 
   useEffect(() => {
@@ -83,6 +82,14 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
   const saved = (inquiry: CrmInquiry) => { setState((current) => ({ ready: true, inquiries: withSaved(current?.inquiries ?? [], inquiry) })); setDrawer(null); };
   const log = async (input: CrmInquiryInput) => saved(await crmAppApi.addCrmInquiry(input));
 
+  const makeContact = async (inquiry: CrmInquiry, draft: ContactProfileDraft) => {
+    const { alreadyContact } = await crmAppApi.addCrmContact(contactInput(draft), inquiry.id);
+    setNotice(alreadyContact ? `${senderLabel(inquiry)} was already a contact, so the question is linked to them. Their profile wasn't changed.` : `${senderLabel(inquiry)} is saved as a contact.`);
+    setDrawer(null);
+    // Their other questions were linked too.
+    setAttempt((n) => n + 1);
+  };
+
   const logButton = (
     <button type="button" onClick={() => setDrawer({ mode: 'log' })} className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-110">
       + Log a question
@@ -103,6 +110,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
   return (
     <AppPageLayout>
       <WorkflowPageHeader eyebrow="CRM" title="Inbox" detail={detail} actions={logButton} />
+      {notice ? <p role="status" className="m-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3 text-sm text-[var(--ink)]">{notice}</p> : null}
 
       {error ? (
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-10 text-center text-sm text-[var(--muted)]">
@@ -182,7 +190,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
         </>
       )}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Questions are logged by hand until eBay, Shopify and email are connected. Make contact opens the form, but it doesn't save yet.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Questions are logged by hand until eBay, Shopify and email are connected.</p>
 
       {drawer?.mode === 'view' ? (
         <InquiryPanel
@@ -195,7 +203,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
           onReply={() => setDrawer({ mode: 'reply', inquiry: drawer.inquiry })}
         />
       ) : null}
-      {drawer?.mode === 'contact' ? <ProfileDrawer title="New contact" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={profileFromInquiry(drawer.inquiry)} onClose={close} /> : null}
+      {drawer?.mode === 'contact' ? <ProfileDrawer title="New contact" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={profileFromInquiry(drawer.inquiry)} onSave={(draft) => makeContact(drawer.inquiry, draft)} onClose={close} /> : null}
       {drawer?.mode === 'deal' ? <DealFormDrawer title="New deal" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={draftFromInquiry(drawer.inquiry)} onSave={async (draft) => navigate(dealPath((await crmAppApi.addCrmDeal(newDealInput(draft))).id))} onClose={close} /> : null}
       {drawer?.mode === 'reply' ? (
         <ReplyPickerDrawer
@@ -207,57 +215,5 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
       ) : null}
       {drawer?.mode === 'log' ? <LogInquiryDrawer onSave={log} onClose={close} /> : null}
     </AppPageLayout>
-  );
-}
-
-function InquiryPanel({ inquiry, now, onClose, onSaved, onMakeContact, onMakeDeal, onReply }: {
-  inquiry: CrmInquiry;
-  now: Date;
-  onClose: () => void;
-  onSaved: (inquiry: CrmInquiry) => void;
-  onMakeContact: () => void;
-  onMakeDeal: () => void;
-  onReply: () => void;
-}) {
-  const { saving, error, run } = useSave();
-  const moves: Array<[InquiryStatus, string]> = inquiry.status === 'open' ? [['answered', 'Mark answered'], ['closed', 'Close']] : [['open', 'Reopen']];
-  const rows: Array<[string, string]> = [
-    ['From', senderLabel(inquiry)],
-    ['Email', inquiry.fromEmail ?? '—'],
-    ['Phone', inquiry.fromPhone ? formatPhone(inquiry.fromPhone) : '—'],
-    ['Channel', CHANNEL_LABELS[inquiry.channel]],
-    ['Item', inquiry.itemLabel ?? '—'],
-    ['Received', `${formatDay(inquiry.receivedAt)} · ${waitingLabel(inquiry.receivedAt, now)} ago`],
-    ['Status', STATUS_LABELS[inquiry.status]],
-  ];
-  const buttonClass = 'disabled:cursor-not-allowed disabled:opacity-45 inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] no-underline hover:border-[var(--accent)]';
-  return (
-    <CrmDrawer title={inquiry.subject ?? 'Question'} subtitle={`${CHANNEL_LABELS[inquiry.channel]} · ${senderLabel(inquiry)}`} onClose={onClose}>
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 sm:px-6">
-        <section>
-          <h4 data-own-color className="m-0 mb-2 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--heading-ink)]">What they asked</h4>
-          <p className="m-0 whitespace-pre-wrap rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3 text-sm leading-relaxed text-[var(--ink)]">{inquiry.message || <span className="text-[var(--muted)]">No message.</span>}</p>
-        </section>
-        <dl className="m-0 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
-          {rows.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-[var(--muted)]">{label}</dt>
-              <dd className="m-0 text-[var(--ink)] [overflow-wrap:anywhere]">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      {error ? <p role="alert" className="m-0 px-5 pb-3 text-xs text-[var(--chip-danger-ink)] sm:px-6">{error}</p> : null}
-      <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6">
-        {inquiry.contactId ? null : <button type="button" onClick={onMakeContact} className={buttonClass}>Make contact</button>}
-        {inquiry.dealId ? <Link to={dealPath(inquiry.dealId)} className={buttonClass}>Open deal</Link> : <button type="button" onClick={onMakeDeal} className={`${buttonClass} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Make deal</button>}
-        <button type="button" onClick={onReply} className={buttonClass}>Use a saved reply</button>
-        {inquiry.fromEmail ? <a href={`mailto:${inquiry.fromEmail}?subject=${encodeURIComponent(`Re: ${inquiry.subject ?? 'your question'}`)}`} className={buttonClass}>Reply by email</a> : null}
-        {inquiry.fromPhone ? <a href={`tel:${inquiry.fromPhone}`} className={buttonClass}>Call</a> : null}
-        {moves.map(([status, label]) => (
-          <button key={status} type="button" disabled={saving} onClick={() => void run(async () => onSaved(await crmAppApi.setCrmInquiryStatus(inquiry.id, status)))} className={buttonClass}>{label}</button>
-        ))}
-      </div>
-    </CrmDrawer>
   );
 }

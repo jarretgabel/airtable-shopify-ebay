@@ -3,9 +3,9 @@ import type { BuyerRow, CrmContactDetail, CrmContactRow } from '@/services/app-a
 /**
  * Signal Path CRM, step 1: one directory built from what the app already serves.
  * Sellers are `contacts` rows; buyers come from the sales summary and are matched to a contact by email.
- * Read-only: nothing here writes.
+ * Types are what staff picked plus what the history shows.
  */
-export type ContactType = 'seller' | 'buyer' | 'contact';
+export type ContactType = 'seller' | 'buyer' | 'vendor' | 'contact';
 
 export interface DirectoryEntry {
   key: string;
@@ -34,9 +34,11 @@ export function buildDirectory(contacts: CrmContactRow[], buyers: BuyerRow[]): D
   const entries: DirectoryEntry[] = contacts.map((contact) => {
     const buyer = buyersByEmail.get(emailKey(contact.email)) ?? null;
     if (buyer) used.add(buyer);
+    const picked = contact.types ?? [];
     const types: ContactType[] = [];
-    if (contact.itemCount > 0) types.push('seller');
-    if (buyer) types.push('buyer');
+    if (contact.itemCount > 0 || picked.includes('seller')) types.push('seller');
+    if (buyer || picked.includes('buyer')) types.push('buyer');
+    if (picked.includes('vendor')) types.push('vendor');
     if (types.length === 0) types.push('contact');
     return {
       key: `c:${contact.id}`,
@@ -81,7 +83,7 @@ export function filterDirectory(entries: DirectoryEntry[], filter: DirectoryFilt
   return entries.filter((entry) => entry.types.includes(filter));
 }
 
-export function displayName(entry: Pick<DirectoryEntry, 'name' | 'email'>): string {
+export function displayName(entry: { name?: string | null; email: string | null }): string {
   return entry.name?.trim() || entry.email?.trim() || 'Unknown contact';
 }
 

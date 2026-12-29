@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { displayName } from './contactDirectory';
 import { CrmDrawer } from './CrmDrawer';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { ContactPicker, Field, fieldClass, SaveFooter, Section } from './formParts';
@@ -67,7 +68,7 @@ export function DealFormDrawer({ title, subtitle, initial, onSave, onClose }: { 
                 draft={draft}
                 invalid={Boolean(shown('contact'))}
                 looseNote="The deal keeps this name."
-                onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: contact.name ?? contact.email }))}
+                onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: displayName(contact) }))}
                 onType={(text) => setDraft((current) => ({ ...current, contactId: null, contactLabel: text }))}
                 onBlur={() => touch('contact')}
               />

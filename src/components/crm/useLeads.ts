@@ -94,7 +94,7 @@ const EMPTY_CONTEXT: LeadContext = { contact: undefined, contactFailed: false, p
 export async function findContact(email: string | null): Promise<CrmContactDetail | null> {
   if (!email) return null;
   const wanted = email.trim().toLowerCase();
-  const match = (await crmAppApi.listCrmContacts(wanted)).find((row) => row.email.trim().toLowerCase() === wanted);
+  const match = (await crmAppApi.listCrmContacts(wanted)).find((row) => row.email?.trim().toLowerCase() === wanted);
   return match ? crmAppApi.getCrmContact(match.id) : null;
 }
 

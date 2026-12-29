@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { CrmWant, CrmWantInput } from '@/services/app-api/crm';
 import { CrmDrawer } from './CrmDrawer';
+import { displayName } from './contactDirectory';
 import { ContactPicker, Field, fieldClass, SaveFooter, Section } from './formParts';
 import { formatCents, parseDollars } from './pipeline';
 import { useSave } from './useSave';
@@ -41,7 +42,7 @@ export function WantFormDrawer({ stock, editing, off, onSave, onClose }: {
                 draft={draft}
                 invalid={Boolean(shown('contact'))}
                 looseNote="Pick one from the list, or add a phone number or email below."
-                onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: contact.name ?? contact.email }))}
+                onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: displayName(contact) }))}
                 onType={(text) => setDraft((current) => ({ ...current, contactId: null, contactLabel: text }))}
                 onBlur={() => setTouched((current) => ({ ...current, contact: true }))}
               />

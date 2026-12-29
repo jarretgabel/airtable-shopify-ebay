@@ -7,12 +7,14 @@ import { buildTimeline, displayName, formatDay, formatMoney, initials, itemLabel
 import { ContactTypeChips } from './ContactTypeChips';
 import { LogActivityForm } from './LogActivityForm';
 import { ContactProfileForm } from './ContactProfileForm';
-import { draftFromContact, formatPhone, profilePath } from './contactProfile';
+import { contactInput, draftFromContact, emailLock, formatPhone, profilePath, type ContactProfileDraft } from './contactProfile';
 
 interface ContactPanelProps {
   entry: DirectoryEntry;
   onClose: () => void;
   onOpenItem: (search: string) => void;
+  /** After the profile saves: the contact's id, which is new for someone who had only bought from us. */
+  onSaved: (contactId: string) => Promise<void>;
 }
 
 const EVENT_DOT: Record<string, string> = {
@@ -21,8 +23,8 @@ const EVENT_DOT: Record<string, string> = {
   'follow-up': 'bg-[var(--chip-warning-ink)]',
 };
 
-/** Signal Path CRM: a person at a glance, opened from the Contacts list. Read-only in step 1. */
-export function ContactPanel({ entry, onClose, onOpenItem }: ContactPanelProps) {
+/** Signal Path CRM: a person at a glance, opened from the Contacts list. */
+export function ContactPanel({ entry, onClose, onOpenItem, onSaved }: ContactPanelProps) {
   const [detail, setDetail] = useState<CrmContactDetail | null>(null);
   const [loading, setLoading] = useState(Boolean(entry.contactId));
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,14 @@ export function ContactPanel({ entry, onClose, onOpenItem }: ContactPanelProps) 
 
   const name = displayName(entry);
   const profileDraft = useMemo(() => draftFromContact(entry, detail), [entry, detail]);
+  const saveProfile = async (draft: ContactProfileDraft) => {
+    const input = contactInput(draft);
+    const { contactId } = entry.contactId ? await crmAppApi.updateCrmContact(entry.contactId, input) : await crmAppApi.addCrmContact(input);
+    // It is saved by now, so a list that won't reload is not a failed save.
+    await onSaved(contactId).catch(() => undefined);
+    setMode('view');
+    setReloadKey((value) => value + 1);
+  };
   const timeline = buildTimeline(detail, entry.buyer);
   const phone = detail?.contact.phone ?? entry.buyer?.phone ?? null;
   const facts: Array<[string, string]> = [
@@ -89,7 +99,7 @@ export function ContactPanel({ entry, onClose, onOpenItem }: ContactPanelProps) 
           </div>
         </div>
 
-        {mode === 'edit' ? <ContactProfileForm initial={profileDraft} onCancel={() => setMode('view')} /> : mode === 'log' ? <LogActivityForm contactId={entry.contactId ?? null} onCancel={() => setMode('view')} onSaved={() => { setMode('view'); setReloadKey((value) => value + 1); }} /> : (
+        {mode === 'edit' ? <ContactProfileForm initial={profileDraft} emailLocked={emailLock(entry)} onSave={saveProfile} onCancel={() => setMode('view')} /> : mode === 'log' ? <LogActivityForm contactId={entry.contactId ?? null} onCancel={() => setMode('view')} onSaved={() => { setMode('view'); setReloadKey((value) => value + 1); }} /> : (
         <>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           <dl className="m-0 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 text-sm">
@@ -171,7 +181,7 @@ export function ContactPanel({ entry, onClose, onOpenItem }: ContactPanelProps) 
           <button
             type="button"
             onClick={() => setMode('edit')}
-            disabled={loading}
+            disabled={loading || Boolean(error)}
             className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
           >
             Edit profile

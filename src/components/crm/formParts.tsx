@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmContactRow } from '@/services/app-api/crm';
+import { displayName } from './contactDirectory';
 
 /** Form pieces shared by every CRM and Marketing form, so they look and behave the same. */
 export const fieldClass = 'w-full rounded-lg border bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]';
@@ -81,7 +82,7 @@ export function ContactPicker({ id, draft, invalid, looseNote = 'Pick one from t
                 onClick={() => { onPick(contact); setOpen(false); }}
                 className="block w-full px-3 py-1.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--accent-soft-bg)]"
               >
-                <span className="font-semibold">{contact.name ?? contact.email}</span>
+                <span className="font-semibold">{displayName(contact)}</span>
                 {contact.name ? <span className="ml-2 text-xs text-[var(--muted)]">{contact.email}</span> : null}
               </button>
             </li>

@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { CrmPickup, CrmPickupInput } from '@/services/app-api/crm';
+import { displayName } from './contactDirectory';
 import { ContactPicker, Field, fieldClass, SaveFooter, Section } from './formParts';
 import { draftFromPickup, emptyPickup, pickupInput, todayIso, validatePickup, type PickupDraft } from './pickups';
 import { useSave } from './useSave';
@@ -31,7 +32,7 @@ export function PickupForm({ now, editing, onSave, onCancel }: { now: Date; edit
               draft={draft}
               invalid={Boolean(shown('contact'))}
               looseNote="It will save with just this name."
-              onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: contact.name ?? contact.email }))}
+              onPick={(contact) => setDraft((current) => ({ ...current, contactId: contact.id, contactLabel: displayName(contact) }))}
               onType={(text) => setDraft((current) => ({ ...current, contactId: null, contactLabel: text }))}
               onBlur={() => touch('contact')}
             />
