@@ -11,6 +11,7 @@ import { ContactPanel } from './ContactPanel';
 import { buildDirectory, initials, type DirectoryEntry } from './contactDirectory';
 import { loadOpenFollowUps, UPCOMING_CONTACT_LIMIT } from './followUpData';
 import { bucketFollowUps, dueLabel, type FollowUpRow } from './followUpList';
+import { useFollowUpDone, type FollowUpDone } from './useFollowUpDone';
 
 const UPCOMING_DAYS = 14;
 
@@ -20,7 +21,7 @@ interface LoadedData {
   upcomingPartial: boolean;
 }
 
-/** Signal Path CRM: every open follow-up that is late, due today or coming up in the next two weeks. Read-only. */
+/** Signal Path CRM: every open follow-up that is late, due today or coming up in the next two weeks, each with one click to mark it done. */
 export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const navigate = useNavigate();
@@ -46,6 +47,8 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
     return () => { cancelled = true; };
   }, [attempt, fullAccess]);
 
+  const removeRow = useCallback((id: string) => setData((current) => current && { ...current, rows: current.rows.filter((row) => row.id !== id) }), []);
+  const done = useFollowUpDone(removeRow);
   const buckets = useMemo(() => bucketFollowUps(data?.rows ?? [], now), [data, now]);
   const openEntry = useMemo<DirectoryEntry | null>(() => {
     if (!openContactId || !data) return null;
@@ -92,6 +95,9 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
     <AppPageLayout>
       <WorkflowPageHeader eyebrow="CRM" title="Follow-ups" detail={detail} actions={contactsButton} />
 
+      {done.error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{done.error}</p> : null}
+      {done.message ? <p role="status" className="m-0 text-sm text-[var(--muted)]">{done.message}</p> : null}
+
       {error ? (
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-10 text-center text-sm text-[var(--muted)]">
           <p className="m-0">{error}</p>
@@ -109,15 +115,15 @@ export function FollowUpsPage({ currentUserRole }: { currentUserRole: UserRole }
         </div>
       ) : (
         <div className="space-y-5">
-          <FollowUpSection title="Late" tone="late" rows={buckets.overdue} now={now} entryFor={entryFor} onOpen={setOpenContactId} />
-          <FollowUpSection title="Due today" tone="today" rows={buckets.today} now={now} entryFor={entryFor} onOpen={setOpenContactId} />
-          <FollowUpSection title={`Next ${UPCOMING_DAYS} days`} tone="upcoming" rows={buckets.upcoming} now={now} entryFor={entryFor} onOpen={setOpenContactId} />
+          <FollowUpSection title="Late" tone="late" rows={buckets.overdue} now={now} entryFor={entryFor} onOpen={setOpenContactId} done={done} />
+          <FollowUpSection title="Due today" tone="today" rows={buckets.today} now={now} entryFor={entryFor} onOpen={setOpenContactId} done={done} />
+          <FollowUpSection title={`Next ${UPCOMING_DAYS} days`} tone="upcoming" rows={buckets.upcoming} now={now} entryFor={entryFor} onOpen={setOpenContactId} done={done} />
         </div>
       )}
 
       {data ? (
         <p className="m-0 text-xs text-[var(--muted)]">
-          Read-only for now: marking a follow-up done comes next. Add one with Log activity on a contact (Save is off in this preview).
+          Add one with Log activity on a contact.
           {data.upcomingPartial ? ` "Next ${UPCOMING_DAYS} days" may be missing some; it checks the first ${UPCOMING_CONTACT_LIMIT} contacts with open follow-ups.` : ''}
         </p>
       ) : null}
@@ -141,13 +147,14 @@ const TONE_BAR: Record<Tone, string> = {
   upcoming: 'before:bg-transparent',
 };
 
-function FollowUpSection({ title, tone, rows, now, entryFor, onOpen }: {
+function FollowUpSection({ title, tone, rows, now, entryFor, onOpen, done }: {
   title: string;
   tone: Tone;
   rows: FollowUpRow[];
   now: Date;
   entryFor: (contactId: string) => DirectoryEntry | null;
   onOpen: (contactId: string) => void;
+  done: FollowUpDone;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -163,12 +170,12 @@ function FollowUpSection({ title, tone, rows, now, entryFor, onOpen }: {
           const who = name || row.email;
           const due = new Date(row.dueAt);
           return (
-            <li key={row.id}>
+            <li key={row.id} className="flex items-center gap-3 pr-4">
               <button
                 type="button"
                 onClick={() => onOpen(row.contactId)}
                 aria-label={`Open ${who}`}
-                className={`relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3.5 text-left transition before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full hover:bg-[var(--panel-soft)] ${TONE_BAR[tone]}`}
+                className={`relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center gap-2 px-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-4 py-3.5 text-left transition before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full hover:bg-[var(--panel-soft)] ${TONE_BAR[tone]}`}
               >
                 <span className="flex min-w-0 items-start gap-3">
                   <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft-bg)] text-xs font-bold uppercase text-[var(--accent)]">{entry ? initials(entry) : who.slice(0, 2)}</span>
@@ -178,12 +185,21 @@ function FollowUpSection({ title, tone, rows, now, entryFor, onOpen }: {
                     {name ? <span className="block truncate text-xs text-[var(--muted)]">{row.email}</span> : null}
                   </span>
                 </span>
-                <span className="flex flex-col items-end gap-1">
+                <span className="flex flex-wrap items-center gap-2 pl-12 sm:flex-col sm:items-end sm:gap-1 sm:pl-0">
                   <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE_CHIP[tone]}`}>{dueLabel(row.dueAt, now)}</span>
                   <span className="whitespace-nowrap text-xs text-[var(--muted)]">
                     {due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {due.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                   </span>
                 </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => done.mark(row, who)}
+                disabled={done.savingId !== null}
+                aria-label={`Mark done: ${who}`}
+                className="shrink-0 rounded-lg border border-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-bg)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {done.savingId === row.id ? 'Saving…' : 'Done'}
               </button>
             </li>
           );
