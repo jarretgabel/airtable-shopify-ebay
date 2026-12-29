@@ -1,5 +1,4 @@
 import type { AppTab } from '@/components/app/appFrameTypes';
-import { isCrmPath } from '@/app/sectionPaths';
 import { CRM_DUPLICATES_PATH } from './duplicates';
 import { CRM_DEALS_PATH, DEAL_VIEWS, dealViewFrom, dealViewPath } from './deals';
 import { CRM_CALENDAR_PATH } from './calendar';
@@ -70,8 +69,8 @@ export function buildCrmNav({ peopleTab, revenueTab, path, search, navigate, due
         })),
         page('crm-trade-ins', 'Trade-ins', CRM_TRADE_INS_PATH, { parentId: 'crm-deals' }),
         page('crm-pickups', 'Pickups', CRM_PICKUPS_PATH, { parentId: 'crm-deals' }),
-        // Contacts is the page itself: active on the list, the old /people path, duplicates and a contact's profile.
-        { ...peopleTab, active: peopleTab.active && (!isCrmPath(path) || path === '/crm/contacts' || path === CRM_DUPLICATES_PATH || path.startsWith('/crm/contacts/')) },
+        // Contacts is the page itself: active on the list, duplicates and a contact's profile.
+        { ...peopleTab, active: peopleTab.active && (path === '/crm/contacts' || path === CRM_DUPLICATES_PATH || path.startsWith('/crm/contacts/')) },
         page('crm-vendors', 'Vendors', CRM_VENDORS_PATH),
       ],
     },

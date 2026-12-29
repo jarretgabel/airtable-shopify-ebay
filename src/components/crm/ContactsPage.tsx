@@ -4,7 +4,6 @@ import { PAGE_DEFINITIONS } from '@/auth/pages';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
-import { PeopleTab } from '@/components/PeopleTab';
 import { crmAppApi } from '@/services/app-api';
 import type { BuyerRow, CrmContactRow } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
@@ -17,7 +16,6 @@ import { CRM_DUPLICATES_PATH, findDuplicates } from './duplicates';
 import { buildDirectory, displayName, filterDirectory, formatDay, formatMoney, initials, type DirectoryEntry, type DirectoryFilter } from './contactDirectory';
 
 export const CONTACT_SEARCH_PARAM = 'contactSearch';
-const VIEW_KEY = 'signalPath.contactsView';
 
 const FILTERS: Array<{ value: DirectoryFilter; label: string }> = [
   { value: 'all', label: 'All' },
@@ -40,9 +38,6 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
   const fullAccess = hasFullAccessRole(currentUserRole);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [view, setView] = useState<'directory' | 'reports'>(() => {
-    try { return window.localStorage.getItem(VIEW_KEY) === 'reports' ? 'reports' : 'directory'; } catch { return 'directory'; }
-  });
   const [search, setSearch] = useState(() => searchParams.get(CONTACT_SEARCH_PARAM) ?? '');
   const debouncedSearch = useDebounced(search.trim());
   const [filter, setFilter] = useState<DirectoryFilter>('all');
@@ -61,10 +56,6 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
   useEffect(() => {
     if (urlSearch !== null) setSearch(urlSearch);
   }, [urlSearch]);
-
-  useEffect(() => {
-    try { window.localStorage.setItem(VIEW_KEY, view); } catch { /* preference is optional */ }
-  }, [view]);
 
   useEffect(() => {
     if (!fullAccess) return;
@@ -116,37 +107,11 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
     }
   }
 
-  const viewToggle = (
-    <div className="inline-flex rounded-lg border border-[var(--line)] bg-[var(--panel)] p-0.5 text-sm" role="tablist" aria-label="Contacts view">
-      {(['directory', 'reports'] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="tab"
-          aria-selected={view === option}
-          onClick={() => setView(option)}
-          className={`rounded-md px-3 py-1.5 font-semibold transition ${view === option ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'}`}
-        >
-          {option === 'directory' ? 'Directory' : 'Reports'}
-        </button>
-      ))}
-    </div>
-  );
-
   if (!fullAccess) {
     return (
       <AppPageLayout>
         <WorkflowPageHeader eyebrow="CRM" title="Contacts" />
         <p className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-5 py-10 text-center text-sm text-[var(--muted)]">Customer data is limited to admin, owner and developer accounts.</p>
-      </AppPageLayout>
-    );
-  }
-
-  if (view === 'reports') {
-    return (
-      <AppPageLayout className="[overflow-anchor:none]">
-        <WorkflowPageHeader eyebrow="CRM" title="Contacts" detail="Seller and customer reports" actions={viewToggle} />
-        <PeopleTab currentUserRole={currentUserRole} embedded />
       </AppPageLayout>
     );
   }
@@ -163,16 +128,13 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
         title="Contacts"
         detail={detail || undefined}
         actions={(
-          <div className="flex flex-wrap items-center gap-2">
-            {viewToggle}
-            <button
-              type="button"
-              onClick={() => { setOpenKey(null); setCreating(true); }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-110"
-            >
-              <span aria-hidden="true" className="text-base leading-none">+</span> New contact
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => { setOpenKey(null); setCreating(true); }}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-110"
+          >
+            <span aria-hidden="true" className="text-base leading-none">+</span> New contact
+          </button>
         )}
       />
 

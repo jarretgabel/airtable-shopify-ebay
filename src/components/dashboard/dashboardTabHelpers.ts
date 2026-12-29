@@ -44,20 +44,16 @@ export function buildDashboardSections({
   includeOverview = true,
   showActionsSection,
   showInsightsSection,
-  showSellersSection = false,
   showFinanceSection = false,
   showBuyersSection = false,
   showReportsSection = false,
-  showCustomersSection = false,
 }: {
   includeOverview?: boolean;
   showActionsSection: boolean;
   showInsightsSection: boolean;
-  showSellersSection?: boolean;
   showFinanceSection?: boolean;
   showBuyersSection?: boolean;
   showReportsSection?: boolean;
-  showCustomersSection?: boolean;
 }): DashboardSection[] {
   const sections: DashboardSection[] = includeOverview ? [{ id: 'overview', label: 'Overview' }] : [];
 
@@ -69,11 +65,9 @@ export function buildDashboardSections({
     sections.push({ id: 'insights', label: 'Insights' });
   }
 
-  if (showSellersSection) sections.push({ id: 'sellers', label: 'Sellers' });
   if (showFinanceSection) sections.push({ id: 'finance', label: 'Cost & Earnings' });
   if (showBuyersSection) sections.push({ id: 'buyers', label: 'Buyers' });
   if (showReportsSection) sections.push({ id: 'reports', label: 'Reports' });
-  if (showCustomersSection) sections.push({ id: 'customers', label: 'Customers' });
 
   return sections;
 }

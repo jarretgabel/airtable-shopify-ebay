@@ -99,10 +99,6 @@ export interface CrmDueFollowUp {
   note: string | null;
 }
 
-export async function searchCrmContacts(search: string): Promise<CrmContactRow[]> {
-  return (await getJson<{ contacts: CrmContactRow[] }>('/api/dashboard/crm/contacts', { search: search || undefined })).contacts;
-}
-
 export function getCrmContact(contactId: string): Promise<CrmContactDetail> {
   return getJson<CrmContactDetail>(`/api/dashboard/crm/contacts/${encodeURIComponent(contactId)}`);
 }
