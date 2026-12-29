@@ -2,8 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
+import { crmAppApi } from '@/services/app-api';
+import { useAuthStore } from '@/stores/auth/authStore';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { AddPhotosDrawer } from './AddPhotosDrawer';
+import { CloseDealDrawer } from './CloseDealForm';
 import { ConversationColumn } from './ConversationColumn';
 import { formatDay } from './contactDirectory';
 import { formatPhone } from './contactProfile';
@@ -13,14 +16,16 @@ import { CRM_DEALS_PATH, isDealDue } from './deals';
 import { threadPath } from './email';
 import { ActivityCard, GearCard, LeadCard, PhotosCard, ReplyCard, SeenBeforeCard, type ActivityEvent } from './leadParts';
 import { LogActivityDrawer } from './LogActivityForm';
+import { personName } from './noteDraft';
 import { DetailList, LoadError, PanelMessage } from './pageParts';
 import {
-  CLOSED_STAGES, daysInStage, draftFromDeal, FOLLOW_UP_STAGES, formatCents, movesFrom, STAGE_LABELS, stageAgeLabel, type CrmDeal, type DealDraft, type DealStage,
+  CLOSED_STAGES, dealChanges, daysInStage, draftFromDeal, FOLLOW_UP_STAGES, formatCents, movesFrom, STAGE_LABELS, stageAgeLabel, type CrmDeal, type DealStage,
 } from './pipeline';
 import { TeamNoteDrawer } from './TeamNotes';
 import { useDealContext, useDeals } from './useDeals';
 import { useEmail } from './useEmail';
 import { useRecordExtras } from './useRecordExtras';
+import { useSave } from './useSave';
 import { buildThreadLookup } from './waiting';
 
 const buttonClass = 'inline-flex items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] no-underline hover:border-[var(--accent)]';
@@ -35,7 +40,7 @@ function replyFor(stage: DealStage): string | undefined {
 
 function milestones(deal: CrmDeal): ActivityEvent[] {
   const opened: ActivityEvent = { id: 'opened', at: deal.createdAt, title: 'Deal opened', detail: null };
-  return deal.stageChangedAt ? [{ id: 'stage', at: deal.stageChangedAt, title: `Moved to ${STAGE_LABELS[deal.stage]}`, detail: deal.closeReason }, opened] : [opened];
+  return deal.stageChangedAt && deal.stageChangedAt !== deal.createdAt ? [{ id: 'stage', at: deal.stageChangedAt, title: `Moved to ${STAGE_LABELS[deal.stage]}`, detail: deal.closeReason }, opened] : [opened];
 }
 
 /** Signal Path CRM: one deal. The deal and its gear on the left, the conversation in the middle, photos and history on the right. */
@@ -45,12 +50,13 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
   const now = useMemo(() => new Date(), []);
   const [attempt, setAttempt] = useState(0);
   const [contextAttempt, setContextAttempt] = useState(0);
-  const [drawer, setDrawer] = useState<'log' | 'note' | 'photos' | null>(null);
-  const [form, setForm] = useState<{ title: string; draft: DealDraft } | null>(null);
-  const { data, failed } = useDeals(fullAccess, attempt);
+  const [drawer, setDrawer] = useState<'log' | 'note' | 'photos' | 'edit' | 'close' | null>(null);
+  const users = useAuthStore((state) => state.users);
+  const stageSave = useSave();
+  const { data, failed, showSaved } = useDeals(fullAccess, attempt);
   const deal = useMemo(() => data?.deals.find((item) => item.id === dealId) ?? null, [data, dealId]);
   const { contact, contactFailed, gear, photos, gearFailed } = useDealContext(deal, contextAttempt);
-  const { notes, images } = useRecordExtras('deal', deal?.id ?? null);
+  const { notes, images, showSaved: showExtras } = useRecordExtras('deal', deal?.id ?? null);
   const mail = useEmail(fullAccess, attempt);
   const contactId = deal?.contactId ?? contact?.contact.id ?? null;
   const contactEmail = deal?.contactEmail ?? contact?.contact.email ?? null;
@@ -72,11 +78,17 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
   if (!deal) return <AppPageLayout>{backButton}<PanelMessage>{data.ready ? 'This deal was not found.' : 'Not set up yet: deals need a table in the database.'}</PanelMessage></AppPageLayout>;
 
   const draft = draftFromDeal(deal);
-  const moveTo = (stage: DealStage) => setForm({ title: `Move to ${STAGE_LABELS[stage]}`, draft: { ...draft, stage, closeReason: '' } });
+  /** Saves on the deal, shows the result and closes the form. */
+  const saveDeal = async (changes: Parameters<typeof crmAppApi.updateCrmDeal>[1]) => {
+    showSaved(await crmAppApi.updateCrmDeal(deal.id, changes));
+    setDrawer(null);
+  };
+  const moveTo = (stage: DealStage) => void stageSave.run(() => saveDeal({ stage }));
+  const due = isDealDue(deal, now, data.days);
   const closed = CLOSED_STAGES.has(deal.stage);
   const [nextMove, ...otherMoves] = movesFrom(deal);
   const name = deal.contactName ?? contact?.contact.name ?? null;
-  const phone = contact?.contact.phone ?? null;
+  const phone = contact?.contact.phone ?? deal.contactPhone ?? null;
   const missing = <span className="text-[var(--muted)]">Not set</span>;
 
   return (
@@ -84,17 +96,18 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
       {backButton}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="m-0 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{STAGE_LABELS[deal.stage]} · {stageAgeLabel(daysInStage(deal, now))}{isDealDue(deal, now) ? ' · Follow-up due' : ''}</p>
+          <p className="m-0 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{STAGE_LABELS[deal.stage]} · {stageAgeLabel(daysInStage(deal, now))}{due ? ' · Follow-up due' : ''}</p>
           <h2 className="font-display m-0 mt-1 text-[1.8rem] font-normal leading-[1.05] text-[var(--heading-ink)] [overflow-wrap:anywhere] sm:text-[2.3rem]">{deal.title}</h2>
           <p className="m-0 mt-1.5 text-sm text-[var(--muted)]">{[name ?? contactEmail ?? 'No contact', deal.valueCents === null ? null : formatCents(deal.valueCents)].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <button type="button" onClick={() => setForm({ title: 'Edit deal', draft })} className={buttonClass}>Edit</button>
-          {closed ? null : <button type="button" onClick={() => setForm({ title: 'Close deal', draft: { ...draft, stage: 'lost', closeReason: '' } })} className={buttonClass}>Close deal</button>}
-          {otherMoves.map((stage) => <button key={stage} type="button" onClick={() => moveTo(stage)} className={buttonClass}>{`Mark ${STAGE_LABELS[stage].toLowerCase()}`}</button>)}
-          {nextMove ? <button type="button" onClick={() => moveTo(nextMove)} className={`${primaryClass} ${otherMoves.length ? '' : 'col-span-2'}`}>{`Move to ${STAGE_LABELS[nextMove]}`}</button> : null}
+          <button type="button" onClick={() => setDrawer('edit')} className={buttonClass}>Edit</button>
+          {closed ? null : <button type="button" onClick={() => setDrawer('close')} className={buttonClass}>Close deal</button>}
+          {otherMoves.map((stage) => <button key={stage} type="button" disabled={stageSave.saving} onClick={() => moveTo(stage)} className={`${buttonClass} disabled:cursor-wait disabled:opacity-60`}>{`Mark ${STAGE_LABELS[stage].toLowerCase()}`}</button>)}
+          {nextMove ? <button type="button" disabled={stageSave.saving} onClick={() => moveTo(nextMove)} className={`${primaryClass} disabled:cursor-wait disabled:opacity-60 ${otherMoves.length ? '' : 'col-span-2'}`}>{`Move to ${STAGE_LABELS[nextMove]}`}</button> : null}
         </div>
       </header>
+      {stageSave.error ? <p role="alert" className="m-0 text-sm text-[var(--chip-danger-ink)]">{stageSave.error}</p> : null}
 
       <StageSteps deal={deal} />
 
@@ -103,7 +116,7 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
           <LeadCard title="Deal">
             <DetailList rows={[
               ['Value', deal.valueCents === null ? missing : formatCents(deal.valueCents)],
-              ['Owner', deal.owner ?? missing],
+              ['Owner', deal.owner ? personName(users, deal.owner) : missing],
               ['Next step', deal.nextStep ?? missing],
               ['Expected', deal.expectedOn ? formatDay(deal.expectedOn) : missing],
               ['In stage since', formatDay(deal.stageChangedAt ?? deal.createdAt)],
@@ -131,9 +144,10 @@ export function DealPage({ currentUserRole, currentUserName, dealId }: { current
         </div>
       </div>
 
-      {form ? <DealFormDrawer title={form.title} subtitle={deal.title} initial={form.draft} onClose={() => setForm(null)} /> : null}
-      {drawer === 'note' ? <TeamNoteDrawer name={deal.title} onClose={closeDrawer} /> : null}
-      {drawer === 'photos' ? <AddPhotosDrawer name={deal.title} onClose={closeDrawer} /> : null}
+      {drawer === 'edit' ? <DealFormDrawer title="Edit deal" subtitle={deal.title} initial={draft} onSave={async (next) => { const changes = dealChanges(draft, next); if (changes) await saveDeal(changes); else setDrawer(null); }} onClose={closeDrawer} /> : null}
+      {drawer === 'close' ? <CloseDealDrawer name={deal.title} track={deal.track} onSave={saveDeal} onClose={closeDrawer} /> : null}
+      {drawer === 'note' ? <TeamNoteDrawer name={deal.title} onSave={async (note) => { showExtras({ notes: { ready: true, rows: await crmAppApi.addCrmRecordNote('deal', deal.id, note) } }); setDrawer(null); }} onClose={closeDrawer} /> : null}
+      {drawer === 'photos' ? <AddPhotosDrawer name={deal.title} onSave={async (file) => showExtras({ images: { ready: true, rows: await crmAppApi.addCrmRecordPhoto('deal', deal.id, file) } })} onClose={closeDrawer} /> : null}
       {drawer === 'log' ? <LogActivityDrawer name={name ?? contactEmail ?? deal.title} contactId={contact?.contact.id ?? null} onClose={closeDrawer} onSaved={() => { setDrawer(null); setContextAttempt((value) => value + 1); }} /> : null}
     </AppPageLayout>
   );

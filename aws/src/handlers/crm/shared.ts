@@ -6,7 +6,7 @@ import { getStatusCode, HttpError, toApiErrorBody } from '../../shared/errors.js
 import { getRequestOrigin, jsonError, jsonOk, requireJsonBody, requirePathParam } from '../../shared/http.js';
 import { logError } from '../../shared/logging.js';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SERVICE = 'crm';
 
 export function badRequest(message: string, code: string): HttpError {
@@ -15,6 +15,10 @@ export function badRequest(message: string, code: string): HttpError {
 
 export function notFound(what: string): HttpError {
   return new HttpError(404, `${what} not found`, { service: SERVICE, code: 'CRM_NOT_FOUND', retryable: false });
+}
+
+export function conflict(message: string): HttpError {
+  return new HttpError(409, message, { service: SERVICE, code: 'CRM_CONFLICT', retryable: false });
 }
 
 export function requireUuidParam(event: APIGatewayProxyEventV2, name: string): string {

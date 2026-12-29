@@ -14,6 +14,8 @@ export interface CrmLeadState {
   reason: string | null;
   owner: string | null;
   statusChangedAt: string;
+  /** The deal made from it. */
+  dealId?: string | null;
   /** The last call, email, text or visit logged on it. */
   lastContactAt?: string | null;
   /** Only for a lead added by hand (#67), which has no quote request to read these from. */
