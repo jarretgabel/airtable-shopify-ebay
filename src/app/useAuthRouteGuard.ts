@@ -63,12 +63,6 @@ export function useAuthRouteGuard({
       return;
     }
 
-    // The old People page is now CRM Contacts.
-    if (normalizedPath === '/people') {
-      navigate(`/crm/contacts${search}${hash}`, { replace: true });
-      return;
-    }
-
     const legacyQuoteRequestPath = resolveLegacyQuoteRequestPath(normalizedPath, search, hash);
     if (legacyQuoteRequestPath) {
       navigate(legacyQuoteRequestPath, { replace: true });
@@ -196,7 +190,7 @@ export function useAuthRouteGuard({
                   : normalizedPath === '/account/users' || isUserDetailPath
                 ? 'users'
                 : isCrmPath(normalizedPath)
-                  ? 'people'
+                  ? 'crm'
                 : isMarketingPath(normalizedPath)
                   ? 'seo'
                 : isKnownTabPath

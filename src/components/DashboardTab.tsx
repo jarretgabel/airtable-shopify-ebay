@@ -74,7 +74,7 @@ export function DashboardTab({ viewModel }: DashboardTabProps) {
       {showTodayStrip ? (
         <TodayFlowStrip counts={workflow.workflowAnalytics.statusCounts} accessiblePages={workflow.accessiblePages} onSelectTab={actions.onSelectTab} />
       ) : null}
-      {workflow.accessiblePages.includes('people') ? <TodayFollowUpsCard currentUserRole={workflow.currentUserRole} /> : null}
+      {workflow.accessiblePages.includes('crm') ? <TodayFollowUpsCard currentUserRole={workflow.currentUserRole} /> : null}
       <DashboardSectionNav sections={sections} activeSectionId={activeSectionId} onSelectSection={scrollToSection} />
       {showPartialDataNotice && <DashboardPartialDataNotice degradedSources={degradedSources} />}
       {showOverviewSection ? (

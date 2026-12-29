@@ -8,9 +8,9 @@ import { resolveAssistantScope } from '../aws/src/providers/ai/assistant/scope.j
 import type { UserRole } from '../aws/src/shared/appPages.js';
 
 const PAGES: Record<UserRole, string[]> = {
-  admin: ['dashboard', 'inventory', 'listings', 'post-publish', 'sales', 'people'],
-  owner: ['dashboard', 'inventory', 'listings', 'post-publish', 'sales', 'seo', 'people'],
-  developer: ['dashboard', 'inventory', 'listings', 'post-publish', 'sales', 'seo', 'people'],
+  admin: ['dashboard', 'inventory', 'listings', 'post-publish', 'sales'],
+  owner: ['dashboard', 'inventory', 'listings', 'post-publish', 'sales', 'seo'],
+  developer: ['dashboard', 'inventory', 'listings', 'post-publish', 'sales', 'seo', 'crm'],
   tester: ['dashboard', 'testing-queue', 'testing'],
   photographer: ['dashboard', 'photography-queue', 'photos'],
 };

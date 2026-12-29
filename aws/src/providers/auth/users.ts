@@ -154,7 +154,7 @@ function isRoleDefaultsRecordId(value: string): boolean {
 
 function parseAllowedPages(value: unknown, role: UserRole): AppPage[] {
   if (role === 'admin' || role === 'owner') {
-    return [...APP_PAGES];
+    return normalizeAllowedPages([], role);
   }
 
   if (Array.isArray(value)) {

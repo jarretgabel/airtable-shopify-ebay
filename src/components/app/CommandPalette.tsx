@@ -57,7 +57,7 @@ export function CommandPalette({ groups }: { groups: SidebarGroup[] }): ReactNod
   }, [open]);
 
   const hubTab = useMemo(() => groups.flatMap((group) => group.tabs).find((tab) => tab.key === 'inventory' && !tab.disabled), [groups]);
-  const contactsTab = useMemo(() => groups.flatMap((group) => group.tabs).find((tab) => tab.key === 'people' && !tab.disabled), [groups]);
+  const contactsTab = useMemo(() => groups.flatMap((group) => group.tabs).find((tab) => tab.key === 'crm' && !tab.disabled), [groups]);
 
   const entries = useMemo<PaletteEntry[]>(() => {
     const pages: PaletteEntry[] = groups.flatMap((group) => group.tabs
@@ -86,10 +86,10 @@ export function CommandPalette({ groups }: { groups: SidebarGroup[] }): ReactNod
       filtered.push({
         id: 'search-contacts',
         label: `Search contacts for “${term}”`,
-        group: 'People',
+        group: 'Contacts',
         hint: 'Name, email, phone',
-        icon: 'people',
-        run: () => navigate(`${PAGE_DEFINITIONS.people.path}?contactSearch=${encodeURIComponent(term)}`),
+        icon: 'crm',
+        run: () => navigate(`${PAGE_DEFINITIONS.crm.path}?contactSearch=${encodeURIComponent(term)}`),
       });
     }
     return filtered;

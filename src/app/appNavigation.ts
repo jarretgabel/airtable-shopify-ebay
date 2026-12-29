@@ -21,10 +21,10 @@ export const INTAKE_TABS = ['manual-intake', 'create-intake-item', 'jotform', 'j
 export const INTAKE_TAB_SET = new Set<Tab>(INTAKE_TABS as readonly Tab[]);
 export const INVENTORY_PROCESSING_TABS = ['testing-queue', 'photography-queue', 'testing', 'photos'] as const satisfies readonly Tab[];
 export const INVENTORY_PROCESSING_TAB_SET = new Set<Tab>(INVENTORY_PROCESSING_TABS as readonly Tab[]);
-export const BUSINESS_TABS = ['sales', 'people'] as const satisfies readonly Tab[];
+export const BUSINESS_TABS = ['sales', 'crm'] as const satisfies readonly Tab[];
 export const BUSINESS_TAB_SET = new Set<Tab>(BUSINESS_TABS as readonly Tab[]);
 /** Signal Path CRM group. Shown as its own sidebar group; still filtered with Business so page access is unchanged. */
-export const CRM_TABS = ['people'] as const satisfies readonly Tab[];
+export const CRM_TABS = ['crm'] as const satisfies readonly Tab[];
 export const CRM_TAB_SET = new Set<Tab>(CRM_TABS as readonly Tab[]);
 export const UTILITY_TABS = ['workflow-guide', 'market', 'imagelab', 'seo', 'seo-stereobuyers', 'assistant-insights', 'issues'] as const satisfies readonly Tab[];
 /** Marketing group. Shown as its own sidebar group; still filtered with Utilities so page access is unchanged. */
@@ -39,7 +39,7 @@ const NAV_LABELS: Partial<Record<Tab, string>> = {
   'seo-stereobuyers': 'SEO: StereoBuyers',
   'assistant-insights': 'AI Assistant Audit',
   issues: 'Issues',
-  people: 'Contacts',
+  crm: 'Contacts',
   'workflow-guide': 'User Guide',
   'workflow-guide-editor': 'User Guide Admin',
   inventory: 'Workflow Hub',

@@ -5,7 +5,7 @@ import { APP_PAGES, normalizeAllowedPages } from '../../../../../aws/src/shared/
 test('admins get every page except the CRM, including HiFi Shark and Image Lab', () => {
   const pages = normalizeAllowedPages([...APP_PAGES], 'admin');
 
-  assert.deepEqual(pages, APP_PAGES.filter((page) => page !== 'people'));
+  assert.deepEqual(pages, APP_PAGES.filter((page) => page !== 'crm'));
   assert.equal(pages.includes('market'), true);
   assert.equal(pages.includes('imagelab'), true);
 });
@@ -50,8 +50,8 @@ test('every role gets Workflow Hub, even from a stored bundle that predates it',
 });
 
 test('only developers get the CRM, even from a stored bundle that has it', () => {
-  assert.equal(normalizeAllowedPages(['people'], 'developer').includes('people'), true);
+  assert.equal(normalizeAllowedPages(['crm'], 'developer').includes('crm'), true);
   for (const role of ['admin', 'owner', 'tester', 'photographer'] as const) {
-    assert.equal(normalizeAllowedPages(['people'], role).includes('people'), false, role);
+    assert.equal(normalizeAllowedPages(['crm'], role).includes('crm'), false, role);
   }
 });

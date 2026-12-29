@@ -5,7 +5,7 @@ export const APP_PAGES = [
   'seo-stereobuyers',
   'assistant-insights',
   'issues',
-  'people',
+  'crm',
   'workflow-guide',
   'workflow-guide-editor',
   'manual-intake',
@@ -38,8 +38,8 @@ export function hasFullAccessRole(role: UserRole): boolean {
   return role === 'admin' || role === 'owner' || role === 'developer';
 }
 
-// The CRM (`people`) is developers-only while it is being tested; src/auth/roleAccess.ts and access.ts match.
-const DEVELOPER_ONLY_PAGES: AppPage[] = ['people'];
+// The CRM (`crm`) is developers-only while it is being tested; src/auth/roleAccess.ts and access.ts match.
+const DEVELOPER_ONLY_PAGES: AppPage[] = ['crm'];
 const FULL_ACCESS_PAGES: AppPage[] = APP_PAGES.filter((page) => !DEVELOPER_ONLY_PAGES.includes(page));
 
 const ROLE_ALLOWED_PAGES: Record<UserRole, AppPage[]> = {
