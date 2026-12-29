@@ -138,3 +138,10 @@ test('dashboard sellers summary is admin-only (contains personal data)', () => {
   const requirement = resolveRouteAccessRequirement(createEvent({ rawPath: '/api/dashboard/sellers-summary' }));
   assert.equal(requirement.adminOnly, true);
 });
+
+test('marketing routes follow the SEO pages permission', () => {
+  for (const rawPath of ['/api/marketing/content', '/api/marketing/facts/pickup']) {
+    const requirement = resolveRouteAccessRequirement(createEvent({ rawPath }));
+    assert.deepEqual(requirement.anyPage, ['seo', 'seo-stereobuyers']);
+  }
+});

@@ -56,7 +56,7 @@ export async function inTransaction<T>(pool: ReturnType<typeof getPostgresPool>,
   }
 }
 
-/** Full-access roles only (the /api/dashboard/ route rule); `run` receives the pool and the signed-in user. */
+/** Who gets in is the route's rule in shared/access.ts (full-access roles only under /api/dashboard/); `run` receives the pool and the signed-in user. */
 export function crmHandler(
   operation: string,
   run: (event: APIGatewayProxyEventV2, pool: ReturnType<typeof getPostgresPool>, user: AuthenticatedUser) => Promise<unknown>,

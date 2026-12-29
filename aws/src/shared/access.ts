@@ -150,7 +150,8 @@ export function resolveRouteAccessRequirement(event: APIGatewayProxyEventV2): Ro
     return { anyPage: ['issues'] };
   }
 
-  if (path.startsWith('/api/seo/')) {
+  // The Marketing pages share the SEO permission in the app (src/app/sectionPaths.ts).
+  if (path.startsWith('/api/seo/') || path.startsWith('/api/marketing/')) {
     return { anyPage: ['seo', 'seo-stereobuyers'] };
   }
 
