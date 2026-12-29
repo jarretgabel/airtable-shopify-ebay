@@ -7,6 +7,7 @@ import type { CrmContactRow } from './dashboard';
 export * from './crmContactSaves';
 export * from './crmDeals';
 export * from './crmDesk';
+export * from './crmDrafts';
 export * from './crmPages';
 export * from './crmDeskSaves';
 export * from './crmMerges';
