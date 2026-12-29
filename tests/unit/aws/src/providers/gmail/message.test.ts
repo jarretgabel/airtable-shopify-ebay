@@ -19,7 +19,7 @@ const message = (extra: Partial<GmailMessage> = {}): GmailMessage => ({
 
 test('reads people, text and attachment names from a Gmail message', () => {
   assert.deepEqual(readGmailMessage(message()), {
-    externalId: 'm1', threadExternalId: 't1', subject: 'Marantz', snippet: "It's a 2270", from: { name: 'Lee, Pat', address: 'pat@example.com' }, replyTo: null,
+    externalId: 'm1', threadExternalId: 't1', subject: 'Marantz', snippet: "It's a 2270", from: { name: 'Pat Lee', address: 'pat@example.com' }, replyTo: null,
     to: [{ name: null, address: 'shop@ours.com' }, { name: 'Ed', address: 'ed@ours.com' }], cc: [], sent: false, unread: true, sentAt: new Date(1766224800000).toISOString(),
     body: 'Hello\nit’s here', attachments: [{ id: 'f1', filename: 'amp.jpg', sizeBytes: 12 }],
   });
@@ -35,6 +35,7 @@ test('falls back to the HTML, and skips drafts', () => {
 test('ignores entries that are not addresses', () => {
   assert.deepEqual(parseAddresses('undisclosed-recipients:;, pat@example.com <pat@example.com>'), [{ name: null, address: 'pat@example.com' }]);
   assert.deepEqual(parseAddresses(undefined), []);
+  assert.deepEqual(parseAddresses('"Acme, Inc." <a@x.com>, "Lee, Pat, MD" <b@x.com>').map((item) => item.name), ['Acme, Inc.', 'Lee, Pat, MD']);
 });
 
 test('signs in, lists every page and skips a deleted message', async () => {

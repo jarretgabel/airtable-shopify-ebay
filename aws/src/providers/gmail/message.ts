@@ -18,12 +18,20 @@ function splitAddresses(value: string): string[] {
   return value.match(/(?:"(?:\\.|[^"\\])*"|[^,"])+/g) ?? [];
 }
 
+const NOT_A_FIRST_NAME = /^(inc|llc|ltd|co|corp|jr|sr|ii|iii|iv|md|phd|esq)\.?$/i;
+
+/** Mail programs often write "Lee, Pat". Saved as "Pat Lee", so greetings use the first name. */
+function firstNameFirst(name: string): string {
+  const [last, first, ...rest] = name.split(',').map((part) => part.trim());
+  return last && first && rest.length === 0 && !NOT_A_FIRST_NAME.test(first) ? `${first} ${last}` : name;
+}
+
 export function parseAddresses(value: string | undefined): MailAddress[] {
   return splitAddresses(clean(value ?? '')).flatMap((entry) => {
     const match = entry.match(/^(.*)<([^<>]*)>\s*$/);
     const address = (match ? match[2] : entry).trim().toLowerCase();
     if (!ADDRESS.test(address)) return [];
-    const name = (match?.[1] ?? '').trim().replace(/^"(.*)"$/, '$1').replace(/\\(.)/g, '$1').trim();
+    const name = firstNameFirst((match?.[1] ?? '').trim().replace(/^"(.*)"$/, '$1').replace(/\\(.)/g, '$1').trim());
     return [{ name: name && name.toLowerCase() !== address ? name : null, address }];
   });
 }
