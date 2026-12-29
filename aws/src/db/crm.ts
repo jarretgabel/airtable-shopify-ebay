@@ -1,3 +1,4 @@
+import type { ContactProfileInput, ContactType } from './crmContacts.js';
 import type { Queryable } from './sellersSummary.js';
 
 export const INTERACTION_KINDS = ['email', 'call', 'text', 'visit', 'note', 'other'] as const;
@@ -5,15 +6,21 @@ export type InteractionKind = (typeof INTERACTION_KINDS)[number];
 
 export interface ContactListRow {
   id: string;
-  email: string;
+  email: string | null;
   name: string | null;
   location: string | null;
+  /** The types staff picked. Seller and buyer also show from sales history. */
+  types: ContactType[];
   itemCount: number;
   openFollowUps: number;
 }
 
 export interface ContactDetail {
-  contact: { id: string; email: string; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean };
+  contact: {
+    id: string; email: string | null; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean;
+    /** What staff saved, or null until they do. */
+    profile: Omit<ContactProfileInput, 'email'> | null;
+  };
   items: Array<{ recordId: string | null; sku: string | null; make: string | null; model: string | null; status: string | null }>;
   interactions: Array<{ id: string; kind: InteractionKind; occurredAt: string; summary: string | null; createdBy: string | null }>;
   followUps: Array<{ id: string; dueAt: string; status: string; note: string | null }>;
@@ -22,7 +29,8 @@ export interface ContactDetail {
 export interface DueFollowUp {
   id: string;
   contactId: string;
-  contactEmail: string;
+  contactEmail: string | null;
+  contactName: string | null;
   dueAt: string;
   note: string | null;
 }
@@ -34,24 +42,25 @@ export async function listContacts(db: Queryable, search = '', limit = 50): Prom
   const rowLimit = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
   const pattern = `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`;
   const result = await db.query(
-    `SELECT c.id, c.email, c.name, c.location,
+    `SELECT c.id, c.email, c.name, c.location, c.types,
             (SELECT count(*)::int FROM items i WHERE i.seller_contact_id = c.id AND i.deleted_at IS NULL) AS item_count,
             (SELECT count(*)::int FROM follow_ups f WHERE f.contact_id = c.id AND f.status = 'open') AS open_follow_ups
      FROM contacts c
-     WHERE c.email ILIKE $1 OR c.name ILIKE $1 OR c.phone ILIKE $1
-     ORDER BY open_follow_ups DESC, item_count DESC, c.email
+     WHERE c.email ILIKE $1 OR c.name ILIKE $1 OR c.company ILIKE $1 OR c.phone ILIKE $1 OR c.mobile_phone ILIKE $1 OR c.office_phone ILIKE $1
+     ORDER BY open_follow_ups DESC, item_count DESC, c.email, c.id
      LIMIT $2`,
     [pattern, rowLimit],
   );
   return result.rows.map((r) => ({
-    id: String(r.id), email: String(r.email), name: text(r.name), location: text(r.location),
+    id: String(r.id), email: text(r.email), name: text(r.name), location: text(r.location), types: r.types as ContactType[],
     itemCount: Number(r.item_count), openFollowUps: Number(r.open_follow_ups),
   }));
 }
 
 export async function getContactDetail(db: Queryable, contactId: string): Promise<ContactDetail | null> {
   const contact = await db.query(
-    `SELECT id, email, name, phone, location, mailing_list_opt_in FROM contacts WHERE id = $1`, [contactId],
+    `SELECT id, email, name, best_phone, location, mailing_list_opt_in, first_name, last_name, company, mobile_phone, office_phone, types, profile_saved_at
+     FROM contacts WHERE id = $1`, [contactId],
   );
   const c = contact.rows[0];
   if (!c) return null;
@@ -66,7 +75,13 @@ export async function getContactDetail(db: Queryable, contactId: string): Promis
     `SELECT id, due_at, status, note FROM follow_ups WHERE contact_id = $1 ORDER BY (status = 'open') DESC, due_at DESC LIMIT 100`, [contactId],
   );
   return {
-    contact: { id: String(c.id), email: String(c.email), name: text(c.name), phone: text(c.phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true },
+    contact: {
+      id: String(c.id), email: text(c.email), name: text(c.name), phone: text(c.best_phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true,
+      profile: c.profile_saved_at ? {
+        firstName: text(c.first_name), lastName: text(c.last_name), company: text(c.company),
+        mobilePhone: text(c.mobile_phone), officePhone: text(c.office_phone), types: c.types as ContactType[],
+      } : null,
+    },
     items: items.rows.map((r) => ({ recordId: text(r.source_record_id), sku: text(r.sku), make: text(r.make), model: text(r.model), status: text(r.workflow_status) })),
     interactions: interactions.rows.map((r) => ({ id: String(r.id), kind: r.kind as InteractionKind, occurredAt: iso(r.occurred_at), summary: text(r.summary), createdBy: text(r.created_by) })),
     followUps: followUps.rows.map((r) => ({ id: String(r.id), dueAt: iso(r.due_at), status: String(r.status), note: text(r.note) })),
@@ -102,11 +117,11 @@ export async function closeFollowUp(db: Queryable, followUpId: string, status: '
 
 export async function listDueFollowUps(db: Queryable, limit = 50): Promise<DueFollowUp[]> {
   const result = await db.query(
-    `SELECT f.id, f.contact_id, c.email, f.due_at, f.note
+    `SELECT f.id, f.contact_id, c.email, c.name, f.due_at, f.note
      FROM follow_ups f JOIN contacts c ON c.id = f.contact_id
      WHERE f.status = 'open' AND f.due_at <= now()
      ORDER BY f.due_at LIMIT $1`,
     [Math.min(Math.max(Math.trunc(limit) || 50, 1), 200)],
   );
-  return result.rows.map((r) => ({ id: String(r.id), contactId: String(r.contact_id), contactEmail: String(r.email), dueAt: iso(r.due_at), note: text(r.note) }));
+  return result.rows.map((r) => ({ id: String(r.id), contactId: String(r.contact_id), contactEmail: text(r.email), contactName: text(r.name), dueAt: iso(r.due_at), note: text(r.note) }));
 }

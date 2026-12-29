@@ -38,7 +38,7 @@ const text = (value: unknown): string | null => (value == null ? null : String(v
 export async function listWants(db: Queryable, id: string | null = null): Promise<CrmWant[]> {
   const result = await db.query(
     `SELECT w.*, coalesce(nullif(btrim(c.name), ''), w.person_name) AS contact_name, coalesce(w.email, c.email) AS contact_email,
-            coalesce(w.phone, nullif(btrim(c.phone), '')) AS contact_phone
+            coalesce(w.phone, nullif(btrim(c.best_phone), '')) AS contact_phone
      FROM crm_wants w LEFT JOIN contacts c ON c.id = w.contact_id
      WHERE $1::uuid IS NULL OR w.id = $1 ORDER BY w.created_at, w.id`,
     [id],

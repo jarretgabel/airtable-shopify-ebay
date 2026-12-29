@@ -1862,6 +1862,21 @@ Resources:
             Method: GET
             Path: /api/dashboard/crm/contacts/{contactId}
 
+  CrmSaveContactFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/crm/saveContact.handler
+      Events:
+        CreateContact:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/contacts' }
+        UpdateContact:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/contacts/{contactId}' }
+
   CrmAddInteractionFunction:
     Type: AWS::Serverless::Function
     Metadata:

@@ -69,7 +69,7 @@ const pickupRow = (input: PickupInput): Row => ({
 const FINISHED_PICKUP = ['done', 'cancelled'];
 
 const SELECT_PICKUPS = `
-  SELECT p.*, to_char(p.day, 'YYYY-MM-DD') AS day_text, coalesce(c.name, p.person_name, c.email) AS contact_name, coalesce(p.phone, c.phone) AS contact_phone
+  SELECT p.*, to_char(p.day, 'YYYY-MM-DD') AS day_text, coalesce(c.name, p.person_name, c.email) AS contact_name, coalesce(p.phone, c.best_phone) AS contact_phone
   FROM crm_pickups p LEFT JOIN contacts c ON c.id = p.contact_id`;
 
 const mapPickup = (row: Row) => ({
@@ -133,7 +133,7 @@ export const updateTradeIn = (db: Queryable, id: string, input: TradeInInput, by
   }), by);
 
 const SELECT_INQUIRIES = `
-  SELECT q.*, c.name AS contact_name, coalesce(q.from_email, c.email) AS sender_email, coalesce(q.from_phone, c.phone) AS sender_phone,
+  SELECT q.*, c.name AS contact_name, coalesce(q.from_email, c.email) AS sender_email, coalesce(q.from_phone, c.best_phone) AS sender_phone,
     nullif(btrim(concat_ws(' ', i.make, i.model)), '') AS item_label,
     (SELECT d.id FROM crm_deals d WHERE d.inquiry_id = q.id AND d.archived_at IS NULL ORDER BY d.created_at DESC, d.id LIMIT 1) AS deal_id
   FROM inquiries q LEFT JOIN contacts c ON c.id = q.contact_id LEFT JOIN items i ON i.id = q.item_id`;

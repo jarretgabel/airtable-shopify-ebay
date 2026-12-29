@@ -1,5 +1,6 @@
 import type { ClientBase } from 'pg';
 import { normalizeListing, phoneKey, type ContactRow, type ItemRow } from './normalize.js';
+import type { Queryable } from './sellersSummary.js';
 
 export interface MirrorRecord {
   recordId: string;
@@ -202,7 +203,7 @@ export async function writeContacts(client: ClientBase, rows: RecordContact[]): 
 }
 
 /** Serializes contact merges. Always take record row locks first, then this, then write items, or saves can deadlock. */
-export async function lockContacts(client: ClientBase): Promise<void> {
+export async function lockContacts(client: Queryable): Promise<void> {
   await client.query(`SELECT pg_advisory_xact_lock(hashtext('normalized-contacts'))`);
 }
 
