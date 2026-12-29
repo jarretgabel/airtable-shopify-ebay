@@ -72,10 +72,11 @@ export type CrmContactType = 'seller' | 'buyer' | 'vendor';
 export interface CrmContactProfile {
   firstName: string | null; lastName: string | null; company: string | null; mobilePhone: string | null; officePhone: string | null; types: CrmContactType[];
 }
-export interface CrmContactRow { id: string; email: string | null; name: string | null; location: string | null; types?: CrmContactType[]; itemCount: number; openFollowUps: number }
+/** `mergedEmails`: addresses of the contacts merged into this one. */
+export interface CrmContactRow { id: string; email: string | null; mergedEmails?: string[]; name: string | null; location: string | null; types?: CrmContactType[]; itemCount: number; openFollowUps: number }
 export interface CrmContactDetail {
   contact: {
-    id: string; email: string | null; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean;
+    id: string; email: string | null; mergedEmails?: string[]; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean;
     /** Null until staff save it. */
     profile?: CrmContactProfile | null;
   };

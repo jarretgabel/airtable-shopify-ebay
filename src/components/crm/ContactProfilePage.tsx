@@ -34,11 +34,15 @@ async function loadProfile(ref: ProfileRef): Promise<Loaded | null> {
   }
   const detail = await crmAppApi.getCrmContact(ref.id);
   const { email } = detail.contact;
-  const buyers = email ? await crmAppApi.getBuyers({ search: email }).then((result) => result.buyers).catch(() => [] as BuyerRow[]) : [];
-  const match = buyers.filter((row) => emailKey(row.email) === emailKey(email));
+  const mergedEmails = detail.contact.mergedEmails ?? [];
+  const match = (await Promise.all([email, ...mergedEmails].map(async (address) => {
+    const buyers = address ? await crmAppApi.getBuyers({ search: address }).then((result) => result.buyers).catch(() => [] as BuyerRow[]) : [];
+    return buyers.filter((row) => emailKey(row.email) === emailKey(address));
+  }))).flat();
   const row = {
     id: detail.contact.id,
     email,
+    mergedEmails,
     name: detail.contact.name,
     location: detail.contact.location,
     types: detail.contact.profile?.types,

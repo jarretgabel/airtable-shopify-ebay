@@ -9,6 +9,8 @@ export interface ContactListRow {
   email: string | null;
   name: string | null;
   location: string | null;
+  /** Addresses of the contacts merged into this one, so their purchases show here too. */
+  mergedEmails: string[];
   /** The types staff picked. Seller and buyer also show from sales history. */
   types: ContactType[];
   itemCount: number;
@@ -18,6 +20,8 @@ export interface ContactListRow {
 export interface ContactDetail {
   contact: {
     id: string; email: string | null; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean;
+    /** Addresses of the contacts merged into this one. */
+    mergedEmails: string[];
     /** What staff saved, or null until they do. */
     profile: Omit<ContactProfileInput, 'email'> | null;
   };
@@ -25,6 +29,9 @@ export interface ContactDetail {
   interactions: Array<{ id: string; kind: InteractionKind; occurredAt: string; summary: string | null; createdBy: string | null }>;
   followUps: Array<{ id: string; dueAt: string; status: string; note: string | null }>;
 }
+
+/** `id` is the kept contact's id, as SQL. */
+const mergedEmails = (id: string): string => `ARRAY(SELECT m.email FROM contacts m WHERE m.merged_into = ${id} AND m.email IS NOT NULL ORDER BY m.email) AS merged_emails`;
 
 const iso = (value: unknown): string => new Date(value as string | Date).toISOString();
 const text = (value: unknown): string | null => (value == null ? null : String(value));
@@ -34,7 +41,7 @@ export async function listContacts(db: Queryable, search = '', limit = 50): Prom
   const rowLimit = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
   const pattern = `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`;
   const result = await db.query(
-    `SELECT c.id, c.email, c.name, c.location, c.types,
+    `SELECT c.id, c.email, c.name, c.location, c.types, ${mergedEmails('c.id')},
             (SELECT count(*)::int FROM items i WHERE i.seller_contact_id = c.id AND i.deleted_at IS NULL) AS item_count,
             (SELECT count(*)::int FROM follow_ups f WHERE f.contact_id = c.id AND f.status = 'open') AS open_follow_ups
      FROM contacts c
@@ -47,7 +54,7 @@ export async function listContacts(db: Queryable, search = '', limit = 50): Prom
     [pattern, rowLimit],
   );
   return result.rows.map((r) => ({
-    id: String(r.id), email: text(r.email), name: text(r.name), location: text(r.location), types: r.types as ContactType[],
+    id: String(r.id), email: text(r.email), name: text(r.name), location: text(r.location), mergedEmails: r.merged_emails as string[], types: r.types as ContactType[],
     itemCount: Number(r.item_count), openFollowUps: Number(r.open_follow_ups),
   }));
 }
@@ -55,7 +62,7 @@ export async function listContacts(db: Queryable, search = '', limit = 50): Prom
 /** An old link to a merged contact opens the one that was kept. */
 export async function getContactDetail(db: Queryable, requestedId: string): Promise<ContactDetail | null> {
   const contact = await db.query(
-    `SELECT id, email, name, best_phone, location, mailing_list_opt_in, first_name, last_name, company, mobile_phone, office_phone, types, profile_saved_at
+    `SELECT id, email, name, best_phone, location, mailing_list_opt_in, first_name, last_name, company, mobile_phone, office_phone, types, profile_saved_at, ${mergedEmails('contacts.id')}
      FROM contacts WHERE id = (SELECT ${KEPT_CONTACT_ID} FROM contacts WHERE id = $1)`, [requestedId],
   );
   const c = contact.rows[0];
@@ -73,7 +80,7 @@ export async function getContactDetail(db: Queryable, requestedId: string): Prom
   );
   return {
     contact: {
-      id: contactId, email: text(c.email), name: text(c.name), phone: text(c.best_phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true,
+      id: contactId, email: text(c.email), name: text(c.name), phone: text(c.best_phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true, mergedEmails: c.merged_emails as string[],
       profile: c.profile_saved_at ? {
         firstName: text(c.first_name), lastName: text(c.last_name), company: text(c.company),
         mobilePhone: text(c.mobile_phone), officePhone: text(c.office_phone), types: c.types as ContactType[],

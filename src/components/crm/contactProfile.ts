@@ -113,7 +113,7 @@ const BUYER_PREFIX = 'buyer-';
 export type ProfileRef = { kind: 'contact'; id: string } | { kind: 'buyer'; key: string };
 
 /** A contact's page is /crm/contacts/<id>; someone who has only bought from us is /crm/contacts/buyer-<key>. */
-export function profilePath(entry: Pick<DirectoryEntry, 'contactId' | 'buyer'>): string | null {
+export function profilePath(entry: { contactId: string | null; buyer: DirectoryEntry['buyer'] | { key: string } }): string | null {
   if (entry.contactId) return `${CRM_CONTACTS_PATH}/${encodeURIComponent(entry.contactId)}`;
   if (entry.buyer) return `${CRM_CONTACTS_PATH}/${BUYER_PREFIX}${encodeURIComponent(entry.buyer.key)}`;
   return null;
