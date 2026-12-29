@@ -3,8 +3,7 @@ import { useApprovalFormEbayCategorySetup } from './useApprovalFormEbayCategoryS
 import { useApprovalFormEbayEditorSetup } from './useApprovalFormEbayEditorSetup';
 
 type UseApprovalFormEbaySetupParams = Pick<ApprovalFormFieldSetupParams,
-  'recordId'
-  | 'approvalChannel'
+  'approvalChannel'
   | 'isCombinedApproval'
   | 'allFieldNames'
   | 'writableFieldNames'
@@ -12,12 +11,9 @@ type UseApprovalFormEbaySetupParams = Pick<ApprovalFormFieldSetupParams,
   | 'originalFieldValues'
   | 'setFormValue'
   | 'setDerivedFormValue'
-  | 'selectedEbayTemplateId'
-  | 'onEbayTemplateIdChange'
 >;
 
 export function useApprovalFormEbaySetup({
-  recordId,
   approvalChannel,
   isCombinedApproval,
   allFieldNames,
@@ -26,8 +22,6 @@ export function useApprovalFormEbaySetup({
   originalFieldValues,
   setFormValue,
   setDerivedFormValue,
-  selectedEbayTemplateId,
-  onEbayTemplateIdChange,
 }: UseApprovalFormEbaySetupParams) {
   const categorySetup = useApprovalFormEbayCategorySetup({
     approvalChannel,
@@ -39,7 +33,6 @@ export function useApprovalFormEbaySetup({
     setFormValue,
   });
   const editorSetup = useApprovalFormEbayEditorSetup({
-    recordId,
     approvalChannel,
     isCombinedApproval,
     allFieldNames,
@@ -48,8 +41,6 @@ export function useApprovalFormEbaySetup({
     originalFieldValues,
     setFormValue,
     setDerivedFormValue,
-    selectedEbayTemplateId,
-    onEbayTemplateIdChange,
     ebayMarketplaceId: categorySetup.ebayMarketplaceId,
     isEbayListingForm: categorySetup.isEbayListingForm,
   });

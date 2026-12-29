@@ -6,7 +6,6 @@ import {
   isReadOnlyApprovalField,
 } from './approvalFormFieldsSharedHelpers';
 import {
-  type EbayListingTemplateId,
 } from './approvalFormFieldsEbayHelpersBasic';
 import {
   EBAY_BODY_ABOUT_DEFAULT_TEXT,
@@ -78,8 +77,6 @@ interface ApprovalFormFieldsProps {
   onOpenOperationalRecord?: (recordId: string) => void;
   onOpenTestingForm?: (recordId: string) => void;
   onOpenPhotosForm?: (recordId: string) => void;
-  selectedEbayTemplateId?: string;
-  onEbayTemplateIdChange?: (templateId: EbayListingTemplateId) => void;
 }
 
 export function ApprovalFormFields({
@@ -118,8 +115,6 @@ export function ApprovalFormFields({
   onOpenOperationalRecord,
   onOpenTestingForm,
   onOpenPhotosForm,
-  selectedEbayTemplateId,
-  onEbayTemplateIdChange,
 }: ApprovalFormFieldsProps) {
   const ebayAdvancedOptionFieldNames = useMemo(
     () => Array.from(new Set([
@@ -231,8 +226,6 @@ export function ApprovalFormFields({
     normalizedShopifyCollectionLabelsById,
     setFormValue,
     setDerivedFormValue,
-    selectedEbayTemplateId,
-    onEbayTemplateIdChange,
   });
   const ebayListingFormat = ebayFormatFieldName ? (formValues[ebayFormatFieldName] ?? '') : '';
   const {

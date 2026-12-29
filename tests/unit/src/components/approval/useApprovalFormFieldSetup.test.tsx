@@ -51,8 +51,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.workflowImageAttachments.map((attachment) => attachment.url)).toEqual([driveUrl]);
@@ -96,8 +94,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.selectedWorkflowImageUrls).toEqual([]);
@@ -154,8 +150,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.selectedWorkflowImageUrls).toEqual([
@@ -205,8 +199,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.workflowImageAttachments.map((attachment) => attachment.url)).toEqual([
@@ -247,8 +239,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.workflowImageAttachments).toEqual([
@@ -301,8 +291,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.selectedWorkflowImageUrls).toEqual([
@@ -352,8 +340,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.selectedWorkflowImageUrls).toEqual([
@@ -408,8 +394,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.selectedWorkflowImageUrls).toEqual([
@@ -460,8 +444,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.selectedWorkflowImageUrls).toEqual([
@@ -496,8 +478,6 @@ describe('useApprovalFormFieldSetup listing image selection', () => {
       normalizedShopifyCollectionLabelsById: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: 'classic',
-      onEbayTemplateIdChange: vi.fn(),
     }));
 
     expect(result.current.workflowImageAttachments).toEqual([

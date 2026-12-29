@@ -49,8 +49,6 @@ export function ListingApprovalCombinedSections({
   currentPageShopifyTagValues,
   currentPageShopifyCollectionIds,
   currentPageShopifyCollectionLabelsById,
-  selectedEbayTemplateId,
-  setSelectedEbayTemplateId,
   combinedShopifyBodyHtmlFieldName,
   combinedShopifyBodyHtmlValue,
   currentPageProductDescriptionResolution,
@@ -149,8 +147,6 @@ export function ListingApprovalCombinedSections({
         currentPageShopifyTagValues={currentPageShopifyTagValues}
         currentPageShopifyCollectionIds={currentPageShopifyCollectionIds}
         currentPageShopifyCollectionLabelsById={currentPageShopifyCollectionLabelsById}
-        selectedEbayTemplateId={selectedEbayTemplateId}
-        setSelectedEbayTemplateId={setSelectedEbayTemplateId}
         combinedShopifyBodyHtmlFieldName={combinedShopifyBodyHtmlFieldName}
         combinedShopifyBodyHtmlValue={combinedShopifyBodyHtmlValue}
         currentPageProductDescriptionResolution={currentPageProductDescriptionResolution}
@@ -183,8 +179,6 @@ export function ListingApprovalCombinedSections({
         ebayCategoryLabelsById={ebayCategoryLabelsById}
         setEbayCategoryLabelsById={setEbayCategoryLabelsById}
         setBodyHtmlPreview={setBodyHtmlPreview}
-        selectedEbayTemplateId={selectedEbayTemplateId}
-        setSelectedEbayTemplateId={setSelectedEbayTemplateId}
         combinedEbayBodyHtmlFieldName={combinedEbayBodyHtmlFieldName}
         combinedEbayBodyHtmlValue={combinedEbayBodyHtmlValue}
         bodyHtmlPreview={bodyHtmlPreview}

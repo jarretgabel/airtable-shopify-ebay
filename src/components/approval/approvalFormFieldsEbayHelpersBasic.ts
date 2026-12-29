@@ -1,28 +1,5 @@
 import { isShippingServiceField } from '@/stores/approvalStore';
 
-export type EbayListingTemplateId = 'classic' | 'impact-slate' | 'impact-luxe';
-
-export const DEFAULT_EBAY_LISTING_TEMPLATE_ID: EbayListingTemplateId = 'classic';
-
-export function normalizeEbayListingTemplateId(value: string): EbayListingTemplateId {
-  const normalized = value.trim().toLowerCase();
-  if (!normalized) return DEFAULT_EBAY_LISTING_TEMPLATE_ID;
-
-  if (normalized === 'classic' || normalized.includes('insert') || normalized.includes('heritage')) {
-    return 'classic';
-  }
-
-  if (normalized === 'impact-slate' || normalized === 'slate' || normalized.includes('impact slate')) {
-    return 'impact-slate';
-  }
-
-  if (normalized === 'impact-luxe' || normalized === 'luxe' || normalized.includes('impact luxe')) {
-    return 'impact-luxe';
-  }
-
-  return DEFAULT_EBAY_LISTING_TEMPLATE_ID;
-}
-
 export function normalizeEbayListingFormat(value: string): string {
   return value.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
 }

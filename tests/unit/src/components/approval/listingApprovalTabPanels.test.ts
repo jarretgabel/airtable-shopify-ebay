@@ -81,8 +81,6 @@ function createBaseParams(selectedRecord: ListingRecord | null): Parameters<type
     sharedDrawerRequiredStatus: { hasRequired: false, allFilled: true },
     combinedShopifyOnlyFieldNames: [],
     shopifyDrawerRequiredStatus: { hasRequired: false, allFilled: true },
-    selectedEbayTemplateId: 'classic',
-    setSelectedEbayTemplateId: vi.fn(),
     combinedShopifyBodyHtmlFieldName: '',
     combinedShopifyBodyHtmlValue: '',
     currentPageProductDescriptionResolution: { sourceFieldName: '', sourceType: '' },

@@ -187,8 +187,6 @@ function buildShopifyProps(): ListingApprovalCombinedShopifySectionProps {
     currentPageShopifyTagValues: ['Vintage'],
     currentPageShopifyCollectionIds: ['gid://shopify/Collection/1'],
     currentPageShopifyCollectionLabelsById: { 'gid://shopify/Collection/1': 'Amplifiers' },
-    selectedEbayTemplateId: 'classic',
-    setSelectedEbayTemplateId: vi.fn(),
     combinedShopifyBodyHtmlFieldName: 'Shopify Body HTML',
     combinedShopifyBodyHtmlValue: '<p>Shopify body</p>',
     currentPageProductDescriptionResolution: { sourceFieldName: 'Description', sourceType: 'exact' },
@@ -225,8 +223,6 @@ function buildEbayProps(): ListingApprovalCombinedEbaySectionProps {
     ebayCategoryLabelsById: { '3276': 'Amplifiers' },
     setEbayCategoryLabelsById: vi.fn(),
     setBodyHtmlPreview: vi.fn(),
-    selectedEbayTemplateId: 'classic',
-    setSelectedEbayTemplateId: vi.fn(),
     combinedEbayBodyHtmlFieldName: 'eBay Body HTML',
     combinedEbayBodyHtmlValue: '<p>eBay body</p>',
     bodyHtmlPreview: '<p>Preview body</p>',
@@ -699,7 +695,6 @@ describe('combined approval sections', () => {
     expect(screen.getByRole('separator', { name: 'Listing content divider' })).toBeInTheDocument();
     expect(bodyHtmlPreviewSpy).toHaveBeenCalledWith(expect.objectContaining({
       value: '<p>Preview body</p>',
-      showTemplateSelector: false,
     }));
     await waitFor(() => {
       expect(screen.getByText('eBay Create Listing API Payload (Exact Request)')).toBeInTheDocument();
@@ -759,8 +754,6 @@ describe('combined approval sections', () => {
         currentPageShopifyTagValues={['Vintage']}
         currentPageShopifyCollectionIds={['gid://shopify/Collection/1']}
         currentPageShopifyCollectionLabelsById={{ 'gid://shopify/Collection/1': 'Amplifiers' }}
-        selectedEbayTemplateId="classic"
-        setSelectedEbayTemplateId={vi.fn()}
         combinedShopifyBodyHtmlFieldName="Shopify Body HTML"
         combinedShopifyBodyHtmlValue="<p>Shopify body</p>"
         currentPageProductDescriptionResolution={{ sourceFieldName: 'Description', sourceType: 'exact' }}

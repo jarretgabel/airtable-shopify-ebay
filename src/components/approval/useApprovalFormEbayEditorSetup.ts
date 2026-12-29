@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getEbayPackageTypes } from '@/services/app-api/ebay';
 import {
-  DEFAULT_EBAY_LISTING_TEMPLATE_ID,
-  type EbayListingTemplateId,
   isEbayAttributesField,
   isEbayBodyDescriptionField,
   isEbayBodyHtmlField,
@@ -10,7 +8,6 @@ import {
   isEbayKeyFeaturesField,
   isEbayTestingNotesField,
   isGenericSharedKeyFeaturesField,
-  normalizeEbayListingTemplateId,
 } from './approvalFormFieldsEbayHelpersBasic';
 import { findEbayBodyHtmlFieldName } from './listingApprovalFieldHelpers';
 import { EBAY_CONDITION_FIELD_CANDIDATES } from './listingApprovalEbayConstants';
@@ -33,8 +30,7 @@ import { pickPreferredField } from './approvalFormFieldsImageHelpers';
 import type { ApprovalFormFieldSetupParams } from './approvalFormFieldSetupTypes';
 
 type UseApprovalFormEbayEditorSetupParams = Pick<ApprovalFormFieldSetupParams,
-  'recordId'
-  | 'approvalChannel'
+  'approvalChannel'
   | 'isCombinedApproval'
   | 'allFieldNames'
   | 'writableFieldNames'
@@ -42,15 +38,12 @@ type UseApprovalFormEbayEditorSetupParams = Pick<ApprovalFormFieldSetupParams,
   | 'originalFieldValues'
   | 'setFormValue'
   | 'setDerivedFormValue'
-  | 'selectedEbayTemplateId'
-  | 'onEbayTemplateIdChange'
 > & {
   ebayMarketplaceId: string;
   isEbayListingForm: boolean;
 };
 
 export function useApprovalFormEbayEditorSetup({
-  recordId,
   approvalChannel,
   isCombinedApproval,
   allFieldNames,
@@ -59,8 +52,6 @@ export function useApprovalFormEbayEditorSetup({
   originalFieldValues,
   setFormValue: _setFormValue,
   setDerivedFormValue,
-  selectedEbayTemplateId,
-  onEbayTemplateIdChange,
   ebayMarketplaceId,
   isEbayListingForm,
 }: UseApprovalFormEbayEditorSetupParams) {
@@ -205,62 +196,6 @@ export function useApprovalFormEbayEditorSetup({
   const ebayBodyHtmlTemplateFieldName = isEbayApprovalForm
     ? allFieldNames.find((fieldName) => isEbayBodyHtmlTemplateField(fieldName))
     : undefined;
-  const [localEbayTemplateId, setLocalEbayTemplateId] = useState<EbayListingTemplateId>(DEFAULT_EBAY_LISTING_TEMPLATE_ID);
-
-  useEffect(() => {
-    const persistedTemplate = ebayBodyHtmlTemplateFieldName
-      ? (originalFieldValues[ebayBodyHtmlTemplateFieldName] ?? '')
-      : '';
-    setLocalEbayTemplateId(normalizeEbayListingTemplateId(persistedTemplate));
-  }, [ebayBodyHtmlTemplateFieldName, originalFieldValues, recordId]);
-
-  useEffect(() => {
-    if (!selectedEbayTemplateId) return;
-    setLocalEbayTemplateId(normalizeEbayListingTemplateId(selectedEbayTemplateId));
-  }, [selectedEbayTemplateId]);
-
-  const resolvedEbayTemplateId = useMemo(() => {
-    if (!isEbayApprovalForm) return DEFAULT_EBAY_LISTING_TEMPLATE_ID;
-
-    if (selectedEbayTemplateId?.trim()) {
-      return normalizeEbayListingTemplateId(selectedEbayTemplateId);
-    }
-
-    const rawTemplateValue = ebayBodyHtmlTemplateFieldName
-      ? (formValues[ebayBodyHtmlTemplateFieldName] || originalFieldValues[ebayBodyHtmlTemplateFieldName] || '')
-      : '';
-
-    return rawTemplateValue.trim().length > 0
-      ? normalizeEbayListingTemplateId(rawTemplateValue)
-      : localEbayTemplateId;
-  }, [
-    ebayBodyHtmlTemplateFieldName,
-    formValues,
-    isEbayApprovalForm,
-    localEbayTemplateId,
-    originalFieldValues,
-    selectedEbayTemplateId,
-  ]);
-
-  useEffect(() => {
-    if (!isEbayApprovalForm) return;
-
-    if (ebayBodyHtmlTemplateFieldName) {
-      const currentTemplateValue = formValues[ebayBodyHtmlTemplateFieldName] ?? '';
-      if (currentTemplateValue.trim() && normalizeEbayListingTemplateId(currentTemplateValue) !== resolvedEbayTemplateId) {
-        setDerivedFormValue(ebayBodyHtmlTemplateFieldName, resolvedEbayTemplateId);
-      }
-    }
-
-    onEbayTemplateIdChange?.(resolvedEbayTemplateId);
-  }, [
-    ebayBodyHtmlTemplateFieldName,
-    formValues,
-    isEbayApprovalForm,
-    onEbayTemplateIdChange,
-    resolvedEbayTemplateId,
-    setDerivedFormValue,
-  ]);
 
   const ebayFormatFieldName = allFieldNames.find((fieldName) => isEbayFormatField(fieldName));
   const pinnedPreDescriptionFieldName = isEbayListingForm ? ebayFormatFieldName : undefined;
@@ -320,6 +255,5 @@ export function useApprovalFormEbayEditorSetup({
     internationalService2FieldName,
     isEbayApprovalForm,
     pinnedPreDescriptionFieldName,
-    resolvedEbayTemplateId,
   };
 }

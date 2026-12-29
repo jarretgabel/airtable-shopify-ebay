@@ -74,8 +74,6 @@ export function useApprovalFormFieldSetup({
   normalizedShopifyCollectionLabelsById,
   setFormValue,
   setDerivedFormValue,
-  selectedEbayTemplateId,
-  onEbayTemplateIdChange,
 }: ApprovalFormFieldSetupParams) {
   const hasScopedImageField = allFieldNames.some((fieldName) => (
     isGenericImageUrlField(fieldName)
@@ -414,7 +412,6 @@ export function useApprovalFormFieldSetup({
   ]);
 
   const ebaySetup = useApprovalFormEbaySetup({
-    recordId,
     approvalChannel,
     isCombinedApproval,
     allFieldNames,
@@ -423,8 +420,6 @@ export function useApprovalFormFieldSetup({
     originalFieldValues,
     setFormValue,
     setDerivedFormValue,
-    selectedEbayTemplateId,
-    onEbayTemplateIdChange,
   });
   const shopifySetup = useApprovalFormShopifySetup({
     recordId,

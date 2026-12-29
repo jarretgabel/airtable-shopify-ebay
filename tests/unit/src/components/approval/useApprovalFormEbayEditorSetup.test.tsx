@@ -15,7 +15,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
     const setDerivedFormValue = vi.fn();
 
     renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-ebay-condition-default',
       approvalChannel: 'ebay',
       isCombinedApproval: false,
       allFieldNames: ['Condition'],
@@ -24,8 +23,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: {},
       setFormValue: vi.fn(),
       setDerivedFormValue,
-      selectedEbayTemplateId: undefined,
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));
@@ -37,7 +34,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
     const setDerivedFormValue = vi.fn();
 
     renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-ebay-condition-existing',
       approvalChannel: 'ebay',
       isCombinedApproval: false,
       allFieldNames: ['Condition'],
@@ -46,8 +42,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: { Condition: 'USED_GOOD' },
       setFormValue: vi.fn(),
       setDerivedFormValue,
-      selectedEbayTemplateId: undefined,
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));
@@ -60,7 +54,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
     const setDerivedFormValue = vi.fn();
 
     const { result } = renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-ebay-approval',
       approvalChannel: 'ebay',
       isCombinedApproval: false,
       allFieldNames: [
@@ -80,8 +73,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: { Condition: 'USED_GOOD' },
       setFormValue,
       setDerivedFormValue,
-      selectedEbayTemplateId: undefined,
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));
@@ -94,12 +85,11 @@ describe('useApprovalFormEbayEditorSetup', () => {
     expect(result.current.ebayAttributesSyncFieldNames).toEqual([]);
   });
 
-  it('does not inject a selected template id into a blank persisted field', () => {
+  it('leaves a blank saved template field alone', () => {
     const setFormValue = vi.fn();
     const setDerivedFormValue = vi.fn();
 
     renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-ebay-template',
       approvalChannel: 'ebay',
       isCombinedApproval: false,
       allFieldNames: ['eBay Body HTML Template'],
@@ -110,8 +100,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: { Condition: 'USED_GOOD' },
       setFormValue,
       setDerivedFormValue,
-      selectedEbayTemplateId: 'impact-luxe',
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));
@@ -122,7 +110,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
 
   it('does not resolve synthetic flat-fee form values as writable Airtable fields', () => {
     const { result } = renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-ebay-shipping',
       approvalChannel: 'ebay',
       isCombinedApproval: false,
       allFieldNames: ['Ebay Domestic Shipping Fees', 'Ebay International Shipping Fees'],
@@ -136,8 +123,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: undefined,
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));
@@ -148,7 +133,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
 
   it('binds singular international service fields to the shipping services editor', () => {
     const { result } = renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-ebay-international-service',
       approvalChannel: 'ebay',
       isCombinedApproval: false,
       allFieldNames: ['Domestic Service', 'International Service'],
@@ -160,8 +144,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: undefined,
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));
@@ -173,7 +155,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
 
   it('provides an international service slot when Airtable omits the blank field', () => {
     const { result } = renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-ebay-missing-international-service',
       approvalChannel: 'ebay',
       isCombinedApproval: false,
       allFieldNames: ['Ebay Domestic Service'],
@@ -182,8 +163,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: undefined,
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));
@@ -194,7 +173,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
 
   it('enables the shipping services editor in combined approvals', () => {
     const { result } = renderHook(() => useApprovalFormEbayEditorSetup({
-      recordId: 'rec-combined-ebay-services',
       approvalChannel: 'ebay',
       isCombinedApproval: true,
       allFieldNames: ['Ebay Domestic Service'],
@@ -203,8 +181,6 @@ describe('useApprovalFormEbayEditorSetup', () => {
       originalFieldValues: {},
       setFormValue: vi.fn(),
       setDerivedFormValue: vi.fn(),
-      selectedEbayTemplateId: undefined,
-      onEbayTemplateIdChange: undefined,
       ebayMarketplaceId: 'EBAY_US',
       isEbayListingForm: true,
     }));

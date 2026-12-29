@@ -4,8 +4,7 @@ import {
   EBAY_BODY_TEMPLATE_COPY_FALLBACK_EDITOR_FIELD,
   EBAY_TEMPLATE_COPY_FIELD_NAME,
   resolveEbayTemplateCopyValue,
-  EBAY_LISTING_TEMPLATE_OPTIONS,
-  resolveEbayListingTemplateHtml,
+  EBAY_LISTING_TEMPLATE_HTML,
 } from '@/components/approval/listingApprovalEbayConstants';
 import {
   isEbayBodyHtmlSyncTriggerFieldName,
@@ -16,10 +15,10 @@ import { createHydrateFormAction } from '@/stores/approval/approvalStoreRecordSt
 import type { ApprovalStore } from '@/stores/approval/approvalStoreTypes';
 
 describe('saved eBay body editors', () => {
-  it.each(EBAY_LISTING_TEMPLATE_OPTIONS)('restores template copy from the saved $label body', ({ id }) => {
+  it('restores template copy and About text from the saved body', () => {
     const copy = '<p><strong>Sold as-is</strong></p><div><p>Includes original box.</p></div>';
     const bodyHtml = buildEbayBodyHtmlFromTemplate(
-      resolveEbayListingTemplateHtml(id), 'Bel Canto Pre 1', 'Description', '', '', '', '', {},
+      EBAY_LISTING_TEMPLATE_HTML, 'Bel Canto Pre 1', 'Description', '', '', '', '', {},
       '<p>Custom about copy</p>', copy,
     );
     const set = vi.fn();
@@ -31,9 +30,7 @@ describe('saved eBay body editors', () => {
     const state: Partial<ApprovalStore> = set.mock.calls[0][0];
     expect(state.formValues?.[EBAY_TEMPLATE_COPY_FIELD_NAME]).toBe(copy);
     expect(state.initialFormValues?.[EBAY_TEMPLATE_COPY_FIELD_NAME]).toBe('');
-    if (id === 'classic') {
-      expect(state.formValues?.[EBAY_BODY_ABOUT_FALLBACK_EDITOR_FIELD]).toBe('<p>Custom about copy</p>');
-    }
+    expect(state.formValues?.[EBAY_BODY_ABOUT_FALLBACK_EDITOR_FIELD]).toBe('<p>Custom about copy</p>');
   });
 
   it('restores cleared copy as blank, rather than retaining a previous override', () => {
