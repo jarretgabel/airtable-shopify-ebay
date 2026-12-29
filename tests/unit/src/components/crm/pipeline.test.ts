@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CLOSE_REASONS, daysInStage, draftFromDeal, draftFromInquiry, draftFromLead, emptyDeal, movesFrom, parseDollars, stageAgeLabel, validateDeal, type CrmDeal,
+  CLOSE_REASONS, dealChanges, daysInStage, draftFromDeal, draftFromInquiry, draftFromLead, emptyDeal, movesFrom, newDealInput, parseDollars, stageAgeLabel, validateDeal, type CrmDeal,
 } from '@/components/crm/pipeline';
 import { buildLeads } from '@/components/crm/leads';
 import type { CrmInquiry } from '@/services/app-api/crm';
@@ -36,6 +36,20 @@ describe('pipeline', () => {
     expect(draft).toMatchObject({ track: 'buy', stage: 'potential', contactLabel: 'Pat Lee', source: 'Quote form', itemRecordIds: ['r1', 'r2'] });
     expect(validateDeal(draft)).toEqual({});
     expect(draftFromDeal(deal('1', 'buy', 'lost', { closeReason: 'Offer too low', itemRecordIds: ['r1'] }))).toMatchObject({ closeReason: 'Offer too low', itemRecordIds: ['r1'] });
+  });
+
+  it('sends a new deal with its gear, lead and how to reach them', () => {
+    const [lead] = buildLeads([{ id: 'r1', createdTime: '2026-12-10T10:00:00Z', fields: { Make: 'Marantz', Model: '2270', 'Acquired From': 'Pat Lee', 'Seller Email': 'pat@example.com' } }], true);
+    expect(newDealInput({ ...draftFromLead(lead), value: '$1,250' }, 'r1')).toMatchObject({
+      title: 'Marantz 2270', valueCents: 125000, personName: 'Pat Lee', email: 'pat@example.com', phone: null, itemRecordIds: ['r1'], leadKey: 'r1', nextStep: null, closeReason: null,
+    });
+  });
+
+  it('sends only what an edit changed', () => {
+    const before = draftFromDeal(deal('1', 'buy', 'lost', { closeReason: 'Offer too low', valueCents: 5000, contactName: 'Pat' }));
+    expect(dealChanges(before, { ...before, value: '$50.00', title: ' Deal 1 ' })).toBeNull();
+    expect(dealChanges(before, { ...before, nextStep: 'Call' })).toEqual({ nextStep: 'Call' });
+    expect(dealChanges(before, { ...before, stage: 'quote-sent', closeReason: '' })).toEqual({ stage: 'quote-sent', closeReason: null });
   });
 
   it('ages a deal by its stage date', () => {

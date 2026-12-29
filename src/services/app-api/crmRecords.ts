@@ -2,7 +2,7 @@ import type { InteractionKind } from './dashboard';
 import { postJson } from './http';
 import { listOr404 } from './optionalList';
 
-/** Signal Path CRM: what the team adds to one lead or deal: notes (#68) and photos (#69). Only the lead routes are built; deals answer 404. */
+/** Signal Path CRM: what the team adds to one lead or deal: notes (#68) and photos (#69). A deal also returns what was added to its lead. */
 
 export type CrmRecordKind = 'lead' | 'deal';
 

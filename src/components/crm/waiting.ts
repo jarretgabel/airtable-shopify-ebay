@@ -69,5 +69,5 @@ export function waitingNote(view: string, email: EmailState): string | null {
   }
   if (view !== 'cold') return null;
   const emails = email === 'ready' ? '' : email === 'failed' ? ' Emails could not load, so some of these may have had contact.' : ' Emails don’t count until a mailbox is connected.';
-  return `No contact for ${COLD_AFTER_DAYS} days or more, the most recent first.${emails} Calls logged on a contact don’t count yet.`;
+  return `No contact for ${COLD_AFTER_DAYS} days or more, the most recent first.${emails}`;
 }

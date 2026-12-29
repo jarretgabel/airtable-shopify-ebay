@@ -17,7 +17,8 @@ import { LeadFormDrawer } from './LeadForm';
 import { LeadStatusPicker, UnqualifiedDrawer } from './LeadStatusForm';
 import { LogActivityDrawer } from './LogActivityForm';
 import { LoadError, PanelMessage } from './pageParts';
-import { draftFromLead } from './pipeline';
+import { dealPath } from './deals';
+import { draftFromLead, newDealInput } from './pipeline';
 import { TeamNoteDrawer } from './TeamNotes';
 import { useLeadContext, useLeads } from './useLeads';
 import { useRecordExtras } from './useRecordExtras';
@@ -65,20 +66,21 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
   const pickStatus = (next: LeadStatus) => { if (next === 'unqualified') setDrawer('unqualified'); else void statusSave.run(() => saveLead({ status: next })); };
   /** A lead added by hand has no quote request to accept or reject. */
   const request = lead.gear[0];
+  const { dealId } = lead;
 
   return (
     <AppPageLayout className="!gap-5">
       {backButton}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="m-0 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{LEAD_STATUS_LABELS[status]} lead · {leadAge(lead.submittedAt, new Date())}</p>
+          <p className="m-0 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{status === 'converted' ? LEAD_STATUS_LABELS[status] : `${LEAD_STATUS_LABELS[status]} lead`} · {leadAge(lead.submittedAt, new Date())}</p>
           <h2 className="font-display m-0 mt-1 text-[1.8rem] font-normal leading-[1.05] text-[var(--heading-ink)] [overflow-wrap:anywhere] sm:text-[2.3rem]">{leadName(lead)}</h2>
           <p className="m-0 mt-1.5 text-sm text-[var(--muted)]">{gearSummary(lead)}</p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           {lead.phone ? <a href={`tel:${lead.phone}`} className={buttonClass}>Call</a> : null}
           {lead.byHand ? <button type="button" onClick={() => setDrawer('edit')} className={buttonClass}>Edit lead</button> : null}
-          <button type="button" onClick={() => setDrawer('deal')} className={request ? buttonClass : `${primaryClass} ${lead.phone ? 'col-span-2' : ''}`}>Make a deal</button>
+          <button type="button" onClick={() => (dealId ? navigate(dealPath(dealId)) : setDrawer('deal'))} className={request ? buttonClass : `${primaryClass} ${lead.phone ? 'col-span-2' : ''}`}>{dealId ? 'Open deal' : 'Make a deal'}</button>
           {/* Accepting and rejecting stay on the intake form, so there is one place that changes an item's status. */}
           {request ? (
             <button type="button" onClick={() => navigate(buildQuoteRequestPath(request.recordId))} className={`${primaryClass} ${lead.phone ? 'col-span-2' : ''}`}>
@@ -88,6 +90,7 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
         </div>
       </header>
       {lead.rejected ? <p className="m-0 text-sm text-[var(--muted)]">Rejected in Quote Requests{unqualifiedReason(lead) ? `: ${unqualifiedReason(lead)}` : ''}. Open the request to bring it back.</p>
+        : dealId ? <p className="m-0 text-sm text-[var(--muted)]">This lead is now a deal. Follow it up from the deal page.</p>
         : data.states ? <LeadStatusPicker status={status} saving={statusSave.saving} error={statusSave.error} onPick={pickStatus} />
           : <p role="status" className="m-0 text-sm text-[var(--chip-warning-ink)]">The saved status could not load. Reload the page to change it.</p>}
 
@@ -113,7 +116,7 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
 
       {drawer === 'unqualified' ? <UnqualifiedDrawer name={leadName(lead)} reason={unqualifiedReason(lead)} isRequest={Boolean(request)} onSave={async (reason) => { await saveLead({ status: 'unqualified', reason }); setDrawer(null); }} onClose={closeDrawer} /> : null}
       {drawer === 'edit' ? <LeadFormDrawer leads={data.leads} editing={lead} onSave={async (details) => { await saveLead({ details }); setDrawer(null); }} onOpenLead={(id) => navigate(leadPath(id))} onClose={closeDrawer} /> : null}
-      {drawer === 'deal' ? <DealFormDrawer title="New deal" subtitle={lead.byHand ? `From ${leadName(lead)}` : `From ${leadName(lead)}'s quote request`} initial={draftFromLead(lead)} onClose={closeDrawer} /> : null}
+      {drawer === 'deal' ? <DealFormDrawer title="New deal" subtitle={lead.byHand ? `From ${leadName(lead)}` : `From ${leadName(lead)}'s quote request`} initial={{ ...draftFromLead(lead), contactId }} onSave={async (draft) => navigate(dealPath((await crmAppApi.addCrmDeal(newDealInput(draft, lead.id))).id))} onClose={closeDrawer} /> : null}
       {drawer === 'note' ? <TeamNoteDrawer name={leadName(lead)} onSave={async (note) => { showExtras({ notes: { ready: true, rows: await crmAppApi.addCrmRecordNote('lead', lead.id, note) } }); setDrawer(null); }} onClose={closeDrawer} /> : null}
       {drawer === 'photos' ? <AddPhotosDrawer name={leadName(lead)} onSave={async (file) => showExtras({ images: { ready: true, rows: await crmAppApi.addCrmRecordPhoto('lead', lead.id, file) } })} onClose={closeDrawer} /> : null}
       {drawer === 'log' ? <LogActivityDrawer name={leadName(lead)} contactId={contactId} onClose={closeDrawer} onSaved={() => { setDrawer(null); setContextAttempt((value) => value + 1); }} /> : null}
