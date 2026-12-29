@@ -199,10 +199,14 @@ async function runApply(formId: string, days: number, pageSize: number, maxPages
   const submissions = await loadRecentSubmissions(formId, days, pageSize, maxPages);
   const ingestSubmission = createIngestJotFormSubmissionWorkflow();
   const results = [] as Array<Awaited<ReturnType<typeof ingestSubmission>>>;
+  const failures: Array<{ submissionId: string; error: string }> = [];
 
   for (const submission of submissions) {
-    const result = await ingestSubmission(formId, submission.id);
-    results.push(result);
+    try {
+      results.push(await ingestSubmission(formId, submission.id));
+    } catch (error) {
+      failures.push({ submissionId: submission.id, error: error instanceof Error ? error.message : String(error) });
+    }
   }
 
   const flattenedItems = results.flatMap((result) => result.items);
@@ -215,6 +219,7 @@ async function runApply(formId: string, days: number, pageSize: number, maxPages
     createdCount: flattenedItems.filter((item) => item.action === 'created').length,
     updatedCount: flattenedItems.filter((item) => item.action === 'updated').length,
     skippedCount: flattenedItems.filter((item) => item.action === 'skipped').length,
+    failures,
   };
 
   writeJson(path.join(runDir, 'summary.json'), summary);
@@ -222,6 +227,8 @@ async function runApply(formId: string, days: number, pageSize: number, maxPages
 
   console.log(`Processed ${results.length} JotForm submission(s).`);
   console.log(`Created ${summary.createdCount}, updated ${summary.updatedCount}, skipped ${summary.skippedCount} workflow row(s).`);
+  for (const failure of failures) console.error(`Failed ${failure.submissionId}: ${failure.error}`);
+  if (failures.length > 0) process.exitCode = 1;
   console.log(`Apply output: ${runDir}`);
 }
 
