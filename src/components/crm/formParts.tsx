@@ -28,10 +28,12 @@ export function Field({ id, label, hint, error, children }: { id: string; label:
 }
 
 /** Who the deal is with: type to search the contacts the app already has. */
-export function ContactPicker({ id, draft, invalid, onPick, onType, onBlur }: {
+export function ContactPicker({ id, draft, invalid, nameOnly = false, onPick, onType, onBlur }: {
   id: string;
   draft: { contactId: string | null; contactLabel: string };
   invalid: boolean;
+  /** The form also saves with just a name, for someone who isn't a contact yet. */
+  nameOnly?: boolean;
   onPick: (contact: CrmContactRow) => void;
   onType: (text: string) => void;
   onBlur: () => void;
@@ -65,7 +67,7 @@ export function ContactPicker({ id, draft, invalid, onPick, onType, onBlur }: {
       {draft.contactId ? (
         <p className="m-0 mt-1 text-xs text-[var(--chip-success-ink)]">Linked to a contact.</p>
       ) : text.trim() ? (
-        <p className="m-0 mt-1 text-xs text-[var(--muted)]">Not a saved contact yet. Pick one from the list, or make the contact first.</p>
+        <p className="m-0 mt-1 text-xs text-[var(--muted)]">{nameOnly ? 'Not a saved contact yet. It will save with just this name.' : 'Not a saved contact yet. Pick one from the list, or make the contact first.'}</p>
       ) : null}
       {open && matches.length > 0 ? (
         <ul className="m-0 mt-1 list-none overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--panel)] p-0" role="listbox" aria-label="Matching contacts">

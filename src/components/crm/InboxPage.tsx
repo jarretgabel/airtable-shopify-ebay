@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
+import type { CrmInquiryInput } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { CrmDrawer } from './CrmDrawer';
 import { ProfileDrawer } from './ContactProfileForm';
@@ -10,12 +11,15 @@ import { formatDay } from './contactDirectory';
 import { formatPhone } from './contactProfile';
 import { DealFormDrawer } from './DealForm';
 import {
-  CHANNEL_LABELS, countByStatus, EMPTY_INQUIRY, filterInquiries, INQUIRY_CHANNELS, isLate, profileFromInquiry, senderLabel,
-  STATUS_LABELS, validateInquiry, waitingLabel, type CrmInquiry, type InboxFilter, type InquiryChannel, type InquiryDraft, type InquiryErrors,
+  CHANNEL_LABELS, countByStatus, filterInquiries, INQUIRY_CHANNELS, isLate, profileFromInquiry, senderLabel, STATUS_LABELS, waitingLabel,
+  type CrmInquiry, type InboxFilter, type InquiryChannel, type InquiryStatus,
 } from './inbox';
+import { LogInquiryDrawer } from './LogInquiryDrawer';
 import { draftFromInquiry } from './pipeline';
 import { ReplyPickerDrawer } from './SavedRepliesPage';
 import { firstNameOf } from './savedReplies';
+import { useSave } from './useSave';
+import { withSaved } from './withSaved';
 
 const STATUS_FILTERS: Array<{ key: InboxFilter; label: string }> = [
   { key: 'open', label: 'Open' },
@@ -45,7 +49,7 @@ type Drawer =
   | { mode: 'log' }
   | null;
 
-/** Signal Path CRM: open questions from every channel in one list. Read-only; nothing writes inquiries yet. */
+/** Signal Path CRM: open questions from every channel in one list. The team logs them by hand until channels are connected. */
 export function InboxPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const [state, setState] = useState<{ ready: boolean; inquiries: CrmInquiry[] } | null>(null);
@@ -73,6 +77,8 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
   const shown = useMemo(() => filterInquiries(inquiries, status, channel, search), [inquiries, status, channel, search]);
   const lateCount = useMemo(() => inquiries.filter((inquiry) => isLate(inquiry, now)).length, [inquiries, now]);
   const close = useCallback(() => setDrawer(null), []);
+  const saved = (inquiry: CrmInquiry) => { setState((current) => ({ ready: true, inquiries: withSaved(current?.inquiries ?? [], inquiry) })); setDrawer(null); };
+  const log = async (input: CrmInquiryInput) => saved(await crmAppApi.addCrmInquiry(input));
 
   const logButton = (
     <button type="button" onClick={() => setDrawer({ mode: 'log' })} className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-110">
@@ -110,8 +116,8 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
           <h3 data-own-color className="mb-1 mt-3 font-display text-xl text-[var(--ink)]">{state.ready ? 'Inbox zero' : 'Nothing comes in yet'}</h3>
           <p className="mx-auto my-0 max-w-md text-sm text-[var(--muted)]">
             {state.ready
-              ? 'No open questions. New ones from eBay, Shopify, email, phone and the website land here.'
-              : 'The questions table exists, but nothing feeds it yet. eBay, Shopify and the shared email inboxes need to be connected (Jarret, and Adam\'s OK for email). You can try logging a phone question now; saving is off.'}
+              ? 'No questions logged yet. eBay, Shopify, email and the website aren\'t connected, so log the ones you take by phone or in person.'
+              : 'The Inbox needs the latest database update (Jarret), so saving won\'t work yet.'}
           </p>
           <ul className="mx-auto mt-4 flex max-w-md list-none flex-wrap justify-center gap-1.5 p-0" aria-label="Where questions will come from">
             {INQUIRY_CHANNELS.filter((key) => key !== 'other').map((key) => <li key={key}><ChannelChip channel={key} /></li>)}
@@ -173,13 +179,14 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
         </>
       )}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Read-only preview: questions only show up here once eBay, Shopify and email are connected. Make contact and Make deal open the forms; saving is off.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Questions are logged by hand until eBay, Shopify and email are connected. Make contact and Make deal open the forms, but those two don't save yet.</p>
 
       {drawer?.mode === 'view' ? (
         <InquiryPanel
           inquiry={drawer.inquiry}
           now={now}
           onClose={close}
+          onSaved={saved}
           onMakeContact={() => setDrawer({ mode: 'contact', inquiry: drawer.inquiry })}
           onMakeDeal={() => setDrawer({ mode: 'deal', inquiry: drawer.inquiry })}
           onReply={() => setDrawer({ mode: 'reply', inquiry: drawer.inquiry })}
@@ -195,19 +202,22 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
           onClose={close}
         />
       ) : null}
-      {drawer?.mode === 'log' ? <LogInquiryDrawer onClose={close} /> : null}
+      {drawer?.mode === 'log' ? <LogInquiryDrawer onSave={log} onClose={close} /> : null}
     </AppPageLayout>
   );
 }
 
-function InquiryPanel({ inquiry, now, onClose, onMakeContact, onMakeDeal, onReply }: {
+function InquiryPanel({ inquiry, now, onClose, onSaved, onMakeContact, onMakeDeal, onReply }: {
   inquiry: CrmInquiry;
   now: Date;
   onClose: () => void;
+  onSaved: (inquiry: CrmInquiry) => void;
   onMakeContact: () => void;
   onMakeDeal: () => void;
   onReply: () => void;
 }) {
+  const { saving, error, run } = useSave();
+  const moves: Array<[InquiryStatus, string]> = inquiry.status === 'open' ? [['answered', 'Mark answered'], ['closed', 'Close']] : [['open', 'Reopen']];
   const rows: Array<[string, string]> = [
     ['From', senderLabel(inquiry)],
     ['Email', inquiry.fromEmail ?? '—'],
@@ -217,7 +227,7 @@ function InquiryPanel({ inquiry, now, onClose, onMakeContact, onMakeDeal, onRepl
     ['Received', `${formatDay(inquiry.receivedAt)} · ${waitingLabel(inquiry.receivedAt, now)} ago`],
     ['Status', STATUS_LABELS[inquiry.status]],
   ];
-  const buttonClass = 'inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] no-underline hover:border-[var(--accent)]';
+  const buttonClass = 'disabled:cursor-not-allowed disabled:opacity-45 inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] no-underline hover:border-[var(--accent)]';
   return (
     <CrmDrawer title={inquiry.subject ?? 'Question'} subtitle={`${CHANNEL_LABELS[inquiry.channel]} · ${senderLabel(inquiry)}`} onClose={onClose}>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 sm:px-6">
@@ -234,82 +244,17 @@ function InquiryPanel({ inquiry, now, onClose, onMakeContact, onMakeDeal, onRepl
           ))}
         </dl>
       </div>
+      {error ? <p role="alert" className="m-0 px-5 pb-3 text-xs text-[var(--chip-danger-ink)] sm:px-6">{error}</p> : null}
       <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] px-5 py-4 sm:px-6">
         {inquiry.contactId ? null : <button type="button" onClick={onMakeContact} className={buttonClass}>Make contact</button>}
         {inquiry.dealId ? null : <button type="button" onClick={onMakeDeal} className={`${buttonClass} !border-transparent bg-[var(--accent)] !text-[var(--accent-ink)] hover:brightness-110`}>Make deal</button>}
         <button type="button" onClick={onReply} className={buttonClass}>Use a saved reply</button>
         {inquiry.fromEmail ? <a href={`mailto:${inquiry.fromEmail}?subject=${encodeURIComponent(`Re: ${inquiry.subject ?? 'your question'}`)}`} className={buttonClass}>Reply by email</a> : null}
         {inquiry.fromPhone ? <a href={`tel:${inquiry.fromPhone}`} className={buttonClass}>Call</a> : null}
+        {moves.map(([status, label]) => (
+          <button key={status} type="button" disabled={saving} onClick={() => void run(async () => onSaved(await crmAppApi.setCrmInquiryStatus(inquiry.id, status)))} className={buttonClass}>{label}</button>
+        ))}
       </div>
-    </CrmDrawer>
-  );
-}
-
-const fieldClass = 'w-full rounded-lg border bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]';
-
-function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-xs font-semibold text-[var(--ink)]">
-        <span>{label}</span>
-        {hint ? <span className="font-normal text-[var(--muted)]">{hint}</span> : null}
-      </label>
-      {children}
-      {error ? <p className="m-0 mt-1 text-xs text-[var(--chip-danger-ink)]">{error}</p> : null}
-    </div>
-  );
-}
-
-/** A question taken by phone, in person or from somewhere not connected yet. Save is off. */
-function LogInquiryDrawer({ onClose }: { onClose: () => void }) {
-  const id = useId();
-  const [draft, setDraft] = useState<InquiryDraft>(EMPTY_INQUIRY);
-  const [touched, setTouched] = useState<Partial<Record<keyof InquiryErrors, boolean>>>({});
-  const errors = useMemo(() => validateInquiry(draft), [draft]);
-  const problems = Object.keys(errors).length;
-  const set = <K extends keyof InquiryDraft>(key: K, value: InquiryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const touch = (key: keyof InquiryErrors) => setTouched((current) => ({ ...current, [key]: true }));
-  const shown = (key: keyof InquiryErrors) => (touched[key] ? errors[key] : undefined);
-  const border = (key: keyof InquiryErrors) => (shown(key) ? 'border-[var(--chip-danger-border)]' : 'border-[var(--line)]');
-
-  return (
-    <CrmDrawer title="Log a question" subtitle="Taken by phone, in person or somewhere not connected yet." onClose={onClose}>
-      <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => event.preventDefault()} noValidate aria-label="Question">
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5 sm:px-6">
-          <Field id={`${id}-channel`} label="Came in by">
-            <select id={`${id}-channel`} value={draft.channel} onChange={(event) => set('channel', event.target.value as InquiryChannel)} className={`${fieldClass} border-[var(--line)]`}>
-              {INQUIRY_CHANNELS.map((key) => <option key={key} value={key}>{CHANNEL_LABELS[key]}</option>)}
-            </select>
-          </Field>
-          <Field id={`${id}-name`} label="Their name" error={shown('from')}>
-            <input id={`${id}-name`} value={draft.fromName} onChange={(event) => set('fromName', event.target.value)} onBlur={() => touch('from')} className={`${fieldClass} ${border('from')}`} />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field id={`${id}-email`} label="Email" hint="Optional" error={shown('fromEmail')}>
-              <input id={`${id}-email`} type="email" value={draft.fromEmail} onChange={(event) => set('fromEmail', event.target.value)} onBlur={() => { touch('fromEmail'); touch('from'); }} className={`${fieldClass} ${border('fromEmail')}`} />
-            </Field>
-            <Field id={`${id}-phone`} label="Phone" hint="Optional" error={shown('fromPhone')}>
-              <input id={`${id}-phone`} type="tel" value={draft.fromPhone} onChange={(event) => set('fromPhone', event.target.value)} onBlur={() => { touch('fromPhone'); touch('from'); set('fromPhone', formatPhone(draft.fromPhone)); }} className={`${fieldClass} ${border('fromPhone')}`} />
-            </Field>
-          </div>
-          <Field id={`${id}-subject`} label="About" hint="Optional">
-            <input id={`${id}-subject`} value={draft.subject} onChange={(event) => set('subject', event.target.value)} placeholder="e.g. Is the Marantz 2270 still available?" className={`${fieldClass} border-[var(--line)]`} />
-          </Field>
-          <Field id={`${id}-message`} label="What they asked" error={shown('message')}>
-            <textarea id={`${id}-message`} rows={5} maxLength={2000} value={draft.message} onChange={(event) => set('message', event.target.value)} onBlur={() => touch('message')} className={`${fieldClass} resize-y leading-relaxed ${border('message')}`} />
-          </Field>
-        </div>
-        <div className="border-t border-[var(--line)] px-5 py-4 sm:px-6">
-          <p id={`${id}-save-note`} className="m-0 mb-3 flex items-center gap-2 text-xs text-[var(--muted)]">
-            <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${problems === 0 ? 'bg-[var(--chip-success-ink)]' : 'bg-[var(--chip-warning-ink)]'}`} aria-hidden="true" />
-            <span>{problems === 0 ? 'Ready to save.' : `${problems} thing${problems === 1 ? '' : 's'} to finish.`} Saving is off in this preview. The database needs sender fields on inquiries first.</span>
-          </p>
-          <div className="flex gap-2">
-            <button type="button" onClick={onClose} className="inline-flex flex-1 items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Cancel</button>
-            <button type="submit" disabled aria-describedby={`${id}-save-note`} className="inline-flex flex-1 cursor-not-allowed items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-ink)] opacity-45">Save question</button>
-          </div>
-        </div>
-      </form>
     </CrmDrawer>
   );
 }
