@@ -13,7 +13,7 @@ export async function listCrmContacts(search = '', limit = 200): Promise<CrmCont
   return (await getJson<{ contacts: CrmContactRow[] }>('/api/dashboard/crm/contacts', { search: search || undefined, limit })).contacts;
 }
 
-export { closeCrmFollowUp, getBuyers, getCrmContact, getCrmDueFollowUps, getSellersSummary } from './dashboard';
+export { getBuyers, getCrmContact, getCrmDueFollowUps, getSellersSummary } from './dashboard';
 export type { BuyerRow, CrmContactDetail, CrmContactRow, CrmDueFollowUp } from './dashboard';
 
 export type VendorKind = 'distributor' | 'brand' | 'service';
