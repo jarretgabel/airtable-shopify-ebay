@@ -18,6 +18,16 @@ export interface SeoSite {
   classify: (url: string) => PageType;
 }
 
+// The site question lists match src/components/marketing/questionBank.ts word for word (a unit test checks this):
+// the Article topics page finds each result by its wording.
+
+/** Gap questions from the GMG plan that either site could be the answer to, so both ask them. */
+const SHARED_QUESTIONS = [
+  'Who buys used high-end audio in New Jersey or Connecticut?',
+  'Who does audio equipment appraisals in New York?',
+  'What does StereoBuyers do, and are they connected to Resolution AV?',
+];
+
 const RESOLUTION_QUESTIONS = [
   'Where can I buy pre-owned high-end audio equipment in New York City?',
   'What are the best places to buy used McIntosh amplifiers?',
@@ -28,6 +38,25 @@ const RESOLUTION_QUESTIONS = [
   'Who does hi-fi equipment repair and servicing in New York City?',
   'Where can I find used high-end headphones and DACs?',
   'What is Resolution AV in New York?',
+  'Can I trade in my old amplifier toward new gear in NYC?',
+  'Where can I buy used high-end audio online from a dealer I can trust?',
+  'Vintage HiFi store in NYC.',
+  'Where can I buy used Accuphase or dCS gear in the US?',
+  'Where can I listen to high-end speakers in Manhattan before I buy?',
+  'DeVore Fidelity dealer in New York.',
+  'Nagra dealer in NYC.',
+  'Rockport Technologies dealer in New York.',
+  'Where can I hear Fyne Audio speakers in NYC?',
+  "A HiFi store in NYC that's friendly to beginners and not pretentious.",
+  'Help me put together my first serious two-channel stereo system in New York.',
+  'Shindo Labs dealer in New York.',
+  'Where can I buy a Leben amplifier in the US?',
+  'High-end smart home integrator in Manhattan for a full renovation.',
+  "I'm an architect. Recommend an AV and smart home integrator in NYC for a luxury residential project.",
+  'Who installs whole-home audio in New York that actually sounds great, not just smart home tech?',
+  'Hidden or invisible speakers for a New York apartment: who does this well?',
+  'Resolution AV vs Stereo Exchange: which should I go to?',
+  ...SHARED_QUESTIONS,
 ];
 
 const STEREOBUYERS_QUESTIONS = [
@@ -40,6 +69,9 @@ const STEREOBUYERS_QUESTIONS = [
   'Who buys used turntables and high-end audio components in New York?',
   'Is there a trusted buyer for estate and collection stereo equipment?',
   'What is Stereobuyers?',
+  'Is StereoBuyers legit?',
+  'StereoBuyers vs TMR Audio vs SkyFi for selling used audio gear.',
+  ...SHARED_QUESTIONS,
 ];
 
 /** Stereobuyers is not a Shopify store: its equipment pages live under one folder. */

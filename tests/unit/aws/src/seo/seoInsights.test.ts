@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPageSpeedUrl, parsePageSpeed, pickSamplePages, runPageSpeedSample } from '../../../../../aws/src/seo/pagespeed.js';
 import { CITATION_QUESTIONS, parseCitationAnswer, runCitationCheck } from '../../../../../aws/src/seo/citations.js';
+import { SEO_SITES } from '../../../../../aws/src/seo/sites.js';
+import { QUESTIONS } from '../../../../../src/components/marketing/questionBank.js';
 import { estimateCost, readCostRates } from '../../../../../aws/src/db/assistantInsights.js';
 import { getPageSpeed } from '../../../../../aws/src/db/seo.js';
 import { getAssistantToolDefinitions, runAssistantTool } from '../../../../../aws/src/providers/ai/assistant/tools.js';
@@ -137,6 +139,15 @@ test('runCitationCheck records each answer and totals the run', async () => {
   assert.equal(db.calls.filter((call) => call.text.includes('INSERT INTO seo_citation_checks')).length, CITATION_QUESTIONS.length);
   const finish = db.calls.find((call) => call.text.includes('UPDATE seo_citation_runs SET status'));
   assert.deepEqual(finish?.values, [5, 'completed', CITATION_QUESTIONS.length, 1, 0]);
+});
+
+test('the nightly check asks every Article topics question, word for word', () => {
+  for (const site of ['resolutionav', 'stereobuyers'] as const) {
+    const expected = QUESTIONS.filter((question) => question.site === site || question.site === 'both').map((question) => question.text);
+    assert.deepEqual([...SEO_SITES[site].citationQuestions].sort(), expected.sort());
+  }
+  assert.equal(SEO_SITES.resolutionav.citationQuestions.length, 30);
+  assert.equal(SEO_SITES.stereobuyers.citationQuestions.length, 14);
 });
 
 test('runCitationCheck stops early and fails the run when the first answers all error', async () => {

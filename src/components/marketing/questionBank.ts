@@ -2,8 +2,8 @@ import type { SeoCitationCheck, SeoSiteId } from '@/services/app-api/seo';
 
 /**
  * The questions people ask AI assistants that RAV and StereoBuyers want to be the answer to.
- * S and R are Jarret's 18 baseline questions, kept word for word (the app's nightly AI check asks these).
- * G are the 23 gap questions from the GMG baseline plan (not in the nightly check yet).
+ * S and R are Jarret's 18 baseline questions; G are the 23 gap questions from the GMG baseline plan.
+ * The nightly AI check asks all of them. Keep the wording the same as aws/src/seo/sites.ts.
  */
 export type QuestionSite = SeoSiteId | 'both';
 export type QuestionGroup = 'sell' | 'buy-used' | 'showroom' | 'install' | 'brand';
@@ -73,7 +73,7 @@ export const QUESTIONS: MarketingQuestion[] = [
   { id: 'G23', site: 'stereobuyers', group: 'brand', text: 'StereoBuyers vs TMR Audio vs SkyFi for selling used audio gear.' },
 ];
 
-/** cited: the answer linked the site. named: it said the name without a link. missed: neither. unchecked: not in the nightly check. */
+/** cited: the answer linked the site. named: it said the name without a link. missed: neither. unchecked: no nightly result yet. */
 export type QuestionStatus = 'cited' | 'named' | 'missed' | 'unchecked';
 
 export const STATUS_LABELS: Record<QuestionStatus, string> = {

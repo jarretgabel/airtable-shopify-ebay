@@ -76,7 +76,7 @@ export function VisibilityPage() {
         </section>
       ))}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Scores come from the app's nightly page check (out of 100). Clicks are Google Search Console, last 28 days against the 28 before. The AI check asks Claude (with web search) Jarret's 9 questions per site each night; the 23 extra questions from the GMG plan are listed under Article topics but aren't in the nightly check yet.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Scores come from the app's nightly page check (out of 100). Clicks are Google Search Console, last 28 days against the 28 before. The AI check asks Claude (with web search) the questions listed under Article topics each night. The 23 questions from the GMG plan were added at the end of December 2026, so totals before and after that don't compare directly.</p>
     </AppPageLayout>
   );
 }
