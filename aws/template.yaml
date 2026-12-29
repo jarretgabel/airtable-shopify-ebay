@@ -1683,6 +1683,12 @@ Resources:
         ValueFeedback:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/leads/{leadKey}/value-feedback' }
+        FollowUps:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/leads/{leadKey}/follow-ups' }
+        AddFollowUp:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/leads/{leadKey}/follow-ups' }
 
   # Hourly AI checks of open quote requests: likely junk (tracker 101), then value (102). They only write their own tables.
   CrmLeadTriageFunction:
@@ -1738,6 +1744,12 @@ Resources:
         FinishPhoto:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/deals/{dealId}/images/finish' }
+        FollowUps:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/deals/{dealId}/follow-ups' }
+        AddFollowUp:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/deals/{dealId}/follow-ups' }
 
   CrmOptionsFunction:
     Type: AWS::Serverless::Function

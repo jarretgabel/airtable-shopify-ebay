@@ -54,16 +54,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (value: unknown): string => new Date(value as string | Date).toISOString();
 const text = (value: unknown): string | null => (value == null ? null : String(value));
 
+/** The quote request behind lead `l`, joined as `k`. Every column is null for a lead added by hand. */
+export const LEAD_REQUEST = `
+  LEFT JOIN LATERAL (
+    SELECT coalesce(nullif(btrim(r.fields->>'Pick Up ID'), ''), li.record_id) AS submission_key,
+      nullif(btrim(r.fields->>'Acquired From'), '') AS request_name, nullif(btrim(r.fields->>'Seller Email'), '') AS request_email,
+      nullif(btrim(concat_ws(' ', r.fields->>'Make', r.fields->>'Model')), '') AS request_title
+    FROM crm_lead_items li
+    LEFT JOIN records r ON r.base_id = li.base_id AND r.table_id = li.table_id AND r.record_id = li.record_id AND r.deleted_at IS NULL
+    WHERE li.lead_id = l.id ORDER BY (r.record_id IS NULL), li.record_id LIMIT 1
+  ) k ON true`;
+
 const SELECT_LEADS = `
   SELECT l.*, k.submission_key, c.last_contact_at,
     (SELECT d.id FROM crm_deals d WHERE d.lead_id = l.id AND d.archived_at IS NULL) AS deal_id
   FROM crm_leads l
-  LEFT JOIN LATERAL (
-    SELECT coalesce(nullif(btrim(r.fields->>'Pick Up ID'), ''), li.record_id) AS submission_key
-    FROM crm_lead_items li
-    LEFT JOIN records r ON r.base_id = li.base_id AND r.table_id = li.table_id AND r.record_id = li.record_id AND r.deleted_at IS NULL
-    WHERE li.lead_id = l.id ORDER BY (r.record_id IS NULL), li.record_id LIMIT 1
-  ) k ON true
+  ${LEAD_REQUEST}
   LEFT JOIN LATERAL (
     SELECT max(i.occurred_at) AS last_contact_at FROM interactions i
     WHERE i.kind IN ('email', 'call', 'text', 'visit') AND (i.lead_id = l.id OR i.contact_id = l.contact_id)

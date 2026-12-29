@@ -1,3 +1,4 @@
+import { addRecordFollowUp, listRecordFollowUps } from '../../db/crmFollowUps.js';
 import {
   addLeadInteraction, createHandLead, ensureLead, findLeadId, getLead, listLeadInteractions, listLeads, listStatusEvents, updateHandLead, updateLead,
 } from '../../db/crmLeads.js';
@@ -5,14 +6,14 @@ import { listLeadTriage, saveTriageFeedback } from '../../db/crmLeadTriage.js';
 import { listLeadValues, saveValueFeedback } from '../../db/crmLeadValues.js';
 import type { Queryable } from '../../db/sellersSummary.js';
 import { requirePathParam } from '../../shared/http.js';
-import { parseDateParam, parseHandLead, parseInteraction, parseLeadChanges, parseTriageFeedback, parseValueFeedback } from './leadInput.js';
+import { parseDateParam, parseFollowUp, parseHandLead, parseInteraction, parseLeadChanges, parseTriageFeedback, parseValueFeedback } from './leadInput.js';
 import { finishPhoto, presentPhotos, startPhoto } from './recordPhotos.js';
 import { badRequest, conflict, crmHandler, inTransaction, notFound, requireBody } from './shared.js';
 
 const BASE = '/api/dashboard/crm';
 
 /**
- * Leads, their notes and photos, and status history. `{leadKey}` is a lead id or the key the Leads page groups by
+ * Leads, their notes, follow-ups and photos, and status history. `{leadKey}` is a lead id or the key the Leads page groups by
  * (Pick Up ID or record id); the first save on a quote request creates its lead.
  */
 export const handler = crmHandler('handle a lead request', async (event, pool, user) => {
@@ -65,6 +66,14 @@ export const handler = crmHandler('handle a lead request', async (event, pool, u
   if (route === `POST ${BASE}/leads/{leadKey}/interactions`) {
     const input = parseInteraction(requireBody(event));
     return { interactions: await save(async (db, id) => { await addLeadInteraction(db, id, input, user.email); return listLeadInteractions(db, id); }) };
+  }
+  if (route === `GET ${BASE}/leads/{leadKey}/follow-ups`) {
+    const id = await findLeadId(pool, key);
+    return { followUps: id ? await listRecordFollowUps(pool, 'lead', id) : [] };
+  }
+  if (route === `POST ${BASE}/leads/{leadKey}/follow-ups`) {
+    const input = parseFollowUp(requireBody(event));
+    return { followUps: await save(async (db, id) => { await addRecordFollowUp(db, 'lead', id, input, user.email); return listRecordFollowUps(db, 'lead', id); }) };
   }
   if (route === `GET ${BASE}/leads/{leadKey}/images`) {
     const id = await findLeadId(pool, key);

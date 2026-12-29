@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseHandLead, parseInteraction, parseLeadChanges, parseOptions } from '../../../../../../aws/src/handlers/crm/leadInput.js';
+import { parseDaysAhead, parseFollowUp, parseHandLead, parseInteraction, parseLeadChanges, parseOptions } from '../../../../../../aws/src/handlers/crm/leadInput.js';
 
 const hand = { title: 'McIntosh MC275', personName: 'Ann', email: ' Ann@X.com ', source: 'Phone' };
 
@@ -22,6 +22,17 @@ test('editing a hand-added lead checks the same fields as adding one', () => {
   assert.equal(parseLeadChanges({ details: hand }).details?.email, 'ann@x.com');
   assert.throws(() => parseLeadChanges({ details: { ...hand, title: '' } }), /title is required/);
   assert.throws(() => parseLeadChanges({ details: 'x' }), /must be an object/);
+});
+
+test('a follow-up needs a real date and a note', () => {
+  assert.deepEqual(parseFollowUp({ dueAt: '2027-01-05T14:00:00Z', note: ' Call back ', owner: 'Ed@X.com' }), { dueAt: '2027-01-05T14:00:00.000Z', note: 'Call back', owner: 'ed@x.com' });
+  assert.equal(parseFollowUp({ dueAt: '2027-01-05T14:00:00Z', note: 'x' }).owner, null);
+  assert.throws(() => parseFollowUp({ dueAt: 'soon', note: 'x' }), /valid date/);
+  assert.throws(() => parseFollowUp({ dueAt: null, note: 'x' }), /valid date/);
+  assert.throws(() => parseFollowUp({ dueAt: '2027-01-05T14:00:00Z', note: ' ' }), /note is required/);
+  assert.equal(parseDaysAhead(undefined), 0);
+  assert.equal(parseDaysAhead('60'), 60);
+  for (const bad of ['-1', '1.5', '91', 'x']) assert.throws(() => parseDaysAhead(bad), /0 to 90/);
 });
 
 test('notes keep each mention once', () => {

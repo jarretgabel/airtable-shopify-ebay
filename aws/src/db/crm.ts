@@ -26,15 +26,6 @@ export interface ContactDetail {
   followUps: Array<{ id: string; dueAt: string; status: string; note: string | null }>;
 }
 
-export interface DueFollowUp {
-  id: string;
-  contactId: string;
-  contactEmail: string | null;
-  contactName: string | null;
-  dueAt: string;
-  note: string | null;
-}
-
 const iso = (value: unknown): string => new Date(value as string | Date).toISOString();
 const text = (value: unknown): string | null => (value == null ? null : String(value));
 
@@ -113,15 +104,4 @@ export async function closeFollowUp(db: Queryable, followUpId: string, status: '
     [followUpId, status],
   );
   return result.rows.length > 0;
-}
-
-export async function listDueFollowUps(db: Queryable, limit = 50): Promise<DueFollowUp[]> {
-  const result = await db.query(
-    `SELECT f.id, f.contact_id, c.email, c.name, f.due_at, f.note
-     FROM follow_ups f JOIN contacts c ON c.id = f.contact_id
-     WHERE f.status = 'open' AND f.due_at <= now()
-     ORDER BY f.due_at LIMIT $1`,
-    [Math.min(Math.max(Math.trunc(limit) || 50, 1), 200)],
-  );
-  return result.rows.map((r) => ({ id: String(r.id), contactId: String(r.contact_id), contactEmail: text(r.email), contactName: text(r.name), dueAt: iso(r.due_at), note: text(r.note) }));
 }
