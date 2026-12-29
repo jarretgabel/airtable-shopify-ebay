@@ -1,4 +1,5 @@
 import { INTERACTION_KINDS, type InteractionKind } from '../../db/crm.js';
+import { CLOSED_STAGES, DEAL_STAGES } from '../../db/crmDeals.js';
 import { LEAD_STATUSES, type HandLeadInput, type LeadChanges, type LeadStatus } from '../../db/crmLeads.js';
 import { TRIAGE_FEEDBACK, type TriageFeedback } from '../../db/crmLeadTriage.js';
 import { OPTION_KINDS, type OptionInput, type OptionKind } from '../../db/crmOptions.js';
@@ -6,15 +7,15 @@ import { badRequest, requireText } from './shared.js';
 
 type Body = Record<string, unknown>;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const OPEN_BUY_STAGES = ['potential', 'quote-sent', 'follow-up-1', 'follow-up-2', 'follow-up-3', 'follow-up-4', 'follow-up-5', 'accepted', 'scheduled', 'picked-up'];
+const OPEN_BUY_STAGES: readonly string[] = DEAL_STAGES.buy.filter((stage) => !CLOSED_STAGES.includes(stage));
 
-const invalid = (message: string) => badRequest(message, 'CRM_INVALID_BODY');
+export const invalid = (message: string) => badRequest(message, 'CRM_INVALID_BODY');
 
-function optionalText(value: unknown, label: string, maxLength: number): string | null {
+export function optionalText(value: unknown, label: string, maxLength: number): string | null {
   return value == null || value === '' ? null : requireText(value, label, maxLength);
 }
 
-function optionalEmail(value: unknown, label: string): string | null {
+export function optionalEmail(value: unknown, label: string): string | null {
   const email = optionalText(value, label, 254)?.toLowerCase() ?? null;
   if (email && !EMAIL.test(email)) throw invalid(`${label} is not a valid email`);
   return email;
