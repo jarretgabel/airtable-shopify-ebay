@@ -1,4 +1,5 @@
 import type { InteractionKind } from './crm.js';
+import { addAudit, addStatusChange, contactForEmail } from './crmHistory.js';
 import type { Queryable } from './sellersSummary.js';
 
 export const LEAD_STATUSES = ['new', 'working', 'follow-up-1', 'follow-up-2', 'unqualified', 'converted'] as const;
@@ -15,6 +16,8 @@ export interface CrmLead {
   /** The newest call, email, text or visit logged on the lead or its contact. */
   lastContactAt: string | null;
   contactId: string | null;
+  /** The deal made from it, once it is converted. */
+  dealId: string | null;
   title: string | null;
   personName: string | null;
   email: string | null;
@@ -52,7 +55,8 @@ const iso = (value: unknown): string => new Date(value as string | Date).toISOSt
 const text = (value: unknown): string | null => (value == null ? null : String(value));
 
 const SELECT_LEADS = `
-  SELECT l.*, k.submission_key, c.last_contact_at
+  SELECT l.*, k.submission_key, c.last_contact_at,
+    (SELECT d.id FROM crm_deals d WHERE d.lead_id = l.id AND d.archived_at IS NULL) AS deal_id
   FROM crm_leads l
   LEFT JOIN LATERAL (
     SELECT coalesce(nullif(btrim(r.fields->>'Pick Up ID'), ''), li.record_id) AS submission_key
@@ -70,21 +74,13 @@ function mapLead(row: Record<string, unknown>): CrmLead {
   return {
     id: String(row.id), submissionKey: text(row.submission_key), status: row.status as LeadStatus, reason: text(row.reason),
     owner: text(row.owner_email), statusChangedAt: iso(row.status_changed_at), lastContactAt: row.last_contact_at ? iso(row.last_contact_at) : null,
-    contactId: text(row.contact_id), title: text(row.title), personName: text(row.person_name), email: text(row.email), phone: text(row.phone),
+    contactId: text(row.contact_id), dealId: text(row.deal_id), title: text(row.title), personName: text(row.person_name), email: text(row.email), phone: text(row.phone),
     zipCode: text(row.zip_code), source: text(row.source), createdAt: iso(row.created_at),
   };
 }
 
-async function audit(db: Queryable, id: string, op: 'create' | 'update', fields: Record<string, unknown>, by: string): Promise<void> {
-  await db.query(`INSERT INTO crm_audit_log (entity, entity_id, op, fields, by_email) VALUES ('lead', $1, $2, $3::jsonb, $4)`, [id, op, JSON.stringify(fields), by]);
-}
-
-async function addStatusEvent(db: Queryable, id: string, from: string | null, to: string, reason: string | null, by: string): Promise<void> {
-  await db.query(
-    `INSERT INTO crm_status_events (entity, entity_id, from_status, to_status, reason, changed_by) VALUES ('lead', $1, $2, $3, $4, $5)`,
-    [id, from, to, reason, by],
-  );
-}
+const audit = (db: Queryable, id: string, op: 'create' | 'update', fields: Record<string, unknown>, by: string) => addAudit(db, 'lead', id, op, fields, by);
+const addStatusEvent = (db: Queryable, id: string, from: string | null, to: string, reason: string | null, by: string) => addStatusChange(db, 'lead', id, from, to, reason, by);
 
 /** Oldest change first: if two saved leads now share a Pick Up ID, the screens keep the last one they read. */
 export async function listLeads(db: Queryable): Promise<CrmLead[]> {
@@ -159,9 +155,6 @@ export async function ensureLead(db: Queryable, key: string, by: string): Promis
   return id;
 }
 
-/** The contact with this email, as SQL; `param` is a placeholder like $3. */
-const contactForEmail = (param: string) => `(SELECT id FROM contacts WHERE lower(email) = ${param} OR ${param} = ANY (SELECT lower(a) FROM unnest(alternate_emails) AS a) LIMIT 1)`;
-
 export async function createHandLead(db: Queryable, input: HandLeadInput, by: string): Promise<string> {
   const result = await db.query(
     `INSERT INTO crm_leads (by_hand, title, person_name, email, phone, zip_code, source, contact_id, created_by, updated_by)
@@ -216,14 +209,16 @@ export async function updateLead(db: Queryable, id: string, changes: LeadChanges
   if (status !== before.status) await addStatusEvent(db, id, String(before.status), status, next.reason, by);
 }
 
+export const mapInteraction = (row: Record<string, unknown>): LeadInteraction => ({
+  id: String(row.id), kind: row.kind as InteractionKind, occurredAt: iso(row.occurred_at), summary: text(row.summary),
+  createdBy: text(row.created_by), important: row.important === true, mentions: row.mentions as string[],
+});
+
 export async function listLeadInteractions(db: Queryable, leadId: string): Promise<LeadInteraction[]> {
   const result = await db.query(
     `SELECT id, kind, occurred_at, summary, created_by, important, mentions FROM interactions WHERE lead_id = $1 ORDER BY occurred_at DESC, id LIMIT 200`, [leadId],
   );
-  return result.rows.map((row) => ({
-    id: String(row.id), kind: row.kind as InteractionKind, occurredAt: iso(row.occurred_at), summary: text(row.summary),
-    createdBy: text(row.created_by), important: row.important === true, mentions: row.mentions as string[],
-  }));
+  return result.rows.map(mapInteraction);
 }
 
 /** Also filed under the lead's contact, when it has one, so it shows in that person's history. */

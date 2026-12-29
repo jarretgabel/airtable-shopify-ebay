@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
@@ -9,11 +10,12 @@ import { ProfileDrawer } from './ContactProfileForm';
 import { formatDay } from './contactDirectory';
 import { formatPhone } from './contactProfile';
 import { DealFormDrawer } from './DealForm';
+import { dealPath } from './deals';
 import {
   CHANNEL_LABELS, countByStatus, EMPTY_INQUIRY, filterInquiries, INQUIRY_CHANNELS, isLate, profileFromInquiry, senderLabel,
   STATUS_LABELS, validateInquiry, waitingLabel, type CrmInquiry, type InboxFilter, type InquiryChannel, type InquiryDraft, type InquiryErrors,
 } from './inbox';
-import { draftFromInquiry } from './pipeline';
+import { draftFromInquiry, newDealInput } from './pipeline';
 import { ReplyPickerDrawer } from './SavedRepliesPage';
 import { firstNameOf } from './savedReplies';
 
@@ -48,6 +50,7 @@ type Drawer =
 /** Signal Path CRM: open questions from every channel in one list. Read-only; nothing writes inquiries yet. */
 export function InboxPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
+  const navigate = useNavigate();
   const [state, setState] = useState<{ ready: boolean; inquiries: CrmInquiry[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -173,7 +176,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
         </>
       )}
 
-      <p className="m-0 text-xs text-[var(--muted)]">Read-only preview: questions only show up here once eBay, Shopify and email are connected. Make contact and Make deal open the forms; saving is off.</p>
+      <p className="m-0 text-xs text-[var(--muted)]">Read-only preview: questions only show up here once eBay, Shopify and email are connected. Make deal saves. Make contact opens the form; saving it is off.</p>
 
       {drawer?.mode === 'view' ? (
         <InquiryPanel
@@ -186,7 +189,7 @@ export function InboxPage({ currentUserRole, currentUserName }: { currentUserRol
         />
       ) : null}
       {drawer?.mode === 'contact' ? <ProfileDrawer title="New contact" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={profileFromInquiry(drawer.inquiry)} onClose={close} /> : null}
-      {drawer?.mode === 'deal' ? <DealFormDrawer title="New deal" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={draftFromInquiry(drawer.inquiry)} onClose={close} /> : null}
+      {drawer?.mode === 'deal' ? <DealFormDrawer title="New deal" subtitle={`From a ${CHANNEL_LABELS[drawer.inquiry.channel]} question`} initial={draftFromInquiry(drawer.inquiry)} onSave={async (draft) => navigate(dealPath((await crmAppApi.addCrmDeal(newDealInput(draft))).id))} onClose={close} /> : null}
       {drawer?.mode === 'reply' ? (
         <ReplyPickerDrawer
           to={drawer.inquiry.fromEmail}

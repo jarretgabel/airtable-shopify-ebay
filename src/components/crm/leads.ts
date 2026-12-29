@@ -20,7 +20,7 @@ export const LEAD_FIELDS = [
   'Customer Functional Notes', 'Customer Inclusion Notes', 'Original Box', 'Original Owner', 'Smoke Exposure',
 ] as const;
 
-export type LeadView = 'open' | 'new' | 'reply' | 'due' | 'cold' | 'junk' | 'unqualified';
+export type LeadView = 'open' | 'new' | 'reply' | 'due' | 'cold' | 'junk' | 'deal' | 'unqualified';
 export type LeadCounts = Record<LeadView, number>;
 
 export const LEAD_VIEWS: Array<{ value: LeadView; label: string }> = [
@@ -30,6 +30,7 @@ export const LEAD_VIEWS: Array<{ value: LeadView; label: string }> = [
   { value: 'due', label: 'Follow-up due' },
   { value: 'cold', label: 'Going cold' },
   { value: 'junk', label: 'Likely junk' },
+  { value: 'deal', label: 'Made a deal' },
   { value: 'unqualified', label: 'Unqualified' },
 ];
 
@@ -65,6 +66,8 @@ export interface CrmLead {
   gear: LeadGear[];
   /** Typed in by the team (#67): there is no quote request behind it, so `title` says what they have. */
   byHand?: boolean;
+  /** The deal made from it. The deal is what waits from then on. */
+  dealId?: string | null;
   title?: string | null;
 }
 
@@ -113,14 +116,18 @@ export function buildHandLeads(rows: CrmLeadState[]): CrmLead[] {
   return rows.flatMap((row): CrmLead[] => (row.submissionKey || !row.id ? [] : [{
     id: row.id, open: row.status !== 'unqualified', byHand: true, title: row.title ?? null, sellerName: row.personName ?? null, email: row.email ?? null,
     phone: row.phone ?? null, location: null, zip: row.zipCode ?? null, source: row.source ?? null, heard: null, note: null,
-    submittedAt: row.createdAt ?? row.statusChangedAt, gear: [], reason: row.reason,
+    submittedAt: row.createdAt ?? row.statusChangedAt, gear: [], reason: row.reason, dealId: row.dealId,
   }]));
 }
 
 /** Every lead with its saved status applied. One marked unqualified leaves the open list, and comes back if that changes. */
 export function combineLeads(requests: CrmLead[], rows: CrmLeadState[]): CrmLead[] {
   const unqualified = new Map(rows.map((row) => [row.submissionKey, row.status === 'unqualified' ? row : null]));
-  const all = [...requests.map((lead) => (lead.open && unqualified.get(lead.id) ? { ...lead, open: false, reason: unqualified.get(lead.id)?.reason } : lead)), ...buildHandLeads(rows)];
+  const deals = new Map(rows.map((row) => [row.submissionKey, row.dealId ?? null]));
+  const all = [...requests.map((request) => {
+    const lead = deals.get(request.id) ? { ...request, dealId: deals.get(request.id) } : request;
+    return lead.open && unqualified.get(lead.id) ? { ...lead, open: false, reason: unqualified.get(lead.id)?.reason } : lead;
+  }), ...buildHandLeads(rows)];
   return all.sort((a, b) => Number(b.open) - Number(a.open) || b.submittedAt.localeCompare(a.submittedAt));
 }
 
@@ -161,7 +168,8 @@ export function leadWaitDate(lead: CrmLead, view: LeadView, { states, threadsFor
 
 export function leadsInView(leads: CrmLead[], view: LeadView, due: CrmDueFollowUp[], now: Date, signals: LeadSignals = NO_SIGNALS): CrmLead[] {
   if (view === 'unqualified') return leads.filter((lead) => !lead.open);
-  const open = leads.filter((lead) => lead.open);
+  if (view === 'deal') return leads.filter((lead) => lead.open && lead.dealId);
+  const open = leads.filter((lead) => lead.open && !lead.dealId);
   if (view === 'new') return open.filter((lead) => now.getTime() - Date.parse(lead.submittedAt) < WEEK_MS);
   if (view === 'due') {
     const emails = new Set(due.map((row) => key(row.contactEmail)));
@@ -170,9 +178,7 @@ export function leadsInView(leads: CrmLead[], view: LeadView, due: CrmDueFollowU
   // Only a suggestion, so these leads stay in every other view. Once someone picks a lead up, it no longer belongs here.
   if (view === 'junk') return open.filter((lead) => signals.triage?.get(lead.id)?.likelyJunk && (signals.states?.get(lead.id)?.status ?? 'new') === 'new');
   if (view === 'reply' || view === 'cold') {
-    // Once a lead is a deal, the deal is what waits.
-    return open.filter((lead) => signals.states?.get(lead.id)?.status !== 'converted')
-      .map((lead) => ({ lead, at: leadWaitDate(lead, view, signals) }))
+    return open.map((lead) => ({ lead, at: leadWaitDate(lead, view, signals) }))
       .filter(({ at }) => (view === 'reply' ? at : isCold(at, now)))
       .sort((a, b) => (view === 'reply' ? Date.parse(a.at) - Date.parse(b.at) : Date.parse(b.at) - Date.parse(a.at)))
       .map(({ lead }) => lead);
@@ -182,7 +188,7 @@ export function leadsInView(leads: CrmLead[], view: LeadView, due: CrmDueFollowU
 
 export function countLeads(leads: CrmLead[], due: CrmDueFollowUp[], now: Date, signals?: LeadSignals): LeadCounts {
   const count = (view: LeadView) => leadsInView(leads, view, due, now, signals).length;
-  return { open: count('open'), new: count('new'), reply: count('reply'), due: count('due'), cold: count('cold'), junk: count('junk'), unqualified: count('unqualified') };
+  return { open: count('open'), new: count('new'), reply: count('reply'), due: count('due'), cold: count('cold'), junk: count('junk'), deal: count('deal'), unqualified: count('unqualified') };
 }
 
 export function searchLeads(leads: CrmLead[], search: string): CrmLead[] {

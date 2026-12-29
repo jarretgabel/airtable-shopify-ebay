@@ -51,7 +51,7 @@ describe('needs a reply', () => {
     const signals = { states: null, threadsFor };
     expect(ids(leadsInView([lead('a', 9), lead('b', 9), lead('c', 9), lead('d', 9)], 'reply', [], NOW, signals))).toEqual(['b', 'a']);
     expect(leadWaitDate(lead('b', 9), 'reply', signals)).toBe(daysAgo(4));
-    expect(ids(dealsInView([deal('a', 1), deal('b', 1), deal('c', 1), deal('b2', 1, { contactEmail: 'b@example.com', stage: 'won' })], 'buy', 'reply', NOW, threadsFor))).toEqual(['b', 'a']);
+    expect(ids(dealsInView([deal('a', 1), deal('b', 1), deal('c', 1), deal('b2', 1, { contactEmail: 'b@example.com', stage: 'won' })], 'buy', 'reply', NOW, {}, threadsFor))).toEqual(['b', 'a']);
   });
 });
 
@@ -69,9 +69,9 @@ describe('going cold', () => {
       ['deal', row('z', { submissionKey: 'deal', status: 'converted', statusChangedAt: daysAgo(40) })],
     ]);
     const signals = { states, threadsFor: buildThreadLookup([thread('t1', 1, { personEmail: 'emailed@example.com', lastDirection: 'out' }), thread('t2', 20, { personEmail: 'quiet@example.com' })]) };
-    const leads = [lead('new', 3), lead('old', 90), lead('quiet', 60), lead('moved', 60), lead('called', 60), lead('emailed', 60), lead('deal', 60), lead('rejected', 60, { open: false })];
+    const leads = [lead('new', 3), lead('old', 90), lead('quiet', 60), lead('moved', 60), lead('called', 60), lead('emailed', 60), lead('deal', 60, { dealId: 'd1' }), lead('rejected', 60, { open: false })];
     expect(ids(leadsInView(leads, 'cold', [], NOW, signals))).toEqual(['quiet', 'old']);
-    expect(countLeads(leads, [], NOW, signals)).toMatchObject({ open: 7, reply: 1, cold: 2 });
+    expect(countLeads(leads, [], NOW, signals)).toMatchObject({ open: 6, reply: 1, cold: 2, deal: 1 });
   });
 
   it('leaves out closed deals and pickups whose day has not come', () => {
@@ -79,7 +79,7 @@ describe('going cold', () => {
       deal('a', 20), deal('b', 15), deal('c', 3), deal('d', 30, { stage: 'lost' }), deal('e', 30, { stage: 'scheduled', expectedOn: '2027-01-15' }),
       deal('f', 40, { stage: 'scheduled', expectedOn: '2026-12-01' }), deal('g', 30, { lastContactAt: daysAgo(1) }),
     ];
-    expect(ids(dealsInView(deals, 'buy', 'cold', NOW))).toEqual(['b', 'a', 'f']);
+    expect(ids(dealsInView(deals, 'buy', 'cold', NOW, {}))).toEqual(['b', 'a', 'f']);
   });
 
   it('says what a list leaves out', () => {
