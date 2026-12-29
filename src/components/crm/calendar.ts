@@ -1,5 +1,6 @@
 /** Signal Path CRM: the calendar (#63). Follow-ups are stored today; pickups and deals join once they have tables. */
 import type { CrmDeal, CrmPickup } from '@/services/app-api/crm';
+import { displayName } from './contactDirectory';
 import { dealPath } from './deals';
 import type { FollowUpRow } from './followUpList';
 import { CRM_PICKUPS_PATH, todayIso } from './pickups';
@@ -36,7 +37,7 @@ export function buildEvents({ followUps, names, pickups, deals }: {
     seen.add(row.id);
     events.push({
       id: `follow-up-${row.id}`, kind: 'follow-up', day: todayIso(due), time: due.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-      title: names.get(row.contactId) ?? row.email, detail: row.note, to: `/crm/contacts/${encodeURIComponent(row.contactId)}`,
+      title: names.get(row.contactId) ?? displayName(row), detail: row.note, to: `/crm/contacts/${encodeURIComponent(row.contactId)}`,
     });
   }
   for (const pickup of pickups) {

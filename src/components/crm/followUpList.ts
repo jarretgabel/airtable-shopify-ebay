@@ -10,7 +10,9 @@ export const CRM_FOLLOW_UPS_PATH = '/crm/follow-ups';
 export interface FollowUpRow {
   id: string;
   contactId: string;
-  email: string;
+  name?: string | null;
+  /** Null when we only have a phone number. */
+  email: string | null;
   dueAt: string;
   note: string | null;
 }
@@ -35,7 +37,7 @@ export function daysLate(dueAt: string, now: Date): number {
 }
 
 export function fromDue(rows: CrmDueFollowUp[]): FollowUpRow[] {
-  return rows.map((row) => ({ id: row.id, contactId: row.contactId, email: row.contactEmail, dueAt: row.dueAt, note: row.note }));
+  return rows.map((row) => ({ id: row.id, contactId: row.contactId, name: row.contactName ?? null, email: row.contactEmail, dueAt: row.dueAt, note: row.note }));
 }
 
 /** Open follow-ups from contact details that are not due yet, within the window. */
@@ -46,7 +48,7 @@ export function upcomingFromDetails(details: CrmContactDetail[], now: Date, wind
     for (const followUp of detail.followUps) {
       const due = new Date(followUp.dueAt).getTime();
       if (followUp.status !== 'open' || Number.isNaN(due) || due <= now.getTime() || due >= end) continue;
-      rows.push({ id: followUp.id, contactId: detail.contact.id, email: detail.contact.email, dueAt: followUp.dueAt, note: followUp.note });
+      rows.push({ id: followUp.id, contactId: detail.contact.id, name: detail.contact.name, email: detail.contact.email, dueAt: followUp.dueAt, note: followUp.note });
     }
   }
   return rows;

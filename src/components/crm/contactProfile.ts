@@ -1,10 +1,10 @@
-import type { CrmContactDetail } from '@/services/app-api/crm';
+import type { CrmContactDetail, CrmContactInput } from '@/services/app-api/crm';
 import type { DirectoryEntry } from './contactDirectory';
 
 /**
  * Signal Path CRM: the full contact profile Keith asked for (2026-12-15):
  * first name, last name, company, email, mobile phone, office phone, and type (seller, buyer, vendor).
- * Saving needs new `contacts` columns (proposed migration 0025), so the form cannot save yet.
+ * Until staff save a profile, the form starts from the intake form and sales history.
  */
 export const PROFILE_TYPES = ['seller', 'buyer', 'vendor'] as const;
 export type ProfileType = (typeof PROFILE_TYPES)[number];
@@ -33,9 +33,17 @@ export function splitName(name: string | null | undefined): { firstName: string;
   return { firstName: parts.slice(0, -1).join(' '), lastName: parts[parts.length - 1] };
 }
 
-/** Starts the form from what the app knows today: one name, one phone, types worked out from history. */
+/** Starts the form from the saved profile, or from what the app knows: one name, one phone, types worked out from history. */
 export function draftFromContact(entry: DirectoryEntry, detail: CrmContactDetail | null): ContactProfileDraft {
-  const { firstName, lastName } = splitName(detail?.contact.name ?? entry.name);
+  const types = PROFILE_TYPES.filter((type) => (entry.types as string[]).includes(type));
+  const saved = detail?.contact.profile;
+  if (saved) {
+    return {
+      firstName: saved.firstName ?? '', lastName: saved.lastName ?? '', company: saved.company ?? '', email: detail.contact.email ?? '',
+      mobilePhone: formatPhone(saved.mobilePhone ?? ''), officePhone: formatPhone(saved.officePhone ?? ''), types,
+    };
+  }
+  const { firstName, lastName } = splitName(detail?.contact.name ?? entry.name ?? entry.buyer?.name);
   return {
     firstName,
     lastName,
@@ -43,8 +51,25 @@ export function draftFromContact(entry: DirectoryEntry, detail: CrmContactDetail
     email: detail?.contact.email ?? entry.email ?? '',
     mobilePhone: formatPhone(detail?.contact.phone ?? entry.buyer?.phone ?? ''),
     officePhone: '',
-    types: PROFILE_TYPES.filter((type) => (entry.types as string[]).includes(type)),
+    types,
   };
+}
+
+const orNull = (value: string): string | null => value.trim() || null;
+
+export function contactInput(draft: ContactProfileDraft): CrmContactInput {
+  return {
+    firstName: orNull(draft.firstName), lastName: orNull(draft.lastName), company: orNull(draft.company), email: orNull(draft.email),
+    mobilePhone: orNull(formatPhone(draft.mobilePhone)), officePhone: orNull(formatPhone(draft.officePhone)), types: draft.types,
+  };
+}
+
+/** Why this person's email can't be changed: sold items and purchases are matched to them by it. */
+export function emailLock(entry: Pick<DirectoryEntry, 'email' | 'soldCount' | 'boughtCount'>): string | undefined {
+  if (!entry.email) return undefined;
+  if (entry.soldCount > 0) return 'Can’t be changed here: the items they sold us are matched by this email.';
+  if (entry.boughtCount > 0) return 'Can’t be changed here: their purchases are matched by this email.';
+  return undefined;
 }
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

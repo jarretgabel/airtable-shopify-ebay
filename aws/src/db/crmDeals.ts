@@ -64,7 +64,7 @@ const text = (value: unknown): string | null => (value == null ? null : String(v
 
 const SELECT_DEALS = `
   SELECT d.*, d.expected_on::text AS expected_day, coalesce(c.name, d.person_name) AS contact_name,
-    coalesce(c.email, d.email) AS contact_email, coalesce(c.phone, d.phone) AS contact_phone, last.at AS last_contact_at,
+    coalesce(c.email, d.email) AS contact_email, coalesce(c.best_phone, d.phone) AS contact_phone, last.at AS last_contact_at,
     ARRAY(SELECT i.record_id FROM crm_deal_items i WHERE i.deal_id = d.id ORDER BY i.record_id) AS item_record_ids
   FROM crm_deals d
   LEFT JOIN contacts c ON c.id = d.contact_id

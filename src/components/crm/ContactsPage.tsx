@@ -10,6 +10,7 @@ import type { BuyerRow, CrmContactRow } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { ContactPanel } from './ContactPanel';
 import { ProfileDrawer } from './ContactProfileForm';
+import { contactInput, CRM_CONTACTS_PATH } from './contactProfile';
 import { ContactTypeChips } from './ContactTypeChips';
 import { countTags, CUSTOMER_TAGS, customerTags, TAG_HINTS, TAG_LABELS, type CustomerTag } from './customerTags';
 import { CRM_DUPLICATES_PATH, findDuplicates } from './duplicates';
@@ -34,7 +35,7 @@ function useDebounced<T>(value: T, delay = 250): T {
   return debounced;
 }
 
-/** Signal Path CRM, step 1: every seller and buyer in one list, with a side panel per person. Read-only. */
+/** Signal Path CRM, step 1: every seller and buyer in one list, with a side panel per person. */
 export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const navigate = useNavigate();
@@ -96,6 +97,11 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
   const openEntry = useMemo(() => directory.find((entry) => entry.key === openKey) ?? null, [directory, openKey]);
 
   const closePanel = useCallback(() => setOpenKey(null), []);
+  /** Shows the new name in the list without closing the panel; someone who only bought from us now has a contact row. */
+  const profileSaved = useCallback(async (contactId: string) => {
+    setContacts(await crmAppApi.listCrmContacts(debouncedSearch));
+    setOpenKey(`c:${contactId}`);
+  }, [debouncedSearch]);
   const closeCreate = useCallback(() => setCreating(false), []);
   const openItemSearch = useCallback((term: string) => {
     navigate(`${PAGE_DEFINITIONS.inventory.path}?inventoryDirectorySearch=${encodeURIComponent(term)}`);
@@ -251,8 +257,8 @@ export function ContactsPage({ currentUserRole }: { currentUserRole: UserRole })
         </div>
       )}
 
-      {openEntry ? <ContactPanel entry={openEntry} onClose={closePanel} onOpenItem={openItemSearch} /> : null}
-      {creating ? <ProfileDrawer onClose={closeCreate} /> : null}
+      {openEntry ? <ContactPanel entry={openEntry} onClose={closePanel} onOpenItem={openItemSearch} onSaved={profileSaved} /> : null}
+      {creating ? <ProfileDrawer onSave={async (draft) => navigate(`${CRM_CONTACTS_PATH}/${(await crmAppApi.addCrmContact(contactInput(draft))).contactId}`)} onClose={closeCreate} /> : null}
     </AppPageLayout>
   );
 }

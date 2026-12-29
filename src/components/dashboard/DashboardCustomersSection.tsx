@@ -156,7 +156,7 @@ export function DashboardCustomersSection({ showWarnings = false, onLoadedChange
           <ul className="space-y-1 text-[0.82rem] text-[var(--ink)]">
             {due.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3">
-                <button type="button" className="text-left underline" onClick={() => { setSearch(item.contactEmail); void openContact(item.contactId); }}>{item.contactEmail}</button>
+                <button type="button" className="text-left underline" onClick={() => { setSearch(item.contactEmail ?? item.contactName ?? ''); void openContact(item.contactId); }}>{item.contactEmail ?? item.contactName}</button>
                 <span className="flex-1 truncate text-[var(--muted)]">{formatDate(item.dueAt)} · {item.note ?? ''}</span>
                 <button type="button" className={smallSecondaryActionButtonClass} onClick={() => void run(() => api.closeCrmFollowUp(item.id, 'done'))}>Done</button>
               </li>

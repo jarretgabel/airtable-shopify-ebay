@@ -67,14 +67,23 @@ export function getFinance(range: DashboardDateRange = {}): Promise<FinanceSumma
 
 export type InteractionKind = 'email' | 'call' | 'text' | 'visit' | 'note' | 'other';
 
-export interface CrmContactRow { id: string; email: string; name: string | null; location: string | null; itemCount: number; openFollowUps: number }
+export type CrmContactType = 'seller' | 'buyer' | 'vendor';
+/** What staff typed on a contact's profile. */
+export interface CrmContactProfile {
+  firstName: string | null; lastName: string | null; company: string | null; mobilePhone: string | null; officePhone: string | null; types: CrmContactType[];
+}
+export interface CrmContactRow { id: string; email: string | null; name: string | null; location: string | null; types?: CrmContactType[]; itemCount: number; openFollowUps: number }
 export interface CrmContactDetail {
-  contact: { id: string; email: string; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean };
+  contact: {
+    id: string; email: string | null; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean;
+    /** Null until staff save it. */
+    profile?: CrmContactProfile | null;
+  };
   items: Array<{ recordId: string | null; sku: string | null; make: string | null; model: string | null; status: string | null }>;
   interactions: Array<{ id: string; kind: InteractionKind; occurredAt: string; summary: string | null; createdBy: string | null }>;
   followUps: Array<{ id: string; dueAt: string; status: string; note: string | null }>;
 }
-export interface CrmDueFollowUp { id: string; contactId: string; contactEmail: string; dueAt: string; note: string | null }
+export interface CrmDueFollowUp { id: string; contactId: string; contactEmail: string | null; contactName?: string | null; dueAt: string; note: string | null }
 
 export async function searchCrmContacts(search: string): Promise<CrmContactRow[]> {
   return (await getJson<{ contacts: CrmContactRow[] }>('/api/dashboard/crm/contacts', { search: search || undefined })).contacts;

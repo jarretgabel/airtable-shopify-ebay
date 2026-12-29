@@ -4,6 +4,7 @@ import { getJson } from './http';
 import { listOr404 } from './optionalList';
 import type { CrmContactRow } from './dashboard';
 
+export * from './crmContactSaves';
 export * from './crmDeals';
 export * from './crmDesk';
 export * from './crmPages';
@@ -18,7 +19,7 @@ export async function listCrmContacts(search = '', limit = 200): Promise<CrmCont
 }
 
 export { closeCrmFollowUp, getBuyers, getCrmContact, getCrmDueFollowUps, getSellersSummary } from './dashboard';
-export type { BuyerRow, CrmContactDetail, CrmContactRow, CrmDueFollowUp } from './dashboard';
+export type { BuyerRow, CrmContactDetail, CrmContactProfile, CrmContactRow, CrmContactType, CrmDueFollowUp } from './dashboard';
 
 export type VendorKind = 'distributor' | 'brand' | 'service';
 

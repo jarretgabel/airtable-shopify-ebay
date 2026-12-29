@@ -11,7 +11,7 @@ import { ProfileDrawer } from './ContactProfileForm';
 import { LogActivityDrawer } from './LogActivityForm';
 import { ContactTypeChips } from './ContactTypeChips';
 import { buildDirectory, buildTimeline, displayName, formatDay, formatMoney, initials, itemLabel, type DirectoryEntry } from './contactDirectory';
-import { CRM_CONTACTS_PATH, PROFILE_TYPE_LABELS, draftFromContact, type ProfileRef } from './contactProfile';
+import { CRM_CONTACTS_PATH, PROFILE_TYPE_LABELS, contactInput, draftFromContact, emailLock, type ContactProfileDraft, type ProfileRef } from './contactProfile';
 
 interface Loaded {
   entry: DirectoryEntry;
@@ -33,13 +33,15 @@ async function loadProfile(ref: ProfileRef): Promise<Loaded | null> {
     return buyer ? { entry: buildDirectory([], [buyer])[0], detail: null } : null;
   }
   const detail = await crmAppApi.getCrmContact(ref.id);
-  const buyers = await crmAppApi.getBuyers({ search: detail.contact.email }).then((result) => result.buyers).catch(() => [] as BuyerRow[]);
-  const match = buyers.filter((row) => emailKey(row.email) === emailKey(detail.contact.email));
+  const { email } = detail.contact;
+  const buyers = email ? await crmAppApi.getBuyers({ search: email }).then((result) => result.buyers).catch(() => [] as BuyerRow[]) : [];
+  const match = buyers.filter((row) => emailKey(row.email) === emailKey(email));
   const row = {
     id: detail.contact.id,
-    email: detail.contact.email,
+    email,
     name: detail.contact.name,
     location: detail.contact.location,
+    types: detail.contact.profile?.types,
     itemCount: detail.items.length,
     openFollowUps: detail.followUps.filter((followUp) => followUp.status === 'open').length,
   };
@@ -58,7 +60,7 @@ function Card({ title, aside, children }: { title: string; aside?: ReactNode; ch
   );
 }
 
-/** Signal Path CRM: one person on one page: who they are, everything they sold us or bought, and every note and follow-up. Log activity saves; editing the profile is not built yet. */
+/** Signal Path CRM: one person on one page: who they are, everything they sold us or bought, and every note and follow-up. */
 export function ContactProfilePage({ currentUserRole, profileRef }: { currentUserRole: UserRole; profileRef: ProfileRef }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const navigate = useNavigate();
@@ -133,7 +135,16 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
   }
 
   const name = displayName(entry);
-  const phone = profile.mobilePhone || null;
+  const saveProfile = async (draft: ContactProfileDraft) => {
+    const input = contactInput(draft);
+    if (detail) {
+      await crmAppApi.updateCrmContact(detail.contact.id, input);
+      setAttempt((value) => value + 1);
+    } else {
+      navigate(`${CRM_CONTACTS_PATH}/${(await crmAppApi.addCrmContact(input)).contactId}`, { replace: true });
+    }
+  };
+  const phone = profile.mobilePhone || profile.officePhone || null;
   const openFollowUps = detail?.followUps.filter((followUp) => followUp.status === 'open').length ?? 0;
   const subline = [entry.name ? entry.email : null, detail?.contact.location || entry.location].filter(Boolean).join(' · ');
   const stats: Array<[string, string, string?]> = [
@@ -143,13 +154,14 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
     ['Open follow-ups', `${openFollowUps}`],
   ];
   const notSet = <span className="font-normal text-[var(--muted)]">Not set</span>;
+  const phoneLink = (value: string) => (value ? <a href={`tel:${value}`} className="text-[var(--ink)] underline-offset-2 hover:underline">{value}</a> : notSet);
   const profileRows: Array<[string, ReactNode]> = [
     ['First name', profile.firstName || notSet],
     ['Last name', profile.lastName || notSet],
     ['Company', profile.company || notSet],
     ['Email', profile.email ? <a href={`mailto:${profile.email}`} className="text-[var(--ink)] underline-offset-2 hover:underline">{profile.email}</a> : notSet],
-    ['Mobile', phone ? <a href={`tel:${phone}`} className="text-[var(--ink)] underline-offset-2 hover:underline">{phone}</a> : notSet],
-    ['Office', profile.officePhone || notSet],
+    ['Mobile', phoneLink(profile.mobilePhone)],
+    ['Office', phoneLink(profile.officePhone)],
     ['Type', profile.types.length ? profile.types.map((type) => PROFILE_TYPE_LABELS[type]).join(', ') : notSet],
     ['Location', detail?.contact.location || entry.location || notSet],
     ['Mailing list', detail ? (detail.contact.mailingListOptIn ? 'Opted in' : 'No') : notSet],
@@ -279,7 +291,7 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
       </div>
 
       {logging ? <LogActivityDrawer name={name} contactId={detail?.contact.id ?? null} onClose={closeLog} onSaved={() => { setLogging(false); setAttempt((value) => value + 1); }} /> : null}
-      {editing ? <ProfileDrawer title={name} subtitle="Editing profile" initial={profile} onClose={closeEdit} /> : null}
+      {editing ? <ProfileDrawer title={name} subtitle="Editing profile" initial={profile} emailLocked={emailLock(entry)} onSave={saveProfile} onClose={closeEdit} /> : null}
     </AppPageLayout>
   );
 }

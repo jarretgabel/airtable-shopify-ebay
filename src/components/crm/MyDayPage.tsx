@@ -7,6 +7,7 @@ import { getTodayGreeting } from '@/components/dashboard/todayGreeting';
 import { crmAppApi } from '@/services/app-api';
 import type { BuyerRow, CrmDueFollowUp, CrmInquiry, CrmPickup, CrmTradeIn } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
+import { displayName } from './contactDirectory';
 import { CRM_CONTACTS_PATH } from './contactProfile';
 import { bucketFollowUps, CRM_FOLLOW_UPS_PATH, dueLabel, fromDue } from './followUpList';
 import { CRM_INBOX_PATH, isLate, senderLabel, waitingLabel } from './inbox';
@@ -75,7 +76,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Follow-ups due" count={dueRows.length} load={followUps.status} action={{ label: 'All follow-ups', onClick: () => navigate(CRM_FOLLOW_UPS_PATH) }} empty="Nothing due today.">
           {dueRows.slice(0, 6).map((row) => (
-            <Row key={row.id} onClick={() => navigate(`${CRM_CONTACTS_PATH}/${encodeURIComponent(row.contactId)}`)} title={row.email} sub={row.note ?? 'No note'} right={dueLabel(row.dueAt, now)} warn={due?.overdue.includes(row)} />
+            <Row key={row.id} onClick={() => navigate(`${CRM_CONTACTS_PATH}/${encodeURIComponent(row.contactId)}`)} title={displayName(row)} sub={row.note ?? 'No note'} right={dueLabel(row.dueAt, now)} warn={due?.overdue.includes(row)} />
           ))}
         </Card>
 
