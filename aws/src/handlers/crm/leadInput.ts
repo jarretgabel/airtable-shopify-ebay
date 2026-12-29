@@ -2,6 +2,7 @@ import { INTERACTION_KINDS, type InteractionKind } from '../../db/crm.js';
 import { CLOSED_STAGES, DEAL_STAGES } from '../../db/crmDeals.js';
 import { LEAD_STATUSES, type HandLeadInput, type LeadChanges, type LeadStatus } from '../../db/crmLeads.js';
 import { TRIAGE_FEEDBACK, type TriageFeedback } from '../../db/crmLeadTriage.js';
+import { VALUE_RATINGS, type ValueRating } from '../../db/crmLeadValues.js';
 import { OPTION_KINDS, type OptionInput, type OptionKind } from '../../db/crmOptions.js';
 import { badRequest, requireText } from './shared.js';
 
@@ -57,6 +58,15 @@ export function parseHandLead(body: Body): HandLeadInput {
 export function parseTriageFeedback(body: Body): TriageFeedback | null {
   if (body.feedback !== null && !TRIAGE_FEEDBACK.includes(body.feedback as TriageFeedback)) throw invalid('feedback is not supported');
   return body.feedback as TriageFeedback | null;
+}
+
+/** Null takes the answer back. A better figure only goes with a thumbs down. */
+export function parseValueFeedback(body: Body): { rating: ValueRating; value: number | null } | null {
+  if (body.rating === null) return null;
+  if (!VALUE_RATINGS.includes(body.rating as ValueRating)) throw invalid('rating is not supported');
+  const value = body.value ?? null;
+  if (value !== null && (body.rating !== 'down' || !Number.isInteger(value) || Number(value) < 1 || Number(value) > 1_000_000)) throw invalid('value must be a whole number of dollars, up to 1,000,000');
+  return { rating: body.rating as ValueRating, value: value as number | null };
 }
 
 export function parseInteraction(body: Body): { kind: InteractionKind; summary: string; important: boolean; mentions: string[] } {
