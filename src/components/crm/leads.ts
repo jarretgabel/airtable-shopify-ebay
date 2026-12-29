@@ -1,7 +1,7 @@
 import { findAudiogonRating, type AudiogonRating } from '@contracts/audiogonRating';
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
 import { groupUsedGearWorkflowRecords } from '@/services/usedGearQueue';
-import type { CrmDueFollowUp, CrmLeadState } from '@/services/app-api/crm';
+import type { CrmDueFollowUp, CrmLeadState, CrmLeadTriage } from '@/services/app-api/crm';
 import type { ListingRecord } from '@/types/records';
 import { formatDay, itemLabel } from './contactDirectory';
 import type { LeadStates } from './leadStatus';
@@ -20,7 +20,7 @@ export const LEAD_FIELDS = [
   'Customer Functional Notes', 'Customer Inclusion Notes', 'Original Box', 'Original Owner', 'Smoke Exposure',
 ] as const;
 
-export type LeadView = 'open' | 'new' | 'reply' | 'due' | 'cold' | 'deal' | 'unqualified';
+export type LeadView = 'open' | 'new' | 'reply' | 'due' | 'cold' | 'junk' | 'deal' | 'unqualified';
 export type LeadCounts = Record<LeadView, number>;
 
 export const LEAD_VIEWS: Array<{ value: LeadView; label: string }> = [
@@ -29,6 +29,7 @@ export const LEAD_VIEWS: Array<{ value: LeadView; label: string }> = [
   { value: 'reply', label: 'Needs a reply' },
   { value: 'due', label: 'Follow-up due' },
   { value: 'cold', label: 'Going cold' },
+  { value: 'junk', label: 'Likely junk' },
   { value: 'deal', label: 'Made a deal' },
   { value: 'unqualified', label: 'Unqualified' },
 ];
@@ -150,7 +151,12 @@ const digits = (value: string | null | undefined): string => (value ?? '').repla
 const WEEK_MS = 7 * 86_400_000;
 
 /** What the waiting lists go by, besides the leads themselves. */
-export interface LeadSignals { states: LeadStates | null; threadsFor: ThreadLookup }
+export interface LeadSignals {
+  states: LeadStates | null;
+  threadsFor: ThreadLookup;
+  /** The AI check (#101) by lead id. */
+  triage?: ReadonlyMap<string, CrmLeadTriage> | null;
+}
 const NO_SIGNALS: LeadSignals = { states: null, threadsFor: () => [] };
 
 /** The date a row counts from: when the message they are waiting on came in, our last contact, or when the lead arrived. */
@@ -169,6 +175,8 @@ export function leadsInView(leads: CrmLead[], view: LeadView, due: CrmDueFollowU
     const emails = new Set(due.map((row) => key(row.contactEmail)));
     return open.filter((lead) => lead.email && emails.has(key(lead.email)));
   }
+  // Only a suggestion, so these leads stay in every other view. Once someone picks a lead up, it no longer belongs here.
+  if (view === 'junk') return open.filter((lead) => signals.triage?.get(lead.id)?.likelyJunk && (signals.states?.get(lead.id)?.status ?? 'new') === 'new');
   if (view === 'reply' || view === 'cold') {
     return open.map((lead) => ({ lead, at: leadWaitDate(lead, view, signals) }))
       .filter(({ at }) => (view === 'reply' ? at : isCold(at, now)))
@@ -180,7 +188,7 @@ export function leadsInView(leads: CrmLead[], view: LeadView, due: CrmDueFollowU
 
 export function countLeads(leads: CrmLead[], due: CrmDueFollowUp[], now: Date, signals?: LeadSignals): LeadCounts {
   const count = (view: LeadView) => leadsInView(leads, view, due, now, signals).length;
-  return { open: count('open'), new: count('new'), reply: count('reply'), due: count('due'), cold: count('cold'), deal: count('deal'), unqualified: count('unqualified') };
+  return { open: count('open'), new: count('new'), reply: count('reply'), due: count('due'), cold: count('cold'), junk: count('junk'), deal: count('deal'), unqualified: count('unqualified') };
 }
 
 export function searchLeads(leads: CrmLead[], search: string): CrmLead[] {

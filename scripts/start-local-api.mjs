@@ -39,6 +39,8 @@ const ROUTES = [
   ['GET', '/api/dashboard/crm/leads/{leadKey}/images', 'handlers/crm/leads.js', 'handler'],
   ['POST', '/api/dashboard/crm/leads/{leadKey}/images', 'handlers/crm/leads.js', 'handler'],
   ['POST', '/api/dashboard/crm/leads/{leadKey}/images/finish', 'handlers/crm/leads.js', 'handler'],
+  ['GET', '/api/dashboard/crm/lead-triage', 'handlers/crm/leads.js', 'handler'],
+  ['POST', '/api/dashboard/crm/leads/{leadKey}/triage-feedback', 'handlers/crm/leads.js', 'handler'],
   ['GET', '/api/dashboard/crm/status-events', 'handlers/crm/leads.js', 'handler'],
   ['GET', '/api/dashboard/crm/deals', 'handlers/crm/deals.js', 'handler'],
   ['POST', '/api/dashboard/crm/deals', 'handlers/crm/deals.js', 'handler'],

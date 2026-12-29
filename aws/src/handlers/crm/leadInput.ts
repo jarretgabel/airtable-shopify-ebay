@@ -1,6 +1,7 @@
 import { INTERACTION_KINDS, type InteractionKind } from '../../db/crm.js';
 import { CLOSED_STAGES, DEAL_STAGES } from '../../db/crmDeals.js';
 import { LEAD_STATUSES, type HandLeadInput, type LeadChanges, type LeadStatus } from '../../db/crmLeads.js';
+import { TRIAGE_FEEDBACK, type TriageFeedback } from '../../db/crmLeadTriage.js';
 import { OPTION_KINDS, type OptionInput, type OptionKind } from '../../db/crmOptions.js';
 import { badRequest, requireText } from './shared.js';
 
@@ -50,6 +51,12 @@ export function parseHandLead(body: Body): HandLeadInput {
   };
   if (!lead.email && !lead.phone) throw invalid('Add a phone number or an email');
   return lead;
+}
+
+/** Null takes the answer back. */
+export function parseTriageFeedback(body: Body): TriageFeedback | null {
+  if (body.feedback !== null && !TRIAGE_FEEDBACK.includes(body.feedback as TriageFeedback)) throw invalid('feedback is not supported');
+  return body.feedback as TriageFeedback | null;
 }
 
 export function parseInteraction(body: Body): { kind: InteractionKind; summary: string; important: boolean; mentions: string[] } {
