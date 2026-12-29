@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { hasFullAccessRole } from '@/auth/roleAccess';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
+import { DashboardSellersSection } from '@/components/dashboard/DashboardSellersSection';
 import { crmAppApi } from '@/services/app-api';
 import type { CrmStatusEvent } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
@@ -14,8 +15,8 @@ import { averageStageDays, closedDeals, leadAges, REPORT_PERIODS, stageCounts, s
 import { useDeals } from './useDeals';
 import { useLeads } from './useLeads';
 
-type Report = 'leads' | 'deals';
-const REPORTS: Array<{ value: Report; label: string }> = [{ value: 'leads', label: 'Leads' }, { value: 'deals', label: 'Deals' }];
+type Report = 'leads' | 'deals' | 'sellers';
+const REPORTS: Array<{ value: Report; label: string }> = [{ value: 'leads', label: 'Leads' }, { value: 'deals', label: 'Deals' }, { value: 'sellers', label: 'Sellers' }];
 const MONTH_DAYS = 30;
 const count = (value: number): string => value.toLocaleString('en-US');
 
@@ -64,7 +65,7 @@ function DealReport({ deals, events, track, period, now }: { deals: CrmDeal[]; e
   );
 }
 
-/** Signal Path CRM: how leads and deals are going. */
+/** Signal Path CRM: how leads and deals are going, and who sells to us most. */
 export function ReportsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const now = useMemo(() => new Date(), []);
@@ -102,7 +103,8 @@ export function ReportsPage({ currentUserRole }: { currentUserRole: UserRole }) 
           </>
         ) : null}
       </Toolbar>
-      {current.failed ? <LoadError message="This report could not load. The database may be busy; try again in a moment." onRetry={() => setAttempt((value) => value + 1)} />
+      {report === 'sellers' ? <DashboardSellersSection showWarnings />
+        : current.failed ? <LoadError message="This report could not load. The database may be busy; try again in a moment." onRetry={() => setAttempt((value) => value + 1)} />
         : !current.data ? <PanelMessage>Loading report…</PanelMessage>
           : report === 'leads' ? <LeadReport leads={leads.data?.leads ?? []} now={now} />
             : deals.data?.ready ? <DealReport deals={deals.data.deals} events={events} track={track} period={period} now={now} />

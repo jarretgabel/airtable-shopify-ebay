@@ -81,7 +81,7 @@ export function useAppRouteState(location: Location, accessiblePages: string[]):
     if (photosRecordMatch) return 'photos';
     if (normalizedPath === '/workflow-hub' || inventoryPriceEditorRecordMatch || inventoryRecordMatch) return 'inventory';
     if (normalizedPath === '/account/users' || userRecordMatch) return 'users';
-    if (isCrmPath(normalizedPath) || normalizedPath === '/people') return 'people';
+    if (isCrmPath(normalizedPath)) return 'people';
     if (isMarketingPath(normalizedPath)) return 'seo';
     if (normalizedPath === '/account/settings') return 'settings';
     if (normalizedPath === '/account/notifications') return 'notifications';

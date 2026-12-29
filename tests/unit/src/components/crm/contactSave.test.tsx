@@ -52,7 +52,7 @@ describe('profile rules', () => {
 describe('contacts', () => {
   it('adds one, after saying what is missing, and opens their page', async () => {
     const add = vi.spyOn(crmAppApi, 'addCrmContact').mockResolvedValue(saved);
-    render(<MemoryRouter initialEntries={['/people']}><Routes><Route path="/people" element={<ContactsPage currentUserRole="admin" />} /><Route path="/crm/contacts/c9" element={<p>Their page</p>} /></Routes></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/crm/contacts']}><Routes><Route path="/crm/contacts" element={<ContactsPage currentUserRole="admin" />} /><Route path="/crm/contacts/c9" element={<p>Their page</p>} /></Routes></MemoryRouter>);
     click(/New contact/);
     click('Save profile');
     expect(screen.getByText('Pick at least one type.')).toBeInTheDocument();
