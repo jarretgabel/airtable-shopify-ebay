@@ -27,6 +27,11 @@ function load(force = false): Promise<CrmDueFollowUp[]> {
   return inFlight;
 }
 
+/** Call after closing a follow-up, so the counts don't wait for the next refresh. */
+export function refreshDueFollowUps(): void {
+  void load(true);
+}
+
 export interface DueFollowUpCounts {
   total: number;
   late: number;

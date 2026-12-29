@@ -3,7 +3,7 @@ import type { CrmContactDetail, CrmDueFollowUp } from '@/services/app-api/crm';
 /**
  * Signal Path CRM: the Follow-ups page, built from what the app already serves.
  * "Due" comes from GET /crm/follow-ups/due (open and due now or earlier).
- * "Coming up" comes from the open follow-ups on contact details. Read-only: nothing here writes.
+ * "Coming up" comes from the open follow-ups on contact details. Marking one done is in useFollowUpDone.ts.
  */
 export const CRM_FOLLOW_UPS_PATH = '/crm/follow-ups';
 
