@@ -4,8 +4,8 @@ import {
 import type { Queryable } from '../../db/sellersSummary.js';
 import { requirePathParam } from '../../shared/http.js';
 import { parseDateParam, parseHandLead, parseInteraction, parseLeadChanges } from './leadInput.js';
-import { finishLeadPhoto, presentLeadPhotos, startLeadPhoto } from './leadPhotos.js';
-import { badRequest, crmHandler, inTransaction, notFound, requireBody } from './shared.js';
+import { finishPhoto, presentPhotos, startPhoto } from './recordPhotos.js';
+import { badRequest, conflict, crmHandler, inTransaction, notFound, requireBody } from './shared.js';
 
 const BASE = '/api/dashboard/crm';
 
@@ -36,6 +36,7 @@ export const handler = crmHandler('handle a lead request', async (event, pool, u
     const { details, ...changes } = parseLeadChanges(requireBody(event));
     return { lead: await save(async (db, id) => {
       if (details && !(await updateHandLead(db, id, details, user.email))) throw badRequest('Only a lead added by hand can be edited here', 'CRM_INVALID_BODY');
+      if (changes.status && (await getLead(db, id))?.dealId) throw conflict('This lead is already a deal, so its status stays');
       await updateLead(db, id, changes, user.email);
       return getLead(db, id);
     }) };
@@ -50,18 +51,18 @@ export const handler = crmHandler('handle a lead request', async (event, pool, u
   }
   if (route === `GET ${BASE}/leads/{leadKey}/images`) {
     const id = await findLeadId(pool, key);
-    return { images: id ? await presentLeadPhotos(pool, id) : [] };
+    return { images: id ? await presentPhotos(pool, 'lead', id) : [] };
   }
   if (route === `POST ${BASE}/leads/{leadKey}/images`) {
     const body = requireBody(event);
-    return { upload: await startLeadPhoto(await save(async (_db, id) => id), body) };
+    return { upload: await startPhoto('lead', await save(async (_db, id) => id), body) };
   }
   if (route === `POST ${BASE}/leads/{leadKey}/images/finish`) {
     const body = requireBody(event);
     const id = await findLeadId(pool, key);
     if (!id) throw notFound('Lead');
-    await finishLeadPhoto(pool, id, body, user.email);
-    return { images: await presentLeadPhotos(pool, id) };
+    await finishPhoto(pool, 'lead', id, body, user.email);
+    return { images: await presentPhotos(pool, 'lead', id) };
   }
   throw notFound('Route');
 });

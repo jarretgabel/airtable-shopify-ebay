@@ -1672,6 +1672,46 @@ Resources:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/status-events' }
 
+  CrmDealsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/crm/deals.handler
+      Timeout: 15
+      Policies:
+        - !If
+          - CreatePostgres
+          - S3CrudPolicy:
+              BucketName: !Ref MediaBucket
+          - !Ref AWS::NoValue
+      Events:
+        List:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/deals' }
+        Create:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/deals' }
+        Update:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/deals/{dealId}' }
+        Notes:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/deals/{dealId}/interactions' }
+        AddNote:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/deals/{dealId}/interactions' }
+        Photos:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: GET, Path: '/api/dashboard/crm/deals/{dealId}/images' }
+        StartPhoto:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/deals/{dealId}/images' }
+        FinishPhoto:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/deals/{dealId}/images/finish' }
+
   CrmOptionsFunction:
     Type: AWS::Serverless::Function
     Metadata:
