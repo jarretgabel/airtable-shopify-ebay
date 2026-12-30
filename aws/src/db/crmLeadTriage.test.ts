@@ -47,7 +47,7 @@ if (url) {
       assert.deepEqual((await applyMigrations(client, [...all, later])).applied, ['0034']);
       await add('a1', { 'Pick Up ID': '1', Model: 'receiver', 'Seller Email': 'ann@x.com' });
       await add('a2', { 'Pick Up ID': '1', Model: 'cassette deck' });
-      await add('b1', { Make: 'McIntosh', Model: 'MC275' });
+      await add('b1', { Make: 'McIntosh', Model: 'MC275', 'Workflow Source': 'SB form' });
       await add('c1', { 'Workflow Status': 'Unqualified' });
       await add('d1', { 'Workflow Source': 'Manual Entry' });
     });

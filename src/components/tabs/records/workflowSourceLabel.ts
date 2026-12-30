@@ -1,7 +1,7 @@
 import { displayInventoryValue } from '@/services/inventoryDirectory';
 
 const WORKFLOW_SOURCE_LABELS: Record<string, string> = {
-  // Stereobuyers.com quote form submissions; the stored Workflow Source value stays 'JotForm'.
+  // Quote requests from the JotForm. Ones from our own form are stored and shown as 'SB form'.
   JotForm: 'Quote Request',
 };
 

@@ -1,5 +1,6 @@
 import type { TriageItem, TriageLead, TriageVerdict } from '../providers/ai/leadTriage.js';
 import type { Queryable } from './sellersSummary.js';
+import { QUOTE_SOURCES_SQL } from './quoteSources.js';
 
 /**
  * Below this score a lead is listed as likely junk. Chosen on older leads, then measured once on newer ones (tracker #101):
@@ -42,7 +43,7 @@ export async function listTriageCandidates(db: Queryable): Promise<TriageCandida
      LEFT JOIN crm_lead_triage t ON t.base_id = r.base_id AND t.table_id = r.table_id AND t.record_id = r.record_id
      LEFT JOIN crm_lead_items li ON li.base_id = r.base_id AND li.table_id = r.table_id AND li.record_id = r.record_id
      LEFT JOIN crm_leads l ON l.id = li.lead_id
-     WHERE r.deleted_at IS NULL AND r.fields->>'Workflow Status' = 'Pending Review' AND r.fields->>'Workflow Source' = 'JotForm'
+     WHERE r.deleted_at IS NULL AND r.fields->>'Workflow Status' = 'Pending Review' AND r.fields->>'Workflow Source' IN (${QUOTE_SOURCES_SQL})
        AND (l.id IS NULL OR l.status = 'new')
      ORDER BY r.source_created_at NULLS LAST, r.record_id`,
     [[

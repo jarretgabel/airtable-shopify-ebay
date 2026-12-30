@@ -101,6 +101,14 @@ test('fields ingest saves through the shared workflow path', async () => {
   assert.equal(createdFields[0]['Workflow Source'], 'JotForm');
 });
 
+test('only our own Stereo Buyers form is labelled SB form', () => {
+  const sourceFor = (formId?: string) => mapJotFormSubmissionToWorkflowItems(
+    buildSubmissionFromIntakeFields({ formId, submissionId: 'abc12345', fields: sampleFields }).submission,
+  ).map((item) => item.airtableFields['Workflow Source']);
+  assert.deepEqual(sourceFor('stereobuyers-web'), ['SB form', 'SB form']);
+  assert.deepEqual(sourceFor(), ['JotForm', 'JotForm']);
+});
+
 test('create-only saves skip the existing-row lookup', async () => {
   let listed = 0;
   const ingest = createIngestJotFormFieldsSubmission({

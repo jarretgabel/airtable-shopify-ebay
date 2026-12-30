@@ -22,6 +22,7 @@ import { groupUsedGearWorkflowRecords, isParkingLotArrivalStageStatus, loadParki
 import type { ListingRecord } from '@/types/records';
 import { getWorkflowSourceLabel } from '@/components/tabs/records/workflowSourceLabel';
 import { ParkingLotBatchToggle, ParkingLotCollapsedItem, ParkingLotMixedValue } from '@/components/tabs/records/ParkingLotBatchRow';
+import { MANUAL_ENTRY_SOURCE, QUOTE_FORM_SOURCES } from '@contracts/workflowSource';
 
 /** Which intake items a list shows (#30): Quote Requests waiting for review, or accepted gear awaiting delivery. */
 export type IntakeQueueStage = 'pending-review' | 'accepted';
@@ -308,8 +309,7 @@ export function UsedGearParkingLotSection({
               onChange: handleSourceFilterChange,
               options: [
                 { value: 'all', label: 'All Sources' },
-                { value: 'JotForm', label: 'Quote Request' },
-                { value: 'Manual Entry', label: 'Manual Entry' },
+                ...[...QUOTE_FORM_SOURCES, MANUAL_ENTRY_SOURCE].map((value) => ({ value, label: getWorkflowSourceLabel(value) })),
               ],
             },
           ]}

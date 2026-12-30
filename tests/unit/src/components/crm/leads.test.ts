@@ -25,6 +25,10 @@ describe('leads', () => {
     expect(gearSummary(pat)).toBe('Marantz 2270 + 1 more');
   });
 
+  it('counts SB form requests as quote form leads', () => {
+    expect(buildLeads([record('r5', '2026-12-30T10:00:00Z', { 'Workflow Source': 'SB form' })], true)[0].source).toBe('Quote form');
+  });
+
   it('sorts leads into views and counts them', () => {
     const due = [{ id: 'f1', contactId: 'c1', contactEmail: 'pat@example.com', dueAt: '2026-12-25T09:00:00Z', note: null }];
     expect(countLeads(leads, due, NOW)).toEqual({ open: 2, new: 1, reply: 0, due: 1, cold: 1, junk: 0, deal: 0, unqualified: 1 });

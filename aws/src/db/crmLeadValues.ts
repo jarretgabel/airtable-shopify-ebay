@@ -2,6 +2,7 @@ import type { ItemValue, ValueItem } from '../providers/ai/leadValue.js';
 import type { PastSale } from '../providers/ai/pastSales.js';
 import { fieldText, LEAD_KEY, type RecordRef } from './crmLeadTriage.js';
 import type { Queryable } from './sellersSummary.js';
+import { QUOTE_SOURCES_SQL } from './quoteSources.js';
 
 /** Resale value of the whole request, in dollars. Starting cut-offs, for Ed to confirm (tracker #102). */
 export const HIGH_VALUE_FROM = 1000;
@@ -27,7 +28,7 @@ export interface LeadValue {
   feedback: { rating: ValueRating; value: number | null } | null;
 }
 
-const OPEN_REQUEST = `r.deleted_at IS NULL AND r.fields->>'Workflow Status' = 'Pending Review' AND r.fields->>'Workflow Source' = 'JotForm'`;
+const OPEN_REQUEST = `r.deleted_at IS NULL AND r.fields->>'Workflow Status' = 'Pending Review' AND r.fields->>'Workflow Source' IN (${QUOTE_SOURCES_SQL})`;
 const SAME_RECORD = (a: string, b: string) => `${a}.base_id = ${b}.base_id AND ${a}.table_id = ${b}.table_id AND ${a}.record_id = ${b}.record_id`;
 const refOf = (row: Record<string, unknown>): RecordRef => ({ baseId: String(row.base_id), tableId: String(row.table_id), recordId: String(row.record_id) });
 const numberOrNull = (value: unknown) => (value == null ? null : Number(value));
