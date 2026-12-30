@@ -2606,12 +2606,18 @@ Resources:
   PostgresInstance:
     Type: AWS::RDS::DBInstance
     Condition: CreatePostgres
+    # cfn-lint's built-in version list stops at 17.9; RDS offers 17.12. Remove the ignore once cfn-lint knows it.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - E3691
     DeletionPolicy: Snapshot
     UpdateReplacePolicy: Snapshot
     Properties:
       DBInstanceClass: db.t4g.micro
       Engine: postgres
-      EngineVersion: '17.6'
+      EngineVersion: '17.12'
       AllocatedStorage: 20
       StorageType: gp3
       StorageEncrypted: true
