@@ -1153,7 +1153,7 @@ Resources:
             MaxAge: 3000
           # The Stereo Buyers site running on a developer's computer, for testing before the form is public.
           - AllowedMethods: [PUT]
-            AllowedOrigins: ['http://localhost:4321']
+            AllowedOrigins: ['http://localhost:*']
             AllowedHeaders: [content-type]
             MaxAge: 3000
 
