@@ -85,6 +85,8 @@ These commands target the same approval table and add one clearly marked workflo
 
 `build:bundle-report` runs the production build and then compares the current `feature-*` chunks in `dist/assets` against `docs/bundle-size-baseline.json` so chunk deltas stay measurable after each major phase.
 
+Only the settings listed in `scripts/public-env-keys.mjs` can reach the browser build. `npm run check:build-secrets` runs after every build and before every upload, and stops if `dist/` contains a credential.
+
 `build:cloudfront` writes `dist/runtime-config.json` from safe public environment variables after the Vite build completes.
 
 `deploy:cloudfront` uploads the built app to S3 with the correct cache behavior for hashed assets vs mutable files and can invalidate CloudFront for `index.html` and `runtime-config.json`.

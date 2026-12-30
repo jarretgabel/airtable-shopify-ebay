@@ -212,6 +212,9 @@ async function main() {
     run('node', ['scripts/validate-runtime-config.mjs', 'dist/runtime-config.json']);
   }
 
+  // Runs on every deploy, including --skip-build, so an older dist/ can't be uploaded unchecked.
+  run('node', ['scripts/check-build-secrets.mjs']);
+
   if (options.runtimeOnly) {
     uploadRuntimeConfig(options);
   } else {
