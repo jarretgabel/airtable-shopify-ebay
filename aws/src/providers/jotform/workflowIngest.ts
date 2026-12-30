@@ -50,9 +50,10 @@ interface WorkflowIngestDependencies {
   wait?: (ms: number) => Promise<void>;
 }
 
-// JotForm can call the webhook a second or two before its API has the answers, and it does not call again.
+// JotForm can call the webhook a second or two before its API has the answers (it returns 404 or an empty
+// submission until then), and it does not call again.
 // Waits total 14 s so the reply still fits API Gateway's 30 s limit.
-const EMPTY_SUBMISSION_RETRY_DELAYS_MS = [2000, 4000, 8000];
+const SUBMISSION_RETRY_DELAYS_MS = [2000, 4000, 8000];
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -64,6 +65,10 @@ function hasAnyAnswer(submission: JotFormSubmission | null): boolean {
   return Object.values(submission?.answers ?? {}).some(({ answer }) => (
     typeof answer === 'string' ? answer.trim().length > 0 : Object.values(answer ?? {}).some(Boolean)
   ));
+}
+
+function isSubmissionNotFound(error: unknown): error is HttpError {
+  return error instanceof HttpError && error.service === 'jotform' && error.statusCode === 404;
 }
 
 function readStringField(record: AirtableRecord, fieldName: string): string {
@@ -330,8 +335,16 @@ export function createIngestJotFormSubmissionWorkflow(dependencies: WorkflowInge
   const saveItems = createSaveWorkflowIntakeItems(dependencies);
 
   async function fetchItems(formId: string, submissionId: string) {
-    const submission: JotFormSubmission | null = await fetchSubmission(submissionId);
+    let submission: JotFormSubmission | null = null;
+    let notFoundError: HttpError | null = null;
+    try {
+      submission = await fetchSubmission(submissionId);
+    } catch (error) {
+      if (!isSubmissionNotFound(error)) throw error;
+      notFoundError = error;
+    }
     return {
+      notFoundError,
       hasAnswers: hasAnyAnswer(submission),
       items: submission ? mapJotFormSubmissionToWorkflowItems({ ...submission, form_id: formId }) : [],
     };
@@ -341,17 +354,21 @@ export function createIngestJotFormSubmissionWorkflow(dependencies: WorkflowInge
     formId: string,
     submissionId: string,
   ): Promise<JotFormWorkflowIngestResult> {
-    let { hasAnswers, items } = await fetchItems(formId, submissionId);
-    for (const delayMs of EMPTY_SUBMISSION_RETRY_DELAYS_MS) {
+    let { notFoundError, hasAnswers, items } = await fetchItems(formId, submissionId);
+    for (const delayMs of SUBMISSION_RETRY_DELAYS_MS) {
       if (items.length > 0) break;
-      logInfo('JotForm submission has no items yet, reading it again', { formId, submissionId, hasAnswers, delayMs });
+      logInfo('JotForm submission has no items yet, reading it again', {
+        formId, submissionId, hasAnswers, notFound: notFoundError !== null, delayMs,
+      });
       await wait(delayMs);
-      ({ hasAnswers, items } = await fetchItems(formId, submissionId));
+      ({ notFoundError, hasAnswers, items } = await fetchItems(formId, submissionId));
     }
+
+    if (notFoundError) throw notFoundError;
 
     // Answers without a brand or model are a real request with no item; no answers at all means the request would be lost.
     if (items.length === 0 && !hasAnswers) {
-      throw new HttpError(502, `JotForm submission ${submissionId} is still empty after ${EMPTY_SUBMISSION_RETRY_DELAYS_MS.length} retries.`, {
+      throw new HttpError(502, `JotForm submission ${submissionId} is still empty after ${SUBMISSION_RETRY_DELAYS_MS.length} retries.`, {
         service: 'jotform',
         code: 'JOTFORM_SUBMISSION_EMPTY',
         retryable: true,

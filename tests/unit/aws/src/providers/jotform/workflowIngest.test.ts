@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildIntakeImageFilename, createIngestJotFormSubmissionWorkflow, parseWorkflowImageMetadata, replaceIntakeImageMetadata, serializeWorkflowImageMetadata } from '../../../../../../aws/src/providers/jotform/workflowIngest.js';
+import { HttpError } from '../../../../../../aws/src/shared/errors.js';
 import type { JotFormSubmission } from '../../../../../../aws/src/providers/jotform/client.js';
 
 test('refreshing intake preserves saved eBay caches on listing photos', () => {
@@ -258,12 +259,13 @@ test('every item is saved before any photo is copied, with one lookup of existin
   assert.deepEqual(steps, ['lookup', 'create', 'create', 'photos', 'photos']);
 });
 
-function buildRetryHarness(responses: Array<JotFormSubmission | null>) {
+function buildRetryHarness(responses: Array<JotFormSubmission | HttpError | null>) {
   const calls = { fetches: 0, waits: [] as number[], created: [] as unknown[], lookups: 0 };
   const ingest = createIngestJotFormSubmissionWorkflow({
     getSubmission: async () => {
       const response = responses[Math.min(calls.fetches, responses.length - 1)];
       calls.fetches += 1;
+      if (response instanceof HttpError) throw response;
       return response as JotFormSubmission;
     },
     wait: async (ms) => { calls.waits.push(ms); },
@@ -323,4 +325,37 @@ test('answers without a brand or model finish without an error or a blank item',
   assert.deepEqual((await ingest('form-abc', 'sub-123')).items, []);
   assert.equal(calls.fetches, 4);
   assert.deepEqual(calls.created, []);
+});
+
+function jotFormHttpError(statusCode: number): HttpError {
+  return new HttpError(statusCode, `JotForm API error: HTTP ${statusCode} on /submission/sub-123`, {
+    service: 'jotform', code: 'JOTFORM_HTTP_ERROR', retryable: statusCode >= 500,
+  });
+}
+
+test('a submission JotForm cannot find at first is read again and saved once', async () => {
+  const { calls, ingest } = buildRetryHarness([jotFormHttpError(404), buildSubmission({ answers: {} }), buildSubmission()]);
+  const result = await ingest('form-abc', 'sub-123');
+  assert.deepEqual(calls.waits, [2000, 4000]);
+  assert.equal(calls.fetches, 3);
+  assert.deepEqual(calls.created, ['sub-123-slot1']);
+  assert.equal(result.items.length, 1);
+});
+
+test('a submission JotForm never finds raises the 404 after the last retry and saves nothing', async () => {
+  const { calls, ingest } = buildRetryHarness([jotFormHttpError(404)]);
+  await assert.rejects(ingest('form-abc', 'sub-123'), { statusCode: 404, code: 'JOTFORM_HTTP_ERROR' });
+  assert.deepEqual(calls.waits, [2000, 4000, 8000]);
+  assert.equal(calls.fetches, 4);
+  assert.deepEqual(calls.created, []);
+  assert.equal(calls.lookups, 0);
+});
+
+test('other JotForm errors are raised at once without a retry', async () => {
+  for (const statusCode of [401, 403, 429, 500]) {
+    const { calls, ingest } = buildRetryHarness([jotFormHttpError(statusCode)]);
+    await assert.rejects(ingest('form-abc', 'sub-123'), { statusCode });
+    assert.equal(calls.fetches, 1);
+    assert.deepEqual(calls.waits, []);
+  }
 });
