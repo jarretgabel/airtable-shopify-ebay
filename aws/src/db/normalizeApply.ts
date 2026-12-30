@@ -171,8 +171,11 @@ export async function planContacts(client: ClientBase, rows: RecordContact[]) {
   const storedKeys = new Map<string, string>(
     stored.rows.map((row) => [row.email, JSON.stringify(CONTACT_COLUMNS.map((column) => row[column]))]),
   );
+  // Someone can join the list without a quote request, so a form without the box ticked never takes them off it.
+  const onMailingList = new Set(stored.rows.filter((row) => row.mailing_list_opt_in).map((row) => row.email));
   const changed = contacts
-    .map((c) => [c.email, c.alternateEmails, c.phone, c.zipCode, c.location, c.mailingListOptIn, c.howDidYouHear])
+    .map((c) => [c.email, c.alternateEmails, c.phone, c.zipCode, c.location,
+      c.mailingListOptIn || [c.email, ...c.alternateEmails].some((email) => onMailingList.has(email)), c.howDidYouHear])
     .filter((values) => storedKeys.get(values[0] as string) !== JSON.stringify(values));
   return { contacts, primaryByEmail, idByEmail, changed };
 }
