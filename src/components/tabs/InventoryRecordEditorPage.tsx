@@ -201,7 +201,7 @@ export function InventoryRecordEditorPage({
     <>
       <WorkflowRecordPageLayout
         eyebrow="Workflow Hub"
-        title={record ? getUsedGearRecordItemTitle(record.fields, record.id) : 'Workflow Snapshot'}
+        title={record ? getUsedGearRecordItemTitle(record.fields) : 'Workflow Snapshot'}
         actions={(
           <div className="flex flex-wrap gap-2">
             <button

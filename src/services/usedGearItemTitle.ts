@@ -1,4 +1,4 @@
-import { buildUsedGearItemTitle } from '../../aws/src/shared/contracts/usedGearItemTitle';
+import { buildUsedGearItemTitle, resolveUsedGearItemTitleForSave, type UsedGearItemTitleInput } from '../../aws/src/shared/contracts/usedGearItemTitle';
 
 function readFieldValue(fields: Record<string, unknown>, fieldName: string): string {
   const value = fields[fieldName];
@@ -32,10 +32,7 @@ function readFieldValue(fields: Record<string, unknown>, fieldName: string): str
   return String(value).trim();
 }
 
-export function getUsedGearRecordItemTitle(
-  fields: Record<string, unknown>,
-  recordId?: string | null,
-): string {
+export function getUsedGearRecordItemTitle(fields: Record<string, unknown>): string {
   const existingItemTitle = readFieldValue(fields, 'Item Title');
   if (existingItemTitle) {
     return existingItemTitle;
@@ -48,6 +45,22 @@ export function getUsedGearRecordItemTitle(
     serialNumber: readFieldValue(fields, 'Serial Number'),
     jotFormSubmissionId: readFieldValue(fields, 'JotForm Submission ID'),
     pickUpId: readFieldValue(fields, 'Pick Up ID'),
-    recordId,
+  });
+}
+
+/** Title for saving form values onto an existing item, keeping a title staff wrote themselves. */
+export function resolveRecordItemTitleForSave(
+  record: { id: string; fields: Record<string, unknown> },
+  next: UsedGearItemTitleInput,
+): string {
+  return resolveUsedGearItemTitleForSave({
+    recordId: record.id,
+    currentTitle: readFieldValue(record.fields, 'Item Title'),
+    current: {
+      make: readFieldValue(record.fields, 'Make'),
+      model: readFieldValue(record.fields, 'Model'),
+      componentType: readFieldValue(record.fields, 'Component Type'),
+    },
+    next,
   });
 }

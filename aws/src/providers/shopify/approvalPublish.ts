@@ -500,6 +500,7 @@ export async function publishApprovalListingToShopify({
   const duplicateGuardMatch = await findLatestProductByTitleOrHandle({
     title: product.title,
     handle: product.handle,
+    sku: product.variants?.[0]?.sku,
   });
 
   if (duplicateGuardMatch && Number.isFinite(duplicateGuardMatch.id) && duplicateGuardMatch.id > 0) {

@@ -330,7 +330,7 @@ export async function loadTestingFormValues(recordId: string): Promise<TestingFo
 
     return {
       source,
-      itemTitle: getUsedGearRecordItemTitle(record.fields, record.id),
+      itemTitle: getUsedGearRecordItemTitle(record.fields),
       workflowStatus: source === 'used-gear-workflow' ? getUsedGearWorkflowStatus(record.fields) : null,
       customerReference: buildCustomerReference(record),
       stageContext: buildStageContext(record),
@@ -461,7 +461,6 @@ export async function submitTestingForm(
           serialNumber: values.serialNumber,
           jotFormSubmissionId: extractInventoryScalarValue(workflowRecord.fields['JotForm Submission ID']),
           pickUpId: extractInventoryScalarValue(workflowRecord.fields['Pick Up ID']),
-          recordId,
         }),
       'Arrival Date': trimToUndefined(values.arrivalDate),
       'Acquired From': trimToUndefined(values.acquiredFrom),

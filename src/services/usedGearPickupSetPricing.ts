@@ -49,7 +49,7 @@ export function parsePickupSetAmount(value: string): number | null {
 function toItem(record: ListingRecord): PickupSetPricingItem {
   return {
     recordId: record.id,
-    title: getUsedGearRecordItemTitle(record.fields, record.id),
+    title: getUsedGearRecordItemTitle(record.fields),
     sku: text(record.fields, 'SKU'),
     offerAmount: text(record.fields, 'Offer Amount'),
     paidAmount: text(record.fields, 'Paid Amount'),

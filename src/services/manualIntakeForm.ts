@@ -18,7 +18,7 @@ import { buildPendingReviewAcceptFields, buildWorkflowStatusMoveFields } from '@
 import { extractInventoryScalarValue } from '@/services/inventoryDirectory';
 import { buildRetailPriceUpdate, RETAIL_PRICE_FIELD_NAME } from '@/services/retailPrice';
 import { hasUsedGearPendingReviewPricingPath } from '@/services/usedGearQueue';
-import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
+import { getUsedGearRecordItemTitle, resolveRecordItemTitleForSave } from '@/services/usedGearItemTitle';
 import { getUsedGearWorkflowStatus, type UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import type { ListingRecord } from '@/types/records';
 
@@ -94,22 +94,6 @@ async function loadConfiguredManualIntakeRecord(recordId: string): Promise<{ sou
   }
 }
 
-function buildManualIntakeItemTitle(
-  values: ManualIntakeFormValues,
-  options: {
-    recordId?: string | null;
-  } = {},
-): string {
-  return buildUsedGearItemTitle({
-    make: values.make,
-    model: values.model,
-    componentType: values.componentType,
-    serialNumber: values.serialNumber,
-    pickUpId: values.pickUpNumber,
-    recordId: options.recordId,
-  });
-}
-
 export async function loadManualIntakeFormValues(recordId: string): Promise<ManualIntakeFormLoadResult> {
   try {
     const { source, record } = await loadConfiguredManualIntakeRecord(recordId);
@@ -117,7 +101,7 @@ export async function loadManualIntakeFormValues(recordId: string): Promise<Manu
 
     return {
       source,
-      itemTitle: getUsedGearRecordItemTitle(record.fields, record.id),
+      itemTitle: getUsedGearRecordItemTitle(record.fields),
       workflowSource: extractInventoryScalarValue(record.fields['Workflow Source']),
       workflowStatus: getUsedGearWorkflowStatus(record.fields) ?? '',
       jotFormSubmissionId: extractInventoryScalarValue(record.fields['JotForm Submission ID']),
@@ -291,9 +275,10 @@ export async function submitManualIntakeForm(
   if (recordId) {
     try {
       const writeSource = options.recordSource ?? 'inventory-directory';
-      const itemTitle = buildManualIntakeItemTitle(values, { recordId });
+      const currentRecord = await getConfiguredRecord(writeSource, recordId);
+      const itemTitle = resolveRecordItemTitleForSave({ id: recordId, fields: currentRecord.fields }, values);
       const moveFields = writeSource === 'used-gear-workflow' && options.workflowStatus
-        ? buildStatusMoveFields((await getConfiguredRecord(writeSource, recordId)).fields, options.workflowStatus)
+        ? buildStatusMoveFields(currentRecord.fields, options.workflowStatus)
         : {};
       const reviewFields = writeSource === 'used-gear-workflow'
         ? { 'Qualification Notes': values.qualificationNotes.trim() || null, 'Storage Location': values.storageLocation.trim() || null, ...retailPriceFields }
@@ -339,19 +324,11 @@ export async function submitManualIntakeForm(
   };
 
   try {
-    const initialItemTitle = buildManualIntakeItemTitle(values);
     const createdRecord = await createConfiguredRecord(
       'used-gear-workflow',
-      { ...intakeFields, ...createWorkflowFields, ...skuFields, 'Item Title': initialItemTitle },
+      { ...intakeFields, ...createWorkflowFields, ...skuFields, 'Item Title': buildUsedGearItemTitle(values) },
       { typecast: true },
     );
-
-    const finalItemTitle = buildManualIntakeItemTitle(values, { recordId: createdRecord.id });
-    if (finalItemTitle !== initialItemTitle) {
-      await updateConfiguredRecord('used-gear-workflow', createdRecord.id, {
-        'Item Title': finalItemTitle,
-      }, { typecast: true });
-    }
 
     if (values.imageFiles.length > 0) {
       await uploadManualIntakeImages('used-gear-workflow', createdRecord.id, values.imageFiles);

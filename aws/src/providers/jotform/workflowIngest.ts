@@ -9,7 +9,7 @@ import { convertHeicToJpeg, isHeicImage } from '../media/heicToJpeg.js';
 import { archiveWorkflowImages } from '../media/workflowImageArchive.js';
 import { getSubmission, type JotFormSubmission } from './client.js';
 import { mapJotFormSubmissionToWorkflowItems, type NormalizedJotFormWorkflowItem } from './workflowIngestMapper.js';
-import { buildUsedGearItemTitle } from '../../shared/contracts/usedGearItemTitle.js';
+import { resolveUsedGearItemTitleForSave, type UsedGearItemTitleInput } from '../../shared/contracts/usedGearItemTitle.js';
 import { normalizeProductImageFilename } from '../../shared/imageNaming.js';
 import { HttpError } from '../../shared/errors.js';
 import { logError, logInfo } from '../../shared/logging.js';
@@ -174,13 +174,13 @@ export function buildIntakeImageFilename(url: string, fallback: string): string 
   return normalizeProductImageFilename(name).replace(/(\.[^.]+)?$/, `-${tag}$1`);
 }
 
-function buildWorkflowItemTitle(fields: Record<string, unknown>, recordId: string): string {
-  return buildUsedGearItemTitle({
-    make: readStringField({ fields } as AirtableRecord, 'Make'),
-    model: readStringField({ fields } as AirtableRecord, 'Model'),
-    componentType: readStringField({ fields } as AirtableRecord, 'Component Type'),
-    recordId,
-  });
+function readTitleInput(fields: Record<string, unknown>): UsedGearItemTitleInput {
+  const record = { fields } as AirtableRecord;
+  return {
+    make: readStringField(record, 'Make'),
+    model: readStringField(record, 'Model'),
+    componentType: readStringField(record, 'Component Type'),
+  };
 }
 
 async function fetchRemoteFileAsArchivePayload(url: string, fallbackName: string): Promise<{ filename: string; contentType: string; file: string }> {
@@ -268,12 +268,6 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
 
       if (!existingRecord) {
         const createdRecord = await createRecord('used-gear-workflow', item.airtableFields, { typecast: true });
-        const nextItemTitle = buildWorkflowItemTitle(createdRecord.fields, createdRecord.id);
-        if (createdRecord.fields['Item Title'] !== nextItemTitle) {
-          await updateRecord('used-gear-workflow', createdRecord.id, {
-            'Item Title': nextItemTitle,
-          }, { typecast: true });
-        }
         photoJobs.push({ recordId: createdRecord.id, imageUrls: item.imageUrls, existingMetadata: [] });
         results.push({
           recordId: createdRecord.id,
@@ -287,7 +281,12 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
       if (canRefreshPendingReview(existingRecord)) {
         const updatedRecord = await updateRecord('used-gear-workflow', existingRecord.id, {
           ...item.airtableFields,
-          'Item Title': buildWorkflowItemTitle(item.airtableFields, existingRecord.id),
+          'Item Title': resolveUsedGearItemTitleForSave({
+            recordId: existingRecord.id,
+            currentTitle: readStringField(existingRecord, 'Item Title'),
+            current: readTitleInput(existingRecord.fields),
+            next: readTitleInput(item.airtableFields),
+          }),
         }, { typecast: true });
         photoJobs.push({
           recordId: updatedRecord.id,
