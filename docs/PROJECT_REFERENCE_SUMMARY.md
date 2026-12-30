@@ -167,7 +167,7 @@
 ### Workflow Surfaces
 - Intake > Processing > Listings > Post-Publish > Archive.
 - Utility pages: User Guide, Market Research, JotForm, Image Lab, Settings, Notifications, User Management.
-- Intake: the JotForm webhook (`/api/hooks/jotform/submissions/{formId}`) and the intake API (`POST /api/intake/submissions`, key `INTAKE_API_KEY`) share one mapper and save path. See `docs/used-gear-workflow/intake-api.md`.
+- Intake: the JotForm webhook (`/api/hooks/jotform/submissions/{formId}`) and the intake API (`POST /api/intake/submissions`, key `INTAKE_API_KEY`) share one mapper and save path. The public form route (`POST /api/intake/public-submissions`) uses them too; its photos upload straight to a private bucket through links from `POST /api/intake/public-uploads`, and `IntakePhotoArchiveFunction` copies them onto the items in the background. It is off until `INTAKE_PUBLIC_ENABLED=true`. See `docs/used-gear-workflow/intake-api.md`.
 
 ### Workflow Advancement
 - Intake leaves Quote Requests after qualification decision and notes.

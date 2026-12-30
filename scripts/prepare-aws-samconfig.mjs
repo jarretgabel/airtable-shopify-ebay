@@ -73,7 +73,6 @@ const replacements = [
   ['JotformWebhookSecret', getOptionalEnv('JOTFORM_WEBHOOK_SECRET')],
   ['IntakeApiKey', getOptionalEnv('INTAKE_API_KEY')],
   ['IntakePublicEnabled', getOptionalEnv('INTAKE_PUBLIC_ENABLED') || 'false'],
-  ['IntakePublicOriginSecret', getOptionalEnv('INTAKE_PUBLIC_ORIGIN_SECRET')],
   ['IntakePublicAllowedOrigins', getOptionalEnv('INTAKE_PUBLIC_ALLOWED_ORIGINS')],
   ['IntakePublicRateLimits', getOptionalEnv('INTAKE_PUBLIC_RATE_LIMITS')],
   ['IntakeAlertEmail', getOptionalEnv('INTAKE_ALERT_EMAIL')],
@@ -122,8 +121,9 @@ for (const [key, value] of replacements) {
   parameterOverrides = upsertParameterOverride(parameterOverrides, key, value);
 }
 
-// Retired with the Airtable runtime (#35). The template no longer has these parameters, so a stale key would fail the deploy.
-for (const key of ['DataBackend', 'DataBackendOverrides', 'AirtableWriteMode', 'AirtableOutboxSync']) {
+// Retired: the Airtable runtime (#35), and the intake origin secret, which the stack now generates (#108).
+// The template no longer has these parameters, so a stale key would fail the deploy.
+for (const key of ['DataBackend', 'DataBackendOverrides', 'AirtableWriteMode', 'AirtableOutboxSync', 'IntakePublicOriginSecret']) {
   parameterOverrides = parameterOverrides.replace(new RegExp(`(^|\\s)${key}=[^ ]*`, 'g'), '').trim();
 }
 

@@ -149,6 +149,7 @@ const ROUTES = [
   ['POST', '/api/intake/submissions', 'handlers/intake/submitIntake.js', 'handler'],
   ['POST', '/api/intake/test-submissions', 'handlers/intake/testIntake.js', 'handler'],
   ['POST', '/api/intake/public-submissions', 'handlers/intake/submitPublicIntake.js', 'handler'],
+  ['POST', '/api/intake/public-uploads', 'handlers/intake/createPhotoUploads.js', 'handler'],
   ['GET', '/api/airtable/listings', 'handlers/records/getListings.js', 'handler'],
   ['GET', '/api/records/listings', 'handlers/records/getListings.js', 'handler'],
   ['GET', '/api/airtable/configured-records', 'handlers/records/getConfiguredRecords.js', 'handler'],
@@ -236,7 +237,7 @@ function setAwsEnv() {
   process.env.JOTFORM_API_KEY = requireEnv(mergedEnv, 'VITE_JOTFORM_API_KEY');
   process.env.JOTFORM_WEBHOOK_SECRET = getOptionalEnv(mergedEnv, 'JOTFORM_WEBHOOK_SECRET') || getOptionalEnv(mergedEnv, 'VITE_JOTFORM_WEBHOOK_SECRET');
   process.env.INTAKE_API_KEY = getOptionalEnv(mergedEnv, 'INTAKE_API_KEY');
-  for (const name of ['INTAKE_PUBLIC_ENABLED', 'INTAKE_PUBLIC_ORIGIN_SECRET', 'INTAKE_PUBLIC_ALLOWED_ORIGINS', 'INTAKE_PUBLIC_RATE_LIMITS', 'INTAKE_ALERT_EMAIL']) {
+  for (const name of ['INTAKE_PUBLIC_ENABLED', 'INTAKE_PUBLIC_ORIGIN_SECRET', 'INTAKE_PUBLIC_ALLOWED_ORIGINS', 'INTAKE_PUBLIC_RATE_LIMITS', 'INTAKE_UPLOAD_BUCKET', 'INTAKE_ALERT_EMAIL']) {
     process.env[name] = getOptionalEnv(mergedEnv, name);
   }
   // Data layer settings are passed through as-is, so local dev can run on Postgres.

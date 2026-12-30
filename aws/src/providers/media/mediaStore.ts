@@ -2,8 +2,8 @@ import type { S3Client } from '@aws-sdk/client-s3';
 
 export interface MediaStore {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
-  /** Short-lived URL for the browser to PUT one object straight to storage; the content type is part of the signature. */
-  signedPutUrl(key: string, contentType: string, expiresInSeconds?: number): Promise<string>;
+  /** Short-lived URL for the browser to PUT one object straight to storage. With a content length, S3 only accepts exactly that type and size. */
+  signedPutUrl(key: string, contentType: string, expiresInSeconds?: number, contentLength?: number): Promise<string>;
   /** First bytes of an object, for image-type checks; null when the object does not exist. */
   header(key: string, bytes?: number): Promise<Buffer | null>;
   /** Whole object; null when it does not exist. */
@@ -89,10 +89,14 @@ export function createS3MediaStore(options: { bucket: string; publicBaseUrl: str
       const source = `${options.bucket}/${fromKey.split('/').map(encodeURIComponent).join('/')}`;
       await (await getClient()).send(new CopyObjectCommand({ Bucket: options.bucket, Key: toKey, CopySource: source }));
     },
-    async signedPutUrl(key, contentType, expiresInSeconds = 300) {
+    async signedPutUrl(key, contentType, expiresInSeconds = 300, contentLength) {
       const { PutObjectCommand } = await import('@aws-sdk/client-s3');
       const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner');
-      return getSignedUrl(await getClient(), new PutObjectCommand({ Bucket: options.bucket, Key: key, ContentType: contentType }), { expiresIn: expiresInSeconds });
+      return getSignedUrl(
+        await getClient(),
+        new PutObjectCommand({ Bucket: options.bucket, Key: key, ContentType: contentType, ContentLength: contentLength }),
+        { expiresIn: expiresInSeconds, ...(contentLength === undefined ? {} : { signableHeaders: new Set(['host', 'content-type', 'content-length']) }) },
+      );
     },
     async signedUrl(key, expiresInSeconds = SIGNED_URL_SECONDS) {
       const { GetObjectCommand } = await import('@aws-sdk/client-s3');

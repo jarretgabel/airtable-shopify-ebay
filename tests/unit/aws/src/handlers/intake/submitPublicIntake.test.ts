@@ -4,6 +4,8 @@ import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { createHandler } from '../../../../../../aws/src/handlers/intake/submitPublicIntake.js';
 import { readClientIp } from '../../../../../../aws/src/handlers/intake/intakeRequest.js';
 import type { JotFormSubmission } from '../../../../../../aws/src/providers/jotform/client.js';
+import type { IntakePhotoJob } from '../../../../../../aws/src/providers/intake/photoArchive.js';
+import type { MediaStore } from '../../../../../../aws/src/providers/media/mediaStore.js';
 import type { PublicIntakeDecision } from '../../../../../../aws/src/providers/intake/publicRateLimits.js';
 
 const NOW = 1_800_000_000_000;
@@ -40,11 +42,12 @@ const validBody = (overrides: Record<string, unknown> = {}) => ({
 
 const allowed: PublicIntakeDecision = { allowed: true, reason: null, alert: false };
 
-function setup(options: { decision?: PublicIntakeDecision; ingestError?: Error; env?: Record<string, string | undefined> } = {}) {
+function setup(options: { decision?: PublicIntakeDecision; ingestError?: Error; photoStore?: MediaStore | null; dispatchError?: Error } = {}) {
   const calls = {
     ingest: [] as Array<{ submission: JotFormSubmission; createOnly?: boolean }>,
     limits: [] as Array<{ ip: string; email?: string }>,
     alerts: [] as number[],
+    photoJobs: [] as IntakePhotoJob[],
   };
   const handler = createHandler({
     now: () => NOW,
@@ -55,10 +58,15 @@ function setup(options: { decision?: PublicIntakeDecision; ingestError?: Error; 
     ingestFieldsSubmission: async (submission, saveOptions) => {
       calls.ingest.push({ submission, createOnly: saveOptions?.createOnly });
       if (options.ingestError) throw options.ingestError;
-      return { formId: submission.form_id, submissionId: submission.id, items: [{ recordId: 'rec-secret', submissionId: `${submission.id}-slot1`, action: 'created', imageCount: 0 }] };
+      return { formId: submission.form_id, submissionId: submission.id, items: [1, 2].map((slot) => ({ recordId: slot === 1 ? 'rec-secret' : `rec-${slot}`, submissionId: `${submission.id}-slot${slot}`, action: 'created' as const, imageCount: 0 })) };
     },
     sendVolumeAlert: async (threshold) => {
       calls.alerts.push(threshold);
+    },
+    photoStore: options.photoStore ?? null,
+    dispatchPhotos: async (jobs) => {
+      calls.photoJobs.push(...jobs);
+      if (options.dispatchError) throw options.dispatchError;
     },
   });
   return { handler, calls };
@@ -125,14 +133,57 @@ test('bot traps return a normal-looking success without saving or counting', asy
   assert.equal(calls.ingest.length + calls.limits.length, 0);
 });
 
-test('rejects malformed forms, photos and empty submissions before counting them', async () => {
+test('rejects malformed forms, photo URLs and empty submissions before counting them', async () => {
   const { handler, calls } = setup();
   assert.equal((await run(handler, createEvent(validBody({ startedAt: undefined })))).body.code, 'INTAKE_PUBLIC_INVALID_FORM');
   assert.equal((await run(handler, createEvent('{nope'))).status, 400);
   const withPhotos = validBody({ fields: { brand243: 'NAD', q249_pictures249: ['https://files.example.com/a.jpg'] } });
-  assert.equal((await run(handler, createEvent(withPhotos))).body.code, 'INTAKE_PUBLIC_PICTURES_NOT_SUPPORTED');
+  assert.equal((await run(handler, createEvent(withPhotos))).body.code, 'INTAKE_PHOTOS_INVALID');
   assert.equal((await run(handler, createEvent(validBody({ fields: { email: 'pat@example.com' } })))).body.code, 'INTAKE_NO_ITEMS');
   assert.equal(calls.ingest.length + calls.limits.length, 0);
+});
+
+const PHOTO_1 = '11111111-1111-4111-8111-111111111111';
+const PHOTO_2 = '22222222-2222-4222-8222-222222222222';
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const photoStore = (files: Record<string, Buffer>) => ({ header: async (key: string) => files[key] ?? null }) as unknown as MediaStore;
+const twoItems = (pictures: Record<string, unknown>) => validBody({ fields: { brand243: 'NAD', brand234: 'McIntosh', ...pictures } });
+
+test('queues uploaded photos for the item they were added to', async () => {
+  const { handler, calls } = setup({ photoStore: photoStore({ [`uploads/${PHOTO_1}`]: JPEG, [`uploads/${PHOTO_2}`]: JPEG }) });
+  const { status, body } = await run(handler, createEvent(twoItems({ pictures240: [PHOTO_1, PHOTO_2] })));
+  assert.equal(status, 200);
+  assert.deepEqual(calls.photoJobs, [{ recordId: 'rec-2', uploadIds: [PHOTO_1, PHOTO_2] }]);
+  assert.deepEqual(Object.keys(body).sort(), ['received', 'reference']);
+  assert.doesNotMatch(JSON.stringify(calls.ingest[0].submission), /pictures/);
+});
+
+test('rejects photos that are missing, not images, repeated, or too many, before saving', async () => {
+  const store = photoStore({ [`uploads/${PHOTO_1}`]: JPEG, [`uploads/${PHOTO_2}`]: Buffer.from('<html>') });
+  const { handler, calls } = setup({ photoStore: store });
+  const missing = '33333333-3333-4333-8333-333333333333';
+  for (const [pictures, code] of [
+    [{ pictures249: [missing] }, 'INTAKE_PHOTOS_MISSING'],
+    [{ pictures249: [PHOTO_2] }, 'INTAKE_PHOTO_TYPE'],
+    [{ pictures249: [PHOTO_1], pictures240: [PHOTO_1] }, 'INTAKE_PHOTOS_INVALID'],
+    [{ pictures249: ['../secrets'] }, 'INTAKE_PHOTOS_INVALID'],
+    [{ pictures249: Array(11).fill(PHOTO_1) }, 'INTAKE_PHOTOS_TOO_MANY'],
+  ] as const) {
+    const { status, body } = await run(handler, createEvent(twoItems(pictures)));
+    assert.equal(status, 400);
+    assert.equal(body.code, code);
+  }
+  assert.equal(calls.ingest.length + calls.limits.length + calls.photoJobs.length, 0);
+});
+
+test('photos are refused when storage is not set up, and a queueing failure still counts as received', async () => {
+  const off = setup();
+  assert.equal((await run(off.handler, createEvent(twoItems({ pictures249: [PHOTO_1] })))).body.code, 'INTAKE_PUBLIC_PICTURES_NOT_SUPPORTED');
+  assert.equal(off.calls.ingest.length, 0);
+
+  const failing = setup({ photoStore: photoStore({ [`uploads/${PHOTO_1}`]: JPEG }), dispatchError: new Error('throttled') });
+  assert.equal((await run(failing.handler, createEvent(twoItems({ pictures249: [PHOTO_1] })))).status, 200);
+  assert.equal(failing.calls.ingest.length, 1);
 });
 
 test('rate limits return friendly messages; a site-wide pause returns 503', async () => {
