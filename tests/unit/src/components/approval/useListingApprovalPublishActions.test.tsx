@@ -116,6 +116,20 @@ describe('publish lifecycle writeback', () => {
     ]);
   });
 
+  it.each(['shopify', 'ebay', 'both'] as const)('blocks %s publish while a key feature is still marked [CHECK]', async (target) => {
+    const params = createParams();
+    params.selectedRecord!.fields['eBay Offer ID'] = 'offer-1';
+    params.mergedDraftSourceFields = { 'Item Title': 'MIT MI-330', 'Key Features (Key, Value)': 'Shotgun Design,Dual conductors [CHECK]' };
+    const { result } = renderHook(() => useListingApprovalPublishActions(params));
+    await act(async () => result.current.runCombinedPush(target));
+
+    expect(publishMock).not.toHaveBeenCalled();
+    expect(params.requestConfirmation).not.toHaveBeenCalled();
+    expect(vi.mocked(params.pushInlineActionNotice).mock.calls).toEqual([
+      ['warning', 'Listing needs review', expect.stringContaining('Key Features contain [CHECK] (Shotgun Design)')],
+    ]);
+  });
+
   it('does not associate unrelated eBay or Shopify failures with shipping weight', async () => {
     const params = createParams();
     publishMock.mockResolvedValue({

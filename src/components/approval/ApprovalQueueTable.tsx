@@ -4,6 +4,7 @@ import { IntakeItemsMatrix, type IntakeItemsMatrixColumn } from '@/components/ap
 import { SortableColumnLabel } from '@/components/app/SortableColumnLabel';
 import { displayValue } from '@/stores/approvalStore';
 import type { ListingRecord } from '@/types/records';
+import { getListingReviewIssues } from '@contracts/listingReview';
 import { isReadyForRequiredFields } from '@/components/approval/requiredFieldStatus';
 
 type ApprovalQueueSortMode =
@@ -24,7 +25,7 @@ type ApprovalQueueSortMode =
 	| 'workflow-status-desc';
 
 interface ApprovalReadinessColumn {
-	key: string;
+	key: 'shopify' | 'ebay';
 	label: string;
 	requiredFieldNames: string[];
 }
@@ -462,16 +463,19 @@ export function ApprovalQueueTable({
 					);
 				}
 
-				const ready = isReadyForRequiredFields(record.fields, column.requiredFieldNames);
+				const hasRequiredFields = isReadyForRequiredFields(record.fields, column.requiredFieldNames);
+				const reviewIssues = getListingReviewIssues({ target: column.key, fields: record.fields, recordId: record.id });
+				const ready = hasRequiredFields && reviewIssues.length === 0;
 				return (
 					<span
+						title={reviewIssues.length > 0 ? reviewIssues.join('; ') : undefined}
 						className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
 							ready
 								? 'border border-[var(--chip-success-border)] bg-[var(--chip-success-bg)] text-[var(--chip-success-ink)]'
 								: 'border border-[var(--chip-danger-border)] bg-[var(--chip-danger-bg)] text-[var(--chip-danger-ink)]'
 						}`}
 					>
-						{ready ? 'Ready' : 'Needs Fields'}
+						{ready ? 'Ready' : hasRequiredFields ? 'Needs Review' : 'Needs Fields'}
 					</span>
 				);
 			},

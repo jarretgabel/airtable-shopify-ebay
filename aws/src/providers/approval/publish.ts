@@ -8,6 +8,7 @@ import type {
   ApprovalPublishExecutionResult,
   ApprovalPublishRequest as ExecuteApprovalPublishParams,
 } from '../../shared/contracts/approval.js';
+import { assertListingReviewed } from './listingReviewGuard.js';
 import { normalizeApprovalFields } from './normalize.js';
 import {
   publishApprovalListingToShopify,
@@ -89,6 +90,13 @@ export async function executeApprovalPublish(
     try {
       const [resolvedFields, normalized] = await Promise.all([getResolvedFields(), getNormalizedResult()]);
       const bundle = normalized?.ebay?.draftPayloadBundle ?? dependencies.buildEbayDraftPayloadBundleFromApprovalFields(resolvedFields);
+      const { listingDescription } = bundle.offer as { listingDescription?: unknown };
+      assertListingReviewed({
+        target: 'ebay',
+        fields: resolvedFields,
+        recordId: params.recordId,
+        bodyHtml: typeof listingDescription === 'string' ? listingDescription : null,
+      });
       const itemPostalCode = getField(resolvedFields, [
         'Item Zip Code',
         'Item Postal Code',

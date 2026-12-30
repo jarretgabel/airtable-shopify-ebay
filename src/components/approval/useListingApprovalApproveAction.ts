@@ -4,7 +4,7 @@ import {
   ensureShopifyDraftBeforeApproval,
   writeShopifyProductIdToAirtable,
 } from '@/components/approval/listingApprovalShopifyActions';
-import { getApprovalRequiredFieldValidationNotice } from '@/components/approval/listingApprovalActionValidation';
+import { getApprovalRequiredFieldValidationNotice, getListingReviewValidationNotice } from '@/components/approval/listingApprovalActionValidation';
 import { confirmUnfinishedListingPhotos } from '@/components/approval/confirmUnfinishedListingPhotos';
 import { publishApprovalRecord } from '@/services/app-api/approval';
 import { updateRecordFromResolvedSource } from '@/services/app-api/records';
@@ -119,11 +119,19 @@ export function useListingApprovalApproveAction({
 }: ApproveActionParams) {
   const [approving, setApproving] = useState(false);
 
+  /** Approving can sync a Shopify product, so it stops on the same review problems as publishing. */
+  const stopForReview = (target: 'shopify' | 'ebay' | 'both', record: ListingRecord): boolean => {
+    const notice = getListingReviewValidationNotice(target, record.id, mergedDraftSourceFields ?? record.fields);
+    if (notice) pushInlineActionNotice('warning', notice.title, notice.message);
+    return notice !== null;
+  };
+
   const handlePrimaryAction = async () => {
     if (approving) return;
 
     if (canUpdateApprovedShopifyListing) {
       if (!selectedRecord) return;
+      if (stopForReview('shopify', selectedRecord)) return;
       if (!(await confirmUnfinishedListingPhotos(mergedDraftSourceFields ?? selectedRecord.fields, 'update', 'Shopify', requestConfirmation))) return;
       const confirmed = await requestConfirmation({
         title: 'Update approved Shopify listing',
@@ -191,6 +199,7 @@ export function useListingApprovalApproveAction({
     }
 
     if (!selectedRecord) return;
+    if (stopForReview(approvalChannel === 'combined' ? 'both' : approvalChannel, selectedRecord)) return;
     const approvalChannelLabel = approvalChannel === 'combined' ? 'Shopify and eBay' : approvalChannel === 'shopify' ? 'Shopify' : 'eBay';
     if (!(await confirmUnfinishedListingPhotos(mergedDraftSourceFields ?? selectedRecord.fields, 'approve', approvalChannelLabel, requestConfirmation))) return;
     const confirmed = await requestConfirmation({

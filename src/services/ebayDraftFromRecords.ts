@@ -1,5 +1,6 @@
 type ApprovalFieldMap = Record<string, unknown>;
 
+import { hasReviewMarker } from '@contracts/listingReview';
 import { parseEbayAspects } from '@/services/ebayAspects';
 import { EBAY_APPROVAL_POLICY_FIELD_CANDIDATES } from '@contracts/ebayApproval';
 import { parseKeyFeatureEntries } from '@/services/shopifyBodyHtml';
@@ -341,7 +342,7 @@ function sanitizeEbayAspects(aspects: Record<string, string[]> | undefined): Rec
   if (!aspects) return undefined;
   const cleaned: Record<string, string[]> = {};
   Object.entries(aspects).forEach(([name, values]) => {
-    const kept = values.filter((value) => value.length <= EBAY_ASPECT_VALUE_MAX_LENGTH && !/\[CHECK\]/i.test(value));
+    const kept = values.filter((value) => value.length <= EBAY_ASPECT_VALUE_MAX_LENGTH && !hasReviewMarker(value));
     if (kept.length > 0) cleaned[name] = kept;
   });
   return Object.keys(cleaned).length === 0 ? undefined : cleaned;

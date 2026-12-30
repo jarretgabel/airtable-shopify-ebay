@@ -1,3 +1,4 @@
+import { buildListingReviewMessage, getListingReviewIssues } from '@contracts/listingReview';
 import { getShippingWeightInputError } from '@contracts/shippingWeightInput';
 
 type ApprovalTarget = 'shopify' | 'ebay';
@@ -63,6 +64,31 @@ export function getPublishRequiredFieldValidationNotice(
   }
 
   return null;
+}
+
+/** Blocks a listing that still has something for a person to check, on any channel it is about to go to. */
+export function getListingReviewValidationNotice(
+  target: 'shopify' | 'ebay' | 'both',
+  recordId: string,
+  fields: Record<string, unknown>,
+  bodyHtml: { shopify?: string; ebay?: string } = {},
+): { message: string; title: string } | null {
+  const publishTargets: ApprovalTarget[] = target === 'both' ? ['shopify', 'ebay'] : [target];
+  const blocked = publishTargets
+    .map((publishTarget) => ({
+      label: approvalTargetLabel[publishTarget],
+      issues: getListingReviewIssues({ target: publishTarget, fields, recordId, bodyHtml: bodyHtml[publishTarget] }),
+    }))
+    .filter(({ issues }) => issues.length > 0);
+  if (blocked.length === 0) return null;
+
+  return {
+    title: 'Listing needs review',
+    message: buildListingReviewMessage(
+      blocked.map(({ label }) => label).join(' and '),
+      Array.from(new Set(blocked.flatMap(({ issues }) => issues))),
+    ),
+  };
 }
 
 /** Matches every channel's weight field, such as "Shipping Weight" and "eBay Inventory Package Weight Value", but not its unit. */

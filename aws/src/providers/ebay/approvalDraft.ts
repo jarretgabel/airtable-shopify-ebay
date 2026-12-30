@@ -1,3 +1,4 @@
+import { hasReviewMarker } from '../../shared/contracts/listingReview.js';
 import { parseCategoryIds, parseCategoryIdsFromFields } from './approvalCategories.js';
 import { dedupeCaseInsensitive, parseImageUrls } from './approvalImages.js';
 import { isEbayHostedImageUrl, isHostedWorkflowImageUrl } from '../../shared/contracts/listingImageUrls.js';
@@ -231,7 +232,7 @@ function sanitizeEbayAspects(aspects: Record<string, string[]> | undefined): Rec
   if (!aspects) return undefined;
   const cleaned: Record<string, string[]> = {};
   Object.entries(aspects).forEach(([name, values]) => {
-    const kept = values.filter((value) => value.length <= EBAY_ASPECT_VALUE_MAX_LENGTH && !/\[CHECK\]/i.test(value));
+    const kept = values.filter((value) => value.length <= EBAY_ASPECT_VALUE_MAX_LENGTH && !hasReviewMarker(value));
     if (kept.length > 0) cleaned[name] = kept;
   });
   return Object.keys(cleaned).length === 0 ? undefined : cleaned;
