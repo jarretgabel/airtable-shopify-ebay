@@ -133,6 +133,13 @@ test('bot traps return a normal-looking success without saving or counting', asy
   assert.equal(calls.ingest.length + calls.limits.length, 0);
 });
 
+test('saves a request from a seller whose clock runs ahead of ours', async () => {
+  const { handler, calls } = setup();
+  const response = await run(handler, createEvent(validBody({ startedAt: NOW + 5 * 60_000 })));
+  assert.equal(response.status, 200);
+  assert.equal(calls.ingest.length, 1);
+});
+
 test('rejects malformed forms, photo URLs and empty submissions before counting them', async () => {
   const { handler, calls } = setup();
   assert.equal((await run(handler, createEvent(validBody({ startedAt: undefined })))).body.code, 'INTAKE_PUBLIC_INVALID_FORM');

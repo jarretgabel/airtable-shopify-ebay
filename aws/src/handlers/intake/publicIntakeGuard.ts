@@ -71,7 +71,8 @@ export function detectBotTrap(body: PublicIntakeBody, now: number): string | nul
   }
 
   const elapsed = now - Number(body.startedAt);
-  if (elapsed < MIN_FILL_MS) return 'too_fast';
+  // startedAt comes from the seller's own clock. If that runs ahead of ours it looks like the future, so don't drop a real request.
+  if (elapsed >= 0 && elapsed < MIN_FILL_MS) return 'too_fast';
   if (elapsed > MAX_FILL_MS) return 'stale_form';
   return null;
 }
