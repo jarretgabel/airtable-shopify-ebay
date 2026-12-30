@@ -44,6 +44,7 @@ const COMBINED_SOURCE_MANAGED_FIELD_NAMES = new Set([
   'shopify condition',
   'shopify rest condition',
   'ebay inventory condition',
+  'storage location',
   CONDITION_FIELD.toLowerCase(),
 ]);
 

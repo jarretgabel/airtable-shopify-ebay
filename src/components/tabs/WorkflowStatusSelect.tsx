@@ -6,17 +6,18 @@ interface WorkflowStatusSelectProps {
   value: UsedGearWorkflowStatus | null;
   options: UsedGearWorkflowStatus[];
   disabled?: boolean;
+  helpText?: string;
   onChange: (status: UsedGearWorkflowStatus) => void;
 }
 
 /** Moves an item to any workflow stage. Stays on the current value until the parent saves the move. */
-export function WorkflowStatusSelect({ value, options, disabled, onChange }: WorkflowStatusSelectProps) {
+export function WorkflowStatusSelect({ value, options, disabled, helpText = 'Pick a stage to save and move this item there.', onChange }: WorkflowStatusSelectProps) {
   const id = useId();
   const helpId = `${id}-help`;
   return (
     <div className="min-w-0 sm:w-72">
       <label htmlFor={id} className={tabFormLabelClass}>Workflow Status</label>
-      <p id={helpId} className={tabFormHelpClass}>Pick a stage to save and move this item there.</p>
+      <p id={helpId} className={tabFormHelpClass}>{helpText}</p>
       <select
         id={id}
         aria-describedby={helpId}

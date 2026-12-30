@@ -584,6 +584,21 @@ describe('combined approval sections', () => {
     expect(sharedProps.onOpenPhotosForm).toHaveBeenCalledWith('rec-combined-1');
   });
 
+  it('shows Storage Location read-only in the intake snapshot and never in the shared editor', () => {
+    const record = buildRecord();
+    record.fields['Storage Location'] = '2P';
+    const { unmount } = render(<ListingApprovalCombinedIntakeSection {...buildIntakeProps()} selectedRecord={record} />);
+    expect(screen.getByText('Storage Location')).toBeInTheDocument();
+    expect(screen.getByText('2P')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    unmount();
+
+    render(<ListingApprovalCombinedSharedSection {...buildSharedProps()} selectedRecord={record} combinedSharedFieldNames={['Title', 'Price', 'Storage Location']} />);
+    approvalFormFieldsSpy.mock.calls.forEach(([props]) => {
+      expect(props.allFieldNames).not.toContain('Storage Location');
+    });
+  });
+
   it('keeps source-managed and testing snapshot fields out of the shared editor and tucks quantity under advanced fields', () => {
     const props = buildSharedProps();
     props.combinedSharedFieldNames = ['Title', 'SKU', 'Make', 'Model', 'Serial Number', 'Component Type', '__Condition__', 'Price', 'Quantity', 'Manual', 'Testing Notes', 'Voltage'];

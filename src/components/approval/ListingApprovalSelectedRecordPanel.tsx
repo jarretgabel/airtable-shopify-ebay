@@ -12,7 +12,6 @@ import { NotReadyForStageSurface } from '@/components/app/NotReadyForStageSurfac
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { ListingApprovalWorkflowSummary, type ListingApprovalWorkflowSummaryData } from '@/components/approval/ListingApprovalWorkflowSummary';
 import { ListingWorkflowStatusSection } from '@/components/approval/ListingWorkflowStatusSection';
-import { ListingStorageLocationSection } from '@/components/approval/ListingStorageLocationSection';
 import type { buildListingApprovalSelectedRecordStatusProps } from '@/components/approval/listingApprovalSelectedRecordStatusProps';
 import type { buildListingApprovalSelectedRecordViewProps } from '@/components/approval/listingApprovalSelectedRecordViewProps';
 import { displayValue } from '@/stores/approvalStore';
@@ -170,19 +169,33 @@ export function ListingApprovalSelectedRecordPanel({
       onBackToList={onBackToList}
       backToListLabel={backToListLabel}
       errorSurfaceClass={errorSurfaceClass}
-      workflowSummary={!isEditorLoading && workflowSummary ? (
-        <ListingApprovalWorkflowSummary
-          summary={workflowSummary}
-          timelineOnly
-          activeActionLabel={workflowSummaryAction?.label}
-          onActiveAction={workflowSummaryAction
-            ? () => {
-              const section = document.getElementById(workflowSummaryAction.sectionId);
-              section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-            : null}
-        />
-      ) : null}
+      workflowSummary={isEditorLoading ? null : (
+        <>
+          {workflowSummary ? (
+            <ListingApprovalWorkflowSummary
+              summary={workflowSummary}
+              timelineOnly
+              activeActionLabel={workflowSummaryAction?.label}
+              onActiveAction={workflowSummaryAction
+                ? () => {
+                  const section = document.getElementById(workflowSummaryAction.sectionId);
+                  section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                : null}
+            />
+          ) : null}
+          {isCombinedApproval ? (
+            <div className="mb-6">
+              <ListingWorkflowStatusSection
+                key={selectedRecord.id}
+                record={selectedRecord}
+                hasUnsavedChanges={selectedRecordStatusProps.actionsProps.hasUnsavedChanges}
+                disabled={saving}
+              />
+            </div>
+          ) : null}
+        </>
+      )}
       workflowDetails={isEditorLoading ? null : workflowDetails}
       editor={(
         <Suspense fallback={<ApprovalEditorFallback onVisibleChange={handleEditorFallbackVisibleChange} />}>
@@ -218,16 +231,6 @@ export function ListingApprovalSelectedRecordPanel({
       actions={backButton}
       belowHeader={isEligible && !isEditorLoading ? combinedSectionNav : null}
     >
-      {isEligible && isCombinedApproval && !isEditorLoading ? (
-        <div className="mb-6 space-y-4">
-          <ListingWorkflowStatusSection
-            record={selectedRecord}
-            hasUnsavedChanges={selectedRecordStatusProps.actionsProps.hasUnsavedChanges}
-            disabled={saving}
-          />
-          <ListingStorageLocationSection record={selectedRecord} disabled={saving} />
-        </div>
-      ) : null}
       {isEligible ? selectedRecordView : (
         <NotReadyForStageSurface
           stageLabel="Listings"

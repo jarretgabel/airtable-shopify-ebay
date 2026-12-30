@@ -35,12 +35,26 @@ describe('ListingWorkflowStatusSection', () => {
     renderSection();
 
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Status' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     await waitFor(() => {
       expect(moveUsedGearWorkflowRecordMock).toHaveBeenCalledWith('recList1', record.fields, 'Photography In Progress');
     });
     expect(navigateMock).toHaveBeenCalledWith('/photography/recList1');
+  });
+
+  it('does nothing until Save Status is pressed', () => {
+    renderSection();
+    const saveButton = screen.getByRole('button', { name: 'Save Status' });
+    expect(saveButton).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
+
+    expect(screen.getByLabelText('Workflow Status')).toHaveValue('Photography In Progress');
+    expect(saveButton).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Move item' })).not.toBeInTheDocument();
+    expect(moveUsedGearWorkflowRecordMock).not.toHaveBeenCalled();
   });
 
   it('is off while listing edits are unsaved', () => {
@@ -54,6 +68,7 @@ describe('ListingWorkflowStatusSection', () => {
     renderSection();
 
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Status' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Server said no');

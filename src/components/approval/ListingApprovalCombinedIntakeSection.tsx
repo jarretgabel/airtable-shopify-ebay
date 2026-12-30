@@ -23,6 +23,8 @@ import {
   parseWorkflowImageAttachments,
 } from '@/components/approval/workflowListingImageHelpers';
 import { sharedIconActionButtonClass } from '@/components/tabs/uiClasses';
+import { getInventoryDirectoryStorageLocation } from '@/services/inventoryDirectory';
+import { STORAGE_LOCATION_LABEL } from '@/services/storageLocation';
 import { CONDITION_FIELD } from '@/stores/approvalStore';
 import type { ListingApprovalCombinedIntakeSectionProps } from '@/components/approval/listingApprovalCombinedSectionTypes';
 
@@ -75,6 +77,7 @@ const INTAKE_SNAPSHOT_FIELD_ORDER: Record<string, number> = {
   manual: 9,
   remote: 10,
   'power cable': 11,
+  'storage location': 12,
 };
 
 function isSourceManagedCombinedField(fieldName: string): boolean {
@@ -291,6 +294,10 @@ export function ListingApprovalCombinedIntakeSection({
       label: field.label,
       value: resolveIntakeTestingSnapshotValue(field, effectiveSharedTestingSourceFieldValues),
     })),
+    {
+      label: STORAGE_LOCATION_LABEL,
+      value: getInventoryDirectoryStorageLocation(selectedRecord.fields),
+    },
   ].sort((left, right) => {
     const leftOrder = INTAKE_SNAPSHOT_FIELD_ORDER[normalizeSharedFieldName(left.label)] ?? Number.MAX_SAFE_INTEGER;
     const rightOrder = INTAKE_SNAPSHOT_FIELD_ORDER[normalizeSharedFieldName(right.label)] ?? Number.MAX_SAFE_INTEGER;

@@ -8,9 +8,10 @@ import type { ListingApprovalWorkflowSummaryData } from '@/components/approval/L
 import type { ListingRecord } from '@/types/records';
 
 vi.mock('@/components/approval/ListingApprovalSelectedRecordView', () => ({
-  ListingApprovalSelectedRecordView: ({ editor, alerts, actions }: { editor: ReactNode; alerts: ReactNode; actions: ReactNode }) => (
+  ListingApprovalSelectedRecordView: ({ workflowSummary, editor, alerts, actions }: { workflowSummary: ReactNode; editor: ReactNode; alerts: ReactNode; actions: ReactNode }) => (
     <div>
       <div>Selected Record View</div>
+      {workflowSummary}
       {editor}
       {alerts}
       {actions}
@@ -53,6 +54,10 @@ function buildWorkflowSummary(workflowStatus: string): ListingApprovalWorkflowSu
 
 // The listing page's Workflow Status control navigates, so it needs a router.
 const render = (ui: ReactElement) => baseRender(ui, { wrapper: MemoryRouter });
+
+vi.mock('@/components/approval/ListingApprovalCombinedSections', () => ({
+  ListingApprovalCombinedSections: () => <div>Combined Sections</div>,
+}));
 
 describe('ListingApprovalSelectedRecordPanel', () => {
   it('renders the listing view for listing-phase workflow records and suppresses alerts while loading', async () => {
@@ -127,5 +132,31 @@ describe('ListingApprovalSelectedRecordPanel', () => {
 
     expect(screen.queryByText('Not Ready for Listings')).not.toBeInTheDocument();
     expect(screen.getByText('Selected Record View')).toBeInTheDocument();
+  });
+
+  // Last: loading the lazy editor here would hide the loading state the first test checks.
+  it('shows Workflow Status between the timeline and the editor', async () => {
+    render(
+      <ListingApprovalSelectedRecordPanel
+        selectedRecord={buildSelectedRecord()}
+        titleFieldName="Title"
+        isApproved={false}
+        saving={false}
+        error={null}
+        onBackToList={vi.fn()}
+        errorSurfaceClass="rounded"
+        isCombinedApproval
+        workflowSummary={buildWorkflowSummary('Awaiting Pre-Listing Review')}
+        workflowDetails={null}
+        selectedRecordViewProps={{ combinedSectionsProps: {}, payloadPanelProps: {}, approvalFormFieldsProps: {} } as never}
+        selectedRecordStatusProps={{ alertsProps: {}, actionsProps: {} } as never}
+      />,
+    );
+
+    const editor = await screen.findByText('Combined Sections');
+    const timeline = await screen.findByText('Workflow Summary');
+    const status = screen.getByLabelText('Workflow Status');
+    expect(timeline.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(status.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
