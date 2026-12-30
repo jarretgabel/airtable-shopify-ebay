@@ -2,8 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import dotenv from 'dotenv';
-import { getFormSubmissions, type JotFormSubmission } from '../aws/src/providers/jotform/client.ts';
+import { getFormSubmissions, getSubmission, type JotFormSubmission } from '../aws/src/providers/jotform/client.ts';
 import { createIngestJotFormSubmissionWorkflow } from '../aws/src/providers/jotform/workflowIngest.ts';
+import { mapJotFormSubmissionToWorkflowItems } from '../aws/src/providers/jotform/workflowIngestMapper.ts';
+import { getConfiguredRecords } from '../aws/src/store/index.ts';
 
 const RUNS_DIR = path.join(process.cwd(), 'tmp', 'jotform-workflow-backfill');
 const DEFAULT_DAYS = 7;
@@ -76,11 +78,13 @@ function printHelp(): void {
   console.log('JotForm workflow backfill helper');
   console.log('');
   console.log('Commands:');
-  console.log('  plan [--days 7] [--form-id 123456789] [--page-size 100] [--max-pages 20]');
+  console.log('  plan [--days 7] [--form-id 123456789] [--page-size 100] [--max-pages 20] [--submission-id 123]');
   console.log('    Find recent JotForm submissions that would be replayed through the workflow ingest path.');
   console.log('');
-  console.log(`  apply --confirm ${APPLY_CONFIRM_TOKEN} [--days 7] [--form-id 123456789] [--page-size 100] [--max-pages 20]`);
+  console.log(`  apply --confirm ${APPLY_CONFIRM_TOKEN} [--days 7] [--form-id 123456789] [--page-size 100] [--max-pages 20] [--submission-id 123]`);
   console.log('    Replay recent JotForm submissions through the same ingest provider used by the webhook.');
+  console.log('');
+  console.log('  --submission-id limits either command to that one submission; plan then also shows its items and any saved rows.');
   console.log('');
   console.log('Environment:');
   console.log('  VITE_JOTFORM_FORM_ID is used by default when --form-id is omitted.');
@@ -166,6 +170,28 @@ async function loadRecentSubmissions(formId: string, days: number, pageSize: num
   return [...deduped.values()].sort((left, right) => parseJotFormDate(right.created_at) - parseJotFormDate(left.created_at));
 }
 
+async function loadSingleSubmission(formId: string, submissionId: string): Promise<JotFormSubmission> {
+  const submission = await getSubmission(submissionId);
+  if (submission.form_id !== formId) throw new Error(`Submission ${submissionId} belongs to form ${submission.form_id}, not ${formId}.`);
+  if (submission.status !== 'ACTIVE') throw new Error(`Submission ${submissionId} is ${submission.status}, not ACTIVE.`);
+  return submission;
+}
+
+async function runSinglePlan(formId: string, submissionId: string): Promise<void> {
+  const runDir = createRunDirectory('plan');
+  const submission = await loadSingleSubmission(formId, submissionId);
+  const items = mapJotFormSubmissionToWorkflowItems(submission);
+  const savedRows = (await getConfiguredRecords('used-gear-workflow', {
+    fields: ['JotForm Submission ID', 'Workflow Status', 'Item Title'],
+  })).filter((record) => String(record.fields['JotForm Submission ID'] ?? '').startsWith(submissionId));
+  const summary = { formId, submissionId, createdAt: submission.created_at, items, savedRows };
+
+  writeJson(path.join(runDir, 'summary.json'), summary);
+  console.log(JSON.stringify(summary, null, 2));
+  console.log(`Submission ${submissionId}: ${items.length} item(s), ${savedRows.length} row(s) already saved.`);
+  console.log(`Plan output: ${runDir}`);
+}
+
 async function runPlan(formId: string, days: number, pageSize: number, maxPages: number): Promise<void> {
   const runDir = createRunDirectory('plan');
   const submissions = await loadRecentSubmissions(formId, days, pageSize, maxPages);
@@ -190,13 +216,15 @@ async function runPlan(formId: string, days: number, pageSize: number, maxPages:
   console.log(`Plan output: ${runDir}`);
 }
 
-async function runApply(formId: string, days: number, pageSize: number, maxPages: number, confirm: string): Promise<void> {
+async function runApply(formId: string, days: number, pageSize: number, maxPages: number, confirm: string, submissionId: string): Promise<void> {
   if (confirm !== APPLY_CONFIRM_TOKEN) {
     throw new Error(`Apply mode requires --confirm ${APPLY_CONFIRM_TOKEN}.`);
   }
 
   const runDir = createRunDirectory('apply');
-  const submissions = await loadRecentSubmissions(formId, days, pageSize, maxPages);
+  const submissions = submissionId
+    ? [await loadSingleSubmission(formId, submissionId)]
+    : await loadRecentSubmissions(formId, days, pageSize, maxPages);
   const ingestSubmission = createIngestJotFormSubmissionWorkflow();
   const results = [] as Array<Awaited<ReturnType<typeof ingestSubmission>>>;
   const failures: Array<{ submissionId: string; error: string }> = [];
@@ -212,9 +240,7 @@ async function runApply(formId: string, days: number, pageSize: number, maxPages
   const flattenedItems = results.flatMap((result) => result.items);
   const summary = {
     formId,
-    days,
-    pageSize,
-    maxPages,
+    ...(submissionId ? { submissionId } : { days, pageSize, maxPages }),
     processedSubmissionCount: results.length,
     createdCount: flattenedItems.filter((item) => item.action === 'created').length,
     updatedCount: flattenedItems.filter((item) => item.action === 'updated').length,
@@ -243,14 +269,19 @@ async function main(): Promise<void> {
   const days = parsePositiveInt(options.days, DEFAULT_DAYS);
   const pageSize = parsePositiveInt(options['page-size'], DEFAULT_PAGE_SIZE);
   const maxPages = parsePositiveInt(options['max-pages'], DEFAULT_MAX_PAGES);
+  const submissionId = options['submission-id'] ?? '';
+  if ('submission-id' in options && !/^\d+$/.test(submissionId)) {
+    throw new Error('--submission-id needs a numeric JotForm submission ID.');
+  }
 
   if (command === 'plan') {
-    await runPlan(formId, days, pageSize, maxPages);
+    if (submissionId) await runSinglePlan(formId, submissionId);
+    else await runPlan(formId, days, pageSize, maxPages);
     return;
   }
 
   if (command === 'apply') {
-    await runApply(formId, days, pageSize, maxPages, options.confirm ?? '');
+    await runApply(formId, days, pageSize, maxPages, options.confirm ?? '', submissionId);
     return;
   }
 
