@@ -14,3 +14,8 @@ export function addCrmContact(input: CrmContactInput, inquiryId: string | null =
 export function updateCrmContact(contactId: string, input: CrmContactInput): Promise<CrmContactSaved> {
   return patchJson(`/api/dashboard/crm/contacts/${encodeURIComponent(contactId)}`, input);
 }
+
+/** Covers every address we know for them. */
+export function setCrmMailingList(contactId: string, onList: boolean): Promise<{ onList: boolean }> {
+  return postJson(`/api/dashboard/crm/contacts/${encodeURIComponent(contactId)}/mailing-list`, { onList });
+}

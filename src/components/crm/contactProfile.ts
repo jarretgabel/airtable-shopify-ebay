@@ -1,5 +1,5 @@
 import type { CrmContactDetail, CrmContactInput } from '@/services/app-api/crm';
-import type { DirectoryEntry } from './contactDirectory';
+import { formatDay, type DirectoryEntry } from './contactDirectory';
 
 /**
  * Signal Path CRM: the full contact profile Keith asked for (2026-12-15):
@@ -105,6 +105,11 @@ export function formatPhone(value: string): string {
   const local = d.length === 11 && d.startsWith('1') ? d.slice(1) : d;
   if (local.length !== 10) return value.trim();
   return `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}`;
+}
+
+export function mailingListLabel(contact: Pick<CrmContactDetail['contact'], 'mailingListOptIn' | 'mailingListLeftAt'>): string {
+  if (contact.mailingListOptIn) return 'On';
+  return contact.mailingListLeftAt ? `Off since ${formatDay(contact.mailingListLeftAt)}` : 'No';
 }
 
 export const CRM_CONTACTS_PATH = '/crm/contacts';
