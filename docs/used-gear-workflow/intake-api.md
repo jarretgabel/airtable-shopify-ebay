@@ -107,7 +107,7 @@ A browser can't keep a key secret, so this route doesn't use one. It's protected
 | WAF rate rule | stereobuyers.com CloudFront | 30 POSTs per IP per 10 minutes on `/api/intake/public-*` |
 | Origin check | Lambda | `Origin` must be in `INTAKE_PUBLIC_ALLOWED_ORIGINS` |
 | Size cap | Lambda | 64 KB body |
-| Bot traps | Lambda | A filled-in `website` honeypot, or a form sent under 3 seconds (or over 24 hours) after loading, gets a normal-looking success but isn't saved |
+| Bot traps | Lambda | A filled-in `website` honeypot, or a form sent under 3 seconds (or over 24 hours) after loading, gets a normal-looking success but isn't saved. A `startedAt` in the future is allowed: it means the seller's clock runs fast |
 | Rate limits | Lambda + Postgres | Per IP 10/hour and 30/day, per email 6/day; alert at 30/hour site-wide, pause at 300/hour |
 | Create-only, server IDs | Lambda | `submissionId` from the client is ignored; existing rows are never updated |
 | Our photos only | Lambda | Picture fields take upload IDs from `public-uploads`, never URLs |
