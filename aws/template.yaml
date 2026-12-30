@@ -139,10 +139,6 @@ Parameters:
     Type: String
     AllowedValues: ['true', 'false']
     Default: 'false'
-  IntakePublicOriginSecret:
-    Type: String
-    NoEcho: true
-    Default: ''
   IntakePublicAllowedOrigins:
     Type: String
     Default: ''
@@ -243,6 +239,7 @@ Conditions:
   CreateCloudWatchAlarms: !Equals [!Ref EnableCloudWatchAlarms, 'true']
   CreatePostgres: !Equals [!Ref EnablePostgres, 'true']
   CreateAlarmTopic: !And [!Condition CreateCloudWatchAlarms, !Not [!Equals [!Ref AlarmEmail, '']]]
+  CreateIntakeUploads: !And [!Condition CreatePostgres, !Not [!Equals [!Ref IntakePublicAllowedOrigins, '']]]
   CreatePostgresAlarms: !And [!Condition CreateCloudWatchAlarms, !Condition CreatePostgres]
 
 Globals:
@@ -305,7 +302,6 @@ Globals:
         JOTFORM_WEBHOOK_SECRET: !Ref JotformWebhookSecret
         INTAKE_API_KEY: !Ref IntakeApiKey
         INTAKE_PUBLIC_ENABLED: !Ref IntakePublicEnabled
-        INTAKE_PUBLIC_ORIGIN_SECRET: !Ref IntakePublicOriginSecret
         INTAKE_PUBLIC_ALLOWED_ORIGINS: !Ref IntakePublicAllowedOrigins
         INTAKE_PUBLIC_RATE_LIMITS: !Ref IntakePublicRateLimits
         INTAKE_ALERT_EMAIL: !Ref IntakeAlertEmail
@@ -357,6 +353,9 @@ Resources:
       # Hard ceiling for the public intake form; real traffic is a few submissions an hour.
       RouteSettings:
         'POST /api/intake/public-submissions':
+          ThrottlingBurstLimit: 20
+          ThrottlingRateLimit: 5
+        'POST /api/intake/public-uploads':
           ThrottlingBurstLimit: 20
           ThrottlingRateLimit: 5
 
@@ -1049,14 +1048,28 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/intake/submitPublicIntake.handler
-      # Same photo copying as the JotForm webhook.
-      Timeout: 180
-      MemorySize: 2048
+      Timeout: 30
+      MemorySize: 512
+      Environment:
+        Variables:
+          INTAKE_PUBLIC_ORIGIN_SECRET: !Sub '{{resolve:secretsmanager:${IntakeOriginSecret}:SecretString}}'
+          INTAKE_UPLOAD_BUCKET: !If [CreateIntakeUploads, !Ref IntakeUploadBucket, '']
+          INTAKE_PHOTO_FUNCTION_NAME: !If [CreateIntakeUploads, !Ref IntakePhotoArchiveFunction, '']
       Policies:
         - Statement:
             - Effect: Allow
               Action: ses:SendEmail
               Resource: '*'
+        - !If
+          - CreateIntakeUploads
+          - S3ReadPolicy:
+              BucketName: !Ref IntakeUploadBucket
+          - !Ref AWS::NoValue
+        - !If
+          - CreateIntakeUploads
+          - LambdaInvokePolicy:
+              FunctionName: !Ref IntakePhotoArchiveFunction
+          - !Ref AWS::NoValue
       Events:
         ApiEvent:
           Type: HttpApi
@@ -1064,6 +1077,95 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: POST
             Path: /api/intake/public-submissions
+
+  IntakePhotoUploadsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/intake/createPhotoUploads.handler
+      Environment:
+        Variables:
+          INTAKE_PUBLIC_ORIGIN_SECRET: !Sub '{{resolve:secretsmanager:${IntakeOriginSecret}:SecretString}}'
+          INTAKE_UPLOAD_BUCKET: !If [CreateIntakeUploads, !Ref IntakeUploadBucket, '']
+      Policies:
+        - !If
+          - CreateIntakeUploads
+          - S3WritePolicy:
+              BucketName: !Ref IntakeUploadBucket
+          - !Ref AWS::NoValue
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /api/intake/public-uploads
+
+  # Copies seller photos onto their items after the form has been answered. AWS retries a failed run twice.
+  IntakePhotoArchiveFunction:
+    Type: AWS::Serverless::Function
+    Condition: CreateIntakeUploads
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/intake/archivePhotos.handler
+      # Up to 40 photos, converting HEIC one at a time.
+      Timeout: 600
+      MemorySize: 2048
+      Environment:
+        Variables:
+          INTAKE_UPLOAD_BUCKET: !Ref IntakeUploadBucket
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref IntakeUploadBucket
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+
+  # Seller photos wait here until they are copied to MediaBucket. Private, never served, emptied after 7 days.
+  IntakeUploadBucket:
+    Type: AWS::S3::Bucket
+    Condition: CreateIntakeUploads
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireUploads
+            Status: Enabled
+            ExpirationInDays: 7
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT]
+            AllowedOrigins: !Split [',', !Ref IntakePublicAllowedOrigins]
+            AllowedHeaders: [content-type]
+            MaxAge: 3000
+          # The Stereo Buyers site running on a developer's computer, for testing before the form is public.
+          - AllowedMethods: [PUT]
+            AllowedOrigins: ['http://localhost:*']
+            AllowedHeaders: [content-type]
+            MaxAge: 3000
+
+  # Shared with the stereobuyers.com CloudFront distribution, which sends it with every intake request.
+  IntakeOriginSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub '${AWS::StackName}/intake-origin-secret'
+      Description: Header value that proves a public intake request came through stereobuyers.com.
+      GenerateSecretString:
+        PasswordLength: 64
+        ExcludePunctuation: true
 
   AirtableGetListingsFunction:
     Type: AWS::Serverless::Function
