@@ -50,7 +50,7 @@ function readFirst(fields: Record<string, unknown>, fieldNames: readonly string[
   return '';
 }
 
-/** True for titles built by `buildUsedGearItemTitle`, such as "MIT MI-330 - M98zWyDjWKmRGw" on record recM98zWyDjWKmRGw. */
+/** True for titles that were auto-built with a record ID, such as "MIT MI-330 - M98zWyDjWKmRGw" on record recM98zWyDjWKmRGw. */
 export function titleEndsWithRecordId(title: string, recordId: string | null | undefined): boolean {
   const shortId = toText(recordId).replace(/^rec[-_]?/i, '');
   const trimmedTitle = title.trim();

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildListingReviewMessage, getListingReviewIssues, hasReviewMarker, titleEndsWithRecordId } from '../../../../../../aws/src/shared/contracts/listingReview.js';
-import { buildUsedGearItemTitle } from '../../../../../../aws/src/shared/contracts/usedGearItemTitle.js';
 
 const recordId = 'recAbCdEfGh123456';
 const clean = {
@@ -51,8 +50,8 @@ test('only the title a channel uses is checked', () => {
   assert.deepEqual(getListingReviewIssues({ target: 'ebay', fields, recordId }), ['Title ends in the internal record ID']);
 });
 
-test('recognizes the titles our own title builder makes, and no model numbers', () => {
-  assert.equal(titleEndsWithRecordId(buildUsedGearItemTitle({ make: 'MIT', model: 'MI-330', recordId }), recordId), true);
+test('recognizes auto-built ID suffixes, and no model numbers', () => {
+  assert.equal(titleEndsWithRecordId('MIT MI-330 - AbCdEfGh123456', recordId), true);
   assert.equal(titleEndsWithRecordId('MIT MI-330', recordId), false);
   assert.equal(titleEndsWithRecordId('Quad 33 - 303', 'rec303'), false);
   assert.equal(titleEndsWithRecordId('MIT MI-330 - ZyXwVuTs654321', recordId), false);
