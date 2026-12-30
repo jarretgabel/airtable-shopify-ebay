@@ -1,16 +1,16 @@
 import pg from 'pg';
 import { planTableCopy, saveTableCopy, type AirtableRow, type AirtableTable, type CopyPlan } from './airtableCopy.js';
+import { isOnAppMailingList, isRequestInApp, readAppContents, type AppContents } from './airtableInApp.js';
 
 // Usage: copy-airtable-cli [--apply --confirm COPY_AIRTABLE]
-// Copies four tables of the StereoBuyers base into airtable_copy. GET requests only: Airtable is never written.
-// Dry run by default. Safe to rerun: it adds new records and refreshes changed ones. Needs DATABASE_URL and AIRTABLE_API_KEY.
+// Copies what the app doesn't have from three tables of the StereoBuyers base into airtable_copy. GET requests only: Airtable is never written.
+// Dry run by default. Safe to rerun: it adds new records, refreshes changed ones and drops any the app has gained. Needs DATABASE_URL and AIRTABLE_API_KEY.
 const BASE_ID = 'appjQj8FQfFZ2ogMz';
-// RAV Demo, Tubes, SB Cables and the test table are left out on purpose (tracker #110).
-const TABLES: AirtableTable[] = [
-  { id: 'tbllTbzdodMgCgCrs', name: 'Quote Requests' },
-  { id: 'tblirsoRIFPDMHxb0', name: 'SB Inventory' },
-  { id: 'tblDWojmQTywRZYQm', name: 'Quotes and Receipts' },
-  { id: 'tblsiKC3ZpyBku47L', name: 'Mailing List' },
+// SB Inventory is already in the app in full. RAV Demo, Tubes, SB Cables and the test table are left out on purpose (tracker #110).
+const TABLES: Array<AirtableTable & { isInApp: (row: AirtableRow, app: AppContents) => boolean }> = [
+  { id: 'tbllTbzdodMgCgCrs', name: 'Quote Requests', isInApp: isRequestInApp },
+  { id: 'tblDWojmQTywRZYQm', name: 'Quotes and Receipts', isInApp: () => false },
+  { id: 'tblsiKC3ZpyBku47L', name: 'Mailing List', isInApp: isOnAppMailingList },
 ];
 const CONFIRM_TOKEN = 'COPY_AIRTABLE';
 
@@ -54,19 +54,20 @@ const useTls = !/^postgres(ql)?:\/\/[^@]*@(localhost|127\.0\.0\.1)/.test(connect
 const client = new pg.Client({ connectionString, ssl: useTls ? { rejectUnauthorized: false } : false });
 
 try {
-  const read: Array<{ table: AirtableTable; rows: AirtableRow[] }> = [];
+  const read: Array<{ table: (typeof TABLES)[number]; rows: AirtableRow[] }> = [];
   for (const table of TABLES) read.push({ table, rows: await readRows(table.id) });
 
   await client.connect();
   await client.query('BEGIN');
+  const app = await readAppContents(client);
   const plans: CopyPlan[] = [];
-  for (const { table, rows } of read) plans.push(await planTableCopy(client, BASE_ID, table, rows));
+  for (const { table, rows } of read) plans.push(await planTableCopy(client, BASE_ID, table, rows, (row) => table.isInApp(row, app)));
   if (apply) for (const plan of plans) await saveTableCopy(client, BASE_ID, plan);
   await client.query(apply ? 'COMMIT' : 'ROLLBACK');
 
   console.log(apply ? 'Saved to airtable_copy:' : 'Dry run, nothing saved. Would save to airtable_copy:');
-  for (const { table, added, changed, same, goneIds } of plans) {
-    console.log(`  ${table.name}: ${added.length} new, ${changed.length} changed, ${same} the same, ${goneIds.length} no longer in Airtable`);
+  for (const { table, added, changed, same, inApp, repeatIds, goneIds } of plans) {
+    console.log(`  ${table.name}: ${added.length} new, ${changed.length} changed, ${same} the same, ${goneIds.length} no longer in Airtable; ${inApp} already in the app, ${repeatIds.length} of them removed from the copy`);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
