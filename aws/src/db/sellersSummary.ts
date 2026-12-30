@@ -1,3 +1,5 @@
+import { onMailingList } from './mailingList.js';
+
 export interface Queryable {
   query(text: string, values?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
 }
@@ -34,7 +36,7 @@ export async function getSellersSummary(
 
   const totals = await db.query(
     `WITH per_contact AS (
-       SELECT c.id, c.mailing_list_opt_in, count(i.id) AS item_count
+       SELECT c.id, ${onMailingList('c.id')} AS mailing_list_opt_in, count(i.id) AS item_count
        FROM contacts c
        LEFT JOIN items i ON i.seller_contact_id = c.id AND i.deleted_at IS NULL
        WHERE c.merged_into IS NULL
@@ -48,7 +50,7 @@ export async function getSellersSummary(
   );
 
   const top = await db.query(
-    `SELECT c.email, c.location, c.mailing_list_opt_in, count(i.id)::int AS item_count,
+    `SELECT c.email, c.location, ${onMailingList('c.id')} AS mailing_list_opt_in, count(i.id)::int AS item_count,
             max(coalesce(i.arrival_date, i.source_created_at::date))::text AS last_item_date
      FROM contacts c
      LEFT JOIN items i ON i.seller_contact_id = c.id AND i.deleted_at IS NULL

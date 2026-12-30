@@ -1,5 +1,5 @@
-import { createContact, updateContact, type SaveContactResult } from '../../db/crmContacts.js';
-import { parseContactProfile, parseInquiryId } from './contactInput.js';
+import { createContact, setMailingList, updateContact, type SaveContactResult } from '../../db/crmContacts.js';
+import { parseContactProfile, parseInquiryId, parseOnMailingList } from './contactInput.js';
 import { conflict, crmHandler, inTransaction, notFound, requireBody, requireUuidParam } from './shared.js';
 
 function answer(result: SaveContactResult): { contactId: string; alreadyContact: boolean } {
@@ -14,8 +14,16 @@ function answer(result: SaveContactResult): { contactId: string; alreadyContact:
   }
 }
 
-/** Adds a contact (POST) or saves an existing one's profile (PATCH). One function, to stay under the stack's resource limit. */
+/** Adds a contact (POST), saves an existing one's profile (PATCH), or takes them on or off the mailing list. One function, to stay under the stack's resource limit. */
 export const handler = crmHandler('save contact', async (event, pool, user) => {
+  if (event.routeKey === 'POST /api/dashboard/crm/contacts/{contactId}/mailing-list') {
+    const contactId = requireUuidParam(event, 'contactId');
+    const onList = parseOnMailingList(requireBody(event));
+    const result = await inTransaction(pool, (db) => setMailingList(db, contactId, onList, user.email));
+    if (result === 'missing') throw notFound('Contact');
+    if (result === 'no-email') throw conflict('Add an email first. The mailing list needs one');
+    return { onList };
+  }
   if (event.routeKey.startsWith('POST ')) {
     const body = requireBody(event);
     const profile = parseContactProfile(body);

@@ -1,4 +1,5 @@
 import type { ContactProfileInput, ContactType } from './crmContacts.js';
+import { onMailingList } from './mailingList.js';
 import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
 export const INTERACTION_KINDS = ['email', 'call', 'text', 'visit', 'note', 'other'] as const;
@@ -20,6 +21,8 @@ export interface ContactListRow {
 export interface ContactDetail {
   contact: {
     id: string; email: string | null; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean;
+    /** When staff took them off the mailing list; null if they never left or have joined again. */
+    mailingListLeftAt: string | null;
     /** Addresses of the contacts merged into this one. */
     mergedEmails: string[];
     /** What staff saved, or null until they do. */
@@ -62,7 +65,8 @@ export async function listContacts(db: Queryable, search = '', limit = 50): Prom
 /** An old link to a merged contact opens the one that was kept. */
 export async function getContactDetail(db: Queryable, requestedId: string): Promise<ContactDetail | null> {
   const contact = await db.query(
-    `SELECT id, email, name, best_phone, location, mailing_list_opt_in, first_name, last_name, company, mobile_phone, office_phone, types, profile_saved_at, ${mergedEmails('contacts.id')}
+    `SELECT id, email, name, best_phone, location, ${onMailingList('contacts.id')} AS mailing_list_opt_in,
+            (SELECT max(m.mailing_list_left_at) FROM contacts m WHERE m.id = contacts.id OR m.merged_into = contacts.id) AS mailing_list_left_at, first_name, last_name, company, mobile_phone, office_phone, types, profile_saved_at, ${mergedEmails('contacts.id')}
      FROM contacts WHERE id = (SELECT ${KEPT_CONTACT_ID} FROM contacts WHERE id = $1)`, [requestedId],
   );
   const c = contact.rows[0];
@@ -80,7 +84,8 @@ export async function getContactDetail(db: Queryable, requestedId: string): Prom
   );
   return {
     contact: {
-      id: contactId, email: text(c.email), name: text(c.name), phone: text(c.best_phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true, mergedEmails: c.merged_emails as string[],
+      id: contactId, email: text(c.email), name: text(c.name), phone: text(c.best_phone), location: text(c.location), mailingListOptIn: c.mailing_list_opt_in === true,
+      mailingListLeftAt: c.mailing_list_left_at && c.mailing_list_opt_in !== true ? iso(c.mailing_list_left_at) : null, mergedEmails: c.merged_emails as string[],
       profile: c.profile_saved_at ? {
         firstName: text(c.first_name), lastName: text(c.last_name), company: text(c.company),
         mobilePhone: text(c.mobile_phone), officePhone: text(c.office_phone), types: c.types as ContactType[],

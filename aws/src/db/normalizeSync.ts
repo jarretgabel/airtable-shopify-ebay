@@ -30,18 +30,20 @@ export interface NormalizeReport {
 }
 
 const contactsOf = (records: MirrorRecord[]): RecordContact[] =>
-  records.map((record) => ({ recordId: record.recordId, contact: mapContact(record.fields) }));
+  records.map((record) => ({
+    recordId: record.recordId, contact: mapContact(record.fields), requestedAt: record.sourceCreatedAt ? new Date(record.sourceCreatedAt) : null,
+  }));
 
 /** Every record's seller fields only, in the order mergeContacts needs. Full rows are about 50 times larger. */
 async function readRecordContacts(client: ClientBase, table: SourceTable): Promise<RecordContact[]> {
   const picked = SELLER_FIELDS.map((name) => `'${name}', fields -> '${name}'`).join(', ');
   const result = await client.query(
-    `SELECT record_id, jsonb_build_object(${picked}) AS fields FROM records
+    `SELECT record_id, source_created_at, jsonb_build_object(${picked}) AS fields FROM records
      WHERE base_id = $1 AND table_id = $2
      ORDER BY source_created_at NULLS FIRST, record_id`,
     [table.baseId, table.tableId],
   );
-  return result.rows.map((row) => ({ recordId: row.record_id, contact: mapContact(row.fields) }));
+  return result.rows.map((row) => ({ recordId: row.record_id, contact: mapContact(row.fields), requestedAt: row.source_created_at }));
 }
 
 /**

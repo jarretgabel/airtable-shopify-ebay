@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseContactProfile, parseInquiryId } from '../../../../../../aws/src/handlers/crm/contactInput.js';
+import { parseContactProfile, parseInquiryId, parseOnMailingList } from '../../../../../../aws/src/handlers/crm/contactInput.js';
 
 const person = { firstName: ' Pat ', lastName: 'Lee', email: 'Pat@X.com', types: ['vendor', 'seller', 'seller'] };
 
@@ -22,4 +22,10 @@ test('a profile needs a name or company, a way to reach them, and a type', () =>
 test('the question id is optional but has to be an id', () => {
   assert.equal(parseInquiryId({}), null);
   assert.throws(() => parseInquiryId({ inquiryId: 'q1' }), /inquiryId is not valid/);
+});
+
+test('the mailing list switch has to be on or off', () => {
+  assert.equal(parseOnMailingList({ onList: false }), false);
+  assert.throws(() => parseOnMailingList({}), /onList must be true or false/);
+  assert.throws(() => parseOnMailingList({ onList: 'false' }), /onList must be true or false/);
 });
