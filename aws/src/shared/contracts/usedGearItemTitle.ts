@@ -5,21 +5,10 @@ export interface UsedGearItemTitleInput {
   serialNumber?: string | null;
   jotFormSubmissionId?: string | null;
   pickUpId?: string | null;
-  recordId?: string | null;
 }
 
 function trimValue(value: string | null | undefined): string {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function buildShortRecordId(recordId: string): string {
-  const trimmedRecordId = trimValue(recordId);
-  const normalizedRecordId = trimmedRecordId.replace(/^rec[-_]?/i, '');
-  if (!normalizedRecordId) {
-    return trimmedRecordId;
-  }
-
-  return normalizedRecordId;
 }
 
 function escapeRegExp(value: string): string {
@@ -62,18 +51,26 @@ function buildTitleBase(input: UsedGearItemTitleInput): string {
   return 'Item';
 }
 
-function buildTitleSuffix(input: UsedGearItemTitleInput): string {
-  const recordId = trimValue(input.recordId);
-  if (recordId) {
-    return buildShortRecordId(recordId);
-  }
-
-  return '';
+/** Drops the " - M98zWyDjWKmRGw" record ID that saves used to add to every title. */
+function stripRecordId(title: string, recordId: string): string {
+  const shortId = recordId.trim().replace(/^rec[-_]?/i, '');
+  const trimmedTitle = title.trim();
+  if (!shortId) return trimmedTitle;
+  return trimmedTitle.replace(new RegExp(`\\s+-\\s+${escapeRegExp(shortId)}$`), '').trim();
 }
 
 export function buildUsedGearItemTitle(input: UsedGearItemTitleInput): string {
-  const baseTitle = buildTitleBase(input);
-  const suffix = buildTitleSuffix(input);
+  return buildTitleBase(input);
+}
 
-  return suffix ? `${baseTitle} - ${suffix}` : baseTitle;
+/** The title to save when an item's details change: follows make and model, unless staff wrote their own title. */
+export function resolveUsedGearItemTitleForSave({ recordId, currentTitle, current, next }: {
+  recordId: string;
+  currentTitle: string;
+  current: UsedGearItemTitleInput;
+  next: UsedGearItemTitleInput;
+}): string {
+  const savedTitle = stripRecordId(currentTitle, recordId);
+  const isStaffTitle = savedTitle !== '' && savedTitle !== buildUsedGearItemTitle(current);
+  return isStaffTitle ? savedTitle : buildUsedGearItemTitle(next);
 }

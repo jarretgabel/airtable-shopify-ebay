@@ -78,7 +78,7 @@ describe('manualIntakeForm', () => {
 
     expect(result).toEqual({
       source: 'used-gear-workflow',
-      itemTitle: 'McIntosh MC275 - Incoming123',
+      itemTitle: 'McIntosh MC275',
       workflowSource: '',
       workflowStatus: '',
       jotFormSubmissionId: '',
@@ -186,6 +186,7 @@ describe('manualIntakeForm', () => {
       retailPrice: '',
     };
 
+    vi.mocked(getConfiguredRecord).mockResolvedValue(buildRecord({ 'Item Title': 'McIntosh MC275 Mk V - Incoming123', Make: 'McIntosh', Model: 'MC275' }));
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
 
     const result = await submitManualIntakeForm(values, 'recIncoming123');
@@ -206,7 +207,7 @@ describe('manualIntakeForm', () => {
         'Customer Cosmetic Notes': 'Seller says very clean faceplate.',
         'Customer Functional Notes': 'Seller reports no hum or crackle.',
         'Customer Inclusion Notes': 'Original cage included.',
-        'Item Title': 'McIntosh MC275 - Incoming123',
+        'Item Title': 'McIntosh MC275 Mk V',
         Make: 'McIntosh',
         Model: 'MC275',
         'Component Type': ['Amplifier'],
@@ -357,14 +358,7 @@ describe('manualIntakeForm', () => {
       }),
       { typecast: true },
     );
-    expect(updateConfiguredRecord).toHaveBeenCalledWith(
-      'used-gear-workflow',
-      'recIncoming123',
-      {
-        'Item Title': 'Marantz Model 8B - Incoming123',
-      },
-      { typecast: true },
-    );
+    expect(updateConfiguredRecord).not.toHaveBeenCalled();
   });
 
   it('uploads create-mode intake images through workflow source attachment route', async () => {

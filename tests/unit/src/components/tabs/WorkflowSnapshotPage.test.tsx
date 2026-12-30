@@ -115,7 +115,7 @@ describe('WorkflowSnapshotPage', () => {
     );
 
     expect(await screen.findByText('Workflow timeline')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'McIntosh MC240 - workflow-1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'McIntosh MC240' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getAllByAltText('testing-processed.jpg').length).toBeGreaterThan(0);

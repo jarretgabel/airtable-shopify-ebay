@@ -114,7 +114,7 @@ describe('testingForm', () => {
 
     expect(result).toEqual({
       source: 'used-gear-workflow',
-      itemTitle: 'McIntosh MC275 - Testing123',
+      itemTitle: 'McIntosh MC275',
       workflowStatus: 'Testing In Progress',
       customerReference: {
         cosmeticNotes: 'Faceplate has one small nick.',
@@ -245,7 +245,7 @@ describe('testingForm', () => {
       'recTesting123',
       expect.objectContaining({
         SKU: 'SKU-100',
-        'Item Title': 'McIntosh MC275 - Testing123',
+        'Item Title': 'McIntosh MC275',
         'Arrival Date': '2026-04-01',
         'Acquired From': 'Walk-in seller',
         Make: 'McIntosh',

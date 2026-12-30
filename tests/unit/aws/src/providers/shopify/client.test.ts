@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  findLatestProductByTitleOrHandle,
   deleteWebhookSubscription,
   ensureRequiredWebhookSubscriptions,
   getColorPatternMetaobjectIdsByTaxonomyValueIds,
@@ -495,6 +496,32 @@ test('resolveTaxonomyCategory prefers Electronics > Audio path when receiver res
     const result = await resolveTaxonomyCategory('Electronics > Audio > Receivers');
     assert.ok(result);
     assert.equal(result?.id, 'gid://shopify/TaxonomyCategory/el-2-2-1');
+  } finally {
+    globalThis.fetch = originalFetch;
+    process.env.SHOPIFY_STORE_DOMAIN = originalStoreDomain;
+    process.env.SHOPIFY_ACCESS_TOKEN = originalAccessToken;
+  }
+});
+
+test('findLatestProductByTitleOrHandle never matches another item that shares the title', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalStoreDomain = process.env.SHOPIFY_STORE_DOMAIN;
+  const originalAccessToken = process.env.SHOPIFY_ACCESS_TOKEN;
+  process.env.SHOPIFY_STORE_DOMAIN = 'test-shop.myshopify.com';
+  process.env.SHOPIFY_ACCESS_TOKEN = 'test-token';
+  globalThis.fetch = async (input) => new Response(JSON.stringify({
+    products: String(input).includes('since_id') ? [] : [
+      { id: 1, title: 'MIT MITerminator 2', variants: [{ sku: '11760' }] },
+      { id: 2, title: 'MIT MITerminator 2', variants: [{ sku: '11762' }] },
+      { id: 3, title: 'MIT MITerminator 2', variants: [{}] },
+    ],
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+  try {
+    const title = 'MIT MITerminator 2';
+    assert.equal((await findLatestProductByTitleOrHandle({ title, sku: '11760' }))?.id, 1);
+    assert.equal(await findLatestProductByTitleOrHandle({ title, sku: '11761' }), null);
+    assert.equal(await findLatestProductByTitleOrHandle({ title }), null);
   } finally {
     globalThis.fetch = originalFetch;
     process.env.SHOPIFY_STORE_DOMAIN = originalStoreDomain;

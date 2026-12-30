@@ -134,7 +134,7 @@ describe('photosForm', () => {
 
     expect(result).toEqual({
       source: 'used-gear-workflow',
-      itemTitle: 'Marantz 2270 - Photos123',
+      itemTitle: 'Marantz 2270',
       workflowStatus: 'Testing In Progress',
       customerReference: {
         cosmeticNotes: 'Seller flagged scratches on the top cover.',
@@ -261,6 +261,9 @@ describe('photosForm', () => {
       'Workflow Status': 'Photography In Progress',
       'Testing Signed At': '2026-05-04T11:00:00.000Z',
       'Testing Signed By': 'Taylor Reviewer',
+      'Item Title': 'Marantz 2270 Receiver, Restored',
+      Make: 'Marantz',
+      Model: '2270',
     }));
     vi.mocked(updateConfiguredRecord).mockResolvedValue(buildRecord({}));
 
@@ -278,6 +281,7 @@ describe('photosForm', () => {
       expect.objectContaining({
         'Workflow Status': 'Awaiting Pre-Listing Review',
         'Awaiting Pre-Listing Review At': expect.any(String),
+        'Item Title': 'Marantz 2270 Receiver, Restored',
       }),
       { typecast: true },
     );

@@ -26,8 +26,7 @@ import {
 } from '@/services/workflowImageMetadata';
 import { renameImagesForChangedRoles } from '@/services/workflowImageRename';
 import { mergeWorkflowImageStageEdits, WorkflowImageEditError } from '@/services/workflowImageStageEdits';
-import { buildUsedGearItemTitle } from '../../aws/src/shared/contracts/usedGearItemTitle';
-import { getUsedGearRecordItemTitle } from '@/services/usedGearItemTitle';
+import { getUsedGearRecordItemTitle, resolveRecordItemTitleForSave } from '@/services/usedGearItemTitle';
 
 const INVENTORY_IMAGE_ATTACHMENT_FIELD_ID = 'fldMXp0EaUHGglU8M';
 const WORKFLOW_IMAGE_ATTACHMENT_FIELD_ID = 'fld1zIzmZEciQECah';
@@ -330,7 +329,7 @@ export async function loadPhotosFormValues(recordId: string): Promise<PhotosForm
 
     return {
       source,
-      itemTitle: getUsedGearRecordItemTitle(record.fields, record.id),
+      itemTitle: getUsedGearRecordItemTitle(record.fields),
       workflowStatus: getUsedGearWorkflowStatus(record.fields),
       customerReference: buildCustomerReference(record),
       stageContext: buildStageContext(record),
@@ -437,15 +436,7 @@ export async function submitPhotosForm(
       assertApprovedPhotosWorkflowRecord(workflowRecord);
       const baseFields = compactFields({
         SKU: skuValue,
-        'Item Title': buildUsedGearItemTitle({
-          make: values.make,
-          model: values.model,
-          componentType: values.componentType,
-          serialNumber: extractInventoryScalarValue(workflowRecord.fields['Serial Number']),
-          jotFormSubmissionId: extractInventoryScalarValue(workflowRecord.fields['JotForm Submission ID']),
-          pickUpId: extractInventoryScalarValue(workflowRecord.fields['Pick Up ID']),
-          recordId,
-        }),
+        'Item Title': resolveRecordItemTitleForSave({ id: recordId, fields: workflowRecord.fields }, values),
         Make: trimToUndefined(values.make),
         Model: trimToUndefined(values.model),
         'Component Type': arrayOrUndefined(values.componentType),

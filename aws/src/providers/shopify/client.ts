@@ -748,6 +748,8 @@ export async function findLatestProductByTitleOrHandle(
   params: {
     title?: string;
     handle?: string;
+    /** Two items can share a title, so only a product already carrying this SKU is the same listing. */
+    sku?: string;
     maxPages?: number;
   },
 ): Promise<ShopifyProductRecord | null> {
@@ -757,7 +759,9 @@ export async function findLatestProductByTitleOrHandle(
     ? Math.trunc(Number(params.maxPages))
     : 40;
 
-  if (!normalizedTitle && !normalizedHandle) {
+  const normalizedSku = params.sku?.trim().toLowerCase() ?? '';
+
+  if (!normalizedSku || (!normalizedTitle && !normalizedHandle)) {
     return null;
   }
 
@@ -801,7 +805,9 @@ export async function findLatestProductByTitleOrHandle(
       const handleMatch = Boolean(normalizedHandle)
         && (handle === normalizedHandle || handle.startsWith(`${normalizedHandle}-`));
 
-      if (titleMatch || handleMatch) {
+      const skuMatch = (product.variants ?? []).some((variant) => variant.sku?.trim().toLowerCase() === normalizedSku);
+
+      if (skuMatch && (titleMatch || handleMatch)) {
         matches.push(product);
       }
     }

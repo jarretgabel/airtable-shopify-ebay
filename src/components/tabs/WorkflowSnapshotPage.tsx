@@ -257,7 +257,7 @@ export function WorkflowSnapshotPage({
     <>
       <WorkflowRecordPageLayout
         eyebrow="Workflow Hub"
-        title={record ? getUsedGearRecordItemTitle(record.fields, record.id) : 'Workflow Snapshot'}
+        title={record ? getUsedGearRecordItemTitle(record.fields) : 'Workflow Snapshot'}
         belowHeader={sectionNav}
         actions={<BackToolbarButton label="Back to Workflow Hub" onClick={onBackToDirectory} />}
       >
