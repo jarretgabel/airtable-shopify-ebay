@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { PUBLIC_ENV_KEYS } from './public-env-keys.mjs';
 
 const workspaceRoot = process.cwd();
 const configuredRuntimeConfigPath = process.env.RUNTIME_CONFIG_PATH?.trim();
@@ -7,41 +8,6 @@ const publicConfigPath = configuredRuntimeConfigPath
   ? path.resolve(workspaceRoot, configuredRuntimeConfigPath)
   : path.join(workspaceRoot, 'public', 'runtime-config.json');
 const distConfigPath = path.join(workspaceRoot, 'dist', 'runtime-config.json');
-
-const PUBLIC_RUNTIME_CONFIG_KEYS = [
-  'VITE_AIRTABLE_TABLE_NAME',
-  'VITE_RECORDS_TABLE_NAME',
-  'VITE_AIRTABLE_VIEW_ID',
-  'VITE_RECORDS_VIEW_ID',
-  'VITE_AI_PROVIDER',
-  'VITE_AIRTABLE_USERS_TABLE_REF',
-  'VITE_RECORDS_USERS_TABLE_REF',
-  'VITE_AIRTABLE_USERS_TABLE_NAME',
-  'VITE_RECORDS_USERS_TABLE_NAME',
-  'VITE_AIRTABLE_APPROVAL_TABLE_REF',
-  'VITE_RECORDS_APPROVAL_TABLE_REF',
-  'VITE_AIRTABLE_APPROVAL_TABLE_NAME',
-  'VITE_RECORDS_APPROVAL_TABLE_NAME',
-  'VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_REF',
-  'VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_REF',
-  'VITE_AIRTABLE_SHOPIFY_APPROVAL_TABLE_NAME',
-  'VITE_RECORDS_SHOPIFY_APPROVAL_TABLE_NAME',
-  'VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_REF',
-  'VITE_RECORDS_SHOPIFY_VENDORS_TABLE_REF',
-  'VITE_AIRTABLE_SHOPIFY_VENDORS_TABLE_NAME',
-  'VITE_RECORDS_SHOPIFY_VENDORS_TABLE_NAME',
-  'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_REF',
-  'VITE_RECORDS_COMBINED_LISTINGS_TABLE_REF',
-  'VITE_AIRTABLE_COMBINED_LISTINGS_TABLE_NAME',
-  'VITE_RECORDS_COMBINED_LISTINGS_TABLE_NAME',
-  'VITE_APP_API_BASE_URL',
-  'VITE_SHOPIFY_STORE_DOMAIN',
-  'VITE_JOTFORM_FORM_ID',
-  'VITE_EBAY_AUTH_HOST',
-  'VITE_EBAY_OAUTH_SCOPES',
-  'VITE_EBAY_APP_SCOPE',
-  'VITE_ANALYTICS_ENABLED',
-];
 
 async function readBaseConfig() {
   try {
@@ -57,7 +23,7 @@ async function main() {
   const baseConfig = await readBaseConfig();
   const renderedConfig = { ...baseConfig };
 
-  for (const key of PUBLIC_RUNTIME_CONFIG_KEYS) {
+  for (const key of PUBLIC_ENV_KEYS) {
     if (process.env[key] !== undefined) {
       renderedConfig[key] = process.env[key];
     }
