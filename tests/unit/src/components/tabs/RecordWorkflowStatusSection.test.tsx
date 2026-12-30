@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ListingWorkflowStatusSection } from '@/components/approval/ListingWorkflowStatusSection';
+import { RecordWorkflowStatusSection } from '@/components/tabs/RecordWorkflowStatusSection';
 
 const { moveUsedGearWorkflowRecordMock, navigateMock } = vi.hoisted(() => ({
   moveUsedGearWorkflowRecordMock: vi.fn(),
@@ -19,12 +19,12 @@ const record = { id: 'recList1', createdTime: '2026-12-01T00:00:00.000Z', fields
 function renderSection(hasUnsavedChanges = false) {
   return render(
     <MemoryRouter initialEntries={['/listings/recList1']}>
-      <ListingWorkflowStatusSection record={record} hasUnsavedChanges={hasUnsavedChanges} disabled={false} />
+      <RecordWorkflowStatusSection record={record} hasUnsavedChanges={hasUnsavedChanges} disabled={false} />
     </MemoryRouter>,
   );
 }
 
-describe('ListingWorkflowStatusSection', () => {
+describe('RecordWorkflowStatusSection', () => {
   beforeEach(() => {
     moveUsedGearWorkflowRecordMock.mockReset();
     navigateMock.mockReset();
@@ -72,6 +72,25 @@ describe('ListingWorkflowStatusSection', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Server said no');
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('stays on the page and hands back the moved record when onMoved is given', async () => {
+    const moved = { ...record, fields: { 'Workflow Status': 'Testing In Progress' } };
+    moveUsedGearWorkflowRecordMock.mockResolvedValue(moved);
+    const onMoved = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/workflow-hub/recList1']}>
+        <RecordWorkflowStatusSection record={record} onMoved={onMoved} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Status' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
+
+    await waitFor(() => expect(onMoved).toHaveBeenCalledWith(moved));
+    expect(await screen.findByRole('status')).toHaveTextContent('Moved to Testing In Progress.');
     expect(navigateMock).not.toHaveBeenCalled();
   });
 });

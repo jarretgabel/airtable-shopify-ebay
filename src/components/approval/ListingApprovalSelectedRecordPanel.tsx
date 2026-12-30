@@ -11,7 +11,7 @@ import { ListingApprovalSelectedRecordView } from '@/components/approval/Listing
 import { NotReadyForStageSurface } from '@/components/app/NotReadyForStageSurface';
 import { getUsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { ListingApprovalWorkflowSummary, type ListingApprovalWorkflowSummaryData } from '@/components/approval/ListingApprovalWorkflowSummary';
-import { ListingWorkflowStatusSection } from '@/components/approval/ListingWorkflowStatusSection';
+import { RecordWorkflowStatusSection } from '@/components/tabs/RecordWorkflowStatusSection';
 import type { buildListingApprovalSelectedRecordStatusProps } from '@/components/approval/listingApprovalSelectedRecordStatusProps';
 import type { buildListingApprovalSelectedRecordViewProps } from '@/components/approval/listingApprovalSelectedRecordViewProps';
 import { displayValue } from '@/stores/approvalStore';
@@ -186,7 +186,7 @@ export function ListingApprovalSelectedRecordPanel({
           ) : null}
           {isCombinedApproval ? (
             <div className="mb-6">
-              <ListingWorkflowStatusSection
+              <RecordWorkflowStatusSection
                 key={selectedRecord.id}
                 record={selectedRecord}
                 hasUnsavedChanges={selectedRecordStatusProps.actionsProps.hasUnsavedChanges}

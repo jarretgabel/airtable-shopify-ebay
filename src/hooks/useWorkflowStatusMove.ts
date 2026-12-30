@@ -11,7 +11,7 @@ import {
   isRestrictedWorkflowStatus,
 } from '@/services/usedGearWorkflowStatusMove';
 
-interface UseWorkflowStatusMoveOptions {
+export interface WorkflowStatusMoveOptions {
   recordId: string | null | undefined;
   currentStatus: UsedGearWorkflowStatus | null;
   requestConfirmation: (request: ConfirmationRequest) => Promise<boolean>;
@@ -21,6 +21,8 @@ interface UseWorkflowStatusMoveOptions {
   saveWithStatus: (status: UsedGearWorkflowStatus) => Promise<boolean>;
   /** Called instead of navigating when the new status is owned by the page already open. */
   onStayedOnPage?: () => void;
+  /** True keeps the user on this page after any move, instead of opening the page that owns the new status. */
+  staysOnPage?: boolean;
   /** False when the move changes only the status, not the page's other fields. */
   savesPageEdits?: boolean;
 }
@@ -54,8 +56,9 @@ export function useWorkflowStatusMove({
   getForwardWarnings,
   saveWithStatus,
   onStayedOnPage,
+  staysOnPage = false,
   savesPageEdits = true,
-}: UseWorkflowStatusMoveOptions) {
+}: WorkflowStatusMoveOptions) {
   const role = useAuthStore((state) => getCurrentUser(state.users, state.currentUserId)?.role ?? null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -66,9 +69,9 @@ export function useWorkflowStatusMove({
     const confirmed = await requestConfirmation(buildWorkflowStatusMoveConfirmation(currentStatus, to, getForwardWarnings(), savesPageEdits));
     if (!confirmed || !(await saveWithStatus(to))) return;
     const nextPath = resolveUsedGearOperationalPath(recordId, { [USED_GEAR_WORKFLOW_STATUS_FIELD]: to });
-    if (nextPath !== pathname) navigate(nextPath);
+    if (!staysOnPage && nextPath !== pathname) navigate(nextPath);
     else onStayedOnPage?.();
-  }, [recordId, currentStatus, requestConfirmation, getForwardWarnings, saveWithStatus, onStayedOnPage, savesPageEdits, pathname, navigate]);
+  }, [recordId, currentStatus, requestConfirmation, getForwardWarnings, saveWithStatus, onStayedOnPage, staysOnPage, savesPageEdits, pathname, navigate]);
 
   return { options, move };
 }

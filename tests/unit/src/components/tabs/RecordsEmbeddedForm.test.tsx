@@ -259,6 +259,7 @@ describe('RecordsEmbeddedForm grouped intake', () => {
     ));
 
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Move (item|anyway)$/ }));
     await waitFor(() => expect(submitManualIntakeForm).toHaveBeenLastCalledWith(
       expect.any(Object), 'rec-intake-1', expect.objectContaining({ workflowStatus: 'Testing In Progress' }),

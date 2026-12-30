@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render as baseRender, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkflowSnapshotPage } from '@/components/tabs/WorkflowSnapshotPage';
 import { getRoleDefaultPages } from '@/auth/roleAccess';
@@ -34,6 +36,9 @@ vi.mock('@/components/app/MainPageSectionNav', () => ({
 vi.mock('@/services/usedGearWorkflowLifecycle', () => ({
   getUsedGearWorkflowPostPublishSnapshot: () => null,
 }));
+
+// The page's Workflow Status control needs a router.
+const render = (ui: ReactElement) => baseRender(ui, { wrapper: MemoryRouter });
 
 describe('WorkflowSnapshotPage', () => {
   beforeEach(() => {

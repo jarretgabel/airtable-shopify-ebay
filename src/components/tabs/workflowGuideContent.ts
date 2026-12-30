@@ -193,7 +193,7 @@ export const ROLE_GUIDES: Record<UserRole, RoleGuide> = {
       },
       {
         title: 'Sign off or flag a blocker',
-        detail: 'When testing is done, pick the next stage in Workflow Status, or leave a note that makes the next decision obvious.',
+        detail: 'When testing is done, pick the next stage in Workflow Status and press Save & Move, or leave a note that makes the next decision obvious.',
       },
       {
         title: 'Return the item to the workflow path',
@@ -495,7 +495,7 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     ],
     workflows: [
       'Use it when you are doing the actual testing work on one row.',
-      'Finish the testing notes here, then pick the next stage in Workflow Status to save and move the row onward.',
+      'Finish the testing notes here, then pick the next stage in Workflow Status and press Save & Move to save and move the row onward.',
     ],
   },
   {
@@ -521,7 +521,7 @@ const PAGE_GUIDE_CARDS: PageGuideCard[] = [
     ],
     workflows: [
       'Use it when you are doing the actual image work on one row.',
-      'Finish the photography work here, then pick the next stage in Workflow Status to save and move the item into Listings review.',
+      'Finish the photography work here, then pick the next stage in Workflow Status and press Save & Move to save and move the item into Listings review.',
     ],
   },
   {
@@ -650,8 +650,8 @@ const RECORD_GUIDE_CARDS: RecordGuideCard[] = [
       'Pricing section: Confirmed Grand Total, Allocation Mode (Equal Split or Manual Override), Allocation Notes, and Offer and Paid for the item. When the item shares a Pick Up ID, it lists every item in that pickup set and Save Prices saves them all. With Equal Split and a grand total, the total is divided evenly into each offer.',
     ],
     workflows: [
-      'Accept a Quote Request by picking an accepted status in the Workflow Status dropdown; it warns when the item has no price yet (Cost, offer, paid amount or confirmed grand total).',
-      'To re-qualify a trashed item, Restore it, then pick a Workflow Status.',
+      'Accept a Quote Request by picking an accepted status in the Workflow Status dropdown and pressing Save & Move; it warns when the item has no price yet (Cost, offer, paid amount or confirmed grand total).',
+      'To re-qualify a trashed item, Restore it, then pick a Workflow Status and press Save & Move.',
     ],
   },
   {

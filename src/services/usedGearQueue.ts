@@ -984,21 +984,6 @@ export async function clearWorkflowOwnerBatch(recordIds: string[]): Promise<List
   return updatedRecords;
 }
 
-export async function setUsedGearWorkflowStatus(
-  recordId: string,
-  status: UsedGearWorkflowStatus,
-): Promise<ListingRecord> {
-  const record = await updateWorkflowRecordWithUnknownFieldFallback(
-    recordId,
-    {
-      [USED_GEAR_WORKFLOW_STATUS_FIELD]: status,
-    },
-    { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
-  );
-
-  return withWorkflow(record);
-}
-
 /**
  * Moves a record to any workflow status in one save, together with `extraFields` (a page's own edits).
  * The server stamps the stage being left and logs the move.
