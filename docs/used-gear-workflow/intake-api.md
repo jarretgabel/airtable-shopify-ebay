@@ -115,6 +115,9 @@ A browser can't keep a key secret, so this route doesn't use one. It's protected
 | Route throttle | API Gateway | 5 requests/second, bursts of 20: a hard cost ceiling |
 | Off switch | Lambda | `INTAKE_PUBLIC_ENABLED` must be `true` |
 
+Items from this route are saved with Workflow Source `SB form` (JotForm items stay `JotForm`). Both count as quote
+requests: use `QUOTE_FORM_SOURCES` in `aws/src/shared/contracts/workflowSource.ts`, not the bare `JotForm` value.
+
 The rate limiter fails open: if Postgres can't be reached, submissions go through (WAF and the route throttle
 still apply) and the error is logged. IPs and emails are stored only as keyed hashes in
 `intake_public_events`, and rows older than 2 days are deleted.

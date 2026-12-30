@@ -6,6 +6,7 @@ import type { ListingRecord } from '@/types/records';
 import { formatDay, itemLabel } from './contactDirectory';
 import type { LeadStates } from './leadStatus';
 import { isCold, lastLeadContact, waitingSince, type ThreadLookup } from './waiting';
+import { QUOTE_FORM_SOURCES } from '@contracts/workflowSource';
 
 /**
  * Signal Path CRM: leads (#59). A lead is one seller's quote request, with every piece of gear they sent in it.
@@ -102,7 +103,7 @@ export function buildLeads(records: ListingRecord[], open: boolean): CrmLead[] {
       phone: first('Seller Phone'),
       location: first('Seller Location'),
       zip: first('Seller Zip Code'),
-      source: source === 'JotForm' ? 'Quote form' : source,
+      source: source && QUOTE_FORM_SOURCES.includes(source) ? 'Quote form' : source,
       heard: first('How Did You Hear'),
       note: first('Customer Inclusion Notes'),
       submittedAt: group.records.map((record) => record.createdTime).sort()[0],

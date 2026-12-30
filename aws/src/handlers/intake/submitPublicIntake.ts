@@ -13,6 +13,7 @@ import { createIngestJotFormFieldsSubmission, type JotFormWorkflowIngestItemResu
 import { mapJotFormSubmissionToWorkflowItems } from '../../providers/jotform/workflowIngestMapper.js';
 import type { MediaStore } from '../../providers/media/mediaStore.js';
 import { JOTFORM_ITEM_SLOTS, JOTFORM_SELLER_FIELDS } from '../../shared/contracts/jotformIntakeFields.js';
+import { SB_FORM_ID } from '../../shared/contracts/workflowSource.js';
 import { jsonOk } from '../../shared/http.js';
 import { logError, logInfo } from '../../shared/logging.js';
 import { getOptionalSecret } from '../../shared/secrets.js';
@@ -23,7 +24,6 @@ import { detectBotTrap, publicIntakeError, readPublicIntakeRequest, toPublicInta
 // distribution (same origin), which adds a secret header and runs WAF before requests get here.
 // Responses carry no CORS headers on purpose. See docs/used-gear-workflow/intake-api.md.
 
-const PUBLIC_FORM_ID = 'stereobuyers-web';
 const PICTURE_FIELD_SLOTS = new Map(JOTFORM_ITEM_SLOTS.map((slot) => [slot.pictures, slot.slotIndex]));
 
 /** Takes the picture fields out of the form fields: this route accepts our own upload IDs there, never URLs. */
@@ -93,7 +93,7 @@ export function createHandler(dependencies: SubmitPublicIntakeDependencies = {})
       const { fields, uploadIdsBySlot } = splitPhotos(body.fields);
 
       // No client submissionId: the server always generates one, so nobody can target an existing row.
-      const { submission, ignoredFields } = buildSubmissionFromIntakeFields({ formId: PUBLIC_FORM_ID, fields });
+      const { submission, ignoredFields } = buildSubmissionFromIntakeFields({ formId: SB_FORM_ID, fields });
       if (mapJotFormSubmissionToWorkflowItems(submission).length === 0) {
         throw publicIntakeError(400, 'Please add at least one item with a brand or model.', 'INTAKE_NO_ITEMS');
       }

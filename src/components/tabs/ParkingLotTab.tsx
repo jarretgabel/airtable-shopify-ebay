@@ -4,6 +4,7 @@ import { SecondaryActionButton } from '@/components/app/SecondaryActionButton';
 import { WorkflowQueuePageTemplate } from '@/components/app/WorkflowQueuePageTemplate';
 import { UsedGearParkingLotSection, type IntakeQueueStage } from '@/components/tabs/records/UsedGearParkingLotSection';
 import { buildQuoteRequestPath, buildUsedGearManualIntakePath } from '@/services/usedGearOperationalRouting';
+import { MANUAL_ENTRY_SOURCE, QUOTE_FORM_SOURCES } from '@contracts/workflowSource';
 
 const WORKFLOW_PARKING_LOT_SEARCH_PARAM = 'workflowParkingLotSearch';
 const WORKFLOW_PARKING_LOT_SORT_PARAM = 'workflowParkingLotSort';
@@ -23,7 +24,7 @@ export function IntakeQueueList({ currentUserName, stage }: IntakeQueueListProps
   const sortValue = params.get(WORKFLOW_PARKING_LOT_SORT_PARAM);
   const sortMode = sortValue === 'oldest' || sortValue === 'arrival-date' || sortValue === 'make-model' ? sortValue : 'newest';
   const sourceValue = params.get(WORKFLOW_PARKING_LOT_SOURCE_PARAM);
-  const sourceFilter = sourceValue === 'JotForm' || sourceValue === 'Manual Entry' ? sourceValue : 'all';
+  const sourceFilter = sourceValue && [...QUOTE_FORM_SOURCES, MANUAL_ENTRY_SOURCE].includes(sourceValue) ? sourceValue : 'all';
   // Open items under the list they came from, so Back returns there.
   const itemPath = stage === 'pending-review' ? buildQuoteRequestPath : buildUsedGearManualIntakePath;
 

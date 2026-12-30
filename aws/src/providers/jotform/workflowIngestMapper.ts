@@ -5,6 +5,7 @@ import {
 } from '../../shared/contracts/usedGearIntakeFields.js';
 import { buildUsedGearItemTitle } from '../../shared/contracts/usedGearItemTitle.js';
 import { JOTFORM_ITEM_SLOTS, JOTFORM_SELLER_FIELDS } from '../../shared/contracts/jotformIntakeFields.js';
+import { JOTFORM_SOURCE, SB_FORM_ID, SB_FORM_SOURCE } from '../../shared/contracts/workflowSource.js';
 
 export interface NormalizedJotFormWorkflowItem {
   submissionId: string;       // per-slot unique ID used for Airtable upsert idempotency
@@ -126,7 +127,7 @@ export function mapJotFormSubmissionToWorkflowItems(submission: JotFormSubmissio
         mailingListOptIn,
       }),
       ...buildUsedGearWorkflowFields({
-        workflowSource: 'JotForm',
+        workflowSource: submission.form_id === SB_FORM_ID ? SB_FORM_SOURCE : JOTFORM_SOURCE,
         workflowStatus: 'Pending Review',
         pickUpId,
         qualificationComplete: false,

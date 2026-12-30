@@ -37,7 +37,7 @@ if (url) {
       await client.query(`SET search_path TO ${schema}`);
       await applyMigrations(client, await loadMigrations(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../db/migrations')));
       await request('a1', { 'Pick Up ID': '1', Model: 'MC275' });
-      await request('a2', { 'Pick Up ID': '1', Model: 'C22' });
+      await request('a2', { 'Pick Up ID': '1', Model: 'C22', 'Workflow Source': 'SB form' });
       await request('b1', { Model: 'mystery' });
       await request('n1', { Make: '', Model: '' });
       await request('c1', { 'Workflow Status': 'Unqualified', Model: 'MR78' });

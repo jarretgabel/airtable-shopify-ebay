@@ -7,6 +7,7 @@ describe('getWorkflowSourceLabel', () => {
   });
 
   it('keeps other sources as stored', () => {
+    expect(getWorkflowSourceLabel('SB form')).toBe('SB form');
     expect(getWorkflowSourceLabel('Manual Entry')).toBe('Manual Entry');
     expect(getWorkflowSourceLabel(undefined)).toBe('N/A');
   });
