@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { recordTitle } from '@/app/appNavigation';
-import { getPublishRequiredFieldValidationNotice } from '@/components/approval/listingApprovalActionValidation';
+import { getListingReviewValidationNotice, getPublishRequiredFieldValidationNotice } from '@/components/approval/listingApprovalActionValidation';
 import { confirmUnfinishedListingPhotos } from '@/components/approval/confirmUnfinishedListingPhotos';
 import { publishApprovalRecord } from '@/services/app-api/approval';
 import { getConfiguredRecord, inspectWorkflowImageMetadata, updateConfiguredRecord } from '@/services/app-api/records';
@@ -505,6 +505,16 @@ export function useListingApprovalPublishActions({
 
     if (validationNotice) {
       pushInlineActionNotice('warning', validationNotice.title, validationNotice.message);
+      return;
+    }
+
+    const reviewFields = mergedDraftSourceFields ?? selectedRecord.fields;
+    const reviewNotice = getListingReviewValidationNotice(target, selectedRecord.id, reviewFields, {
+      shopify: resolveShopifyBodyHtml(reviewFields),
+      ebay: ebayGeneratedBodyHtml,
+    });
+    if (reviewNotice) {
+      pushInlineActionNotice('warning', reviewNotice.title, reviewNotice.message);
       return;
     }
 

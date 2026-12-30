@@ -77,6 +77,44 @@ describe('useListingApprovalApproveAction', () => {
     expect(saveRecord).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])('stops on unreviewed facts before a Shopify sync (update existing: %s)', async (canUpdateApprovedShopifyListing) => {
+    const requestConfirmation = vi.fn();
+    const pushInlineActionNotice = vi.fn();
+    const saveRecord = vi.fn();
+    const { result } = renderHook(() => useListingApprovalApproveAction({
+      selectedRecord: { ...record, fields: { ...record.fields, Description: 'Rare version [CHECK]' } },
+      approvalChannel: 'shopify',
+      actualFieldNames: ['Name'],
+      approvedFieldName: 'Approved',
+      tableReference: 'appApproval/viwApproval',
+      tableName: 'Approval',
+      formValues: {},
+      setFormValue: vi.fn(),
+      saveRecord,
+      createShopifyDraftOnApprove: true,
+      shopifyApprovalPreview: null,
+      loadShopifyApprovalPreviewNow: vi.fn(),
+      syncExistingShopifyListing: vi.fn(),
+      describeShopifyCreateError: vi.fn(),
+      resolveShopifyCategoryId: vi.fn(),
+      upsertShopifyProductWithCollectionFallback: vi.fn(),
+      canUpdateApprovedShopifyListing,
+      hasMissingShopifyRequiredFields: false,
+      hasMissingEbayRequiredFields: false,
+      missingShopifyRequiredFieldLabels: [],
+      missingEbayRequiredFieldLabels: [],
+      approvalPublishSource: 'approval-shopify',
+      onBackToList: vi.fn(),
+      pushInlineActionNotice,
+      requestConfirmation,
+    }));
+    await act(async () => result.current.handlePrimaryAction());
+
+    expect(pushInlineActionNotice).toHaveBeenCalledWith('warning', 'Listing needs review', expect.stringContaining('Description contains [CHECK]'));
+    expect(requestConfirmation).not.toHaveBeenCalled();
+    expect(saveRecord).not.toHaveBeenCalled();
+  });
+
   it('confirms and saves approval when the record is ready', async () => {
     const requestConfirmation = vi.fn(async () => true);
     const pushInlineActionNotice = vi.fn();

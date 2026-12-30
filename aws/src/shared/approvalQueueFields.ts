@@ -12,6 +12,7 @@ import {
   SHOPIFY_PRODUCT_CATEGORY_FIELD_CANDIDATES,
   SHOPIFY_TITLE_FIELD_CANDIDATES,
 } from './listingFieldCandidates.js';
+import { LISTING_KEY_FEATURES_FIELDS } from './contracts/listingReview.js';
 
 // Keep queue reads lightweight so Lambda responses stay below payload limits.
 export const APPROVAL_QUEUE_FIELDS = [
@@ -66,4 +67,6 @@ export const APPROVAL_QUEUE_FIELDS = [
   ...EBAY_DESCRIPTION_FIELD_CANDIDATES,
   ...EBAY_FORMAT_FIELD_CANDIDATES,
   'Ebay Categories',
+  // The Ready badges look for unreviewed [CHECK] facts here.
+  ...new Set([...LISTING_KEY_FEATURES_FIELDS.shopify, ...LISTING_KEY_FEATURES_FIELDS.ebay]),
 ];

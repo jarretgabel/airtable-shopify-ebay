@@ -1,4 +1,5 @@
 import type { ConfiguredRecordsSource } from '../records/sources.js';
+import { assertListingReviewed } from '../approval/listingReviewGuard.js';
 import { fillSeoFieldsForPublish } from './seoFill.js';
 import { getConfiguredRecord, updateConfiguredRecord } from '../../store/index.js';
 import type { ShopifyApprovalPublishResult, ShopifyApprovalPreviewResult as ShopifyApprovalPreview } from '../../shared/contracts/shopifyApproval.js';
@@ -396,6 +397,7 @@ export async function publishApprovalListingToShopify({
     ...(preview?.effectiveProduct ?? buildShopifyDraftProductFromApprovalFields(fields)),
     status: 'active' as const,
   };
+  assertListingReviewed({ target: 'shopify', fields, recordId, bodyHtml: product.body_html });
   const seoFill = await fillSeoFieldsForPublish(fields);
   if (seoFill.seoTitle || seoFill.seoDescription) {
     const replaced = new Set([seoFill.seoTitle ? 'title_tag' : '', seoFill.seoDescription ? 'description_tag' : '']);

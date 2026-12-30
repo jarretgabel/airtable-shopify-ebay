@@ -3,6 +3,7 @@ import { requireRouteAccess } from '../../shared/access.js';
 import { getStatusCode, toApiErrorBody } from '../../shared/errors.js';
 import { getRequestOrigin, jsonError, jsonOk, requireJsonBody } from '../../shared/http.js';
 import { logError, logInfo } from '../../shared/logging.js';
+import { assertListingReviewed } from '../../providers/approval/listingReviewGuard.js';
 import { pushApprovalBundleToEbay, type EbayPublishSetup } from '../../providers/ebay/client.js';
 import { buildEbayDraftPayloadBundleFromApprovalFields } from '../../providers/ebay/approvalDraft.js';
 import { getConfiguredRecord, type ConfiguredRecordsSource } from '../../store/index.js';
@@ -35,15 +36,26 @@ export function createHandler(dependencies: PushApprovalBundleDependencies = {
       await (dependencies.requireRouteAccess ?? requireRouteAccess)(event);
       const body = requireJsonBody<PushApprovalBundleBody>(event, 'ebay', 'INVALID_EBAY_REQUEST_BODY');
 
-      const resolvedBundle = body.bundle?.inventoryItem && body.bundle?.offer
-        ? body.bundle
-        : body.source && body.recordId
-          ? dependencies.buildEbayDraftPayloadBundleFromApprovalFields((await dependencies.getConfiguredRecord(body.source, body.recordId)).fields as Record<string, unknown>)
-          : null;
+      const suppliedBundle = body.bundle?.inventoryItem && body.bundle?.offer ? body.bundle : null;
+      const recordFields = !suppliedBundle && body.source && body.recordId
+        ? (await dependencies.getConfiguredRecord(body.source, body.recordId)).fields as Record<string, unknown>
+        : null;
+      const resolvedBundle = suppliedBundle
+        ?? (recordFields ? dependencies.buildEbayDraftPayloadBundleFromApprovalFields(recordFields) : null);
 
       if (!resolvedBundle?.inventoryItem || !resolvedBundle?.offer) {
         return jsonError(400, toApiErrorBody('ebay', new Error('Provide bundle.inventoryItem and bundle.offer or source and recordId'), 'INVALID_EBAY_APPROVAL_BUNDLE'), { origin });
       }
+
+      // A caller-supplied bundle has no source fields, so check the text eBay would receive.
+      const product = resolvedBundle.inventoryItem.product as Record<string, unknown> | undefined;
+      const { listingDescription } = resolvedBundle.offer as { listingDescription?: unknown };
+      assertListingReviewed({
+        target: 'ebay',
+        fields: recordFields ?? { Title: product?.title, Description: product?.description },
+        recordId: body.recordId,
+        bodyHtml: typeof listingDescription === 'string' ? listingDescription : null,
+      });
 
       const result = await dependencies.pushApprovalBundleToEbay({
         inventoryItem: resolvedBundle.inventoryItem,

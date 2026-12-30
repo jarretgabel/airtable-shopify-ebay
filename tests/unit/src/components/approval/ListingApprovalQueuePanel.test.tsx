@@ -199,6 +199,28 @@ describe('ListingApprovalQueuePanel', () => {
     expect(within(workSection as HTMLElement).queryByText('Shipped Listing')).not.toBeInTheDocument();
   });
 
+  it('moves rows with unreviewed facts to needs further work and says why', () => {
+    render(
+      <ListingApprovalQueuePanel
+        {...baseProps}
+        approvalChannel="combined"
+        records={[
+          buildRecord('1', { Title: 'Reviewed Cable', SKU: 'READY-1', Vendor: 'MIT', Price: '500', 'Workflow Status': 'Awaiting Pre-Listing Review' }),
+          buildRecord('2', { Title: 'Unreviewed Cable', SKU: 'WORK-1', Vendor: 'MIT', Price: '500', 'Workflow Status': 'Awaiting Pre-Listing Review', 'Key Features': 'Design:Dual [CHECK]' }),
+        ]}
+      />,
+    );
+
+    const readySection = document.getElementById('combined-listings-ready-for-publishing') as HTMLElement;
+    const workSection = document.getElementById('combined-listings-needs-further-work') as HTMLElement;
+    expect(within(readySection).getByText('Reviewed Cable')).toBeInTheDocument();
+    expect(within(readySection).queryByText('Unreviewed Cable')).not.toBeInTheDocument();
+    expect(within(workSection).getByText('Unreviewed Cable')).toBeInTheDocument();
+    const badges = within(workSection).getAllByText('Needs Review');
+    expect(badges).toHaveLength(2);
+    expect(badges[0]).toHaveAttribute('title', 'Key Features contain [CHECK] (Design)');
+  });
+
   it('keeps only approved-for-publish workflow rows in the ready-for-publishing section', () => {
     render(
       <ListingApprovalQueuePanel

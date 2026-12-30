@@ -119,3 +119,26 @@ test('ebay approval publish handler rejects unauthenticated requests', async () 
   assert.equal(response.statusCode, 401);
   assert.match(String(response.body), /Session is invalid/);
 });
+
+test('ebay approval publish handler refuses unreviewed [CHECK] facts from a bundle or a record', async () => {
+  const fields = { SKU: 'ABC123', Title: 'Lambda Probe', 'Key Features': 'Design:Dual [CHECK]' };
+  const bundle = {
+    inventoryItem: { sku: 'ABC123', product: { title: 'Lambda Probe' } },
+    offer: { sku: 'ABC123', listingDescription: '<li>Dual [CHECK]</li>' },
+  };
+  const handler = createHandler({
+    requireRouteAccess: async () => ({ userId: 'u-admin', mustChangePassword: false, role: 'admin', allowedPages: [] }),
+    getConfiguredRecord: async (_source, recordId) => ({ id: recordId, createdTime: 'now', fields }),
+    buildEbayDraftPayloadBundleFromApprovalFields: () => bundle as never,
+    pushApprovalBundleToEbay: async () => {
+      throw new Error('should not be called');
+    },
+  });
+
+  for (const body of [{ bundle }, { source: 'approval-ebay', recordId: 'rec123' }]) {
+    const response = await handler(createEvent(body));
+    if (typeof response === 'string') throw new Error('Expected structured response');
+    assert.equal(response.statusCode, 422);
+    assert.match(String(response.body), /contains? \[CHECK\]/);
+  }
+});

@@ -17,6 +17,7 @@ import { ApprovalQueueTable } from '@/components/approval/ApprovalQueueTable';
 import {
   filterCombinedNeedsFurtherWorkRecords,
   filterCombinedReadyForPublishingRecords,
+  isRecordReadyForChannel,
   getRecordFieldText,
   normalizeCombinedWorkflowStatus,
 } from '@/components/approval/combinedListingsReadyForPublishing';
@@ -165,15 +166,15 @@ function sortCombinedRecords(
     }
 
     if (sortMode === 'shopify-ready-asc' || sortMode === 'shopify-ready-desc') {
-      const leftValue = isReadyForRequiredFields(left.fields, shopifyRequiredFieldNames) ? 'Ready' : 'Needs Fields';
-      const rightValue = isReadyForRequiredFields(right.fields, shopifyRequiredFieldNames) ? 'Ready' : 'Needs Fields';
+      const leftValue = isRecordReadyForChannel(left, 'shopify', shopifyRequiredFieldNames) ? 'Ready' : 'Needs Fields';
+      const rightValue = isRecordReadyForChannel(right, 'shopify', shopifyRequiredFieldNames) ? 'Ready' : 'Needs Fields';
       const comparison = leftValue.localeCompare(rightValue, undefined, { sensitivity: 'base' });
       return sortMode === 'shopify-ready-desc' ? -comparison : comparison;
     }
 
     if (sortMode === 'ebay-ready-asc' || sortMode === 'ebay-ready-desc') {
-      const leftValue = isReadyForRequiredFields(left.fields, ebayRequiredFieldNames) ? 'Ready' : 'Needs Fields';
-      const rightValue = isReadyForRequiredFields(right.fields, ebayRequiredFieldNames) ? 'Ready' : 'Needs Fields';
+      const leftValue = isRecordReadyForChannel(left, 'ebay', ebayRequiredFieldNames) ? 'Ready' : 'Needs Fields';
+      const rightValue = isRecordReadyForChannel(right, 'ebay', ebayRequiredFieldNames) ? 'Ready' : 'Needs Fields';
       const comparison = leftValue.localeCompare(rightValue, undefined, { sensitivity: 'base' });
       return sortMode === 'ebay-ready-desc' ? -comparison : comparison;
     }
@@ -640,8 +641,8 @@ export function ListingApprovalQueuePanel({
     if (!isCombinedApproval) return [];
     const normalizedQuery = combinedWorkSearchQueryTrimmed.toLowerCase();
     const workRecords = combinedNeedsFurtherWorkRecords.filter((record) => {
-      const shopifyReady = isReadyForRequiredFields(record.fields, shopifyRequiredFieldNames);
-      const ebayReady = isReadyForRequiredFields(record.fields, ebayRequiredFieldNames);
+      const shopifyReady = isRecordReadyForChannel(record, 'shopify', shopifyRequiredFieldNames);
+      const ebayReady = isRecordReadyForChannel(record, 'ebay', ebayRequiredFieldNames);
       if (combinedWorkWorkflowFilter === 'shopify-ready' && !shopifyReady) return false;
       if (combinedWorkWorkflowFilter === 'ebay-ready' && !ebayReady) return false;
       if (combinedWorkWorkflowFilter === 'neither-ready' && (shopifyReady || ebayReady)) return false;

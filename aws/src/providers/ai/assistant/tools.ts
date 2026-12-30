@@ -8,6 +8,7 @@ import {
   type CombinedListingsRequiredFieldNames,
 } from '../../../shared/combinedListingsReadiness.js';
 import { getMissingRequiredFieldNames } from '../../../shared/requiredFieldStatus.js';
+import { getListingReviewIssues } from '../../../shared/contracts/listingReview.js';
 import { APPROVAL_QUEUE_FIELDS } from '../../../shared/approvalQueueFields.js';
 import { logError } from '../../../shared/logging.js';
 import { getPostgresPool } from '../../../db/pool.js';
@@ -392,6 +393,7 @@ export async function describePublishReadiness(record: AirtableRecord): Promise<
     const sku = getRecordFieldText(record, ['SKU', 'eBay Inventory SKU', 'Shopify Variant 1 SKU', 'Shopify SKU', 'Variant SKU']);
     const shopifyMissing = getMissingRequiredFieldNames(record.fields, names.shopifyRequiredFieldNames);
     const ebayMissing = getMissingRequiredFieldNames(record.fields, names.ebayRequiredFieldNames);
+    const reviewIssues = Array.from(new Set((['shopify', 'ebay'] as const).flatMap((target) => getListingReviewIssues({ target, fields: record.fields, recordId: record.id }))));
     const ready = isCombinedRecordReadyForPublishing(record, names.combinedRequiredFieldNames, names.shopifyRequiredFieldNames, names.ebayRequiredFieldNames);
     return {
       state: ready ? 'ready to publish' : 'not ready to publish',
@@ -399,6 +401,7 @@ export async function describePublishReadiness(record: AirtableRecord): Promise<
       ...(sku ? {} : { missingSku: true }),
       ...(shopifyMissing.length > 0 ? { shopifyMissingFields: shopifyMissing } : {}),
       ...(ebayMissing.length > 0 ? { ebayMissingFields: ebayMissing } : {}),
+      ...(reviewIssues.length > 0 ? { needsReview: reviewIssues } : {}),
     };
   } catch (error) {
     logError('Assistant readiness check failed', error);

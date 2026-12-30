@@ -8,6 +8,7 @@ import {
   SHOPIFY_TITLE_FIELD_CANDIDATES,
   findEbayPriceFieldName,
 } from './listingFieldCandidates.js';
+import { getListingReviewIssues, type ListingReviewTarget } from './contracts/listingReview.js';
 import { isReadyForRequiredFields } from './requiredFieldStatus.js';
 import { displayReadableValue } from './valueDisplay.js';
 
@@ -101,6 +102,12 @@ export function getCombinedListingsRequiredFieldNames(records: ReadinessRecord[]
   };
 }
 
+/** Ready for one channel: its required fields are filled in and nothing is left for a person to check. */
+export function isRecordReadyForChannel(record: ReadinessRecord, target: ListingReviewTarget, requiredFieldNames: string[]): boolean {
+  return isReadyForRequiredFields(record.fields, requiredFieldNames)
+    && getListingReviewIssues({ target, fields: record.fields, recordId: record.id }).length === 0;
+}
+
 export function isCombinedRecordReadyForPublishing(
   record: ReadinessRecord,
   combinedRequiredFieldNames: string[],
@@ -111,10 +118,10 @@ export function isCombinedRecordReadyForPublishing(
     return false;
   }
 
-  // A combined row is only publish-ready when every required listing field and a SKU are present.
+  // A combined row is only publish-ready when every required listing field and a SKU are present and reviewed.
   return isReadyForRequiredFields(record.fields, combinedRequiredFieldNames)
-    && isReadyForRequiredFields(record.fields, shopifyRequiredFieldNames)
-    && isReadyForRequiredFields(record.fields, ebayRequiredFieldNames)
+    && isRecordReadyForChannel(record, 'shopify', shopifyRequiredFieldNames)
+    && isRecordReadyForChannel(record, 'ebay', ebayRequiredFieldNames)
     && getCombinedListingSku(record).length > 0;
 }
 
