@@ -36,7 +36,6 @@ import {
   markWorkflowSoldReadyToShip,
   permanentlyDeleteTrashRecord,
   restoreTrashRecord,
-  saveUsedGearStorageLocation,
   saveUsedGearWorkflowStageSignoff,
   summarizeUsedGearWorkflowPostPublishQueue,
   takeDownWorkflowMarketplaceListingAndMoveBack,
@@ -395,20 +394,6 @@ describe('usedGearQueue', () => {
 
   it('requires a reason before routing a row to unqualified', async () => {
     await expect(markPendingReviewUnqualified('recPending', '')).rejects.toThrow('Unqualified reason is required.');
-  });
-
-  it('saves only Storage Location from the Listings page', async () => {
-    mockUpdateConfiguredRecord.mockResolvedValue({ id: 'recListing', createdTime: 'now', fields: { 'Storage Location': 'Palette 3' } });
-
-    const record = await saveUsedGearStorageLocation('recListing', ' Palette 3 ');
-
-    expect(mockUpdateConfiguredRecord).toHaveBeenCalledWith(
-      'used-gear-workflow',
-      'recListing',
-      { 'Storage Location': 'Palette 3' },
-      { typecast: true, timeoutMs: 45000 },
-    );
-    expect(record.fields['Storage Location']).toBe('Palette 3');
   });
 
   it('writes workflow signoff fields through the workflow source', async () => {

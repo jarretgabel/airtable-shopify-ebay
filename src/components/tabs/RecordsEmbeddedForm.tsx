@@ -26,9 +26,8 @@ import {
 import { USED_GEAR_WORKFLOW_LISTING_PHASE_STATUSES } from '@/services/usedGearWorkflowListingVisibility';
 import { getShippingWeightInputError } from '@contracts/shippingWeightInput';
 import { buildJotFormSubmissionUrl } from '@/services/jotform';
-import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
+import { WorkflowStatusControl } from '@/components/tabs/WorkflowStatusControl';
 import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
-import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
 import { useIntakeTrashActions } from '@/hooks/useIntakeTrashActions';
 import { usePickupSetPricing } from '@/hooks/usePickupSetPricing';
 import { PickupSetPricingSection } from '@/components/tabs/manual-intake/PickupSetPricingSection';
@@ -446,17 +445,11 @@ export function RecordsEmbeddedForm({
   };
 
   const { requestConfirmation, confirmationModal } = useConfirmationDialog();
-  const statusMove = useWorkflowStatusMove({
-    recordId,
-    currentStatus: workflowStatus || null,
-    requestConfirmation,
-    getForwardWarnings: () => [
-      validateSingleForm(editFormValues),
-      validateSkuFields(editFormValues.arrivalDate, [editFormValues.sku]),
-      editFormValues.cost.trim() || hasNonCostPrice ? null : 'No price yet: add a Cost (or an offer, paid amount or confirmed grand total)',
-    ].filter((warning): warning is string => Boolean(warning)),
-    saveWithStatus,
-  });
+  const getForwardWarnings = () => [
+    validateSingleForm(editFormValues),
+    validateSkuFields(editFormValues.arrivalDate, [editFormValues.sku]),
+    editFormValues.cost.trim() || hasNonCostPrice ? null : 'No price yet: add a Cost (or an offer, paid amount or confirmed grand total)',
+  ].filter((warning): warning is string => Boolean(warning));
   const showStatusSelect = Boolean(recordId) && recordSource === 'used-gear-workflow';
   const trashActions = useIntakeTrashActions({
     recordId,
@@ -780,11 +773,12 @@ export function RecordsEmbeddedForm({
         ) : null}
 
         {showStatusSelect ? (
-          <WorkflowStatusSelect
-            value={workflowStatus || null}
-            options={statusMove.options}
+          <WorkflowStatusControl
+            recordId={recordId}
+            currentStatus={workflowStatus || null}
             disabled={submitting}
-            onChange={(status) => void statusMove.move(status)}
+            getForwardWarnings={getForwardWarnings}
+            saveWithStatus={saveWithStatus}
           />
         ) : null}
 

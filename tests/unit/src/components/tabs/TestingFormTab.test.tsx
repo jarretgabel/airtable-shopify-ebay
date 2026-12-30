@@ -242,6 +242,7 @@ describe('TestingFormTab', () => {
 
     fireEvent.change(screen.getByLabelText('Alt text for testing.jpg'), { target: { value: 'Updated bench overview' } });
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Move (item|anyway)$/ }));
 
     await waitFor(() => {
@@ -411,6 +412,7 @@ describe('TestingFormTab', () => {
     expect(screen.getAllByText("Seller's Audiogon Rating (Quote Request): 9/10: Excellent - light use, no visible imperfections").length).toBe(1);
 
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
 
     expect(await screen.findByText('Not done yet: Our Audiogon Rating is blank.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Move anyway' }));
@@ -445,6 +447,7 @@ describe('TestingFormTab', () => {
     await screen.findByRole('heading', { name: 'SKU-500' });
     fireEvent.change(screen.getByLabelText(/Service Time/), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Photography In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
 
     expect(await screen.findByText('Not done yet: Service Time is required.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Move anyway' }));
@@ -464,10 +467,11 @@ describe('TestingFormTab', () => {
     await screen.findByRole('heading', { name: 'SKU-500' });
     expect(screen.queryByRole('button', { name: 'Testing Complete' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Pending Review' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(submitTestingFormMock).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Workflow Status')).toHaveValue('Testing In Progress');
+    await waitFor(() => expect(screen.getByLabelText('Workflow Status')).toHaveValue('Testing In Progress'));
   });
 
   it('shows processing progress and disables submission while testing images are still being prepared', async () => {

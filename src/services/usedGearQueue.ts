@@ -25,7 +25,6 @@ import type { ListingRecord } from '@/types/records';
 import { buildWorkflowStatusMoveFields } from '@/services/usedGearWorkflowStatusMove';
 import { USED_GEAR_POST_PUBLISH_FIELDS, USED_GEAR_POST_PUBLISH_STATUSES } from '@contracts/usedGearPostPublish';
 import { FEATURE_SEARCH_FIELDS, type IncludedItemKey } from '@shared/includedItems';
-import { buildStorageLocationUpdate } from '@/services/storageLocation';
 import { WORKFLOW_HUB_GRID_FIELD_NAMES } from '@/services/workflowHubGrid';
 
 const WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS = 45000;
@@ -658,18 +657,6 @@ export async function loadTrashQueue(extraFields: readonly string[] = []): Promi
     });
 }
 
-/** Saves only Storage Location (internal; never part of a Shopify or eBay payload). */
-export async function saveUsedGearStorageLocation(recordId: string, storageLocation: string): Promise<ListingRecord> {
-  const record = await updateConfiguredRecord(
-    'used-gear-workflow',
-    recordId,
-    buildStorageLocationUpdate(storageLocation),
-    { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
-  );
-
-  return withWorkflow(record);
-}
-
 /** `extraFields` adds fields to the read, e.g. the Testing grid's columns (#46). */
 export async function loadWorkflowProgressQueue(extraFields: readonly string[] = []): Promise<ListingRecord[]> {
   const records = await loadUsedGearOperationalRecords({ excludeImageMetadata: true, subset: 'workflow-progress', extraFields });
@@ -995,21 +982,6 @@ export async function clearWorkflowOwnerBatch(recordIds: string[]): Promise<List
   }
 
   return updatedRecords;
-}
-
-export async function setUsedGearWorkflowStatus(
-  recordId: string,
-  status: UsedGearWorkflowStatus,
-): Promise<ListingRecord> {
-  const record = await updateWorkflowRecordWithUnknownFieldFallback(
-    recordId,
-    {
-      [USED_GEAR_WORKFLOW_STATUS_FIELD]: status,
-    },
-    { typecast: true, timeoutMs: WORKFLOW_TRANSITION_REQUEST_TIMEOUT_MS },
-  );
-
-  return withWorkflow(record);
 }
 
 /**

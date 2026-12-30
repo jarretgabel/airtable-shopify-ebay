@@ -245,6 +245,7 @@ describe('PhotosFormTab', () => {
     expect(await screen.findByAltText('intake.jpg')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Awaiting Pre-Listing Review' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
     await screen.findByText('Not done yet: Confirm that the following included items were checked and photographed: Manual, Power Cable, Additional Items.');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(submitPhotosFormMock).not.toHaveBeenCalled();
@@ -265,6 +266,7 @@ describe('PhotosFormTab', () => {
     });
     fireEvent.change(screen.getByLabelText('Alt text for hero.jpg'), { target: { value: 'Updated hero shot' } });
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Awaiting Pre-Listing Review' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     await waitFor(() => {
@@ -361,6 +363,7 @@ describe('PhotosFormTab', () => {
     await screen.findByRole('heading', { name: 'SKU-400' });
 
     fireEvent.change(screen.getByLabelText('Workflow Status'), { target: { value: 'Testing In Progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Move' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Move item' }));
 
     await waitFor(() => expect(submitPhotosFormMock).toHaveBeenCalledWith(

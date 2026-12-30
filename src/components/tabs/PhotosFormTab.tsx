@@ -12,9 +12,7 @@ import {
   tabFormLabelClass,
   uploadProgressBannerClass,
 } from '@/components/tabs/uiClasses';
-import { useConfirmationDialog } from '@/hooks/useConfirmationDialog';
-import { useWorkflowStatusMove } from '@/hooks/useWorkflowStatusMove';
-import { WorkflowStatusSelect } from '@/components/tabs/WorkflowStatusSelect';
+import { WorkflowStatusControl } from '@/components/tabs/WorkflowStatusControl';
 import type { UsedGearWorkflowStatus } from '@/services/usedGearWorkflow';
 import { ComponentTypeSearchField } from '@/components/tabs/component-type-search-field';
 import { DatePickerField } from '@/components/tabs/date-picker-field';
@@ -132,7 +130,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
   const [imageProcessingSummary, setImageProcessingSummary] = useState<FormImageProcessingSummary>(EMPTY_IMAGE_PROCESSING_SUMMARY);
   const [imageUploadProgress, setImageUploadProgress] = useState<PhotosFormImageUploadProgress | null>(null);
   const [uploadEditorResetKey, setUploadEditorResetKey] = useState(0);
-  const { requestConfirmation, confirmationModal } = useConfirmationDialog();
 
   useEffect(() => {
     let cancelled = false;
@@ -255,16 +252,10 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
     }
   };
 
-  const statusMove = useWorkflowStatusMove({
-    recordId,
-    currentStatus: workflowStatus,
-    requestConfirmation,
-    getForwardWarnings: () => {
-      const issue = validatePhotosForm(formValues, stageContext, inclusionConfirmations, 'complete', imagesProcessing);
-      return issue ? [issue] : [];
-    },
-    saveWithStatus: submitPhotos,
-  });
+  const getForwardWarnings = () => {
+    const issue = validatePhotosForm(formValues, stageContext, inclusionConfirmations, 'complete', imagesProcessing);
+    return issue ? [issue] : [];
+  };
   const showStatusSelect = Boolean(recordId) && recordSource === 'used-gear-workflow';
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -557,13 +548,14 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
             </section>
           ) : null}
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             {showStatusSelect ? (
-              <WorkflowStatusSelect
-                value={workflowStatus}
-                options={statusMove.options}
+              <WorkflowStatusControl
+                recordId={recordId}
+                currentStatus={workflowStatus}
                 disabled={submitting || imagesProcessing}
-                onChange={(status) => void statusMove.move(status)}
+                getForwardWarnings={getForwardWarnings}
+                saveWithStatus={submitPhotos}
               />
             ) : <span />}
             <button
@@ -575,7 +567,6 @@ export function PhotosFormTab({ recordId, onBackToDirectory, eyebrow = 'Forms' }
             </button>
           </div>
         </form>
-        {confirmationModal}
       </div>
     </AppPageLayout>
   );
