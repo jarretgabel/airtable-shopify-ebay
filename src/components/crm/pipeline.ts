@@ -43,10 +43,10 @@ export const STAGE_LABELS: Record<DealStage, string> = {
 /** Stages where the deal is finished; they don't count toward "open". */
 export const CLOSED_STAGES: ReadonlySet<DealStage> = new Set<DealStage>(['won', 'unqualified', 'lost']);
 
-/** The reasons Zendesk asks for today. Ed still has to say which ones to keep. */
+/** Zendesk's reasons, minus the two Ed dropped on 2026-12-31. */
 export const CLOSE_REASONS: Partial<Record<DealStage, string[]>> = {
   lost: ['Offer too low', 'Lost to competition', 'Sold privately or given away', 'Decided not to sell now', 'Cold, not worth pursuing', 'Poor follow-up', 'Other'],
-  unqualified: ['Decided to keep it', 'Lost in shipping', 'Damaged or poor condition', 'Not the decision maker', 'Not the right timing', 'Other'],
+  unqualified: ['Decided to keep it', 'Damaged or poor condition', 'Not the right timing', 'Other'],
 };
 
 /** Where deals come from, from Zendesk's list. */
