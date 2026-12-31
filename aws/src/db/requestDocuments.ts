@@ -25,13 +25,16 @@ export function documentFilename(url: string): string {
   }
 }
 
-/** Stores the file, then its row, so a row never exists without its file. Saving the same link again changes nothing. */
+/**
+ * Stores the file, then its row, so a row never exists without its file. Saving the same source again changes nothing.
+ * The source is a JotForm link, or the upload key of a file from our own form, which comes with its filename.
+ */
 export async function saveRequestDocument(
-  db: Queryable, media: MediaStore, submissionId: string, document: { sourceUrl: string; body: Buffer; contentType: string },
+  db: Queryable, media: MediaStore, submissionId: string, document: { sourceUrl: string; filename?: string; body: Buffer; contentType: string },
 ): Promise<void> {
   const requestId = requestIdOfSubmission(submissionId);
   const sourceId = documentSourceId(document.sourceUrl);
-  const filename = documentFilename(document.sourceUrl);
+  const filename = document.filename ?? documentFilename(document.sourceUrl);
   // Under the prefix the public media route refuses to serve: these are customers' own documents.
   const key = `${CRM_MEDIA_PREFIX}request-documents/${safeSegment(requestId, 'unknown')}/${sourceId}-${safeSegment(filename, 'document').slice(-80)}`;
   await media.put(key, document.body, document.contentType);

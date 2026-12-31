@@ -11,7 +11,7 @@ import { createS3MediaStore, type MediaStore } from '../media/mediaStore.js';
 export const MAX_PHOTOS_PER_ITEM = 10;
 export const MAX_PHOTOS_PER_SUBMISSION = 40;
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
-const UPLOAD_LINK_SECONDS = 15 * 60;
+export const UPLOAD_LINK_SECONDS = 15 * 60;
 const UPLOAD_ID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const ACCEPTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 
@@ -71,11 +71,15 @@ export async function createPhotoUploadLinks(store: MediaStore, photos: PhotoUpl
   }));
 }
 
+export function isUploadId(value: unknown): value is string {
+  return typeof value === 'string' && UPLOAD_ID_PATTERN.test(value);
+}
+
 /** Upload IDs sent for one picture field. */
 export function parseUploadIds(value: unknown): string[] {
   if (value === null || value === undefined || value === '') return [];
   const ids = Array.isArray(value) ? value : [value];
-  if (!ids.every((id): id is string => typeof id === 'string' && UPLOAD_ID_PATTERN.test(id))) {
+  if (!ids.every(isUploadId)) {
     throw badPhotos('Something went wrong with your photos. Please add them again.', 'INTAKE_PHOTOS_INVALID');
   }
   if (ids.length > MAX_PHOTOS_PER_ITEM) {

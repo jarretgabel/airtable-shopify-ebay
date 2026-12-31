@@ -4,8 +4,9 @@ import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { createHandler } from '../../../../../../aws/src/handlers/intake/submitPublicIntake.js';
 import { readClientIp } from '../../../../../../aws/src/handlers/intake/intakeRequest.js';
 import type { JotFormSubmission } from '../../../../../../aws/src/providers/jotform/client.js';
-import type { IntakePhotoJob } from '../../../../../../aws/src/providers/intake/photoArchive.js';
+import type { IntakeFileJobs, IntakePhotoJob } from '../../../../../../aws/src/providers/intake/photoArchive.js';
 import type { MediaStore } from '../../../../../../aws/src/providers/media/mediaStore.js';
+import { PDF, zipOf } from '../../documentFixtures.js';
 import type { PublicIntakeDecision } from '../../../../../../aws/src/providers/intake/publicRateLimits.js';
 
 const NOW = 1_800_000_000_000;
@@ -48,6 +49,7 @@ function setup(options: { decision?: PublicIntakeDecision; ingestError?: Error; 
     limits: [] as Array<{ ip: string; email?: string }>,
     alerts: [] as number[],
     photoJobs: [] as IntakePhotoJob[],
+    documentJobs: [] as Array<IntakeFileJobs['documents']>,
   };
   const handler = createHandler({
     now: () => NOW,
@@ -64,8 +66,9 @@ function setup(options: { decision?: PublicIntakeDecision; ingestError?: Error; 
       calls.alerts.push(threshold);
     },
     photoStore: options.photoStore ?? null,
-    dispatchPhotos: async (jobs) => {
+    dispatchFiles: async ({ jobs, documents }) => {
       calls.photoJobs.push(...jobs);
+      if (documents) calls.documentJobs.push(documents);
       if (options.dispatchError) throw options.dispatchError;
     },
   });
@@ -153,7 +156,7 @@ test('rejects malformed forms, photo URLs and empty submissions before counting 
 const PHOTO_1 = '11111111-1111-4111-8111-111111111111';
 const PHOTO_2 = '22222222-2222-4222-8222-222222222222';
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
-const photoStore = (files: Record<string, Buffer>) => ({ header: async (key: string) => files[key] ?? null }) as unknown as MediaStore;
+const photoStore = (files: Record<string, Buffer>) => ({ header: async (key: string) => files[key] ?? null, get: async (key: string) => files[key] ?? null }) as unknown as MediaStore;
 const twoItems = (pictures: Record<string, unknown>) => validBody({ fields: { brand243: 'NAD', brand234: 'McIntosh', ...pictures } });
 
 test('queues uploaded photos for the item they were added to', async () => {
@@ -181,6 +184,33 @@ test('rejects photos that are missing, not images, repeated, or too many, before
     assert.equal(body.code, code);
   }
   assert.equal(calls.ingest.length + calls.limits.length + calls.photoJobs.length, 0);
+});
+
+test('queues documents once for the whole request, with or without photos', async () => {
+  const { handler, calls } = setup({ photoStore: photoStore({ [`uploads/${PHOTO_1}`]: PDF }) });
+  const { status, body } = await run(handler, createEvent({ ...twoItems({}), documents: [{ id: PHOTO_1, name: 'C:\\lists\\Gear\u202e list.pdf' }] }));
+  assert.equal(status, 200);
+  assert.deepEqual(calls.photoJobs, []);
+  assert.deepEqual(calls.documentJobs, [{ submissionId: body.reference, documents: [{ id: PHOTO_1, name: 'Gear list.pdf' }] }]);
+});
+
+test('rejects documents that are missing, disguised, unsafe or repeated, before saving', async () => {
+  const { handler, calls } = setup({ photoStore: photoStore({ [`uploads/${PHOTO_1}`]: JPEG, [`uploads/${PHOTO_2}`]: zipOf(['setup.exe']) }) });
+  const missing = '33333333-3333-4333-8333-333333333333';
+  for (const [documents, code] of [
+    [[{ id: missing, name: 'a.pdf' }], 'INTAKE_DOCUMENTS_MISSING'],
+    [[{ id: PHOTO_1, name: 'a.pdf' }], 'INTAKE_DOCUMENT_CONTENT'],
+    [[{ id: PHOTO_2, name: 'a.zip' }], 'INTAKE_DOCUMENT_CONTENT'],
+    [[{ id: PHOTO_1, name: 'a.exe' }], 'INTAKE_DOCUMENT_TYPE'],
+    [[{ id: '../secrets', name: 'a.pdf' }], 'INTAKE_DOCUMENTS_INVALID'],
+    [[{ id: PHOTO_1, name: 'a.pdf' }, { id: PHOTO_1, name: 'b.pdf' }], 'INTAKE_DOCUMENTS_INVALID'],
+    [Array(6).fill({ id: PHOTO_1, name: 'a.pdf' }), 'INTAKE_DOCUMENTS_TOO_MANY'],
+  ] as const) {
+    const { status, body } = await run(handler, createEvent({ ...twoItems({}), documents }));
+    assert.equal(status, 400);
+    assert.equal(body.code, code);
+  }
+  assert.equal(calls.ingest.length + calls.limits.length + calls.documentJobs.length, 0);
 });
 
 test('photos are refused when storage is not set up, and a queueing failure still counts as received', async () => {

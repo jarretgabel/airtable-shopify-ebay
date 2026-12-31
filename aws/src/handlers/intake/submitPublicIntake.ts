@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
-import { dispatchIntakePhotos, type IntakePhotoJob } from '../../providers/intake/photoArchive.js';
+import { parseUploadedDocuments, requireUploadedDocuments, type UploadedDocument } from '../../providers/intake/documentUploads.js';
+import { dispatchIntakeFiles, type IntakePhotoJob } from '../../providers/intake/photoArchive.js';
 import { getPhotoUploadStoreFromEnv, parseUploadIds, requireUploadedPhotos } from '../../providers/intake/photoUploads.js';
 import { sendPublicIntakeVolumeAlert } from '../../providers/intake/publicIntakeAlert.js';
 import {
@@ -60,7 +61,7 @@ interface SubmitPublicIntakeDependencies {
   ingestFieldsSubmission?: ReturnType<typeof createIngestJotFormFieldsSubmission>;
   sendVolumeAlert?: typeof sendPublicIntakeVolumeAlert;
   photoStore?: MediaStore | null;
-  dispatchPhotos?: typeof dispatchIntakePhotos;
+  dispatchFiles?: typeof dispatchIntakeFiles;
 }
 
 export function createHandler(dependencies: SubmitPublicIntakeDependencies = {}) {
@@ -68,15 +69,16 @@ export function createHandler(dependencies: SubmitPublicIntakeDependencies = {})
   const checkAndRecord = dependencies.checkAndRecord ?? checkAndRecordPublicIntake;
   const ingest = dependencies.ingestFieldsSubmission ?? createIngestJotFormFieldsSubmission();
   const sendVolumeAlert = dependencies.sendVolumeAlert ?? sendPublicIntakeVolumeAlert;
-  const dispatchPhotos = dependencies.dispatchPhotos ?? dispatchIntakePhotos;
+  const dispatchFiles = dependencies.dispatchFiles ?? dispatchIntakeFiles;
 
-  async function checkPhotos(uploadIds: string[]): Promise<void> {
-    if (uploadIds.length === 0) return;
+  async function checkUploads(uploadIds: string[], documents: UploadedDocument[]): Promise<void> {
+    if (uploadIds.length + documents.length === 0) return;
     const store = dependencies.photoStore === undefined ? getPhotoUploadStoreFromEnv() : dependencies.photoStore;
     if (!store) {
-      throw publicIntakeError(400, "Photos can't be sent right now. Please remove them and try again.", 'INTAKE_PUBLIC_PICTURES_NOT_SUPPORTED');
+      throw publicIntakeError(400, "Files can't be sent right now. Please remove them and try again.", 'INTAKE_PUBLIC_PICTURES_NOT_SUPPORTED');
     }
-    await requireUploadedPhotos(store, uploadIds);
+    if (uploadIds.length > 0) await requireUploadedPhotos(store, uploadIds);
+    await requireUploadedDocuments(store, documents);
   }
 
   return async function submitPublicIntakeHandler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
@@ -91,13 +93,14 @@ export function createHandler(dependencies: SubmitPublicIntakeDependencies = {})
       }
 
       const { fields, uploadIdsBySlot } = splitPhotos(body.fields);
+      const documents = parseUploadedDocuments(body.documents);
 
       // No client submissionId: the server always generates one, so nobody can target an existing row.
       const { submission, ignoredFields } = buildSubmissionFromIntakeFields({ formId: SB_FORM_ID, fields });
       if (mapJotFormSubmissionToWorkflowItems(submission).length === 0) {
         throw publicIntakeError(400, 'Please add at least one item with a brand or model.', 'INTAKE_NO_ITEMS');
       }
-      await checkPhotos([...uploadIdsBySlot.values()].flat());
+      await checkUploads([...uploadIdsBySlot.values()].flat(), documents);
 
       const limits = parsePublicIntakeLimits(getOptionalSecret('INTAKE_PUBLIC_RATE_LIMITS'));
       const decision = await checkAndRecord({ ip: readClientIp(event), email: readEmail(fields) }, { limits, hashKey });
@@ -111,16 +114,18 @@ export function createHandler(dependencies: SubmitPublicIntakeDependencies = {})
 
       const result = await ingest(submission, { createOnly: true });
       const photoJobs = buildPhotoJobs(result.items, uploadIdsBySlot);
-      if (photoJobs.length > 0) {
+      if (photoJobs.length + documents.length > 0) {
+        const files = { jobs: photoJobs, ...(documents.length > 0 ? { documents: { submissionId: result.submissionId, documents } } : {}) };
         // The items are saved, so an error here must not make the seller send everything again.
-        // The uploads stay in the bucket for 7 days, and the logged jobs can be re-run by hand.
-        await dispatchPhotos(photoJobs).catch((error: unknown) => logError('Intake photos were not queued', error, { code: 'INTAKE_PHOTOS_NOT_QUEUED', photoJobs }));
+        // The uploads stay in the bucket for 7 days, and the logged files can be re-run by hand.
+        await dispatchFiles(files).catch((error: unknown) => logError('Intake files were not queued', error, { code: 'INTAKE_PHOTOS_NOT_QUEUED', files }));
       }
 
       logInfo('Ingested public intake submission into workflow', {
         submissionId: result.submissionId,
         itemCount: result.items.length,
         photoCount: photoJobs.reduce((total, job) => total + job.uploadIds.length, 0),
+        documentCount: documents.length,
         ignoredFieldCount: ignoredFields.length,
       });
       return jsonOk({ received: true, reference: result.submissionId });

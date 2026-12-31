@@ -11,6 +11,7 @@ import {
 import { convertHeicToJpeg, isHeicImage } from '../media/heicToJpeg.js';
 import type { MediaStore } from '../media/mediaStore.js';
 import { archiveWorkflowImages } from '../media/workflowImageArchive.js';
+import { archiveIntakeDocuments, type IntakeDocumentJob } from './documentArchive.js';
 import { getPhotoUploadStoreFromEnv, photoUploadKey } from './photoUploads.js';
 
 export interface IntakePhotoJob {
@@ -73,16 +74,28 @@ export async function archiveIntakePhotos(jobs: IntakePhotoJob[], dependencies: 
   }
 }
 
-/** Copying many photos outlives the 30-second request limit, so it runs in its own function (or in-process on the local API). */
-export async function dispatchIntakePhotos(jobs: IntakePhotoJob[]): Promise<void> {
+export interface IntakeFileJobs {
+  jobs: IntakePhotoJob[];
+  documents?: IntakeDocumentJob;
+}
+
+/** Photos and documents don't hold each other up: both are tried, then a failure is thrown so AWS retries. */
+export async function archiveIntakeFiles({ jobs, documents }: IntakeFileJobs): Promise<void> {
+  const results = await Promise.allSettled([archiveIntakePhotos(jobs), documents ? archiveIntakeDocuments(documents) : undefined]);
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+/** Copying many files outlives the 30-second request limit, so it runs in its own function (or in-process on the local API). */
+export async function dispatchIntakeFiles(files: IntakeFileJobs): Promise<void> {
   const functionName = process.env.INTAKE_PHOTO_FUNCTION_NAME?.trim();
   if (!functionName) {
-    void archiveIntakePhotos(jobs).catch((error: unknown) => logError('Local intake photo copy failed', error));
+    void archiveIntakeFiles(files).catch((error: unknown) => logError('Local intake file copy failed', error));
     return;
   }
   await new LambdaClient({}).send(new InvokeCommand({
     FunctionName: functionName,
     InvocationType: 'Event',
-    Payload: JSON.stringify({ jobs }),
+    Payload: JSON.stringify(files),
   }));
 }

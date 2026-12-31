@@ -1,7 +1,7 @@
 import { HttpError } from '../../shared/errors.js';
 import { hashIdentifier } from './publicRateLimits.js';
 
-// Loose by design: a full submission is 40 photos. The site-wide cap keeps storage costs small if someone abuses the links.
+// Documents count as photos here. Loose by design: a full submission is 40 photos and 5 documents. The site-wide cap keeps storage costs small if someone abuses the links.
 const MAX_PHOTOS_PER_IP_PER_DAY = 200;
 const MAX_PHOTOS_SITE_PER_DAY = 2000;
 
@@ -10,7 +10,7 @@ interface Pool {
 }
 
 export function uploadsUnavailable(): HttpError {
-  return new HttpError(503, "Photos can't be uploaded right now. You can remove them and send your request without photos.", {
+  return new HttpError(503, "Files can't be uploaded right now. You can remove them and send your request without them.", {
     service: 'intake',
     code: 'INTAKE_UPLOADS_UNAVAILABLE',
     retryable: true,
@@ -36,7 +36,7 @@ export async function reservePhotoUploads(ip: string, photos: number, options: {
   );
   if (Number(rows[0]?.site_day ?? 0) + photos > MAX_PHOTOS_SITE_PER_DAY) throw uploadsUnavailable();
   if (Number(rows[0]?.ip_day ?? 0) + photos > MAX_PHOTOS_PER_IP_PER_DAY) {
-    throw new HttpError(429, "You've uploaded a lot of photos today. You can remove them and send your request without photos, or email them to us.", {
+    throw new HttpError(429, "You've uploaded a lot of files today. You can remove them and send your request without them, or email them to us.", {
       service: 'intake',
       code: 'INTAKE_RATE_LIMITED',
       retryable: true,

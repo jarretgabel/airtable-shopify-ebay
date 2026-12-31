@@ -110,8 +110,8 @@ A browser can't keep a key secret, so this route doesn't use one. It's protected
 | Bot traps | Lambda | A filled-in `website` honeypot, or a form sent under 3 seconds (or over 24 hours) after loading, gets a normal-looking success but isn't saved. A `startedAt` in the future is allowed: it means the seller's clock runs fast |
 | Rate limits | Lambda + Postgres | Per IP 10/hour and 30/day, per email 6/day; alert at 30/hour site-wide, pause at 300/hour |
 | Create-only, server IDs | Lambda | `submissionId` from the client is ignored; existing rows are never updated |
-| Our photos only | Lambda | Picture fields take upload IDs from `public-uploads`, never URLs |
-| Photo limits | Lambda + Postgres | 200 photos per IP and 2,000 site-wide per day. Unlike submissions, uploads stop if Postgres can't be reached |
+| Our uploads only | Lambda | Picture fields and `documents` take upload IDs from `public-uploads`, never URLs |
+| Upload limits | Lambda + Postgres | 200 files per IP and 2,000 site-wide per day, photos and documents together. Unlike submissions, uploads stop if Postgres can't be reached |
 | Route throttle | API Gateway | 5 requests/second, bursts of 20: a hard cost ceiling |
 | Off switch | Lambda | `INTAKE_PUBLIC_ENABLED` must be `true` |
 
@@ -174,8 +174,30 @@ saving, the route checks that every photo arrived and is a real image. Copying t
 (converting HEIC to JPG) runs in the background in `IntakePhotoArchiveFunction`, so photos show up in
 Pending Review shortly after the item. AWS retries a failed copy twice.
 
-Log codes to look for: `INTAKE_PHOTO_SKIPPED` (one photo couldn't be read) and `INTAKE_PHOTOS_NOT_QUEUED` (the copy
-never started). Within 7 days, run the photo function again with the logged `{ "jobs": [...] }` to fix either one.
+### Documents
+
+Sellers can also send gear lists: PDF, Excel (`xls`, `xlsx`), CSV, Word (`doc`, `docx`) and zip, 15 MB each, 5 per
+submission. They belong to the whole request, not to one item.
+
+1. Add `documents: [{ "name": "Gear list.pdf", "size": 120000 }]` to the `public-uploads` request. `photos` can be left
+   out when there are none. The reply adds `documentUploads: [{ "id": "…", "url": "…", "type": "application/pdf" }]`.
+2. `PUT` each file to its `url` with `Content-Type` set to the returned `type`. The type comes from the file name,
+   because browsers often report it wrong.
+3. Send `"documents": [{ "id": "…", "name": "Gear list.pdf" }]` next to `fields` (not inside it) in the submission.
+
+Before saving, `aws/src/shared/documentFormat.ts` checks that each file's content matches its extension. It refuses
+password-protected Office files and zips, Office files with macros, and zips that list programs, scripts, macro files or
+other archives. Files are never unpacked. This is not a virus scan, so open sellers' files with the usual care.
+
+The background function saves documents to `request_documents` under the request ID, so they show under "Documents from
+the seller" on every item of the request. The daily data check does not cover them: it compares against JotForm, and
+nothing else keeps a list of what was sent.
+
+### Log codes
+
+`INTAKE_PHOTO_SKIPPED` and `INTAKE_DOCUMENT_SKIPPED` (one file couldn't be used), and `INTAKE_PHOTOS_NOT_QUEUED` (the
+copy never started; covers documents too). Within 7 days, run the photo function again with the logged
+`{ "jobs": [...], "documents": {...} }` to fix a copy that never ran.
 
 ### CloudFront and WAF setup (stereobuyers.com distribution)
 

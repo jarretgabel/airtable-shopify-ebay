@@ -70,3 +70,29 @@ test('refuses bad files, bots, outsiders and a switched-off route without handin
   assert.equal(signed.length + reserved.length, 0);
   assert.equal((await run(setup(null).handler, createEvent({ photos: [photo] }))).body.code, 'INTAKE_UPLOADS_UNAVAILABLE');
 });
+
+test('returns document links typed by file name, and counts them toward the upload limit', async () => {
+  const { handler, signed, reserved } = setup();
+  const { status, body } = await run(handler, createEvent({ photos: [photo], documents: [{ name: 'Gear.XLSX', type: 'application/octet-stream', size: 500 }] }));
+  assert.equal(status, 200);
+  assert.equal(body.uploads.length, 1);
+  assert.equal(body.documentUploads[0].type, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  assert.deepEqual(signed.map((args) => args[3]), [1000, 500]);
+  assert.deepEqual(reserved, [['203.0.113.5', 2]]);
+  assert.deepEqual((await run(handler, createEvent({ documents: [{ name: 'a.pdf', size: 1 }] }))).body.uploads, []);
+});
+
+test('refuses documents of other types, over 15 MB, empty or too many', async () => {
+  const { handler, signed, reserved } = setup();
+  const file = (name: string, size = 10) => ({ name, size });
+  for (const [documents, code] of [
+    [[file('run.exe')], 'INTAKE_DOCUMENT_TYPE'],
+    [[file('list.pdf.js')], 'INTAKE_DOCUMENT_TYPE'],
+    [[{ size: 10 }], 'INTAKE_DOCUMENT_TYPE'],
+    [[file('a.pdf', 0)], 'INTAKE_DOCUMENTS_INVALID'],
+    [[file('a.zip', 15 * 1024 * 1024 + 1)], 'INTAKE_DOCUMENT_TOO_LARGE'],
+    [Array(6).fill(file('a.pdf')), 'INTAKE_DOCUMENTS_TOO_MANY'],
+    ['a.pdf', 'INTAKE_DOCUMENTS_INVALID'],
+  ] as const) assert.equal((await run(handler, createEvent({ photos: [photo], documents }))).body.code, code);
+  assert.equal(signed.length + reserved.length, 0);
+});
