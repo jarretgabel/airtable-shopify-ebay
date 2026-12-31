@@ -4,9 +4,9 @@ import { fieldText, LEAD_KEY, type RecordRef } from './crmLeadTriage.js';
 import type { Queryable } from './sellersSummary.js';
 import { QUOTE_SOURCES_SQL } from './quoteSources.js';
 
-/** Resale value of the whole request, in dollars. Starting cut-offs, for Ed to confirm (tracker #102). */
-export const HIGH_VALUE_FROM = 1000;
-export const LOW_VALUE_BELOW = 300;
+/** Resale value of the whole request, in dollars. Ed's cut-offs (tracker #102). */
+export const HIGH_VALUE_FROM = 2000;
+export const LOW_VALUE_BELOW = 1000;
 
 export const VALUE_RATINGS = ['up', 'down'] as const;
 export type ValueRating = (typeof VALUE_RATINGS)[number];
