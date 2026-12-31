@@ -1230,6 +1230,27 @@ Resources:
             Method: GET
             Path: /api/records/configured-records/{source}/{recordId}
 
+  RecordsGetRequestDocumentsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/records/getRequestDocuments.handler
+      Policies:
+        - !If
+          - CreatePostgres
+          - S3ReadPolicy:
+              BucketName: !Ref MediaBucket
+          - !Ref AWS::NoValue
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: GET
+            Path: /api/records/request-documents/{recordId}
+
   AuditGetRecordHistoryFunction:
     Type: AWS::Serverless::Function
     Metadata:

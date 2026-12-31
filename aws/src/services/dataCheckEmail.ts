@@ -6,6 +6,7 @@ const MAX_LINES = 25;
 const HEADINGS: Record<Problem['kind'], string> = {
   'lost-request': 'Quote requests in JotForm that are not in Signal Path',
   'fewer-photos': 'Quote requests with fewer photos than the seller sent',
+  'lost-document': 'Documents sellers sent that were not saved',
   'lost-photos': 'Items whose photos disappeared since the last check',
   'missing-file': 'Items with photo files missing from storage',
 };
