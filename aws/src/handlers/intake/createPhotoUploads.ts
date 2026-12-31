@@ -1,4 +1,5 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
+import { createDocumentUploadLinks, parseDocumentUploadRequests } from '../../providers/intake/documentUploads.js';
 import { reservePhotoUploads, uploadsUnavailable } from '../../providers/intake/photoUploadLimits.js';
 import { createPhotoUploadLinks, getPhotoUploadStoreFromEnv, parsePhotoUploadRequests } from '../../providers/intake/photoUploads.js';
 import type { MediaStore } from '../../providers/media/mediaStore.js';
@@ -26,15 +27,19 @@ export function createHandler(dependencies: CreatePhotoUploadsDependencies = {})
         throw publicIntakeError(400, 'Please reload the page and try again.', 'INTAKE_PUBLIC_INVALID_FORM');
       }
 
-      const photos = parsePhotoUploadRequests(body.photos);
+      const documents = parseDocumentUploadRequests(body.documents);
+      const photos = documents.length > 0 && body.photos === undefined ? [] : parsePhotoUploadRequests(body.photos);
       const store = dependencies.store === undefined ? getPhotoUploadStoreFromEnv() : dependencies.store;
       if (!store) throw uploadsUnavailable();
-      await reserve(readClientIp(event), photos.length, { hashKey });
-      return jsonOk({ uploads: await createPhotoUploadLinks(store, photos) });
+      await reserve(readClientIp(event), photos.length + documents.length, { hashKey });
+      return jsonOk({
+        uploads: await createPhotoUploadLinks(store, photos),
+        ...(documents.length > 0 ? { documentUploads: await createDocumentUploadLinks(store, documents) } : {}),
+      });
     } catch (error) {
       return toPublicIntakeErrorResponse(error, {
         label: 'Public photo upload',
-        message: "Photos can't be uploaded right now. You can remove them and send your request without photos.",
+        message: "Files can't be uploaded right now. You can remove them and send your request without them.",
         code: 'INTAKE_UPLOADS_FAILED',
       });
     }

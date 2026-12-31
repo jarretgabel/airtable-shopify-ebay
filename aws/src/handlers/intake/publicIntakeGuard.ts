@@ -17,6 +17,7 @@ const EXPECTED_SERVER_CODES = new Set(['INTAKE_BUSY', 'INTAKE_PUBLIC_DISABLED', 
 export interface PublicIntakeBody {
   fields?: unknown;
   photos?: unknown;
+  documents?: unknown;
   startedAt?: unknown;
   [HONEYPOT_FIELD]?: unknown;
 }

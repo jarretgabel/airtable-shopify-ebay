@@ -1103,7 +1103,7 @@ Resources:
             Method: POST
             Path: /api/intake/public-uploads
 
-  # Copies seller photos onto their items after the form has been answered. AWS retries a failed run twice.
+  # Copies seller photos onto their items, and documents onto their request, after the form has been answered. AWS retries a failed run twice.
   IntakePhotoArchiveFunction:
     Type: AWS::Serverless::Function
     Condition: CreateIntakeUploads
@@ -1112,7 +1112,7 @@ Resources:
     Properties:
       CodeUri: .
       Handler: src/handlers/intake/archivePhotos.handler
-      # Up to 40 photos, converting HEIC one at a time.
+      # Up to 40 photos, converting HEIC one at a time, and 5 documents.
       Timeout: 600
       MemorySize: 2048
       Environment:
@@ -1124,7 +1124,7 @@ Resources:
         - S3CrudPolicy:
             BucketName: !Ref MediaBucket
 
-  # Seller photos wait here until they are copied to MediaBucket. Private, never served, emptied after 7 days.
+  # Seller photos and documents wait here until they are copied to MediaBucket. Private, never served, emptied after 7 days.
   IntakeUploadBucket:
     Type: AWS::S3::Bucket
     Condition: CreateIntakeUploads
