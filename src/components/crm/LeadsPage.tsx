@@ -31,7 +31,7 @@ const EMPTY_VIEW: Record<LeadView, string> = {
 
 const JUNK_NOTE = 'An AI check thinks these aren’t worth a reply. It makes mistakes, and nothing has been declined or hidden: they are all still under All open. Your answers show how far to trust it.';
 
-const VALUE_NOTE = 'Value is an AI guess at what the gear would sell for: green from $1,000, yellow from $300, red below that. Use it to pick what to look at first, not to set an offer.';
+const VALUE_NOTE = 'Value is an AI guess at what the gear would sell for: green from $2,000, yellow from $1,000, red below that. Use it to pick what to look at first, not to set an offer.';
 
 const GRID = 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.7fr)_7.5rem_7rem] md:items-center md:gap-4';
 

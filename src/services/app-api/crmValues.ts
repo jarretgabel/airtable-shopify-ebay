@@ -11,7 +11,7 @@ export interface CrmLeadValue {
   low: number | null;
   likely: number | null;
   high: number | null;
-  /** Over $1,000, over $300, or less. Null when it can't tell. */
+  /** $2,000 and up, $1,000 and up, or less. Null when it can't tell. */
   level: 'high' | 'medium' | 'low' | null;
   /** Items left out of the total. */
   unpriced: number;

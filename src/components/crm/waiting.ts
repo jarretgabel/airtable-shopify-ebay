@@ -3,8 +3,12 @@ import type { CrmDeal, CrmEmailThread } from '@/services/app-api/crm';
 import type { CrmLead } from './leads';
 import type { LeadStates } from './leadStatus';
 
-/** Days with no contact before a lead or deal is "going cold". Our starting number; Ed still has to confirm it. */
-export const COLD_AFTER_DAYS = 14;
+/** Days with no contact before a lead or deal is "going cold". Ed's number (#70). */
+export const COLD_AFTER_DAYS = 10;
+/** Still no contact by this day: My day points it out (#70). */
+export const NUDGE_AFTER_DAYS = 14;
+/** How long the nudge stays up. Older ones are only in Going cold, or hundreds of old leads would bury the new ones. */
+const NUDGE_FOR_DAYS = 7;
 const DAY_MS = 86_400_000;
 
 export interface ThreadOwner { leadId?: string; dealId?: string; contactId?: string | null; email?: string | null }
@@ -57,6 +61,11 @@ export function lastDealContact(deal: CrmDeal, threads: CrmEmailThread[]): strin
 export function isCold(lastContact: string, now: Date, afterDays = COLD_AFTER_DAYS): boolean {
   return Boolean(lastContact) && now.getTime() - Date.parse(lastContact) >= afterDays * DAY_MS;
 }
+
+/** Whole days since the last contact. */
+export const daysQuiet = (lastContact: string, now: Date): number => Math.floor((now.getTime() - Date.parse(lastContact)) / DAY_MS);
+
+export const needsNudge = (lastContact: string, now: Date): boolean => isCold(lastContact, now, NUDGE_AFTER_DAYS) && !isCold(lastContact, now, NUDGE_AFTER_DAYS + NUDGE_FOR_DAYS);
 
 /** "ready" with a mailbox, "off" with none connected, "failed" when the emails could not load. */
 export type EmailState = 'ready' | 'off' | 'failed';

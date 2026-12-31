@@ -15,7 +15,7 @@ export const DEAL_TRACK_HINTS: Record<DealTrack, string> = { buy: 'StereoBuyers:
 
 export const FOLLOW_UP_STAGES: DealStage[] = ['follow-up-1', 'follow-up-2', 'follow-up-3', 'follow-up-4', 'follow-up-5'];
 
-/** Every stage in order, the closed ones last. Zendesk also has "ACTIONABLE"; it is left out until Ed says what it means. */
+/** Every stage in order, the closed ones last. Zendesk also has "ACTIONABLE"; it is left out because Ed never used it. */
 export const TRACK_STAGES: Record<DealTrack, DealStage[]> = {
   buy: ['potential', 'quote-sent', ...FOLLOW_UP_STAGES, 'accepted', 'scheduled', 'picked-up', 'won', 'unqualified', 'lost'],
   sell: ['new', 'contacted', 'quoted', 'won', 'lost'],

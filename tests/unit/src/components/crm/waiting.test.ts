@@ -56,9 +56,9 @@ describe('needs a reply', () => {
 });
 
 describe('going cold', () => {
-  it('starts on day 14', () => {
-    expect(isCold(daysAgo(13.9), NOW)).toBe(false);
-    expect(isCold(daysAgo(14), NOW)).toBe(true);
+  it('starts on day 10', () => {
+    expect(isCold(daysAgo(9.9), NOW)).toBe(false);
+    expect(isCold(daysAgo(10), NOW)).toBe(true);
     expect(isCold('', NOW)).toBe(false);
   });
 
@@ -87,7 +87,7 @@ describe('going cold', () => {
     expect(waitingNote('reply', 'ready')).toBeNull();
     expect(waitingNote('reply', 'off')).toMatch(/No mailbox/);
     expect(waitingNote('reply', 'failed')).toMatch(/could not load/);
-    expect(waitingNote('cold', 'off')).toMatch(/14 days.*mailbox/);
+    expect(waitingNote('cold', 'off')).toMatch(/10 days.*mailbox/);
     expect(waitingNote('cold', 'ready')).not.toMatch(/mailbox/);
   });
 });

@@ -14,7 +14,7 @@ const url = process.env.POSTGRES_TEST_URL;
 const priced = (likely: number, confidence: ItemValue['confidence'] = 'medium'): ItemValue => ({ low: likely - 50, likely, high: likely + 50, confidence, explanation: `About ${likely}`, usage: { input: 1, output: 1 } });
 
 test('a low total with something left out gets no color', () => {
-  assert.deepEqual([valueLevel(1000, 0), valueLevel(999, 2), valueLevel(300, 0), valueLevel(299, 0), valueLevel(299, 1), valueLevel(null, 1)], ['high', 'medium', 'medium', 'low', null, null]);
+  assert.deepEqual([valueLevel(2000, 0), valueLevel(1999, 2), valueLevel(1000, 0), valueLevel(999, 0), valueLevel(999, 1), valueLevel(null, 1)], ['high', 'medium', 'medium', 'low', null, null]);
 });
 
 if (url) {
