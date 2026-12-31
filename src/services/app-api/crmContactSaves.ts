@@ -1,5 +1,5 @@
 import type { CrmContactProfile } from './dashboard';
-import { patchJson, postJson } from './http';
+import { deleteJson, patchJson, postJson } from './http';
 
 export interface CrmContactInput extends CrmContactProfile { email: string | null }
 
@@ -18,4 +18,9 @@ export function updateCrmContact(contactId: string, input: CrmContactInput): Pro
 /** Covers every address we know for them. */
 export function setCrmMailingList(contactId: string, onList: boolean): Promise<{ onList: boolean }> {
   return postJson(`/api/dashboard/crm/contacts/${encodeURIComponent(contactId)}/mailing-list`, { onList });
+}
+
+/** For contacts made by mistake. Refused, with the reason, when anything else in the app belongs to them. */
+export function deleteCrmContact(contactId: string): Promise<{ contactId: string }> {
+  return deleteJson(`/api/dashboard/crm/contacts/${encodeURIComponent(contactId)}`);
 }

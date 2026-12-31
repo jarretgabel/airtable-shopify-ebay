@@ -5,7 +5,7 @@ import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 export type CrmEntity = 'lead' | 'deal';
 export type AuditedEntity = CrmEntity | 'pickup' | 'trade-in' | 'inquiry' | 'contact' | 'email-thread';
 
-export async function addAudit(db: Queryable, entity: AuditedEntity, id: string, op: 'create' | 'update', fields: Record<string, unknown>, by: string): Promise<void> {
+export async function addAudit(db: Queryable, entity: AuditedEntity, id: string, op: 'create' | 'update' | 'delete', fields: Record<string, unknown>, by: string): Promise<void> {
   await db.query(`INSERT INTO crm_audit_log (entity, entity_id, op, fields, by_email) VALUES ($1, $2, $3, $4::jsonb, $5)`, [entity, id, op, JSON.stringify(fields), by]);
 }
 

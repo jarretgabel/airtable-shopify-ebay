@@ -1,4 +1,5 @@
 import { createContact, setMailingList, updateContact, type SaveContactResult } from '../../db/crmContacts.js';
+import { deleteContact } from '../../db/crmDeleteContact.js';
 import { parseContactProfile, parseInquiryId, parseOnMailingList } from './contactInput.js';
 import { conflict, crmHandler, inTransaction, notFound, requireBody, requireUuidParam } from './shared.js';
 
@@ -14,7 +15,9 @@ function answer(result: SaveContactResult): { contactId: string; alreadyContact:
   }
 }
 
-/** Adds a contact (POST), saves an existing one's profile (PATCH), or takes them on or off the mailing list. One function, to stay under the stack's resource limit. */
+const joinWords = (words: string[]): string => new Intl.ListFormat('en-US', { type: 'conjunction' }).format(words);
+
+/** Adds a contact (POST), saves an existing one's profile (PATCH), takes them on or off the mailing list, or deletes one made by mistake. One function, to stay under the stack's resource limit. */
 export const handler = crmHandler('save contact', async (event, pool, user) => {
   if (event.routeKey === 'POST /api/dashboard/crm/contacts/{contactId}/mailing-list') {
     const contactId = requireUuidParam(event, 'contactId');
@@ -23,6 +26,13 @@ export const handler = crmHandler('save contact', async (event, pool, user) => {
     if (result === 'missing') throw notFound('Contact');
     if (result === 'no-email') throw conflict('Add an email first. The mailing list needs one');
     return { onList };
+  }
+  if (event.routeKey.startsWith('DELETE ')) {
+    const contactId = requireUuidParam(event, 'contactId');
+    const result = await inTransaction(pool, (db) => deleteContact(db, contactId, user.email));
+    if (result.status === 'missing') throw notFound('Contact');
+    if (result.status === 'in-use') throw conflict(`This contact can't be deleted because it has ${joinWords(result.reasons)}`);
+    return { contactId };
   }
   if (event.routeKey.startsWith('POST ')) {
     const body = requireBody(event);
