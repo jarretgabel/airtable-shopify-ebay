@@ -47,7 +47,7 @@ export function CrmPage({ currentUserRole, currentUserName }: { currentUserRole:
   const dealId = parseDealId(path);
   const threadId = parseThreadId(path);
   if (path === '/crm') return <Navigate to={CRM_LEADS_PATH} replace />;
-  if (path === CRM_LEADS_PATH) return <LeadsPage currentUserRole={currentUserRole} />;
+  if (path === CRM_LEADS_PATH) return <LeadsPage currentUserRole={currentUserRole} currentUserName={currentUserName} />;
   if (leadId) return <LeadPage key={leadId} currentUserRole={currentUserRole} currentUserName={currentUserName} leadId={leadId} />;
   if (path === CRM_PIPELINE_PATH) return <Navigate to={CRM_DEALS_PATH} replace />;
   if (path === CRM_DEALS_PATH) return <DealsPage currentUserRole={currentUserRole} />;

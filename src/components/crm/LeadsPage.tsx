@@ -5,6 +5,7 @@ import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { crmAppApi } from '@/services/app-api';
 import type { UserRole } from '@/stores/auth/authTypes';
+import { DeclineDrawer } from './DeclineDrawer';
 import { LeadFormDrawer } from './LeadForm';
 import { RatingChip } from './leadParts';
 import { countLeads, gearSummary, LEAD_VIEWS, leadAge, leadName, leadPath, leadsInView, leadViewFrom, leadViewPath, leadWaitDate, searchLeads, unqualifiedReason, type CrmLead, type LeadView } from './leads';
@@ -54,7 +55,7 @@ function LeadRow({ lead, statusLabel, since, now, onOpen }: { lead: CrmLead; sta
 }
 
 /** Signal Path CRM: every quote request that needs an answer, one row per seller. */
-export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
+export function LeadsPage({ currentUserRole, currentUserName }: { currentUserRole: UserRole; currentUserName?: string }) {
   const fullAccess = hasFullAccessRole(currentUserRole);
   const location = useLocation();
   const navigate = useNavigate();
@@ -63,11 +64,13 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [adding, setAdding] = useState(false);
+  const [declining, setDeclining] = useState<CrmLead | null>(null);
   const [status, setStatus] = useState<LeadStatusFilter>('all');
   const [sort, setSort] = useState<LeadSort>('default');
   const now = useMemo(() => new Date(), []);
   const closeAdd = useCallback(() => setAdding(false), []);
-  const { data, failed, showTriage, showValue } = useLeads(fullAccess, attempt);
+  const closeDecline = useCallback(() => setDeclining(null), []);
+  const { data, failed, showSaved, showTriage, showValue } = useLeads(fullAccess, attempt);
 
   const signals = useMemo(() => ({ states: data?.states ?? null, threadsFor: buildThreadLookup(data?.threads ?? []), triage: data?.triage ?? null }), [data]);
   const counts = useMemo(() => (data ? countLeads(data.leads, data.due, now, signals) : null), [data, now, signals]);
@@ -134,7 +137,7 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
                   <li key={`${lead.open ? 'open' : 'closed'}-${lead.id}`} className="xl:flex xl:flex-wrap xl:items-center">
                     <LeadRow lead={lead} statusLabel={states ? LEAD_STATUS_LABELS[leadStatus(lead, states)] : null} since={leadWaitDate(lead, view, signals)} now={now} onOpen={() => navigate(leadPath(lead.id))} />
                     {values?.size ? <LeadValue lead={lead} value={values.get(lead.id)} onAnswer={async (feedback) => showValue(await crmAppApi.saveCrmValueFeedback(lead.id, feedback))} /> : null}
-                    {view === 'junk' && data.triage?.get(lead.id) ? <TriageAnswer lead={lead} triage={data.triage.get(lead.id)!} onAnswer={async (feedback) => showTriage(await crmAppApi.saveCrmTriageFeedback(lead.id, feedback))} /> : null}
+                    {view === 'junk' && data.triage?.get(lead.id) ? <TriageAnswer lead={lead} triage={data.triage.get(lead.id)!} onAnswer={async (feedback) => showTriage(await crmAppApi.saveCrmTriageFeedback(lead.id, feedback))} onDecline={() => setDeclining(lead)} /> : null}
                   </li>
                 ))}
               </ul>
@@ -147,6 +150,7 @@ export function LeadsPage({ currentUserRole }: { currentUserRole: UserRole }) {
           )}
         </>
       )}
+      {declining ? <DeclineDrawer lead={declining} triage={data?.triage?.get(declining.id)} value={data?.values?.get(declining.id)} currentUserName={currentUserName} onDeclined={async (reason) => { showSaved(await crmAppApi.updateCrmLead(declining.id, { status: 'unqualified', reason })); setDeclining(null); }} onClose={closeDecline} /> : null}
       {adding ? <LeadFormDrawer leads={data?.leads ?? []} onSave={async (input) => { const saved = await crmAppApi.addCrmLead(input); navigate(leadPath(saved.id ?? '')); }} onOpenLead={(id) => navigate(leadPath(id))} onClose={closeAdd} /> : null}
     </AppPageLayout>
   );

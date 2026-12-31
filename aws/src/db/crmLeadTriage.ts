@@ -15,7 +15,7 @@ export type TriageFeedback = (typeof TRIAGE_FEEDBACK)[number];
 
 export interface RecordRef { baseId: string; tableId: string; recordId: string }
 export interface TriageCandidate { ref: RecordRef; lead: TriageLead; checkedHash: string | null; failures: number }
-export interface LeadTriage { submissionKey: string; likelyJunk: boolean; explanation: string | null; checkedAt: string; feedback: TriageFeedback | null }
+export interface LeadTriage { submissionKey: string; likelyJunk: boolean; reason: string | null; explanation: string | null; checkedAt: string; feedback: TriageFeedback | null }
 
 /** What the Leads page groups by: the Pick Up ID, or the record id without one. */
 export const LEAD_KEY = `coalesce(nullif(btrim(r.fields->>'Pick Up ID'), ''), r.record_id)`;
@@ -91,14 +91,15 @@ export async function saveFailure(db: Queryable, ref: RecordRef, inputHash: stri
 }
 
 const SELECT_TRIAGE = `
-  SELECT DISTINCT ON (key) ${LEAD_KEY} AS key, t.keep_score, t.explanation, t.checked_at, t.feedback
+  SELECT DISTINCT ON (key) ${LEAD_KEY} AS key, t.keep_score, t.reason, t.explanation, t.checked_at, t.feedback
   FROM crm_lead_triage t
   JOIN records r ON r.base_id = t.base_id AND r.table_id = t.table_id AND r.record_id = t.record_id AND r.deleted_at IS NULL
   WHERE t.keep_score IS NOT NULL`;
 
 function mapTriage(row: Record<string, unknown>): LeadTriage {
   return {
-    submissionKey: String(row.key), likelyJunk: Number(row.keep_score) < LIKELY_JUNK_BELOW, explanation: row.explanation == null ? null : String(row.explanation),
+    submissionKey: String(row.key), likelyJunk: Number(row.keep_score) < LIKELY_JUNK_BELOW, reason: row.reason == null ? null : String(row.reason),
+    explanation: row.explanation == null ? null : String(row.explanation),
     checkedAt: new Date(row.checked_at as string | Date).toISOString(), feedback: (row.feedback as TriageFeedback | null) ?? null,
   };
 }

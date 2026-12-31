@@ -25,10 +25,10 @@ describe('likely junk leads', () => {
 
   it('saves an answer, takes it back on a second click, and says when it could not save', async () => {
     const onAnswer = vi.fn().mockResolvedValue(undefined);
-    const { rerender } = render(<TriageAnswer lead={lead('a')} triage={triage('a')} onAnswer={onAnswer} />);
+    const { rerender } = render(<TriageAnswer lead={lead('a')} triage={triage('a')} onAnswer={onAnswer} onDecline={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Not junk' }));
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith('not-junk'));
-    rerender(<TriageAnswer lead={lead('a')} triage={{ ...triage('a'), feedback: 'not-junk' }} onAnswer={onAnswer} />);
+    rerender(<TriageAnswer lead={lead('a')} triage={{ ...triage('a'), feedback: 'not-junk' }} onAnswer={onAnswer} onDecline={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Not junk' })).toBeEnabled());
     onAnswer.mockRejectedValue(new Error('offline'));
     fireEvent.click(screen.getByRole('button', { name: 'Not junk', pressed: true }));

@@ -11,6 +11,7 @@ import { ConversationColumn } from './ConversationColumn';
 import { threadPath } from './email';
 import { ActivityCard, GearCard, LeadCard, PhotosCard, ReplyCard, SeenBeforeCard, SellerCard } from './leadParts';
 import { CRM_LEADS_PATH, gearSummary, leadAge, leadName, leadPath, sameSeller, unqualifiedReason } from './leads';
+import { DeclineDrawer } from './DeclineDrawer';
 import { DealFormDrawer } from './DealForm';
 import { LEAD_STATUS_LABELS, leadStatus } from './leadStatus';
 import { LeadFormDrawer } from './LeadForm';
@@ -36,7 +37,7 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(0);
   const [contextAttempt, setContextAttempt] = useState(0);
-  const [drawer, setDrawer] = useState<'log' | 'deal' | 'unqualified' | 'edit' | 'note' | 'photos' | 'follow-up' | null>(null);
+  const [drawer, setDrawer] = useState<'log' | 'deal' | 'unqualified' | 'decline' | 'edit' | 'note' | 'photos' | 'follow-up' | null>(null);
   const { data, failed, showSaved } = useLeads(fullAccess, attempt);
   // An open lead wins when part of the same submission was already rejected.
   const lead = useMemo(() => data?.leads.find((item) => item.id === leadId) ?? null, [data, leadId]);
@@ -69,6 +70,10 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
   /** A lead added by hand has no quote request to accept or reject. */
   const request = lead.gear[0];
   const { dealId } = lead;
+  const canDecline = lead.open && !dealId && Boolean(data.states);
+  /** Two buttons to a row on a phone: the last one fills its row when it would sit there alone. */
+  const earlier = [lead.phone, lead.byHand, canDecline].filter(Boolean).length;
+  const fill = (earlier + (request ? 1 : 0)) % 2 === 0 ? 'col-span-2' : '';
 
   return (
     <AppPageLayout className="!gap-5">
@@ -82,10 +87,11 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           {lead.phone ? <a href={`tel:${lead.phone}`} className={buttonClass}>Call</a> : null}
           {lead.byHand ? <button type="button" onClick={() => setDrawer('edit')} className={buttonClass}>Edit lead</button> : null}
-          <button type="button" onClick={() => (dealId ? navigate(dealPath(dealId)) : setDrawer('deal'))} className={request ? buttonClass : `${primaryClass} ${lead.phone ? 'col-span-2' : ''}`}>{dealId ? 'Open deal' : 'Make a deal'}</button>
+          {canDecline ? <button type="button" onClick={() => setDrawer('decline')} className={buttonClass}>Prepare decline</button> : null}
+          <button type="button" onClick={() => (dealId ? navigate(dealPath(dealId)) : setDrawer('deal'))} className={request ? buttonClass : `${primaryClass} ${fill}`}>{dealId ? 'Open deal' : 'Make a deal'}</button>
           {/* Accepting and rejecting stay on the intake form, so there is one place that changes an item's status. */}
           {request ? (
-            <button type="button" onClick={() => navigate(buildQuoteRequestPath(request.recordId))} className={`${primaryClass} ${lead.phone ? 'col-span-2' : ''}`}>
+            <button type="button" onClick={() => navigate(buildQuoteRequestPath(request.recordId))} className={`${primaryClass} ${fill}`}>
               {lead.rejected ? 'Open request' : 'Accept or reject'}
             </button>
           ) : null}
@@ -118,6 +124,7 @@ export function LeadPage({ currentUserRole, currentUserName, leadId }: { current
       </div>
 
       {drawer === 'unqualified' ? <UnqualifiedDrawer name={leadName(lead)} reason={unqualifiedReason(lead)} isRequest={Boolean(request)} onSave={async (reason) => { await saveLead({ status: 'unqualified', reason }); setDrawer(null); }} onClose={closeDrawer} /> : null}
+      {drawer === 'decline' ? <DeclineDrawer lead={lead} triage={data.triage?.get(lead.id)} value={data.values?.get(lead.id)} currentUserName={currentUserName} onDeclined={async (reason) => { await saveLead({ status: 'unqualified', reason }); setDrawer(null); }} onClose={closeDrawer} /> : null}
       {drawer === 'edit' ? <LeadFormDrawer leads={data.leads} editing={lead} onSave={async (details) => { await saveLead({ details }); setDrawer(null); }} onOpenLead={(id) => navigate(leadPath(id))} onClose={closeDrawer} /> : null}
       {drawer === 'deal' ? <DealFormDrawer title="New deal" subtitle={lead.byHand ? `From ${leadName(lead)}` : `From ${leadName(lead)}'s quote request`} initial={{ ...draftFromLead(lead), contactId }} onSave={async (draft) => navigate(dealPath((await crmAppApi.addCrmDeal(newDealInput(draft, lead.id))).id))} onClose={closeDrawer} /> : null}
       {drawer === 'note' ? <TeamNoteDrawer name={leadName(lead)} onSave={async (note) => { showExtras({ notes: { ready: true, rows: await crmAppApi.addCrmRecordNote('lead', lead.id, note) } }); setDrawer(null); }} onClose={closeDrawer} /> : null}

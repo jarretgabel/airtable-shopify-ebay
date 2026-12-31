@@ -5,7 +5,7 @@ import { useSave } from './useSave';
 const ANSWERS: Array<{ value: TriageFeedback; label: string }> = [{ value: 'agree', label: 'Agree' }, { value: 'not-junk', label: 'Not junk' }];
 
 /** Why the AI check would throw a lead out, and whether the team agrees. Clicking the chosen answer again takes it back. */
-export function TriageAnswer({ lead, triage, onAnswer }: { lead: CrmLead; triage: CrmLeadTriage; onAnswer: (feedback: TriageFeedback | null) => Promise<void> }) {
+export function TriageAnswer({ lead, triage, onAnswer, onDecline }: { lead: CrmLead; triage: CrmLeadTriage; onAnswer: (feedback: TriageFeedback | null) => Promise<void>; onDecline: () => void }) {
   const { saving, error, run } = useSave();
   return (
     <div className="flex basis-full flex-col gap-2 px-4 pb-3.5 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-4">
@@ -26,6 +26,7 @@ export function TriageAnswer({ lead, triage, onAnswer }: { lead: CrmLead; triage
             </button>
           );
         })}
+        <button type="button" aria-label={`Prepare a decline for ${leadName(lead)}`} onClick={onDecline} className="rounded-full border border-[var(--line)] px-3 py-1 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)]">Prepare decline</button>
         {error ? <p role="alert" className="m-0 basis-full text-sm text-[var(--chip-danger-ink)] md:text-right">{error}</p> : null}
       </div>
     </div>
