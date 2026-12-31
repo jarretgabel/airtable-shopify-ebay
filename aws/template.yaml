@@ -2091,6 +2091,9 @@ Resources:
         SetMailingList:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/contacts/{contactId}/mailing-list' }
+        DeleteContact:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: DELETE, Path: '/api/dashboard/crm/contacts/{contactId}' }
 
   CrmMergesFunction:
     Type: AWS::Serverless::Function

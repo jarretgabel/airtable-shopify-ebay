@@ -11,6 +11,7 @@ import { ProfileDrawer } from './ContactProfileForm';
 import { OlderRequestsCard } from './OlderRequestsCard';
 import { LogActivityDrawer } from './LogActivityForm';
 import { ContactTypeChips } from './ContactTypeChips';
+import { DeleteContactControl } from './DeleteContactControl';
 import { MailingListControl } from './MailingListControl';
 import { buildDirectory, buildTimeline, displayName, formatDay, formatMoney, initials, itemLabel, type DirectoryEntry } from './contactDirectory';
 import { CRM_CONTACTS_PATH, PROFILE_TYPE_LABELS, contactInput, draftFromContact, emailLock, type ContactProfileDraft, type ProfileRef } from './contactProfile';
@@ -299,6 +300,14 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
             </dl>
           </Card>
 
+          {detail ? (
+            <DeleteContactControl
+              contactId={detail.contact.id}
+              name={name}
+              onMailingList={detail.contact.mailingListOptIn}
+              onDeleted={() => navigate(CRM_CONTACTS_PATH, { replace: true })}
+            />
+          ) : null}
         </div>
       </div>
 
