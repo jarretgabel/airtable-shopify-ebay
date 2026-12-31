@@ -13,7 +13,7 @@ export function requestIdOf(row: AirtableRow): string {
 export interface AppContents {
   /** Items per JotForm request, trashed ones included. */
   itemsByRequest: Map<string, number>;
-  /** Emails of contacts already marked as on the mailing list. */
+  /** Emails of contacts who are on the mailing list, or who left it: copying those again could put them back on. */
   mailingList: Set<string>;
 }
 
@@ -22,7 +22,7 @@ export async function readAppContents(client: ClientBase): Promise<AppContents> 
     `SELECT regexp_replace(fields->>'JotForm Submission ID', '-slot[0-9]+$', '') AS id, count(*)::int AS items
      FROM records WHERE fields->>'JotForm Submission ID' <> '' GROUP BY 1`,
   );
-  const contacts = await client.query('SELECT email, alternate_emails FROM contacts WHERE mailing_list_opt_in');
+  const contacts = await client.query('SELECT email, alternate_emails FROM contacts WHERE mailing_list_opt_in OR mailing_list_left_at IS NOT NULL');
   return {
     itemsByRequest: new Map(requests.rows.map((row) => [row.id as string, row.items as number])),
     mailingList: new Set(contacts.rows.flatMap((row) => [row.email, ...(row.alternate_emails ?? [])]).map(emailOf).filter(Boolean)),
@@ -36,7 +36,7 @@ export function isRequestInApp(row: AirtableRow, app: AppContents): boolean {
   return inApp !== undefined && inApp >= items;
 }
 
-/** A contact who isn't marked as on the mailing list counts as missing, because the app doesn't know they joined. */
+/** A contact who was never on the mailing list counts as missing, because the app doesn't know they joined. */
 export function isOnAppMailingList(row: AirtableRow, app: AppContents): boolean {
   return app.mailingList.has(emailOf(row.fields.Email));
 }

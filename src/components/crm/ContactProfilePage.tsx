@@ -10,6 +10,7 @@ import type { UserRole } from '@/stores/auth/authTypes';
 import { ProfileDrawer } from './ContactProfileForm';
 import { LogActivityDrawer } from './LogActivityForm';
 import { ContactTypeChips } from './ContactTypeChips';
+import { MailingListControl } from './MailingListControl';
 import { buildDirectory, buildTimeline, displayName, formatDay, formatMoney, initials, itemLabel, type DirectoryEntry } from './contactDirectory';
 import { CRM_CONTACTS_PATH, PROFILE_TYPE_LABELS, contactInput, draftFromContact, emailLock, type ContactProfileDraft, type ProfileRef } from './contactProfile';
 
@@ -148,6 +149,10 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
       navigate(`${CRM_CONTACTS_PATH}/${(await crmAppApi.addCrmContact(input)).contactId}`, { replace: true });
     }
   };
+  const showMailingList = (onList: boolean) => setData((current) => (current?.detail ? {
+    ...current,
+    detail: { ...current.detail, contact: { ...current.detail.contact, mailingListOptIn: onList, mailingListLeftAt: onList ? null : new Date().toISOString() } },
+  } : current));
   const phone = profile.mobilePhone || profile.officePhone || null;
   const openFollowUps = detail?.followUps.filter((followUp) => followUp.status === 'open').length ?? 0;
   const subline = [entry.name ? entry.email : null, detail?.contact.location || entry.location].filter(Boolean).join(' · ');
@@ -168,7 +173,7 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
     ['Office', phoneLink(profile.officePhone)],
     ['Type', profile.types.length ? profile.types.map((type) => PROFILE_TYPE_LABELS[type]).join(', ') : notSet],
     ['Location', detail?.contact.location || entry.location || notSet],
-    ['Mailing list', detail ? (detail.contact.mailingListOptIn ? 'Opted in' : 'No') : notSet],
+    ['Mailing list', detail ? <MailingListControl contact={detail.contact} name={name} onChange={showMailingList} /> : notSet],
   ];
   const purchases = entry.buyer?.items ?? [];
 

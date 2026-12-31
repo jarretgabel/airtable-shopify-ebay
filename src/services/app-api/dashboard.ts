@@ -77,6 +77,8 @@ export interface CrmContactRow { id: string; email: string | null; mergedEmails?
 export interface CrmContactDetail {
   contact: {
     id: string; email: string | null; mergedEmails?: string[]; name: string | null; phone: string | null; location: string | null; mailingListOptIn: boolean;
+    /** When staff took them off the mailing list; null if they never left or have joined again. */
+    mailingListLeftAt?: string | null;
     /** Null until staff save it. */
     profile?: CrmContactProfile | null;
   };

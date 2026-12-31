@@ -35,6 +35,7 @@ const ROUTES = [
   ['POST', '/api/dashboard/crm/contacts', 'handlers/crm/saveContact.js', 'handler'],
   ['GET', '/api/dashboard/crm/contacts/{contactId}', 'handlers/crm/getContact.js', 'handler'],
   ['PATCH', '/api/dashboard/crm/contacts/{contactId}', 'handlers/crm/saveContact.js', 'handler'],
+  ['POST', '/api/dashboard/crm/contacts/{contactId}/mailing-list', 'handlers/crm/saveContact.js', 'handler'],
   ['GET', '/api/dashboard/crm/duplicates', 'handlers/crm/merges.js', 'handler'],
   ['POST', '/api/dashboard/crm/duplicates/different', 'handlers/crm/merges.js', 'handler'],
   ['POST', '/api/dashboard/crm/merges', 'handlers/crm/merges.js', 'handler'],

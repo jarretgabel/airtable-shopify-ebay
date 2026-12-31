@@ -7,7 +7,7 @@ import { buildTimeline, displayName, formatDay, formatMoney, initials, itemLabel
 import { ContactTypeChips } from './ContactTypeChips';
 import { LogActivityForm } from './LogActivityForm';
 import { ContactProfileForm } from './ContactProfileForm';
-import { contactInput, draftFromContact, emailLock, formatPhone, profilePath, type ContactProfileDraft } from './contactProfile';
+import { contactInput, draftFromContact, emailLock, formatPhone, mailingListLabel, profilePath, type ContactProfileDraft } from './contactProfile';
 
 interface ContactPanelProps {
   entry: DirectoryEntry;
@@ -71,7 +71,7 @@ export function ContactPanel({ entry, onClose, onOpenItem, onSaved }: ContactPan
     ['Location', detail?.contact.location || entry.location || '—'],
     ['Sold to us', entry.soldCount ? `${entry.soldCount} item${entry.soldCount === 1 ? '' : 's'}` : '—'],
     ['Bought', entry.boughtCount ? `${entry.boughtCount} item${entry.boughtCount === 1 ? '' : 's'} · ${formatMoney(entry.spent)}` : '—'],
-    ['Mailing list', detail ? (detail.contact.mailingListOptIn ? 'Opted in' : 'No') : '—'],
+    ['Mailing list', detail ? mailingListLabel(detail.contact) : '—'],
   ];
 
   return (

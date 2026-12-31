@@ -2046,6 +2046,9 @@ Resources:
         UpdateContact:
           Type: HttpApi
           Properties: { ApiId: !Ref AppHttpApi, Method: PATCH, Path: '/api/dashboard/crm/contacts/{contactId}' }
+        SetMailingList:
+          Type: HttpApi
+          Properties: { ApiId: !Ref AppHttpApi, Method: POST, Path: '/api/dashboard/crm/contacts/{contactId}/mailing-list' }
 
   CrmMergesFunction:
     Type: AWS::Serverless::Function

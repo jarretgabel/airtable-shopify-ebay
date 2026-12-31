@@ -33,6 +33,11 @@ export function parseContactProfile(body: Record<string, unknown>): ContactProfi
   return profile;
 }
 
+export function parseOnMailingList(body: Record<string, unknown>): boolean {
+  if (typeof body.onList !== 'boolean') throw invalid('onList must be true or false');
+  return body.onList;
+}
+
 export function parseInquiryId(body: Record<string, unknown>): string | null {
   if (body.inquiryId == null) return null;
   if (typeof body.inquiryId !== 'string' || !UUID.test(body.inquiryId)) throw invalid('inquiryId is not valid');

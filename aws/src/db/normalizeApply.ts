@@ -1,4 +1,6 @@
 import type { ClientBase } from 'pg';
+import { addAudit } from './crmHistory.js';
+import { latest, markFromRequests, type MailingListMark } from './mailingList.js';
 import { normalizeListing, phoneKey, type ContactRow, type ItemRow } from './normalize.js';
 import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
@@ -135,7 +137,8 @@ async function bulkWrite(
   return returned;
 }
 
-const CONTACT_COLUMNS = ['email', 'alternate_emails', 'phone', 'zip_code', 'location', 'mailing_list_opt_in', 'how_did_you_hear'];
+const CONTACT_COLUMNS = ['email', 'alternate_emails', 'phone', 'zip_code', 'location', 'how_did_you_hear',
+  'mailing_list_opt_in', 'mailing_list_left_at', 'mailing_list_joined_at'];
 export const ITEM_COLUMNS = [
   'source_record_id', 'sku', 'make', 'model', 'serial_number', 'component_type', 'condition', 'cost', 'offer_amount',
   'paid_amount', 'retail_price', 'arrival_date', 'workflow_status', 'workflow_source', 'jotform_submission_id', 'seller_contact_id',
@@ -160,6 +163,37 @@ export function itemValues(record: MirrorRecord, item: ItemRow, contactId: strin
 export interface RecordContact {
   recordId: string;
   contact: ContactRow | null;
+  /** When the request came in. */
+  requestedAt: Date | null;
+}
+
+/** Each merged seller's mailing list mark, from what is stored and the requests with the box ticked. */
+function mailingListMarks(
+  stored: Array<Record<string, unknown>>,
+  contacts: MergedContact[],
+  primaryByEmail: Map<string, string>,
+  requests: RecordContact[],
+): Array<MailingListMark & { cameBack: boolean }> {
+  const markOf = (row: Record<string, unknown>): MailingListMark => ({
+    onList: row.mailing_list_opt_in === true, leftAt: row.mailing_list_left_at as Date | null, joinedAt: row.mailing_list_joined_at as Date | null,
+  });
+  const byEmail = new Map(stored.map((row) => [(row.email ?? row.id) as string, { keptId: row.id as string, mark: markOf(row) }]));
+  const marksByPerson = new Map<string, MailingListMark[]>();
+  for (const { keptId, mark } of byEmail.values()) marksByPerson.set(keptId, [...(marksByPerson.get(keptId) ?? []), mark]);
+  const tickedAt = new Map<string, Date | null>();
+  for (const { contact, requestedAt } of requests) {
+    const primary = contact?.mailingListOptIn ? primaryByEmail.get(contact.email) : undefined;
+    if (primary) tickedAt.set(primary, latest([tickedAt.get(primary) ?? null, requestedAt]));
+  }
+  return contacts.map((contact) => {
+    const known = [contact.email, ...contact.alternateEmails].flatMap((email) => byEmail.get(email) ?? []);
+    const person = known.flatMap((row) => marksByPerson.get(row.keptId) ?? []);
+    return markFromRequests(
+      known.map((row) => row.mark),
+      { leftAt: latest(person.map((mark) => mark.leftAt)), joinedAt: latest(person.map((mark) => mark.joinedAt)) },
+      { ever: contact.mailingListOptIn, at: tickedAt.get(contact.email) ?? null },
+    );
+  });
 }
 
 /** Merges the sellers of every record and lists the contacts rows that are missing or out of date. Reads only. */
@@ -171,13 +205,13 @@ export async function planContacts(client: ClientBase, rows: RecordContact[]) {
   const storedKeys = new Map<string, string>(
     stored.rows.map((row) => [row.email, JSON.stringify(CONTACT_COLUMNS.map((column) => row[column]))]),
   );
-  // Someone can join the list without a quote request, so a form without the box ticked never takes them off it.
-  const onMailingList = new Set(stored.rows.filter((row) => row.mailing_list_opt_in).map((row) => row.email));
+  const marks = mailingListMarks(stored.rows, contacts, primaryByEmail, rows);
   const changed = contacts
-    .map((c) => [c.email, c.alternateEmails, c.phone, c.zipCode, c.location,
-      c.mailingListOptIn || [c.email, ...c.alternateEmails].some((email) => onMailingList.has(email)), c.howDidYouHear])
+    .map((c, index) => [c.email, c.alternateEmails, c.phone, c.zipCode, c.location, c.howDidYouHear,
+      marks[index].onList, marks[index].leftAt, marks[index].joinedAt])
     .filter((values) => storedKeys.get(values[0] as string) !== JSON.stringify(values));
-  return { contacts, primaryByEmail, idByEmail, changed };
+  const cameBack = contacts.flatMap((c, index) => (marks[index].cameBack ? [c.email] : []));
+  return { contacts, primaryByEmail, idByEmail, changed, cameBack };
 }
 
 /**
@@ -186,12 +220,15 @@ export async function planContacts(client: ClientBase, rows: RecordContact[]) {
  * The lock lasts until the transaction ends, so read the rows after taking it (lockContacts).
  */
 export async function writeContacts(client: ClientBase, rows: RecordContact[]): Promise<Map<string, string | null>> {
-  const { primaryByEmail, idByEmail, changed } = await planContacts(client, rows);
+  const { primaryByEmail, idByEmail, changed, cameBack } = await planContacts(client, rows);
   const written = await bulkWrite(client, 'contacts', CONTACT_COLUMNS, changed, {
     conflict: `ON CONFLICT (email) DO UPDATE SET ${upsertSet(CONTACT_COLUMNS, ['email'])}, updated_at = now()`,
     returning: `${KEPT_CONTACT_ID} AS id, email`,
   });
   for (const row of written) idByEmail.set(row.email, row.id);
+  for (const email of cameBack) {
+    await addAudit(client, 'contact', idByEmail.get(email) as string, 'update', { mailing_list: { from: false, to: true } }, 'quote request');
+  }
 
   const contactIds = new Map(rows.map(({ recordId, contact }) => {
     const primary = contact ? primaryByEmail.get(contact.email) : undefined;

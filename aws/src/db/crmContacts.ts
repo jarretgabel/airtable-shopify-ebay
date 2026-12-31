@@ -1,4 +1,5 @@
 import { addAudit } from './crmHistory.js';
+import { onMailingList } from './mailingList.js';
 import { lockContacts } from './normalizeApply.js';
 import { KEPT_CONTACT_ID, type Queryable } from './sellersSummary.js';
 
@@ -95,4 +96,45 @@ export async function updateContact(db: Queryable, id: string, input: ContactPro
   );
   await addAudit(db, 'contact', id, 'update', Object.fromEntries(changed.map(([column, value]) => [column, { from: before[column] ?? null, to: value }])), by);
   return { status: 'saved', id };
+}
+
+export type SetMailingListResult = 'saved' | 'missing' | 'no-email';
+
+/** Takes someone off the mailing list, or puts them back on. A merged contact's page changes the one that was kept. */
+export async function setMailingList(db: Queryable, requestedId: string, onList: boolean, by: string): Promise<SetMailingListResult> {
+  // The seller sync takes the same lock, so it can't put them back from what it read before this.
+  await lockContacts(db);
+  const person = (await db.query(
+    `SELECT c.id, ${onMailingList('c.id')} AS on_list,
+            (SELECT bool_or(m.email IS NOT NULL) FROM contacts m WHERE m.id = c.id OR m.merged_into = c.id) AS has_email,
+            (SELECT bool_or(m.mailing_list_left_at IS NOT NULL) FROM contacts m WHERE m.id = c.id OR m.merged_into = c.id) AS has_left
+     FROM contacts c WHERE c.id = (SELECT ${KEPT_CONTACT_ID} FROM contacts WHERE id = $1)`,
+    [requestedId],
+  )).rows[0];
+  if (!person) return 'missing';
+  if (onList && !person.has_email) return 'no-email';
+  // Someone who never joined can still ask to be left off, so that is saved too.
+  if (person.on_list === onList && (onList || person.has_left)) return 'saved';
+  // clock_timestamp, not now(): this may have waited for the lock, and a request saved meanwhile must not look newer.
+  // Each date is also kept past the other one, so what staff chose last always wins.
+  if (onList) {
+    await db.query(
+      `UPDATE contacts SET mailing_list_opt_in = true, updated_at = now(), mailing_list_joined_at = greatest(clock_timestamp(),
+         (SELECT max(m.mailing_list_left_at) FROM contacts m WHERE m.id = $1 OR m.merged_into = $1) + interval '1 millisecond') WHERE id = $1`,
+      [person.id],
+    );
+  } else {
+    // Every address we know for them, including one the sync stored on a contact of its own.
+    await db.query(
+      `WITH person AS (SELECT id, lower(email) AS email, alternate_emails, mailing_list_joined_at FROM contacts WHERE id = $1 OR merged_into = $1),
+            known AS (SELECT email FROM person WHERE email IS NOT NULL UNION SELECT lower(a) FROM person, unnest(alternate_emails) AS a),
+            moment AS MATERIALIZED (SELECT greatest(clock_timestamp(), max(mailing_list_joined_at)) AS at FROM person)
+       UPDATE contacts c SET mailing_list_opt_in = false, mailing_list_left_at = moment.at, updated_at = now() FROM moment
+       WHERE c.id IN (SELECT id FROM person) OR lower(c.email) IN (SELECT email FROM known)
+          OR EXISTS (SELECT 1 FROM unnest(c.alternate_emails) AS a WHERE lower(a) IN (SELECT email FROM known))`,
+      [person.id],
+    );
+  }
+  await addAudit(db, 'contact', String(person.id), 'update', { mailing_list: { from: person.on_list === true, to: onList } }, by);
+  return 'saved';
 }

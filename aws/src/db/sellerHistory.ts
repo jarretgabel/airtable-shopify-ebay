@@ -1,4 +1,5 @@
 import { contactForEmail } from './crmHistory.js';
+import { onMailingList } from './mailingList.js';
 import type { Queryable } from './sellersSummary.js';
 
 export interface SellerHistory {
@@ -37,7 +38,7 @@ export async function getSellerHistory(db: Queryable, email: string): Promise<Se
   if (!needle) return null;
 
   const contactResult = await db.query(
-    `SELECT id, email, alternate_emails, name, phone, location, mailing_list_opt_in
+    `SELECT id, email, alternate_emails, name, phone, location, ${onMailingList('contacts.id')} AS mailing_list_opt_in
      FROM contacts WHERE id = ${contactForEmail('$1')}`,
     [needle],
   );
