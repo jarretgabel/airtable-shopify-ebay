@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { JotFormSubmission } from '../../../../../aws/src/providers/jotform/client.js';
-import { findLostPhotos, findMissingFiles, findRequestProblems, jotFormTime, snapshotPhotos, toCheckedItem, type CheckedItem } from '../../../../../aws/src/services/dataCheck.js';
+import { documentSourceIds, findLostDocuments, findLostPhotos, findMissingFiles, findRequestProblems, jotFormTime, snapshotPhotos, toCheckedItem, type CheckedItem } from '../../../../../aws/src/services/dataCheck.js';
 import { buildDataCheckEmail, sendDataCheckEmail } from '../../../../../aws/src/services/dataCheckEmail.js';
 import { runDataCheck, type DataCheckDependencies, type DataCheckState } from '../../../../../aws/src/services/dataCheckRun.js';
 import { loadSubmissions } from '../../../../../aws/src/services/dataCheckSources.js';
@@ -42,6 +42,16 @@ test('fewer photos than the seller sent is reported; files that are not photos d
   assert.match(findRequestProblems([sent], known, [record(1)], NOW)[0]?.text ?? '', /1 of 2 photos/);
   assert.deepEqual(findRequestProblems([sent], known, [record(2)], NOW), []);
   assert.deepEqual(findRequestProblems([sent], known, [], NOW), [], 'a trashed request is left alone');
+});
+
+test('a document that was sent but not saved is reported by name', () => {
+  const sent = request('1', [...mc275, answer('pictures249', PHOTO_URLS)]);
+  const known = new Set(['1-slot1']);
+  const ids = documentSourceIds([sent]);
+  assert.equal(ids.length, 1, 'photos are not documents');
+  assert.match(findLostDocuments([sent], known, new Set(), NOW)[0]?.text ?? '', /McIntosh MC275.*c\.zip/);
+  assert.deepEqual(findLostDocuments([sent], known, new Set(ids), NOW), []);
+  assert.deepEqual(findLostDocuments([sent], new Set(), new Set(), NOW), [], 'a missing request is reported on its own');
 });
 
 test('JotForm times are read as New York time', () => {
@@ -108,6 +118,7 @@ function setup(overrides: Partial<DataCheckDependencies> = {}, state: DataCheckS
     loadItems: async () => [item(['a'])],
     loadSubmissions: async () => [],
     findKnownSubmissions: async () => new Set(),
+    findSavedDocuments: async () => new Set(),
     listPhotoFiles: async () => new Set([key('a')]),
     readState: async () => calls.state,
     saveState: async (next) => { calls.state = next; },

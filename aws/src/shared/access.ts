@@ -116,6 +116,11 @@ export function resolveRouteAccessRequirement(event: APIGatewayProxyEventV2): Ro
     return resolveAirtableRequirement(event);
   }
 
+  // Quote Requests, the item page and the forms after it all show what the seller sent.
+  if (path.startsWith('/api/records/request-documents/')) {
+    return { anyPage: [...WORKFLOW_ACCESS_PAGES, 'jotform', 'listings'] };
+  }
+
   if (path === '/api/airtable/listings' || path === '/api/records/listings') {
     return { anyPage: ['inventory'] };
   }

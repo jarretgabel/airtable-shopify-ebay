@@ -154,3 +154,9 @@ test('CRM routes are developers-only; the other dashboard and marketing routes a
     assert.equal(resolveRouteAccessRequirement(createEvent({ rawPath })).roles, undefined, rawPath);
   }
 });
+
+test('request documents open for the pages that show a seller\'s request, not for everyone', () => {
+  const { anyPage } = resolveRouteAccessRequirement(createEvent({ rawPath: '/api/records/request-documents/rec1' }));
+  for (const page of ['jotform', 'inventory', 'manual-intake', 'listings'] as const) assert.ok(anyPage?.includes(page), page);
+  assert.ok(!anyPage?.includes('shopify'));
+});

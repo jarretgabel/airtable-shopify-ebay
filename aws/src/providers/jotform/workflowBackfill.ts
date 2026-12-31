@@ -146,7 +146,7 @@ export async function backfillIntakeImages(
       }
 
       try {
-        const archivedFiles = await archiveIntakeImagesForRecord(record.id, imageUrls);
+        const archivedFiles = await archiveIntakeImagesForRecord(record.id, imageUrls, jotFormSubmissionId);
 
         if (archivedFiles.length > 0) {
           const existingMetadata = parseWorkflowImageMetadata(record.fields['Workflow Image Metadata JSON']);

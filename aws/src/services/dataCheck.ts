@@ -1,4 +1,5 @@
 import { mapJotFormSubmissionToWorkflowItems } from '../providers/jotform/workflowIngestMapper.js';
+import { documentFilename, documentSourceId } from '../db/requestDocuments.js';
 import type { JotFormSubmission } from '../providers/jotform/client.js';
 import { extractWorkflowMediaKey } from '../providers/media/mediaStore.js';
 
@@ -13,7 +14,7 @@ export type PhotoSnapshot = Record<string, Array<[string, string]>>;
 export interface Problem {
   /** Stays the same from day to day, so a problem already emailed isn't emailed again. */
   id: string;
-  kind: 'lost-request' | 'fewer-photos' | 'lost-photos' | 'missing-file';
+  kind: 'lost-request' | 'fewer-photos' | 'lost-photos' | 'missing-file' | 'lost-document';
   text: string;
   recordId?: string;
 }
@@ -53,6 +54,27 @@ export function findRequestProblems(submissions: JotFormSubmission[], known: Set
       return [{ id: `fewer-photos:${submissionId}`, kind: 'fewer-photos', text: `${name}, ${sent}: ${arrived} of ${expected} photos`, recordId: item.recordId }];
     });
   });
+}
+
+/** Links to files that aren't photos, with the item they were sent for. */
+function sentDocuments(submission: JotFormSubmission) {
+  return mapJotFormSubmissionToWorkflowItems(submission).flatMap(({ submissionId, airtableFields, imageUrls }) => imageUrls.filter((url) => NOT_A_PHOTO.test(url)).map((url) => ({
+    submissionId, url, sourceId: documentSourceId(url), name: [airtableFields.Make, airtableFields.Model].filter(Boolean).join(' ') || 'Unnamed item',
+  })));
+}
+
+export function documentSourceIds(submissions: JotFormSubmission[]): string[] {
+  return submissions.flatMap((submission) => sentDocuments(submission).map((document) => document.sourceId));
+}
+
+/** Documents that were sent but not saved. `known` as above: a request that is missing altogether is already reported. */
+export function findLostDocuments(submissions: JotFormSubmission[], known: Set<string>, saved: Set<string>, now: number): Problem[] {
+  return submissions.filter((submission) => submission.status !== 'DELETED' && now - jotFormTime(submission.created_at) > REQUEST_GRACE_MS)
+    .flatMap((submission) => sentDocuments(submission)
+      .filter(({ submissionId, sourceId }) => known.has(submissionId) && !saved.has(sourceId))
+      .map(({ url, sourceId, name }): Problem => ({
+        id: `lost-document:${sourceId}`, kind: 'lost-document', text: `${name}, request ${submission.id}, sent ${submission.created_at}: ${documentFilename(url)}`,
+      })));
 }
 
 export function snapshotPhotos(items: CheckedItem[]): PhotoSnapshot {
