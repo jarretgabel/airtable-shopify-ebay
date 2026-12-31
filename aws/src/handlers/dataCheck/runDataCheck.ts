@@ -1,4 +1,5 @@
 import { getPostgresPool } from '../../db/pool.js';
+import { findSavedDocuments } from '../../db/requestDocuments.js';
 import { sendDataCheckEmail } from '../../services/dataCheckEmail.js';
 import { runDataCheck, type DataCheckResult } from '../../services/dataCheckRun.js';
 import { createStateStore, findKnownSubmissions, listPhotoFiles, loadItems, loadSubmissions } from '../../services/dataCheckSources.js';
@@ -14,6 +15,7 @@ export async function handler(): Promise<Omit<DataCheckResult, 'problems'> & { p
     loadItems: () => loadItems(db),
     loadSubmissions: (since) => loadSubmissions(since),
     findKnownSubmissions: (ids) => findKnownSubmissions(db, ids),
+    findSavedDocuments: (ids) => findSavedDocuments(db, ids),
     listPhotoFiles: () => listPhotoFiles(mediaBucket),
     readState: state.read,
     saveState: state.save,

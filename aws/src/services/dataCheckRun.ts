@@ -1,6 +1,6 @@
 import type { JotFormSubmission } from '../providers/jotform/client.js';
 import { mapJotFormSubmissionToWorkflowItems } from '../providers/jotform/workflowIngestMapper.js';
-import { findLostPhotos, findMissingFiles, findRequestProblems, snapshotPhotos, type CheckedItem, type PhotoSnapshot, type Problem } from './dataCheck.js';
+import { documentSourceIds, findLostDocuments, findLostPhotos, findMissingFiles, findRequestProblems, snapshotPhotos, type CheckedItem, type PhotoSnapshot, type Problem } from './dataCheck.js';
 
 export interface DataCheckState { photos: PhotoSnapshot; reported: string[] }
 
@@ -9,6 +9,8 @@ export interface DataCheckDependencies {
   loadSubmissions: (since: number) => Promise<JotFormSubmission[]>;
   /** Which of these submission ids have a record, trashed ones included. */
   findKnownSubmissions: (submissionIds: string[]) => Promise<Set<string>>;
+  /** Which of these document links were saved. */
+  findSavedDocuments: (sourceIds: string[]) => Promise<Set<string>>;
   listPhotoFiles: () => Promise<Set<string>>;
   readState: () => Promise<DataCheckState | null>;
   saveState: (state: DataCheckState) => Promise<void>;
@@ -31,8 +33,11 @@ export async function runDataCheck(deps: DataCheckDependencies): Promise<DataChe
   const wanted = submissions.flatMap((submission) => mapJotFormSubmissionToWorkflowItems(submission).map((item) => item.submissionId));
   const known = await deps.findKnownSubmissions(wanted);
 
+  const savedDocuments = await deps.findSavedDocuments(documentSourceIds(submissions));
+
   const found = [
     ...findRequestProblems(submissions, known, items, now),
+    ...findLostDocuments(submissions, known, savedDocuments, now),
     ...(state ? findLostPhotos(state.photos, items, new Date(now).toISOString().slice(0, 10)) : []),
     ...findMissingFiles(items, files),
   ];

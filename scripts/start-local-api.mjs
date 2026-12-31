@@ -158,6 +158,7 @@ const ROUTES = [
   ['GET', '/api/records/configured-records', 'handlers/records/getConfiguredRecords.js', 'handler'],
   ['GET', '/api/airtable/configured-records/{source}/{recordId}', 'handlers/records/getConfiguredRecord.js', 'handler'],
   ['GET', '/api/records/configured-records/{source}/{recordId}', 'handlers/records/getConfiguredRecord.js', 'handler'],
+  ['GET', '/api/records/request-documents/{recordId}', 'handlers/records/getRequestDocuments.js', 'handler'],
   ['GET', '/api/airtable/configured-metadata', 'handlers/records/getConfiguredMetadata.js', 'handler'],
   ['GET', '/api/records/configured-metadata', 'handlers/records/getConfiguredMetadata.js', 'handler'],
   ['POST', '/api/airtable/configured-records/{source}', 'handlers/records/upsertConfiguredRecord.js', 'createHandler'],

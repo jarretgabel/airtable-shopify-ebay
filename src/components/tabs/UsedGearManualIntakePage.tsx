@@ -3,6 +3,7 @@ import { BackToolbarButton } from '@/components/app/BackToolbarButton';
 import { AppPageLayout } from '@/components/app/AppPageLayout';
 import { WorkflowPageHeader } from '@/components/app/WorkflowPageHeader';
 import { RecordsEmbeddedForm } from '@/components/tabs/RecordsEmbeddedForm';
+import { RequestDocumentsPanel } from '@/components/tabs/RequestDocumentsPanel';
 import type { ManualIntakeFormLoadResult } from '@/services/manualIntakeForm';
 
 interface UsedGearManualIntakePageProps {
@@ -39,6 +40,8 @@ export function UsedGearManualIntakePage({
           <BackToolbarButton label={backToDirectoryLabel} onClick={onBackToDirectory} />
         ) : undefined}
       />
+
+      {recordId ? <RequestDocumentsPanel recordId={recordId} /> : null}
 
       <RecordsEmbeddedForm
         recordId={recordId}

@@ -7,6 +7,10 @@ import {
 } from '../../store/index.js';
 import { convertHeicToJpeg, isHeicImage } from '../media/heicToJpeg.js';
 import { archiveWorkflowImages } from '../media/workflowImageArchive.js';
+import { getMediaStoreFromEnv } from '../media/mediaStore.js';
+import { getPostgresPool } from '../../db/pool.js';
+import { saveRequestDocument } from '../../db/requestDocuments.js';
+import { detectSupportedImageMimeType } from '../../shared/imageFormat.js';
 import { getSubmission, type JotFormSubmission } from './client.js';
 import { mapJotFormSubmissionToWorkflowItems, type NormalizedJotFormWorkflowItem } from './workflowIngestMapper.js';
 import { resolveUsedGearItemTitleForSave, type UsedGearItemTitleInput } from '../../shared/contracts/usedGearItemTitle.js';
@@ -46,7 +50,7 @@ interface WorkflowIngestDependencies {
   getConfiguredRecords?: typeof getConfiguredRecords;
   createConfiguredRecord?: typeof createConfiguredRecord;
   updateConfiguredRecord?: typeof updateConfiguredRecord;
-  archiveIntakeImagesForRecord?: (recordId: string, imageUrls: string[]) => Promise<Array<{ id: string; url: string; filename: string }>>;
+  archiveIntakeImagesForRecord?: (recordId: string, imageUrls: string[], submissionId: string) => Promise<Array<{ id: string; url: string; filename: string }>>;
   wait?: (ms: number) => Promise<void>;
 }
 
@@ -188,7 +192,16 @@ function readTitleInput(fields: Record<string, unknown>): UsedGearItemTitleInput
   };
 }
 
-async function fetchRemoteFileAsArchivePayload(url: string, fallbackName: string): Promise<{ filename: string; contentType: string; file: string }> {
+/** A seller's file that isn't a photo. A web page means JotForm did not hand over the file. */
+async function saveIntakeDocument(submissionId: string, sourceUrl: string, body: Buffer, contentType: string): Promise<void> {
+  if (body.length === 0 || /^text\/html/i.test(contentType)) throw new Error('The link did not return a file.');
+  const media = getMediaStoreFromEnv();
+  if (!media) throw new Error('File storage is not configured.');
+  await saveRequestDocument(getPostgresPool(), media, submissionId, { sourceUrl, body, contentType });
+}
+
+/** Null when the file isn't a photo; it is then saved with the request instead. */
+async function fetchIntakePhoto(url: string, fallbackName: string, submissionId: string): Promise<{ filename: string; contentType: string; file: string } | null> {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Unable to fetch remote file (${response.status})`);
@@ -199,6 +212,10 @@ async function fetchRemoteFileAsArchivePayload(url: string, fallbackName: string
   const isHeic = isHeicImage(downloaded);
   const fileBuffer = isHeic ? await convertHeicToJpeg(downloaded) : downloaded;
   const contentType = isHeic ? 'image/jpeg' : response.headers.get('content-type')?.trim() || 'application/octet-stream';
+  if (!detectSupportedImageMimeType(fileBuffer)) {
+    await saveIntakeDocument(submissionId, url, fileBuffer, contentType);
+    return null;
+  }
   const filename = buildIntakeImageFilename(url, fallbackName);
 
   return {
@@ -208,12 +225,13 @@ async function fetchRemoteFileAsArchivePayload(url: string, fallbackName: string
   };
 }
 
-export async function archiveIntakeImagesForRecord(recordId: string, imageUrls: string[]): Promise<Array<{ id: string; url: string; filename: string }>> {
+export async function archiveIntakeImagesForRecord(recordId: string, imageUrls: string[], submissionId: string): Promise<Array<{ id: string; url: string; filename: string }>> {
   const archivedFiles: Array<{ id: string; url: string; filename: string }> = [];
 
   for (const [index, imageUrl] of imageUrls.entries()) {
     try {
-      const original = await fetchRemoteFileAsArchivePayload(imageUrl, `intake-${index + 1}.jpg`);
+      const original = await fetchIntakePhoto(imageUrl, `intake-${index + 1}.jpg`, submissionId);
+      if (!original) continue;
       const archiveResult = await archiveWorkflowImages({
         folderKey: recordId,
         stage: 'intake',
@@ -262,7 +280,7 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
     options: SaveWorkflowIntakeOptions = {},
   ): Promise<JotFormWorkflowIngestItemResult[]> {
     const results: JotFormWorkflowIngestItemResult[] = [];
-    const photoJobs: Array<{ recordId: string; imageUrls: string[]; existingMetadata: WorkflowImageMetadataRecord[] }> = [];
+    const photoJobs: Array<{ recordId: string; submissionId: string; imageUrls: string[]; existingMetadata: WorkflowImageMetadataRecord[] }> = [];
     const existingRecords = options.createOnly
       ? new Map<string, AirtableRecord>()
       : await findExistingSubmissionRecords(listRecords);
@@ -273,7 +291,7 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
 
       if (!existingRecord) {
         const createdRecord = await createRecord('used-gear-workflow', item.airtableFields, { typecast: true });
-        photoJobs.push({ recordId: createdRecord.id, imageUrls: item.imageUrls, existingMetadata: [] });
+        photoJobs.push({ recordId: createdRecord.id, submissionId: item.submissionId, imageUrls: item.imageUrls, existingMetadata: [] });
         results.push({
           recordId: createdRecord.id,
           submissionId: item.submissionId,
@@ -295,6 +313,7 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
         }, { typecast: true });
         photoJobs.push({
           recordId: updatedRecord.id,
+          submissionId: item.submissionId,
           imageUrls: item.imageUrls,
           existingMetadata: parseWorkflowImageMetadata(existingRecord.fields['Workflow Image Metadata JSON']),
         });
@@ -315,8 +334,8 @@ export function createSaveWorkflowIntakeItems(dependencies: WorkflowIngestDepend
       });
     }
 
-    for (const { recordId, imageUrls, existingMetadata } of photoJobs) {
-      const archivedIntakeFiles = await archiveImages(recordId, imageUrls);
+    for (const { recordId, submissionId, imageUrls, existingMetadata } of photoJobs) {
+      const archivedIntakeFiles = await archiveImages(recordId, imageUrls, submissionId);
       if (archivedIntakeFiles.length === 0) continue;
       await updateRecord('used-gear-workflow', recordId, {
         'Workflow Image Metadata JSON': serializeWorkflowImageMetadata(

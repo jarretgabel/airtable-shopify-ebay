@@ -14,6 +14,7 @@ import { NotReadyForStageSurface } from '@/components/app/NotReadyForStageSurfac
 import { isUsedGearWorkflowListingSurfaceEligible } from '@/services/usedGearWorkflowListingVisibility';
 import { usePageSectionTracking } from '@/components/app/usePageSectionTracking';
 import { RecordWorkflowStatusSection } from '@/components/tabs/RecordWorkflowStatusSection';
+import { RequestDocumentsPanel } from '@/components/tabs/RequestDocumentsPanel';
 import { WorkflowReferenceImagesPanel } from '@/components/tabs/WorkflowReferenceImagesPanel';
 import { useItemFieldVisibility } from '@/hooks/useItemFieldVisibility';
 import { usePageAccess } from '@/hooks/usePageAccess';
@@ -325,6 +326,7 @@ export function WorkflowSnapshotPage({
                   recordSource="used-gear-workflow"
                   recordId={record.id}
                 />
+                <RequestDocumentsPanel recordId={record.id} />
               </SnapshotCard>
 
               <SnapshotCard
