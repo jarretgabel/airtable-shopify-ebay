@@ -54,6 +54,14 @@ test('a document that was sent but not saved is reported by name', () => {
   assert.deepEqual(findLostDocuments([sent], new Set(), new Set(), NOW), [], 'a missing request is reported on its own');
 });
 
+test('every other file type the form takes is a document, not a missing photo', () => {
+  const names = ['list.csv', 'list.rtf', 'page.html', 'tape.mp3', 'tape.wma', 'clip.mpg', 'clip.avi', 'clip.flv'];
+  const sent = request('1', [...mc275, answer('pictures249', names.map((name) => `https://www.jotform.com/uploads/rav/form/1/${name}`))]);
+  const known = new Set(['1-slot1']);
+  assert.deepEqual(findRequestProblems([sent], known, [item([], { submissionId: '1-slot1' })], NOW), []);
+  assert.equal(findLostDocuments([sent], known, new Set(), NOW).length, names.length);
+});
+
 test('JotForm times are read as New York time', () => {
   assert.equal(new Date(jotFormTime('2026-12-28 08:00:00')).toISOString(), '2026-12-28T13:00:00.000Z');
 });

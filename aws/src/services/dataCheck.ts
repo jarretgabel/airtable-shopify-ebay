@@ -22,7 +22,8 @@ export interface Problem {
 const REQUEST_GRACE_MS = 60 * 60 * 1000;
 /** Losing this many photos, and at least half of them, is worth a look even when some are left. */
 const MANY_LOST = 3;
-const NOT_A_PHOTO = /\.(docx?|xlsx?|zip|pdf|txt|mov|mp4)(\?|$)/i;
+/** Every other file type the quote form takes. */
+const NOT_A_PHOTO = /\.(docx?|xlsx?|csv|rtf|html?|zip|pdf|txt|mov|mp4|mpe?g|avi|flv|mp3|wma)(\?|$)/i;
 
 /** JotForm times are New York time without a zone. Standard time is up to an hour late in summer, which the grace period allows for. */
 export function jotFormTime(createdAt: string): number {

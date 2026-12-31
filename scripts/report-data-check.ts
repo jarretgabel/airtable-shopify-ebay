@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { getPostgresPool } from '../aws/src/db/pool.js';
+import { findSavedDocuments } from '../aws/src/db/requestDocuments.js';
 import { buildDataCheckEmail } from '../aws/src/services/dataCheckEmail.js';
 import { runDataCheck } from '../aws/src/services/dataCheckRun.js';
 import { findKnownSubmissions, listPhotoFiles, loadItems, loadSubmissions } from '../aws/src/services/dataCheckSources.js';
@@ -13,11 +14,14 @@ const bucket = process.env.MEDIA_BUCKET?.trim();
 if (!bucket) throw new Error('MEDIA_BUCKET is required.');
 
 const db = getPostgresPool();
+// The item list takes about 9 seconds to reach a computer outside AWS; the app's own limit is 5.
+db.options.query_timeout = 60_000;
 try {
   const { problems, ...counts } = await runDataCheck({
     loadItems: () => loadItems(db),
     loadSubmissions: (since) => loadSubmissions(since),
     findKnownSubmissions: (ids) => findKnownSubmissions(db, ids),
+    findSavedDocuments: (ids) => findSavedDocuments(db, ids),
     listPhotoFiles: () => listPhotoFiles(bucket),
     readState: async () => null,
     saveState: async () => undefined,
