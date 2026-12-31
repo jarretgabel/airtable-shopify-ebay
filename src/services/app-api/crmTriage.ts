@@ -2,11 +2,14 @@ import { postJson } from './http';
 import { listOr404 } from './optionalList';
 
 export type TriageFeedback = 'agree' | 'not-junk';
+export type TriageReason = 'wanted' | 'unsure' | 'not-hi-fi' | 'low-value' | 'mass-market' | 'poor-condition' | 'too-niche' | 'not-a-lead';
 
 /** What the hourly AI check made of one quote request (#101). Advice only: the lead itself never changes. */
 export interface CrmLeadTriage {
   submissionKey: string;
   likelyJunk: boolean;
+  /** The main cause of the score. Missing until the backend that sends it is deployed. */
+  reason?: TriageReason | null;
   explanation: string | null;
   checkedAt: string;
   feedback: TriageFeedback | null;

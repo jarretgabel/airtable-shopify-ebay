@@ -102,7 +102,10 @@ export const STARTER_REPLIES: SavedReply[] = [
   },
 ];
 
-/** The starter set with the team's edits over it, then the replies they added. Removed ones are left out. */
+/**
+ * The starter set with the team's edits over it, then the replies they added. Removed ones are left out.
+ * A key with no starter behind it (the `decline-` ones) only marks what the reply is for.
+ */
 export function mergeReplies(rows: CrmReply[]): SavedReply[] {
   const fromRow = (row: CrmReply): SavedReply => ({
     id: row.starterKey ?? row.id, rowId: row.id, starterKey: row.starterKey ?? undefined, title: row.title, category: row.category, subject: row.subject, body: row.body,
@@ -113,7 +116,8 @@ export function mergeReplies(rows: CrmReply[]): SavedReply[] {
     if (!row) return [{ ...starter, starterKey: starter.id }];
     return row.removed ? [] : [fromRow(row)];
   });
-  return [...starters, ...rows.filter((row) => !row.starterKey && !row.removed).map(fromRow)];
+  const builtIn = new Set(STARTER_REPLIES.map((starter) => starter.id));
+  return [...starters, ...rows.filter((row) => !row.removed && !(row.starterKey && builtIn.has(row.starterKey))).map(fromRow)];
 }
 
 /** Fills {fields}; a missing value leaves a readable blank, so nothing goes out as "{item}". */

@@ -61,7 +61,7 @@ if (url) {
       const asked: TriageLead[] = [];
       const run = await runLeadTriage(client, async (lead) => { asked.push(lead); return verdict(lead.items[0].make === 'Sony' ? 29 : 30); });
       assert.deepEqual([run.checked, asked.map((lead) => lead.items.length).sort()], [2, [1, 2]]);
-      assert.deepEqual((await listLeadTriage(client)).map((row) => [row.submissionKey, row.likelyJunk]), [['1', true], ['b1', false]]);
+      assert.deepEqual((await listLeadTriage(client)).map((row) => [row.submissionKey, row.likelyJunk, row.reason]), [['1', true, 'mass-market'], ['b1', false, 'mass-market']]);
       assert.equal((await runLeadTriage(client, never)).waiting, 0);
       assert.equal((await client.query(`SELECT md5(string_agg(record_id || fields::text, '' ORDER BY record_id)) AS h FROM records`)).rows[0].h, before);
       assert.equal((await client.query(`SELECT count(*)::int AS n FROM crm_leads`)).rows[0].n, 0);
