@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MyDayPage } from '@/components/crm/MyDayPage';
 import { forWhom, isMine } from '@/components/crm/owners';
 import { crmAppApi } from '@/services/app-api';
-import type { CrmDueFollowUp, CrmInquiry, CrmTradeIn } from '@/services/app-api/crm';
+import * as usedGearQueue from '@/services/usedGearQueue';
+import type { CrmDueFollowUp, CrmInquiry, CrmLeadState, CrmTradeIn } from '@/services/app-api/crm';
 import { useAuthStore } from '@/stores/auth/authStore';
 import type { AppUser } from '@/stores/auth/authTypes';
 
@@ -19,6 +20,10 @@ const tradeIn = (id: string, owner: string | null): CrmTradeIn => ({
   id, contactId: null, contactName: 'Pat', contactEmail: null, tradingIn: `Amp ${id}`, toward: null, offerCents: null, stage: 'requested', owner, notes: null,
   createdAt: '2020-01-01T00:00:00Z', stageChangedAt: null,
 });
+const quietLead = (id: string, owner: string | null): CrmLeadState => {
+  const at = new Date(Date.now() - 15 * 86_400_000).toISOString();
+  return { id, submissionKey: null, status: 'working', reason: null, owner, statusChangedAt: at, createdAt: at, personName: `Quiet ${id}`, title: 'Amp' };
+};
 const card = (name: string) => within(screen.getByRole('heading', { name: new RegExp(`^${name}`) }).closest('section')!);
 
 beforeEach(() => {
@@ -29,6 +34,10 @@ beforeEach(() => {
   vi.spyOn(crmAppApi, 'listCrmDeals').mockResolvedValue({ ready: true, deals: [] });
   vi.spyOn(crmAppApi, 'listCrmOptions').mockResolvedValue({ ready: true, rows: [] });
   vi.spyOn(crmAppApi, 'listCrmPickups').mockResolvedValue({ ready: true, rows: [] });
+  vi.spyOn(usedGearQueue, 'loadPendingReviewQueue').mockResolvedValue([]);
+  vi.spyOn(crmAppApi, 'listCrmLeadStates').mockResolvedValue({ ready: true, rows: [] });
+  vi.spyOn(crmAppApi, 'listCrmMailboxes').mockResolvedValue({ ready: true, rows: [] });
+  vi.spyOn(crmAppApi, 'listCrmEmailThreads').mockResolvedValue({ ready: true, rows: [] });
   vi.spyOn(crmAppApi, 'getBuyers').mockResolvedValue({ buyers: [] } as never);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); useAuthStore.setState({ users: [], currentUserId: null }); });
@@ -72,5 +81,23 @@ describe('My day', () => {
     fireEvent.click(card('Follow-ups due').getByRole('button', { name: /no owner/ }));
     expect(screen.getByText('Seller 3')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Everyone' })).toBeChecked();
+  });
+
+  it('points out your leads with no contact for two weeks', async () => {
+    vi.mocked(crmAppApi.listCrmLeadStates).mockResolvedValue({ ready: true, rows: [quietLead('1', ana.email), quietLead('2', null)] });
+    open();
+    expect(await screen.findByText('Quiet 1')).toBeInTheDocument();
+    expect(screen.queryByText('Quiet 2')).not.toBeInTheDocument();
+    expect(card('No contact in 2 weeks').getByText('15 days')).toBeInTheDocument();
+    expect(screen.getByText(/until a mailbox is connected/)).toBeInTheDocument();
+    fireEvent.click(card('No contact in 2 weeks').getByRole('button', { name: /1 with no owner/ }));
+    expect(screen.getByText('Quiet 2')).toBeInTheDocument();
+  });
+
+  it('says so instead of guessing when lead statuses cannot load', async () => {
+    vi.mocked(crmAppApi.listCrmLeadStates).mockResolvedValue({ ready: false, rows: [] });
+    open();
+    await screen.findByText('Seller 1');
+    expect(await card('No contact in 2 weeks').findByText(/Couldn't load/)).toBeInTheDocument();
   });
 });

@@ -12,12 +12,15 @@ import { followUpPath } from './followUpDraft';
 import { bucketFollowUps, CRM_FOLLOW_UPS_PATH, dueLabel, followUpWho, fromDue } from './followUpList';
 import { CRM_INBOX_PATH, isLate, senderLabel, waitingLabel } from './inbox';
 import { CRM_DEALS_PATH, dealPath, isDealDue } from './deals';
+import { leadViewPath } from './leads';
+import { buildNudges } from './nudges';
 import { forWhom, type WhoseWork } from './owners';
 import { FilterChips } from './pageParts';
 import { daysInStage, formatCents, STAGE_LABELS } from './pipeline';
 import { CRM_PICKUPS_PATH, pickupsOn, todayIso } from './pickups';
 import { CRM_REVIEWS_PATH, REVIEW_WINDOW, reviewCandidates } from './reviewRequests';
 import { loadDeals, type DealsData } from './useDeals';
+import { useQuietLeads } from './useQuietLeads';
 import { CRM_TRADE_INS_PATH, TRADE_IN_STAGE_LABELS, tradeInRows } from './tradeIns';
 
 export const CRM_MY_DAY_PATH = '/crm/today';
@@ -29,6 +32,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
   const fullAccess = hasFullAccessRole(currentUserRole);
   const navigate = useNavigate();
   const now = useMemo(() => new Date(), []);
+  const quiet = useQuietLeads(fullAccess);
   const me = useAuthStore((state) => state.users.find((user) => user.id === state.currentUserId) ?? null);
   const [whose, setWhose] = useState<WhoseWork>('mine');
   const [followUps, setFollowUps] = useState<Load<CrmDueFollowUp[]>>({ status: 'loading' });
@@ -61,6 +65,11 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
   const pickupsToday = useMemo(() => (pickups.status === 'ready' ? pickupsOn(pickups.value, todayIso(now)).sort((a, b) => (a.window ?? '\uffff').localeCompare(b.window ?? '\uffff')) : []), [pickups, now]);
   const lateTradeIns = useMemo(() => (tradeIns.status === 'ready' ? tradeInRows(tradeIns.value, now).filter((row) => row.late).sort((a, b) => b.days - a.days) : []), [tradeIns, now]);
 
+  // Without the deals the list would look complete when it isn't, so it waits for both.
+  const nudgeLoad = quiet.status !== 'ready' ? quiet.status : deals.status === 'off' ? 'ready' : deals.status;
+  const nudges = useMemo(() => (quiet.status === 'ready' && nudgeLoad === 'ready' ? buildNudges(quiet.value, deals.status === 'ready' ? deals.value : null, now) : []), [quiet, deals, nudgeLoad, now]);
+
+  const myNudges = forWhom(nudges, whose, me);
   const myQuestions = forWhom(openQuestions, whose, me);
   const myDeals = forWhom(dueDeals, whose, me);
   const myTradeIns = forWhom(lateTradeIns, whose, me);
@@ -74,10 +83,10 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
     );
   }
 
-  const total = myFollowUps.rows.length + myQuestions.rows.length + myDeals.rows.length + reviews.length + pickupsToday.length + myTradeIns.rows.length;
+  const total = myFollowUps.rows.length + myQuestions.rows.length + myDeals.rows.length + myNudges.rows.length + reviews.length + pickupsToday.length + myTradeIns.rows.length;
   const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const seeAll = () => setWhose('everyone');
-  const allLoaded = [followUps, inquiries, deals, buyers, pickups, tradeIns].every((load) => load.status !== 'loading');
+  const allLoaded = [followUps, inquiries, deals, quiet, buyers, pickups, tradeIns].every((load) => load.status !== 'loading');
 
   return (
     <AppPageLayout>
@@ -107,6 +116,12 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
           ))}
         </Card>
 
+        <Card title="No contact in 2 weeks" count={myNudges.rows.length} unowned={myNudges.unowned} onSeeAll={seeAll} load={nudgeLoad} action={{ label: 'Going cold', onClick: () => navigate(leadViewPath('cold')) }} empty={mineOnly ? 'None of yours just reached 14 days without contact.' : 'Nothing just reached 14 days without contact.'}>
+          {myNudges.rows.slice(0, 6).map((n) => (
+            <Row key={n.path} onClick={() => navigate(n.path)} title={n.title} sub={n.sub} right={`${n.days} days`} warn />
+          ))}
+        </Card>
+
         <Card title="Pickups today" count={pickupsToday.length} load={pickups.status} action={{ label: 'Pickups', onClick: () => navigate(CRM_PICKUPS_PATH) }} empty="No pickups today." off="Not set up yet: pickups need a table.">
           {pickupsToday.slice(0, 6).map((p) => (
             <Row key={p.id} onClick={() => navigate(CRM_PICKUPS_PATH)} title={p.contactName ?? 'Unknown seller'} sub={`${p.items} · ${p.address}`} right={p.window ?? 'Any time'} />
@@ -126,7 +141,7 @@ export function MyDayPage({ currentUserRole, currentUserName }: { currentUserRol
         </Card>
       </div>
 
-      <p className="m-0 text-xs text-[var(--muted)]">{mineOnly ? 'Mine shows the follow-ups, questions, deals and trade-ins you own. Pickups and review requests have no owner, so everyone sees them.' : "Showing everyone's work."}</p>
+      <p className="m-0 text-xs text-[var(--muted)]">{mineOnly ? 'Mine shows the follow-ups, questions, leads, deals and trade-ins you own. Pickups and review requests have no owner, so everyone sees them.' : "Showing everyone's work."}{quiet.status === 'ready' && !quiet.value.mailbox ? ' Emails don’t count as contact until a mailbox is connected.' : ''}</p>
     </AppPageLayout>
   );
 }
