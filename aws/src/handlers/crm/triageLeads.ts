@@ -4,6 +4,7 @@ import { listPastSales, listValueCandidates, saveItemValue, saveValueFailure } f
 import { getPostgresPool } from '../../db/pool.js';
 import type { Queryable } from '../../db/sellersSummary.js';
 import { describeLead, LEAD_TRIAGE_MODEL, triageLead, type TriageLead, type TriageVerdict } from '../../providers/ai/leadTriage.js';
+import { LEAD_TRIAGE_SYSTEM_PROMPT } from '../../providers/ai/leadTriagePrompt.js';
 import { describeItem, estimateValue, LEAD_VALUE_MODEL, type ItemValue, type ValueItem } from '../../providers/ai/leadValue.js';
 import type { PastSale } from '../../providers/ai/pastSales.js';
 import { logError } from '../../shared/logging.js';
@@ -14,11 +15,13 @@ const MAX_LEADS = 150;
 const MAX_ITEMS = 300;
 
 const hashOf = (text: string) => createHash('sha256').update(text).digest('hex');
-/** Never asked, the gear has changed, or the last answer was unusable and there are tries left. */
+/** Includes the instructions, so waiting leads are checked again when those change. */
+export const leadHash = (lead: TriageLead, instructions = LEAD_TRIAGE_SYSTEM_PROMPT) => hashOf(`${instructions}\n${describeLead(lead)}`);
+/** Never asked, the gear or the instructions have changed, or the last answer was unusable and there are tries left. */
 const isDue = ({ hash, checkedHash, failures }: { hash: string; checkedHash: string | null; failures: number }) => hash !== checkedHash || (failures > 0 && failures < MAX_FAILURES);
 
 export async function runLeadTriage(db: Queryable, ask: (lead: TriageLead) => Promise<TriageVerdict> = triageLead, now?: () => number): Promise<AskRun> {
-  const todo = (await listTriageCandidates(db)).map((candidate) => ({ ...candidate, hash: hashOf(describeLead(candidate.lead)) })).filter(isDue);
+  const todo = (await listTriageCandidates(db)).map((candidate) => ({ ...candidate, hash: leadHash(candidate.lead) })).filter(isDue);
   return askEach(todo, {
     ask: ({ lead }) => ask(lead),
     save: ({ ref, hash }, verdict) => saveVerdict(db, ref, hash, LEAD_TRIAGE_MODEL, verdict),
