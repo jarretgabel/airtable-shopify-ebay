@@ -2032,6 +2032,27 @@ Resources:
             Method: GET
             Path: /api/dashboard/crm/contacts/{contactId}
 
+  CrmListOlderRequestsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+    Properties:
+      CodeUri: .
+      Handler: src/handlers/crm/listOlderRequests.handler
+      Policies:
+        - !If
+          - CreatePostgres
+          - S3ReadPolicy:
+              BucketName: !Ref MediaBucket
+          - !Ref AWS::NoValue
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: GET
+            Path: /api/dashboard/crm/contacts/{contactId}/older-requests
+
   CrmSaveContactFunction:
     Type: AWS::Serverless::Function
     Metadata:

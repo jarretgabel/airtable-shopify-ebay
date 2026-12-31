@@ -8,6 +8,7 @@ import { crmAppApi } from '@/services/app-api';
 import type { BuyerRow, CrmContactDetail } from '@/services/app-api/crm';
 import type { UserRole } from '@/stores/auth/authTypes';
 import { ProfileDrawer } from './ContactProfileForm';
+import { OlderRequestsCard } from './OlderRequestsCard';
 import { LogActivityDrawer } from './LogActivityForm';
 import { ContactTypeChips } from './ContactTypeChips';
 import { MailingListControl } from './MailingListControl';
@@ -259,6 +260,8 @@ export function ContactProfilePage({ currentUserRole, profileRef }: { currentUse
               </ul>
           </Card>
           ) : null}
+
+          {detail ? <OlderRequestsCard contactId={detail.contact.id} /> : null}
 
           {purchases.length > 0 ? (
             <Card title={`Purchases (${purchases.length})`} aside={<span className="text-xs text-[var(--muted)]">{formatMoney(entry.spent)} total</span>}>
