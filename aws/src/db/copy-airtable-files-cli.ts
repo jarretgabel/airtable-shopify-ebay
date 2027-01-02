@@ -92,8 +92,8 @@ try {
     // In batches: the copy is too big to read within the pool's five-second limit.
     const ids = (await client.query(`SELECT record_id FROM airtable_copy WHERE base_id = $1 AND table_name IN ('Quote Requests', 'Quotes and Receipts') AND gone_at IS NULL ORDER BY record_id`, [BASE_ID])).rows.map((row) => row.record_id as string);
     const rows = [];
-    for (let from = 0; from < ids.length; from += 200) {
-      rows.push(...(await client.query('SELECT record_id, table_id, fields FROM airtable_copy WHERE base_id = $1 AND record_id = ANY ($2) ORDER BY record_id', [BASE_ID, ids.slice(from, from + 200)])).rows);
+    for (let from = 0; from < ids.length; from += 50) {
+      rows.push(...(await client.query('SELECT record_id, table_id, fields FROM airtable_copy WHERE base_id = $1 AND record_id = ANY ($2) ORDER BY record_id', [BASE_ID, ids.slice(from, from + 50)])).rows);
     }
     const done = (await client.query('SELECT attachment_id FROM airtable_copy_files')).rows.map((row) => row.attachment_id as string);
     plan = planFiles(rows.map((row) => ({ id: row.record_id, tableId: row.table_id, createdTime: '', fields: row.fields })), new Set(done), await readAppContents(client)).slice(0, limit);
