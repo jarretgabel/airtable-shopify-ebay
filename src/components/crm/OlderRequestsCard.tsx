@@ -1,6 +1,7 @@
 import { useOlderRequests } from '@/hooks/useOlderRequests';
 import type { OlderRequest, OlderRequestGear } from '@/services/app-api/crmOlderRequests';
 import { formatDay } from './contactDirectory';
+import { OlderQuotesCard } from './OlderQuotesCard';
 
 const linkClass = 'text-sm font-semibold text-[var(--accent)] underline-offset-2 [overflow-wrap:anywhere] hover:underline';
 
@@ -30,13 +31,20 @@ function fileCount(request: OlderRequest): string {
   return count === 0 ? 'No files' : `${count} file${count === 1 ? '' : 's'}`;
 }
 
-/** Quote requests this person sent before the app, with their photos and documents. Shows nothing when there are none. */
+/** What this person sent and was offered before the app, with the files. Shows nothing when there is none. */
 export function OlderRequestsCard({ contactId }: { contactId: string }) {
-  const { requests, failed } = useOlderRequests(contactId);
+  const { requests, quotes, failed } = useOlderRequests(contactId);
 
   if (failed) return <p role="alert" className="m-0 text-sm text-[var(--muted)]">Older quote requests could not load. Refresh the page to try again.</p>;
-  if (requests.length === 0) return null;
+  return (
+    <>
+      {requests.length > 0 ? <Requests requests={requests} /> : null}
+      {quotes.length > 0 ? <OlderQuotesCard quotes={quotes} /> : null}
+    </>
+  );
+}
 
+function Requests({ requests }: { requests: OlderRequest[] }) {
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
       <h3 data-own-color className="m-0 border-b border-[var(--line)] px-5 py-3.5 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--heading-ink)]">Older quote requests ({requests.length})</h3>

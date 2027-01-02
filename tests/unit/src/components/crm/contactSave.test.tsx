@@ -10,7 +10,7 @@ import { InboxPage } from '@/components/crm/InboxPage';
 import { crmAppApi } from '@/services/app-api';
 import type { BuyerRow, CrmContactDetail, CrmContactRow } from '@/services/app-api/crm';
 
-vi.mock('@/services/app-api/crmOlderRequests', () => ({ getOlderRequests: async () => [] }));
+vi.mock('@/services/app-api/crmOlderRequests', () => ({ getOlderRequests: async () => ({ requests: [], quotes: [] }) }));
 
 const row: CrmContactRow = { id: 'c1', email: 'pat@example.com', name: null, location: null, types: [], itemCount: 0, openFollowUps: 0 };
 const detail: CrmContactDetail = {

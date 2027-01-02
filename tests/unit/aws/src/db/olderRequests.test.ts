@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listOlderRequests } from '../../../../../aws/src/db/olderRequests.js';
+import { contactEmails, listOlderRequests } from '../../../../../aws/src/db/olderRequests.js';
 import type { MediaStore } from '../../../../../aws/src/providers/media/mediaStore.js';
 
 const media = { signedUrl: async (key: string) => `signed:${key}` } as unknown as MediaStore;
@@ -20,20 +20,21 @@ test('older requests are found by every address of the contact, and each file si
       { record_id: 'rec1', field_name: 'Pictures 10', filename: 'z.jpg', content_type: 'image/jpeg', key: 'crm/z.jpg' },
     ],
   );
-  const requests = await listOlderRequests(db, media, 'contact');
+  const requests = await listOlderRequests(db, media, (await contactEmails(db, 'contact'))!);
   assert.deepEqual(params[1], [['pat@example.com', 'pat.work@example.com']]);
-  assert.deepEqual(requests?.[0]?.gear, [
+  assert.deepEqual(requests[0]?.gear, [
     { name: 'McIntosh MC275', condition: 'Good', notes: null, files: [{ filename: 'a.heic', isPhoto: true, url: 'signed:crm/a.view.jpg' }] },
     { name: 'JBL', condition: null, notes: null, files: [] },
     { name: 'TD 165', condition: null, notes: null, files: [{ filename: 'list.pdf', isPhoto: false, url: 'signed:crm/list.pdf' }] },
     { name: 'Unnamed item', condition: null, notes: null, files: [{ filename: 'z.jpg', isPhoto: true, url: 'signed:crm/z.jpg' }] },
   ]);
-  assert.equal(requests?.[0]?.sentAt, '2025-03-01T12:00:00.000Z');
+  assert.equal(requests[0]?.sentAt, '2025-03-01T12:00:00.000Z');
 });
 
 test('a contact with no email matches nothing, and an unknown contact is not found', async () => {
   const noEmail = fakeDb([{ email: ' ', alternate_emails: [] }]);
-  assert.deepEqual(await listOlderRequests(noEmail.db, media, 'contact'), []);
+  const emails = await contactEmails(noEmail.db, 'contact');
+  assert.deepEqual(await listOlderRequests(noEmail.db, media, emails!), []);
   assert.equal(noEmail.params.length, 1, 'a blank email must not match requests with a blank email');
-  assert.equal(await listOlderRequests(fakeDb([]).db, media, 'contact'), null);
+  assert.equal(await contactEmails(fakeDb([]).db, 'contact'), null);
 });

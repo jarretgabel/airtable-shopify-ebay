@@ -12,7 +12,7 @@ export interface AirtableFile {
   type: string;
   size: number;
 }
-export interface RequestFiles { recordId: string; files: AirtableFile[] }
+export interface RequestFiles { recordId: string; tableId: string; files: AirtableFile[] }
 
 type Attachment = { id: string; filename?: string; type?: string; size?: number };
 const isAttachment = (value: unknown): value is Attachment => (
@@ -32,10 +32,10 @@ export function storageKey(recordId: string, file: AirtableFile): string {
 }
 
 /** Files not copied yet. A request with any item in the app is left out, because its photos came in with it. */
-export function planFiles(rows: AirtableRow[], copiedIds: Set<string>, app: AppContents): RequestFiles[] {
+export function planFiles(rows: Array<AirtableRow & { tableId: string }>, copiedIds: Set<string>, app: AppContents): RequestFiles[] {
   return rows
     .filter((row) => !app.itemsByRequest.has(requestIdOf(row)))
-    .map((row) => ({ recordId: row.id, files: filesOf(row.fields).filter((file) => !copiedIds.has(file.id)) }))
+    .map((row) => ({ recordId: row.id, tableId: row.tableId, files: filesOf(row.fields).filter((file) => !copiedIds.has(file.id)) }))
     .filter((request) => request.files.length > 0);
 }
 

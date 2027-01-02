@@ -104,6 +104,9 @@ if (url) {
       await copy('rec1', 'Quote Requests', ' Pat@X.com ');
       await copy('rec2', 'Mailing List', 'sam@x.com');
       await keptFor(id, 'older quote requests');
+      const quoted = await add('lee@x.com');
+      await copy('rec3', 'Quotes and Receipts', 'Lee@x.com');
+      await keptFor(quoted, 'older quotes or receipts');
       assert.deepEqual(await deleteContact(client, other, BY), { status: 'deleted' });
     });
 
