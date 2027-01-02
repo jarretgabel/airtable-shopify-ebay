@@ -5,7 +5,7 @@ import { ContactProfilePage } from '@/components/crm/ContactProfilePage';
 import { crmAppApi } from '@/services/app-api';
 import { AppApiHttpError } from '@/services/app-api/errors';
 
-vi.mock('@/services/app-api/crmOlderRequests', () => ({ getOlderRequests: async () => [] }));
+vi.mock('@/services/app-api/crmOlderRequests', () => ({ getOlderRequests: async () => ({ requests: [], quotes: [] }) }));
 
 const ref = { kind: 'contact' as const, id: 'c1' };
 const open = async (mailingListOptIn = false) => {

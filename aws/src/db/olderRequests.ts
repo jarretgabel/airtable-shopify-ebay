@@ -6,11 +6,11 @@ export interface OlderRequestGear { name: string; condition: string | null; note
 /** A quote request from before the app, with the seller's own photos and documents. */
 export interface OlderRequest { id: string; sentAt: string | null; notes: string | null; gear: OlderRequestGear[] }
 
-const VIEW_SECONDS = 3600;
+export const VIEW_SECONDS = 3600;
 const MAX_REQUESTS = 50;
 const SLOTS = Array.from({ length: 10 }, (_, index) => index + 1);
 
-const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
+export const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
 /** The first item's fields have no number: Brand, Brand 2, Brand 3. */
 const slotField = (name: string, slot: number): string => (slot === 1 ? name : `${name} ${slot}`);
@@ -20,15 +20,19 @@ function slotOf(fieldName: string): number {
   return Number(/ (\d+)$/.exec(fieldName)?.[1] ?? 1);
 }
 
-/** Requests sent from any address of this contact, or of a contact merged into it. Null when there is no such contact. */
-export async function listOlderRequests(db: Queryable, media: MediaStore | null, contactId: string): Promise<OlderRequest[] | null> {
+/** Every address of this contact, and of any contact merged into it. Null when there is no such contact. */
+export async function contactEmails(db: Queryable, contactId: string): Promise<string[] | null> {
   const contacts = await db.query(
     `SELECT email, alternate_emails FROM contacts
      WHERE coalesce(merged_into, id) = (SELECT ${KEPT_CONTACT_ID} FROM contacts WHERE id = $1)`, [contactId],
   );
   if (contacts.rows.length === 0) return null;
-  const emails = contacts.rows.flatMap((row) => [row.email, ...((row.alternate_emails as string[] | null) ?? [])])
+  return contacts.rows.flatMap((row) => [row.email, ...((row.alternate_emails as string[] | null) ?? [])])
     .flatMap((email) => (text(email) ? [String(email).trim().toLowerCase()] : []));
+}
+
+/** Requests sent from any of these addresses. */
+export async function listOlderRequests(db: Queryable, media: MediaStore | null, emails: string[]): Promise<OlderRequest[]> {
   if (emails.length === 0) return [];
 
   const { rows } = await db.query(

@@ -24,7 +24,7 @@ test('lists every file with the field and place it came from', () => {
 
 test('skips files already copied and requests the app has', () => {
   const app: AppContents = { itemsByRequest: new Map([['1234567890123456789', 1]]), mailingList: new Set() };
-  const row = (id: string, fields: Record<string, unknown>) => ({ id, createdTime: '', fields });
+  const row = (id: string, fields: Record<string, unknown>) => ({ id, tableId: 't', createdTime: '', fields });
   const plan = planFiles([
     row('rec1', { Picture: [att('att1'), att('att2')] }),
     row('rec2', { Picture: [att('att3')], 'Get Page URL': 'https://www.jotform.com/edit/1234567890123456789' }),

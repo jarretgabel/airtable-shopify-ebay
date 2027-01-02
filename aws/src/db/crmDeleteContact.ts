@@ -18,11 +18,12 @@ const KEEPS: Array<[reason: string, from: string]> = [
   ['want list entries', 'crm_wants WHERE contact_id = $1'],
   ['pickups', 'crm_pickups WHERE contact_id = $1'],
   ['trade-ins', 'crm_trade_ins WHERE contact_id = $1'],
-  // These four match by address, so no foreign key protects them.
+  // These five match by address, so no foreign key protects them.
   ['emails', 'crm_email_threads WHERE lower(person_email) = ANY ($2::text[])'],
   ['orders', `records WHERE lower(trim(fields->>'Buyer Email')) = ANY ($2::text[])`],
   ['a review request', 'crm_review_requests WHERE email = ANY ($2::text[])'],
   ['older quote requests', `airtable_copy WHERE table_name = 'Quote Requests' AND lower(trim(fields->>'Email')) = ANY ($2::text[])`],
+  ['older quotes or receipts', `airtable_copy WHERE table_name = 'Quotes and Receipts' AND lower(trim(fields->>'Email')) = ANY ($2::text[])`],
   // Without the row, nothing would remember that they said no.
   ['a mailing list opt-out', 'contacts WHERE id = $1 AND mailing_list_left_at IS NOT NULL'],
   // Undone merges count too: the merge log still points here.
